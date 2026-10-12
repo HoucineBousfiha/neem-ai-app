@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 
-/** Toggleable concern pill: sage when off, forest when on. Grows to share its row with its neighbours. */
+import { GLASS_LITE } from "@/components/glass/glass-surface";
+
+/** Toggleable concern pill: frosted glass when off, forest when on. Grows to share its row with its neighbours. */
 export function ConcernChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
@@ -13,7 +15,7 @@ export function ConcernChip({ label, selected, onPress }: { label: string; selec
       {({ pressed }) => (
         <View
           className={`h-[46px] items-center justify-center rounded-full px-[15px] ${
-            selected ? "bg-brand" : "bg-accent/25 dark:bg-surface-muted"
+            selected ? "bg-brand" : GLASS_LITE
           }`}
           style={{ transform: [{ scale: pressed ? 0.97 : 1 }] }}
         >

@@ -53,6 +53,11 @@ module.exports = {
           moderate: token("severity-moderate"),
           high: token("severity-high"),
         },
+        // Luxury glass layer: see src/components/glass/glass-surface.tsx.
+        glass: {
+          DEFAULT: token("glass"),
+          edge: token("glass-edge"),
+        },
       },
       // Families loaded in src/app/_layout.tsx (@expo-google-fonts). One family per weight on native.
       fontFamily: {

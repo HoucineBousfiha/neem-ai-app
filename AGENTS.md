@@ -6,6 +6,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 |---|---|---|
 | App | React Native + Expo (SDK in `package.json`), Expo Router | Development builds via `expo-dev-client`, not Expo Go |
 | Styling | NativeWind v4 (Tailwind CSS 3) | Theme tokens in `global.css` + `tailwind.config.js` |
+| Luxury glass | `expo-glass-effect` via `src/components/glass/` | Native Liquid Glass on iOS 26+, frosted fallback elsewhere (see rule 5) |
 | Auth | Clerk (`@clerk/expo`) | Server verifies the Clerk session JWT on every API request |
 | Database | Neon (serverless PostgreSQL) | Accessed only from server code (API routes, Inngest functions) |
 | ORM | Drizzle ORM | Schema, queries and migrations (`drizzle-kit`) for the Neon database |
@@ -93,6 +94,21 @@ When building or modifying a UI screen:
 
 The user runs the dev server — never start it yourself. If the simulator is not available or the app is not running, ask the user to start it before beginning the visual QA loop.
 
-### 5. Progress tracking
+### 5. Luxury glass design language
+Neem should feel **premium and unique**: the forest/cream design system from rule 4, finished with a restrained **luxury glassmorphism** layer. Every new screen, component or feature must follow this language. Use the `glassmorphism` skill (`.claude/skills/glassmorphism`) for ideas, but note that it shows web CSS (`backdrop-blur`), which React Native does not support. Build with the primitives below instead.
+
+**Primitives** (`src/components/glass/`), never hand-rolled glass:
+- `GlassSurface`: the glass layer. It uses native Liquid Glass (`expo-glass-effect`) on iOS 26+, a frosted translucent fill elsewhere, and a solid surface when Reduce Transparency is on. It has a hairline rim, a top-edge sheen and a soft forest shadow. Props: `radius`, `tone` (`canvas` | `photo` for cream glass over the dark auth photo), `elevated`.
+- `GlassIconButton`: round glass control (back chevrons, close). Pass `directional` for arrows so they flip in RTL.
+- `GLASS_LITE`: class string for small, repeated elements (chips, secondary capsules), where a native glass view per item would be wasteful.
+- Tokens: `glass` / `glass-edge` in `global.css` + `tailwind.config.js`; `glass*` values in `src/theme/colors.ts`, each with light and dark values.
+
+**Where glass goes** (judge as a senior designer: glass is a finish, not a fill):
+- Yes: cards and panels floating over the leaf backdrop or photos (forms, lists, result cards), overlays on images (day pills, compare handles, scan-frame labels), floating controls (back, close, avatar ring, language pill), segmented-control tracks, secondary buttons and unselected chips, sheets and menus.
+- No: the primary call to action stays the **solid forest gradient** (`PrimaryButton`). Glass is for secondary actions, so the hierarchy stays clear. Don't put glass on glass (use `elevated={false}` or `GLASS_LITE` inside a glass card), don't cover large scrolling areas with many native glass views, and don't use glass behind long body text.
+- Luxury details: generous radii (20–28 for cards, capsules for controls), hairline rims instead of heavy borders, soft and wide shadows, Playfair for display type, lots of breathing room. Restraint over decoration.
+- Check glass in Light, Dark and Arabic (rule 4): text on glass must stay readable over the busiest part of the backdrop behind it.
+
+### 6. Progress tracking
 - After a feature is implemented and verified, tick its item `[x]` in `PLAN.md` in the same change.
 - Don't start implementing until the user says so.

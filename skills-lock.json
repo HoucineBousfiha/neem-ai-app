@@ -30,6 +30,12 @@
       "sourceType": "github",
       "skillPath": "skills/clerk-webhooks/SKILL.md",
       "computedHash": "7a9fd8c5c956ad8672eef0592e83df89ce1fc78080a0af9cb853abfe2e549b16"
+    },
+    "glassmorphism": {
+      "source": "ainergiz/design-inspirations",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/glassmorphism/SKILL.md",
+      "computedHash": "c18a7316efedb5d8e7dc21d0e0d5cf99247b599e2794d7fed389d4139d43249a"
     }
   }
 }

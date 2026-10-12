@@ -1,20 +1,13 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  I18nManager,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand-lockup";
+import { GlassIconButton } from "@/components/glass/glass-icon-button";
+import { GlassSurface } from "@/components/glass/glass-surface";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 
@@ -52,21 +45,14 @@ export function EmailAuthScreen({ title, subtitle, onBack = leave, children, foo
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }}
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("emailAuth.back")}
-            hitSlop={12}
-            onPress={onBack}
-            className="ms-5 h-11 w-11 items-center justify-center"
-          >
-            <SymbolView
-              name={{ ios: "chevron.left", android: "arrow_back" }}
-              size={20}
-              weight="medium"
-              tintColor={colors.heading}
-              style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+          <View className="ms-5 h-11 justify-center">
+            <GlassIconButton
+              icon={{ ios: "chevron.left", android: "arrow_back" }}
+              label={t("emailAuth.back")}
+              onPress={onBack}
+              directional
             />
-          </Pressable>
+          </View>
 
           <View className="flex-1 px-8">
             <View className="mt-2 self-center">
@@ -76,7 +62,10 @@ export function EmailAuthScreen({ title, subtitle, onBack = leave, children, foo
             <Text className="mt-8 text-center font-display text-[30px] leading-[36px] text-heading">{title}</Text>
             <Text className="mt-2 text-center font-sans text-body-lg text-foreground-muted">{subtitle}</Text>
 
-            <View className="mt-8 gap-5">{children}</View>
+            {/* The form floats on a glass card over the leaves. */}
+            <GlassSurface radius={28} className="mt-8 gap-5 p-5">
+              {children}
+            </GlassSurface>
 
             {footer && <View className="mt-auto items-center pt-8">{footer}</View>}
           </View>

@@ -29,6 +29,16 @@ const light = {
   ctaLogo: "#050806",
   photoScrim: "rgba(3, 24, 12, 0.10)",
   danger: "#EF4444",
+  // Luxury glass (GlassSurface): warm cream tint, bright rim, soft forest shadow.
+  glassTint: "rgba(252, 248, 239, 0.30)",
+  glassFallback: "rgba(255, 255, 255, 0.62)",
+  glassSolid: "#FCF9F2",
+  glassRim: "rgba(255, 255, 255, 0.85)",
+  glassSheen: "rgba(255, 255, 255, 0.45)",
+  glassShadow: "rgba(15, 81, 50, 0.12)",
+  // Glass over the dark auth photo: cream enough for deep-forest text.
+  glassPhotoTint: "rgba(245, 245, 238, 0.72)",
+  glassPhotoFallback: "rgba(245, 245, 238, 0.86)",
 };
 
 export type ThemeColors = typeof light;
@@ -59,6 +69,14 @@ const dark: ThemeColors = {
   ctaLogo: "#F1ECE0",
   photoScrim: "rgba(2, 12, 6, 0.40)",
   danger: "#F87171",
+  glassTint: "rgba(18, 28, 23, 0.35)",
+  glassFallback: "rgba(26, 36, 31, 0.72)",
+  glassSolid: "#18221D",
+  glassRim: "rgba(255, 255, 255, 0.14)",
+  glassSheen: "rgba(255, 255, 255, 0.07)",
+  glassShadow: "rgba(0, 0, 0, 0.45)",
+  glassPhotoTint: "rgba(24, 36, 30, 0.45)",
+  glassPhotoFallback: "rgba(30, 42, 36, 0.80)",
 };
 
 export const palette = { light, dark };

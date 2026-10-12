@@ -1,9 +1,8 @@
-import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { ProfileButton } from "@/components/profile/profile-button";
-import { useThemeColors } from "@/theme/colors";
 
 export const STEP_PADDING_X = 22;
 
@@ -13,30 +12,20 @@ export const STEP_PADDING_X = 22;
  */
 export function StepHeader({ title, subtitle, onBack }: { title: string; subtitle: string; onBack?: () => void }) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
 
   return (
     <View>
       <View
         className="h-11 flex-row items-center justify-between"
-        style={{ paddingStart: STEP_PADDING_X - 10, paddingEnd: STEP_PADDING_X }}
+        style={{ paddingHorizontal: STEP_PADDING_X - 4 }}
       >
         {onBack && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("freeSimulation.back")}
-            hitSlop={12}
+          <GlassIconButton
+            icon={{ ios: "chevron.left", android: "arrow_back" }}
+            label={t("freeSimulation.back")}
             onPress={onBack}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <SymbolView
-              name={{ ios: "chevron.left", android: "arrow_back" }}
-              size={22}
-              weight="medium"
-              tintColor={colors.heading}
-              style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
-            />
-          </Pressable>
+            directional
+          />
         )}
         {/* Keeps the avatar at the end when there is no back button. */}
         {!onBack && <View />}

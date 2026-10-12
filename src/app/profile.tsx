@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { UserAvatar } from "@/components/profile/user-avatar";
 import { SegmentedControl } from "@/components/segmented-control";
 import { changesDirection, currentLanguage, type Language, LANGUAGES, setLanguage } from "@/i18n";
@@ -138,10 +139,10 @@ export default function Profile() {
         </Pressable>
       </View>
 
-      <View className="mt-6 flex-row items-center gap-4 rounded-[20px] bg-highlight/50 p-4 dark:bg-highlight/60">
-        <View className="rounded-full border-2 border-canvas dark:border-surface">
+      <GlassSurface radius={24} className="mt-6 flex-row items-center gap-4 p-4">
+        <GlassSurface radius={31} elevated={false} style={{ padding: 3 }}>
           <UserAvatar size={56} />
-        </View>
+        </GlassSurface>
         <View className="flex-1">
           {name && (
             <Text numberOfLines={1} className="text-left font-sans-semibold text-[17px] text-heading">
@@ -154,7 +155,7 @@ export default function Profile() {
             </Text>
           )}
         </View>
-      </View>
+      </GlassSurface>
 
       <Section title={t("profile.language")} icon={{ ios: "globe", android: "language" }}>
         <SegmentedControl
@@ -179,7 +180,7 @@ export default function Profile() {
         />
       </Section>
 
-      {/* Secondary button from the design system: cream capsule with a soft green rim. */}
+      {/* Secondary button: a glass capsule, so the forest stays reserved for primary actions. */}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ busy: busy === "signOut", disabled: busy !== null }}
@@ -189,7 +190,7 @@ export default function Profile() {
       >
         {({ pressed }) => (
           <View
-            className="h-[50px] flex-row items-center justify-center gap-2.5 rounded-full border border-accent/70 bg-surface-muted dark:border-border"
+            className={`h-[50px] flex-row items-center justify-center gap-2.5 rounded-full ${GLASS_LITE}`}
             style={{ opacity: pressed ? 0.8 : 1 }}
           >
             {busy === "signOut" ? (

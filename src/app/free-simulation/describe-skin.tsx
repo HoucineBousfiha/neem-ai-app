@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConcernChip } from "@/components/free-simulation/concern-chip";
+import { GlassSurface } from "@/components/glass/glass-surface";
 import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import {
   STEP_PADDING_X,
@@ -62,13 +63,14 @@ export default function DescribeSkin() {
           />
 
           <View style={{ paddingHorizontal: STEP_PADDING_X }}>
-            <View
-              className={`mt-6 h-[150px] rounded-[14px] border-[1.5px] bg-highlight/50 dark:bg-highlight/60 ${
-                focused
-                  ? "border-brand dark:border-mark"
-                  : "border-accent/80 dark:border-input"
-              }`}
-            >
+            <GlassSurface radius={20} className="mt-6 h-[150px]">
+              {/* Forest ring while typing, drawn over the glass rim. */}
+              {focused && (
+                <View
+                  pointerEvents="none"
+                  className="absolute inset-0 rounded-[20px] border-[1.5px] border-brand dark:border-mark"
+                />
+              )}
               <TextInput
                 accessibilityLabel={t("describeSkin.inputLabel")}
                 value={description}
@@ -101,7 +103,7 @@ export default function DescribeSkin() {
                   tintColor={colors.heading}
                 />
               </View>
-            </View>
+            </GlassSurface>
 
             <Text
               accessibilityRole="header"

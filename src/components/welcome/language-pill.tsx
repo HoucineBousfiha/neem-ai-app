@@ -1,5 +1,7 @@
 import { SymbolView } from "expo-symbols";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
+
+import { GlassSurface } from "@/components/glass/glass-surface";
 
 import { useThemeColors } from "@/theme/colors";
 
@@ -8,7 +10,7 @@ export function LanguagePill({ label }: { label: string }) {
   const colors = useThemeColors();
 
   return (
-    <View className="h-[30px] flex-row items-center gap-1.5 rounded-full border border-accent/80 bg-highlight/40 pe-3 ps-2.5 dark:border-accent dark:bg-surface/70">
+    <GlassSurface radius={15} className="h-[30px] flex-row items-center gap-1.5 pe-3 ps-2.5">
       <SymbolView
         name={{ ios: "globe", android: "language" }}
         weight="light"
@@ -22,6 +24,6 @@ export function LanguagePill({ label }: { label: string }) {
         size={10}
         tintColor={colors.heading}
       />
-    </View>
+    </GlassSurface>
   );
 }
