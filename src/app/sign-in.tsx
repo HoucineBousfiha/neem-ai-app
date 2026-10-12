@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { Trans, useTranslation } from "react-i18next";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Platform, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthBackdrop } from "@/components/auth/auth-backdrop";
@@ -107,11 +107,17 @@ export default function SignIn() {
             disabled={pending !== null}
             onPress={() => continueWith("oauth_apple")}
             icon={
-              <SymbolView
-                name={{ ios: "apple.logo", android: "phone_iphone" }}
-                size={38}
-                tintColor={colors.ctaLogo}
-              />
+              Platform.OS === "ios" ? (
+                <SymbolView name="apple.logo" size={38} tintColor={colors.ctaLogo} />
+              ) : (
+                <Image
+                  source={remoteImages.appleIcon()}
+                  style={{ width: 30, height: 30 }}
+                  tintColor={colors.ctaLogo}
+                  contentFit="contain"
+                  cachePolicy="memory-disk"
+                />
+              )
             }
           />
         </View>

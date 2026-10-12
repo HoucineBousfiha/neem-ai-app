@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "يستخدم Neem الكاميرا لتصوير منتج العناية بالبشرة الذي تريد تجربته.",
+    "NSPhotoLibraryUsageDescription": "يفتح Neem صورك لتختار صورة منتج العناية بالبشرة."
+  }
+}

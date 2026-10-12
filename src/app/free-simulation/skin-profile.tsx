@@ -130,11 +130,10 @@ export default function SkinProfile() {
           paddingTop: 8,
         }}
       >
-        {/* The product scan step is pushed from here once it exists. */}
         <PrimaryButton
           label={t("skinProfile.scanProduct")}
           icon={{ ios: "viewfinder", android: "crop_free" }}
-          onPress={() => {}}
+          onPress={() => router.push("/free-simulation/scan-product")}
         />
       </View>
     </View>

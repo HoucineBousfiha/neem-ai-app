@@ -28,6 +28,8 @@ const light = {
   onCtaLight: "#062E1A",
   ctaLogo: "#050806",
   photoScrim: "rgba(3, 24, 12, 0.10)",
+  // Soft dark halo behind light marks drawn straight on a photo or camera feed.
+  photoShadow: "rgba(0, 0, 0, 0.35)",
   danger: "#EF4444",
   // Luxury glass (GlassSurface): warm cream tint, bright rim, soft forest shadow.
   glassTint: "rgba(252, 248, 239, 0.30)",
@@ -68,6 +70,7 @@ const dark: ThemeColors = {
   onCtaLight: "#F1ECE0",
   ctaLogo: "#F1ECE0",
   photoScrim: "rgba(2, 12, 6, 0.40)",
+  photoShadow: "rgba(0, 0, 0, 0.45)",
   danger: "#F87171",
   glassTint: "rgba(18, 28, 23, 0.35)",
   glassFallback: "rgba(26, 36, 31, 0.72)",

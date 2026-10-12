@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Dimensions } from "react-native";
+import { Dimensions, Platform } from "react-native";
 
 import { imageKitUrl } from "./imagekit";
 
@@ -30,8 +30,12 @@ export const remoteImages = {
   authBackdropBlur: () => imageKitUrl("neem/auth/auth-bg.png", { width: 32, blur: 6 }),
   envelopeIcon: () => imageKitUrl("neem/auth/envelope.svg", { width: 31 }),
   googleIcon: () => imageKitUrl("neem/auth/google-g.svg", { width: 34 }),
+  // Android only: Material Symbols has no Apple logo (iOS uses the SF Symbol). Black, tinted at use.
+  appleIcon: () => imageKitUrl("neem/auth/apple-logo.svg", { width: 30 }),
   // Leaves around the edges, transparent in the middle; drawn over the canvas color.
   describeSkinBackdrop: (w: Window) => imageKitUrl("neem/free-simulation/describe-skin-bg-v1.png", { width: w.width }),
+  // Leaves in the bottom-left and top-right corners, transparent elsewhere; drawn inside the scan sheet.
+  scanProductLeaves: (width: number) => imageKitUrl("neem/free-simulation/scan-product-bg-v1.png", { width }),
   // Face model portraits; the path comes from the face_models table.
   faceModel: (path: string, width: number) => imageKitUrl(path, { width }),
 };
@@ -57,6 +61,7 @@ export function authImages() {
     remoteImages.authBackdropBlur(),
     remoteImages.envelopeIcon(),
     remoteImages.googleIcon(),
+    ...(Platform.OS === "ios" ? [] : [remoteImages.appleIcon()]),
   ];
 }
 
