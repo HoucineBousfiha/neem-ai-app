@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, Text } from "react-native";
 
+import { GlassSurface } from "@/components/glass/glass-surface";
 import { LANGUAGES, setLanguage } from "@/i18n";
 
 import { LanguagePill } from "./language-pill";
@@ -24,11 +25,11 @@ export function LanguageMenu() {
       </Pressable>
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable className="flex-1 items-center justify-center bg-canvas/80" onPress={() => setOpen(false)}>
-          <View className="w-64 overflow-hidden rounded-2xl bg-surface">
+          <GlassSurface radius={20} className="w-64 overflow-hidden">
             {LANGUAGES.map((language) => (
               <Pressable
                 key={language.code}
-                className="border-b border-border px-5 py-4 active:bg-surface-muted"
+                className="border-b border-glass-edge/60 px-5 py-4 active:bg-glass/40"
                 onPress={() => {
                   setOpen(false);
                   void setLanguage(language.code);
@@ -41,7 +42,7 @@ export function LanguageMenu() {
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </GlassSurface>
         </Pressable>
       </Modal>
     </>

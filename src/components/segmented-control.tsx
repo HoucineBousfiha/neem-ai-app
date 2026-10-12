@@ -1,6 +1,12 @@
 import { useEffect } from "react";
-import { I18nManager, Pressable, Text, View } from "react-native";
+import { I18nManager, Pressable, Text } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+
+import { GlassSurface } from "@/components/glass/glass-surface";
+import { useThemeColors } from "@/theme/colors";
+
+// The forest pill floats inside the glass track with this much glass showing around it.
+const INSET = 3;
 
 type Props<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -12,6 +18,7 @@ type Props<T extends string> = {
 
 /** Pill segmented control; the forest pill slides to the selected option. */
 export function SegmentedControl<T extends string>({ options, value, onChange, size = "default" }: Props<T>) {
+  const colors = useThemeColors();
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const trackWidth = useSharedValue(0);
   const position = useSharedValue(index);
@@ -22,23 +29,39 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
 
   const count = options.length;
   const pillStyle = useAnimatedStyle(() => {
-    const segment = trackWidth.value / count;
+    const segment = Math.max(0, trackWidth.value - INSET * 2) / count;
     // Transforms are physical: in RTL the options run right to left.
-    return { transform: [{ translateX: position.value * segment * (I18nManager.isRTL ? -1 : 1) }] };
+    return { width: segment, transform: [{ translateX: position.value * segment * (I18nManager.isRTL ? -1 : 1) }] };
   });
 
   const compact = size === "compact";
   return (
-    <View
+    <GlassSurface
       accessibilityRole="tablist"
-      className={`flex-row rounded-full bg-accent/25 dark:bg-surface-muted ${compact ? "h-[38px]" : "h-[44px]"}`}
+      radius={999}
+      elevated={false}
+      className={`flex-row ${compact ? "h-[40px]" : "h-[46px]"}`}
+      style={{ padding: INSET }}
       onLayout={(e) => {
         trackWidth.value = e.nativeEvent.layout.width;
       }}
     >
       <Animated.View
-        className="absolute bottom-0 top-0 rounded-full bg-brand"
-        style={[{ start: 0, width: `${100 / count}%` }, pillStyle]}
+        className="absolute rounded-full"
+        style={[
+          {
+            start: INSET,
+            top: INSET,
+            bottom: INSET,
+            // Same forest fill and sheen as the primary button, so the selection reads as a jewel in the glass.
+            experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+            boxShadow: [
+              { offsetX: 0, offsetY: 4, blurRadius: 10, spreadDistance: -2, color: colors.shadow },
+              { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true },
+            ],
+          },
+          pillStyle,
+        ]}
       />
       {options.map((option) => {
         const selected = option.value === value;
@@ -63,6 +86,6 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
           </Pressable>
         );
       })}
-    </View>
+    </GlassSurface>
   );
 }

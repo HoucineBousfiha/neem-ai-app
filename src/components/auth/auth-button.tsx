@@ -2,6 +2,7 @@ import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { ActivityIndicator, I18nManager, Pressable, Text, View } from "react-native";
 
+import { GlassSurface } from "@/components/glass/glass-surface";
 import { useThemeColors } from "@/theme/colors";
 
 type Props = {
@@ -28,55 +29,71 @@ export function AuthButton({ label, icon, variant, onPress, loading = false, dis
       disabled={disabled || loading}
       onPress={onPress}
     >
-      {({ pressed }) => (
-        <View
-          className={`h-[58px] flex-row items-center justify-center rounded-full px-16 ${
+      {({ pressed }) => {
+        const content = (
+          <>
+            <View className="absolute start-[22px] w-[38px] items-center">{icon}</View>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1.15}
+              className={`font-sans text-[16px] ${brand ? "text-on-photo" : "text-on-cta-light"}`}
+            >
+              {label}
+            </Text>
+            <View className="absolute end-[21px]">
+              {loading ? (
+                <ActivityIndicator size="small" color={brand ? colors.onPhoto : colors.onCtaLight} />
+              ) : (
+                <SymbolView
+                  name={{ ios: "arrow.right", android: "arrow_forward" }}
+                  weight="light"
+                  size={19}
+                  tintColor={brand ? colors.onPhoto : colors.onCtaLight}
+                  style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+                />
+              )}
+            </View>
+          </>
+        );
+        const press = { transform: [{ scale: pressed ? 0.98 : 1 }], opacity: pressed ? 0.92 : 1 };
+
+        // Secondary options are cream glass over the photo; the solid forest one stays the primary action.
+        if (!brand) {
+          return (
+            <GlassSurface
+              tone="photo"
+              radius={29}
+              className="h-[58px] flex-row items-center justify-center px-16"
+              style={press}
+            >
+              {content}
+            </GlassSurface>
+          );
+        }
+
+        return (
+          <View
             // Get Started's rim is cream/80 (light) and cream/15 (dark) over a plain canvas. Over the
             // dark photo those read as a heavy ring and a missing edge, so the strengths are tuned to look the same here.
-            brand ? "border-2 border-on-brand/35 dark:border-on-brand/30" : ""
-          }`}
-          style={{
-            transform: [{ scale: pressed ? 0.98 : 1 }],
-            opacity: pressed ? 0.92 : 1,
-            // The brand variant matches the welcome screen's Get Started button.
-            experimental_backgroundImage: brand
-              ? [
-                  `radial-gradient(ellipse 55% 60% at 50% 0%, ${colors.ctaForestGlow} 0%, ${colors.ctaForestGlow}00 100%)`,
-                  `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 45%, ${colors.ctaForestDeep} 100%)`,
-                ].join(", ")
-              : `linear-gradient(180deg, ${colors.ctaLight} 0%, ${colors.ctaLightDeep} 100%)`,
-            boxShadow: [
-              brand
-                ? { offsetX: 0, offsetY: 12, blurRadius: 24, spreadDistance: -6, color: colors.shadow }
-                : { offsetX: 0, offsetY: 10, blurRadius: 24, spreadDistance: -8, color: "rgba(0, 0, 0, 0.35)" },
-              { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true },
-            ],
-          }}
-        >
-          <View className="absolute start-[22px] w-[38px] items-center">{icon}</View>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            maxFontSizeMultiplier={1.15}
-            className={`font-sans text-[16px] ${brand ? "text-on-photo" : "text-on-cta-light"}`}
+            className="h-[58px] flex-row items-center justify-center rounded-full border-2 border-on-brand/35 px-16 dark:border-on-brand/30"
+            style={{
+              ...press,
+              // Matches the welcome screen's Get Started button.
+              experimental_backgroundImage: [
+                `radial-gradient(ellipse 55% 60% at 50% 0%, ${colors.ctaForestGlow} 0%, ${colors.ctaForestGlow}00 100%)`,
+                `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 45%, ${colors.ctaForestDeep} 100%)`,
+              ].join(", "),
+              boxShadow: [
+                { offsetX: 0, offsetY: 12, blurRadius: 24, spreadDistance: -6, color: colors.shadow },
+                { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true },
+              ],
+            }}
           >
-            {label}
-          </Text>
-          <View className="absolute end-[21px]">
-            {loading ? (
-              <ActivityIndicator size="small" color={brand ? colors.onPhoto : colors.onCtaLight} />
-            ) : (
-              <SymbolView
-                name={{ ios: "arrow.right", android: "arrow_forward" }}
-                weight="light"
-                size={19}
-                tintColor={brand ? colors.onPhoto : colors.onCtaLight}
-                style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
-              />
-            )}
+            {content}
           </View>
-        </View>
-      )}
+        );
+      }}
     </Pressable>
   );
 }

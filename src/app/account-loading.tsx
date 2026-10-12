@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand-lockup";
 import { TextLink } from "@/components/auth/form-bits";
+import { GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
 import { remoteImages } from "@/lib/remote-images";
@@ -36,14 +37,16 @@ export default function AccountLoading() {
       <View className="flex-1 px-8" style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }}>
         <BrandLockup />
 
-        <View className="flex-1 items-center justify-center" accessibilityLiveRegion="polite">
-          {!failed && <ActivityIndicator size="large" color={colors.mark} />}
-          <Text className="mt-6 text-center font-display text-h2 text-heading">
-            {failed ? t("accountLoading.errorTitle") : t("accountLoading.title")}
-          </Text>
-          <Text className="mt-2 text-center font-sans text-body-lg text-foreground-muted">
-            {failed ? t("accountLoading.errorSubtitle") : t("accountLoading.subtitle")}
-          </Text>
+        <View className="flex-1 justify-center" accessibilityLiveRegion="polite">
+          <GlassSurface radius={28} className="items-center px-6 py-8">
+            {!failed && <ActivityIndicator size="large" color={colors.mark} />}
+            <Text className={`${failed ? "" : "mt-6 "}text-center font-display text-h2 text-heading`}>
+              {failed ? t("accountLoading.errorTitle") : t("accountLoading.title")}
+            </Text>
+            <Text className="mt-2 text-center font-sans text-body-lg text-foreground-muted">
+              {failed ? t("accountLoading.errorSubtitle") : t("accountLoading.subtitle")}
+            </Text>
+          </GlassSurface>
         </View>
 
         {failed && (

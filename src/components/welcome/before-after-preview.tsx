@@ -15,6 +15,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 
+import { GlassSurface } from "@/components/glass/glass-surface";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 
@@ -197,21 +198,18 @@ export function BeforeAfterPreview() {
   );
 }
 
-/** Round grip on the divider with a pair of chevrons (symmetric, so no RTL flip needed). */
+/** Round glass grip on the divider with a pair of chevrons (symmetric, so no RTL flip needed). */
 function Handle() {
   const colors = useThemeColors();
   return (
-    <View
-      className="flex-row items-center justify-center rounded-full border border-on-photo/80 bg-surface dark:border-accent"
-      style={{
-        width: HANDLE_SIZE,
-        height: HANDLE_SIZE,
-        boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 12, color: colors.shadow }],
-      }}
+    <GlassSurface
+      radius={HANDLE_SIZE / 2}
+      className="flex-row items-center justify-center"
+      style={{ width: HANDLE_SIZE, height: HANDLE_SIZE }}
     >
       <SymbolView name={{ ios: "chevron.left", android: "chevron_left" }} weight="semibold" size={11} tintColor={colors.mark} />
       <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} weight="semibold" size={11} tintColor={colors.mark} />
-    </View>
+    </GlassSurface>
   );
 }
 
@@ -258,22 +256,18 @@ function Bracket({ side }: { side: "start" | "end" }) {
 type Edge = { start: `${number}%` } | { end: `${number}%` };
 
 function DayPill({ label, variant, edge }: { label: string; variant: "before" | "after"; edge: Edge }) {
-  const colors = useThemeColors();
   return (
-    <View
+    // Glass labels floating over the photo; Day 0 keeps a sage wash so the two days stay distinct.
+    <GlassSurface
       pointerEvents="none"
-      className={`absolute h-[30px] min-w-[76px] items-center justify-center rounded-full border px-3.5 ${
-        variant === "before"
-          ? "border-accent bg-accent/40 dark:bg-highlight"
-          : "border-border bg-surface dark:border-accent"
-      }`}
-      style={[
-        { top: `${PILL_CENTER_Y * 100}%`, marginTop: -15 },
-        edge,
-        { boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 12, color: colors.softShadow }] },
-      ]}
+      radius={15}
+      className="absolute h-[30px] min-w-[76px] items-center justify-center px-3.5"
+      style={[{ top: `${PILL_CENTER_Y * 100}%`, marginTop: -15 }, edge]}
     >
+      {variant === "before" && (
+        <View className="absolute inset-0 rounded-full bg-accent/30 dark:bg-highlight/60" />
+      )}
       <Text className="font-sans text-[15px] text-foreground">{label}</Text>
-    </View>
+    </GlassSurface>
   );
 }

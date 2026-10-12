@@ -1,0 +1,98 @@
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
+import { useColorScheme } from "nativewind";
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, Platform, StyleSheet, View, type ViewProps } from "react-native";
+
+import { useThemeColors } from "@/theme/colors";
+
+// Native Liquid Glass (iOS 26+). Elsewhere the surface is a frosted translucent fill with the same rim.
+const LIQUID_GLASS = Platform.OS === "ios" && isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
+
+/**
+ * Cheap glass for small, repeated elements (chips, secondary pills) where a native
+ * glass view per item would be too much: translucent fill and a bright rim, no blur.
+ */
+export const GLASS_LITE = "border border-glass-edge/80 bg-glass/55 dark:bg-glass/60";
+
+type Props = ViewProps & {
+  className?: string;
+  /** Corner radius; 999 for capsules and circles. */
+  radius?: number;
+  /** `photo` is the cream glass that sits over the dark auth photo. */
+  tone?: "canvas" | "photo";
+  /** Soft lift under floating panels; off for glass that sits inside another surface. */
+  elevated?: boolean;
+};
+
+function useReduceTransparency() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceTransparencyEnabled().then(setReduce);
+    const sub = AccessibilityInfo.addEventListener("reduceTransparencyChanged", setReduce);
+    return () => sub.remove();
+  }, []);
+  return reduce;
+}
+
+/**
+ * The app's luxury glass layer: frosted surface, warm tint, hairline rim with a sheen along
+ * the top edge, and a soft shadow. Children render on top. With Reduce Transparency on, it
+ * becomes a solid cream (or deep green) surface.
+ */
+export function GlassSurface({ radius = 24, tone = "canvas", elevated = true, style, children, ...rest }: Props) {
+  const colors = useThemeColors();
+  const { colorScheme } = useColorScheme();
+  const reduceTransparency = useReduceTransparency();
+  const photo = tone === "photo";
+  const fill = { position: "absolute", inset: 0, borderRadius: radius } as const;
+
+  return (
+    <View
+      style={[
+        { borderRadius: radius },
+        elevated && {
+          boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 28, spreadDistance: -10, color: colors.glassShadow }],
+        },
+        style,
+      ]}
+      {...rest}
+    >
+      {LIQUID_GLASS && !reduceTransparency ? (
+        <GlassView
+          pointerEvents="none"
+          glassEffectStyle="regular"
+          colorScheme={colorScheme === "dark" ? "dark" : "light"}
+          tintColor={photo ? colors.glassPhotoTint : colors.glassTint}
+          style={fill}
+        />
+      ) : (
+        <View
+          pointerEvents="none"
+          style={[
+            fill,
+            {
+              backgroundColor: reduceTransparency
+                ? colors.glassSolid
+                : photo
+                  ? colors.glassPhotoFallback
+                  : colors.glassFallback,
+            },
+          ]}
+        />
+      )}
+      {/* Rim and top-edge sheen: catches light like the edge of cut glass. */}
+      <View
+        pointerEvents="none"
+        style={[
+          fill,
+          {
+            borderWidth: StyleSheet.hairlineWidth * 2,
+            borderColor: colors.glassRim,
+            experimental_backgroundImage: `linear-gradient(to bottom, ${colors.glassSheen} 0%, rgba(255, 255, 255, 0) 38%)`,
+          },
+        ]}
+      />
+      {children}
+    </View>
+  );
+}

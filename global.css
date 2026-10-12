@@ -33,6 +33,8 @@
   --color-severity-mild: 46 107 79; /* Sage Green #2E6B4F */
   --color-severity-moderate: 245 158 11; /* Warning #F59E0B */
   --color-severity-high: 139 90 43; /* Earth brown #8B5A2B */
+  --color-glass: 255 255 255; /* Frosted glass fill (use with alpha, e.g. bg-glass/55) */
+  --color-glass-edge: 255 255 255; /* Glass rim highlight (use with alpha) */
 }
 
 .dark:root {
@@ -65,4 +67,6 @@
   --color-severity-mild: 127 176 141;
   --color-severity-moderate: 251 191 36;
   --color-severity-high: 196 141 92;
+  --color-glass: 30 42 36;
+  --color-glass-edge: 74 94 82;
 }

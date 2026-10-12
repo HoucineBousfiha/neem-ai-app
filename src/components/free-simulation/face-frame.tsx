@@ -36,6 +36,8 @@ export function FaceFrame({ imagePath, width, height, label }: { imagePath?: str
           cachePolicy="memory-disk"
         />
       )}
+      {/* Hairline glass rim along the photo edge. */}
+      <View pointerEvents="none" className="absolute inset-0 rounded-[22px] border border-on-photo/35" />
       {corners.map((corner, i) => (
         <View
           key={i}

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConcernRow } from "@/components/free-simulation/concern-row";
 import { FaceFrame } from "@/components/free-simulation/face-frame";
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import {
   STEP_PADDING_X,
@@ -95,7 +96,7 @@ export default function SkinProfile() {
             >
               {({ pressed }) => (
                 <View
-                  className="h-9 items-center justify-center rounded-full bg-accent/25 px-4 dark:bg-surface-muted"
+                  className={`h-9 items-center justify-center rounded-full px-4 ${GLASS_LITE}`}
                   style={{ opacity: pressed ? 0.7 : 1 }}
                 >
                   <Text
@@ -109,16 +110,16 @@ export default function SkinProfile() {
             </Pressable>
           </View>
 
-          <View className="mt-3 rounded-[18px] border border-accent/40 bg-canvas/80 py-1.5 dark:border-border dark:bg-surface/70">
+          <GlassSurface radius={22} className="mt-3 py-1.5">
             {STATIC_SKIN_PROFILE.map((item, i) => (
               <Fragment key={item.concern}>
                 {i > 0 && (
-                  <View className="mx-4 h-px bg-accent/30 dark:bg-border" />
+                  <View className="mx-4 h-px bg-accent/30 dark:bg-glass-edge/60" />
                 )}
                 <ConcernRow item={item} index={i} />
               </Fragment>
             ))}
-          </View>
+          </GlassSurface>
         </View>
       </ScrollView>
 

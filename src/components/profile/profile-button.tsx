@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
+
+import { GlassSurface } from "@/components/glass/glass-surface";
 
 import { UserAvatar } from "./user-avatar";
 
@@ -15,9 +17,10 @@ export function ProfileButton() {
       onPress={() => router.push("/profile")}
     >
       {({ pressed }) => (
-        <View className="rounded-full border-2 border-canvas dark:border-surface" style={{ opacity: pressed ? 0.75 : 1 }}>
+        // Avatar set in a glass ring, like a jewel in its bezel.
+        <GlassSurface radius={22} style={{ padding: 3, transform: [{ scale: pressed ? 0.94 : 1 }] }}>
           <UserAvatar size={36} />
-        </View>
+        </GlassSurface>
       )}
     </Pressable>
   );
