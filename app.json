@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.houcine-expo.neem-ai-app"
+      "bundleIdentifier": "com.houcine-expo.neem-ai-app",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -47,11 +50,30 @@
         }
       ],
       "@clerk/expo",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Neem uses your camera to photograph the skincare product you want to try.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Neem opens your photos so you can choose a picture of a skincare product.",
+          "cameraPermission": "Neem uses your camera to photograph the skincare product you want to try.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "fr": "./languages/fr.json",
+      "ar": "./languages/ar.json"
     }
   }
 }
