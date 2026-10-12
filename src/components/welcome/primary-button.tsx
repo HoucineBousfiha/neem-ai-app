@@ -1,0 +1,53 @@
+import { SymbolView } from "expo-symbols";
+import { ActivityIndicator, I18nManager, Pressable, Text, View } from "react-native";
+
+import { useThemeColors } from "@/theme/colors";
+
+/** Large brand call-to-action: deep green gradient capsule with a forward arrow. */
+export function PrimaryButton({ label, onPress, loading = false }: { label: string; onPress: () => void; loading?: boolean }) {
+  const colors = useThemeColors();
+
+  // Visuals live on an inner View: NativeWind drops a function `style` on Pressable.
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: loading, disabled: loading }}
+      disabled={loading}
+      onPress={onPress}
+    >
+      {({ pressed }) => (
+        <View
+          className="h-[50px] flex-row items-center justify-center gap-2.5 rounded-full border-2 border-on-brand/80 dark:border-on-brand/15"
+          style={{
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+            opacity: pressed ? 0.94 : 1,
+            // Forest fill of the sign-in "Continue with Email" button; lighter in light mode.
+            experimental_backgroundImage: [
+              `radial-gradient(ellipse 55% 60% at 50% 0%, ${colors.ctaForestGlow} 0%, ${colors.ctaForestGlow}00 100%)`,
+              `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 45%, ${colors.ctaForestDeep} 100%)`,
+            ].join(", "),
+            boxShadow: [
+              { offsetX: 0, offsetY: 12, blurRadius: 24, spreadDistance: -6, color: colors.shadow },
+              { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true },
+            ],
+          }}
+        >
+          <Text className="font-display-medium text-[19px] text-on-brand">{label}</Text>
+          {loading ? (
+            <ActivityIndicator size="small" color={colors.onBrand} />
+          ) : (
+            <SymbolView
+              name={{ ios: "arrow.right", android: "arrow_forward" }}
+              weight="regular"
+              size={18}
+              tintColor={colors.onBrand}
+              // Nudged down to the optical middle of Playfair's lowercase letters.
+              style={{ transform: [{ translateY: 2.5 }, ...(I18nManager.isRTL ? [{ scaleX: -1 }] : [])] }}
+            />
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+}

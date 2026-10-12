@@ -1,5 +1,24 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Tech stack
+
+| Area | Tool | Notes |
+|---|---|---|
+| App | React Native + Expo (SDK in `package.json`), Expo Router | Development builds via `expo-dev-client`, not Expo Go |
+| Styling | NativeWind v4 (Tailwind CSS 3) | Theme tokens in `global.css` + `tailwind.config.js` |
+| Auth | Clerk (`@clerk/expo`) | Server verifies the Clerk session JWT on every API request |
+| Database | Neon (serverless PostgreSQL) | Accessed only from server code (API routes, Inngest functions) |
+| ORM | Drizzle ORM | Schema, queries and migrations (`drizzle-kit`) for the Neon database |
+| Background jobs | Inngest | Background jobs and scheduled tasks; Inngest Dev Server locally |
+| Images | ImageKit | Storage, upload and URL transformations (see rule 3) |
+| Errors & monitoring | Sentry (`@sentry/react-native`) | Initialized in `src/app/_layout.tsx` |
+| Code review | CodeRabbit | Reviews every GitHub pull request |
+
+### Navigation: native tabs (iOS only for now)
+
+- The main tab bar on **iOS** uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`). Put it in a `_layout.ios.tsx` file.
+- The **Android** navigation has not been designed yet. Don't build Android tabs; keep a minimal `_layout.tsx` next to the iOS file (Expo Router needs a non-platform fallback) until the Android design exists.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

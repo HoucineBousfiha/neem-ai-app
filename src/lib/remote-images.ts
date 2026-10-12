@@ -1,0 +1,68 @@
+import { Image } from "expo-image";
+import { Dimensions } from "react-native";
+
+import { imageKitUrl } from "./imagekit";
+
+// Every remote image the app shows, defined once so screens and the preloader
+// request exactly the same URLs (and therefore hit the same cache entries).
+
+type Window = { width: number; height: number };
+
+/**
+ * Auth backdrop photo (941×1672): drawn at 92% of the screen height so the face is framed
+ * like the design, but never narrower than the screen (16:9 phones like the iPhone SE).
+ */
+export function authBackdropSize({ width, height }: Window) {
+  const aspect = 941 / 1672;
+  const imageHeight = Math.max(height * 0.92, width / aspect);
+  return { width: imageHeight * aspect, height: imageHeight };
+}
+
+export const remoteImages = {
+  logoMark: () => imageKitUrl("neem/onboarding/logo-mark.png", { width: 50 }),
+  welcomeLeaves: (w: Window) => imageKitUrl("neem/onboarding/leaves-bg.png", { width: w.width }),
+  // Day 0 / Day 90 faces for the compare slider: same 1024×1229 canvas, aligned pixel for pixel.
+  // Requested at their largest possible size (90% of the screen) so the URLs don't depend on layout.
+  welcomeFaceDay0: (w: Window) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width: w.width * 0.9 }),
+  welcomeFaceDay90: (w: Window) => imageKitUrl("neem/onboarding/face-day90-v1.png", { width: w.width * 0.9 }),
+  authBackdrop: (w: Window) => imageKitUrl("neem/auth/auth-bg.png", { width: authBackdropSize(w).width }),
+  // Tiny pre-blurred copy for the full-bleed fill; scaling it up only adds softness.
+  authBackdropBlur: () => imageKitUrl("neem/auth/auth-bg.png", { width: 32, blur: 6 }),
+  envelopeIcon: () => imageKitUrl("neem/auth/envelope.svg", { width: 31 }),
+  googleIcon: () => imageKitUrl("neem/auth/google-g.svg", { width: 34 }),
+};
+
+function screen(): Window {
+  return Dimensions.get("window");
+}
+
+export function welcomeImages() {
+  const w = screen();
+  return [
+    remoteImages.welcomeLeaves(w),
+    remoteImages.welcomeFaceDay0(w),
+    remoteImages.welcomeFaceDay90(w),
+    remoteImages.logoMark(),
+  ];
+}
+
+export function authImages() {
+  const w = screen();
+  return [
+    remoteImages.authBackdrop(w),
+    remoteImages.authBackdropBlur(),
+    remoteImages.envelopeIcon(),
+    remoteImages.googleIcon(),
+  ];
+}
+
+/**
+ * Downloads images into the memory and disk caches so screens draw them on their first frame.
+ * Resolves after `timeoutMs` at the latest, so a slow network never blocks the app.
+ */
+export function prefetchImages(urls: string[], timeoutMs = 3000) {
+  return Promise.race([
+    Image.prefetch(urls, "memory-disk").catch(() => false),
+    new Promise<false>((resolve) => setTimeout(() => resolve(false), timeoutMs)),
+  ]);
+}

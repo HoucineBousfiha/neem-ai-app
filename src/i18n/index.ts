@@ -1,0 +1,69 @@
+import { reloadAppAsync } from "expo";
+import { createInstance } from "i18next";
+import { initReactI18next } from "react-i18next";
+import { I18nManager } from "react-native";
+
+import { readPreferences, writePreferences } from "@/lib/preferences";
+
+import ar from "./locales/ar";
+import en from "./locales/en";
+import fr from "./locales/fr";
+
+export const LANGUAGES = [
+  { code: "en", nativeName: "English" },
+  { code: "fr", nativeName: "Français" },
+  { code: "ar", nativeName: "العربية" },
+] as const;
+
+export type Language = (typeof LANGUAGES)[number]["code"];
+
+const RTL_LANGUAGES: readonly Language[] = ["ar"];
+
+function isLanguage(value: unknown): value is Language {
+  return LANGUAGES.some((l) => l.code === value);
+}
+
+function deviceLanguage(): Language {
+  const tag = Intl.DateTimeFormat().resolvedOptions().locale.split("-")[0];
+  return isLanguage(tag) ? tag : "en";
+}
+
+const i18n = createInstance();
+
+const saved = readPreferences().language;
+const initial: Language = isLanguage(saved) ? saved : deviceLanguage();
+
+i18n.use(initReactI18next).init({
+  resources: { en: { translation: en }, fr: { translation: fr }, ar: { translation: ar } },
+  lng: initial,
+  fallbackLng: "en",
+  initAsync: false,
+  interpolation: { escapeValue: false },
+});
+
+/** Layout direction only changes after a restart, so apply it now and reload if it differs. */
+function applyDirection(language: Language) {
+  const rtl = RTL_LANGUAGES.includes(language);
+  if (I18nManager.isRTL === rtl) return false;
+  I18nManager.allowRTL(rtl);
+  I18nManager.forceRTL(rtl);
+  return true;
+}
+
+if (applyDirection(initial)) {
+  void reloadAppAsync("Apply layout direction");
+}
+
+export async function setLanguage(language: Language) {
+  writePreferences({ language });
+  await i18n.changeLanguage(language);
+  if (applyDirection(language)) {
+    await reloadAppAsync("Language direction changed");
+  }
+}
+
+export function currentLanguage(): Language {
+  return isLanguage(i18n.language) ? i18n.language : "en";
+}
+
+export default i18n;

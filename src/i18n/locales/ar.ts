@@ -1,0 +1,75 @@
+import type { Translation } from "./en";
+
+const ar: Translation = {
+  language: {
+    changeLabel: "تغيير اللغة",
+  },
+  auth: {
+    headline: "بشرتك.\nبقوّة\nالذكاء.",
+    subtitle: "ابدأ الآن واكتشف إمكانات بشرتك.",
+    continueEmail: "المتابعة بالبريد الإلكتروني",
+    continueGoogle: "المتابعة عبر Google",
+    continueApple: "المتابعة عبر Apple",
+    legal: "بالمتابعة، فإنك توافق على <terms>شروط الخدمة</terms> و<privacy>سياسة الخصوصية</privacy>.",
+  },
+  emailAuth: {
+    back: "رجوع",
+    title: "المتابعة بالبريد الإلكتروني",
+    subtitle: "سجّل الدخول، أو أنشئ حسابك في لحظات.",
+    emailLabel: "البريد الإلكتروني",
+    emailPlaceholder: "you@example.com",
+    passwordLabel: "كلمة المرور",
+    passwordPlaceholder: "8 أحرف على الأقل",
+    showPassword: "إظهار كلمة المرور",
+    hidePassword: "إخفاء كلمة المرور",
+    submit: "متابعة",
+    verifyTitle: "تحقّق من بريدك",
+    verifySubtitle: "أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى {{email}}.",
+    codeLabel: "رمز التحقق",
+    verify: "تحقّق",
+    resend: "إرسال رمز جديد",
+    codeResent: "تم إرسال رمز جديد.",
+    useDifferentEmail: "استخدام بريد إلكتروني آخر",
+  },
+  authErrors: {
+    incorrectPassword: "كلمة المرور غير صحيحة. حاول مرة أخرى.",
+    invalidEmail: "أدخل بريدًا إلكترونيًا صالحًا.",
+    passwordTooShort: "استخدم 8 أحرف على الأقل.",
+    passwordPwned: "ظهرت كلمة المرور هذه في تسريب بيانات. يُرجى اختيار كلمة أخرى.",
+    incorrectCode: "الرمز غير صحيح.",
+    expiredCode: "انتهت صلاحية الرمز. أرسل رمزًا جديدًا.",
+    socialAccount: "هذا البريد مرتبط بـ Google أو Apple. تابع باستخدام ذلك الخيار.",
+    tooManyRequests: "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+    generic: "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
+  },
+  home: {
+    greeting: "مرحبًا، {{name}}",
+    greetingNoName: "مرحبًا",
+    subtitle: "لقد سجّلت الدخول إلى Neem.",
+    signOut: "تسجيل الخروج",
+    deleteAccount: "حذف الحساب",
+    deleteConfirmTitle: "هل تريد حذف حسابك؟",
+    deleteConfirmMessage: "سيتم حذف حسابك وبياناتك الشخصية نهائيًا. لا يمكن التراجع عن ذلك.",
+    deleteConfirm: "حذف",
+    cancel: "إلغاء",
+    deleteFailed: "تعذّر حذف حسابك. يُرجى المحاولة مرة أخرى.",
+  },
+  welcome: {
+    tagline: "محاكي العناية بالبشرة بالذكاء الاصطناعي",
+    headline: "نتائج حقيقية.\nتُعاينها بالذكاء الاصطناعي.",
+    subtitle:
+      "اختر وجهًا، وحدّد مشكلات بشرتك، وامسح منتجًا، وشاهد النتائج المحتملة مع مرور الوقت.",
+    getStarted: "ابدأ الآن",
+    previewLabel: "البشرة المحاكاة في اليوم 0 واليوم 90",
+    previewHint: "اسحب لأعلى أو لأسفل لإظهار المزيد من اليوم 0 أو اليوم 90",
+    day0: "اليوم 0",
+    day90: "اليوم 90",
+    features: {
+      faces: "وجوه\nواقعية",
+      simulation: "محاكاة\nذكية",
+      science: "مستوحى\nمن العلم",
+    },
+  },
+};
+
+export default ar;

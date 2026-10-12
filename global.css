@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Neem theme tokens as RGB channels (see tailwind.config.js). */
+:root {
+  --color-background: 250 250 246; /* Warm White #FAFAF6 */
+  --color-surface: 255 255 255;
+  --color-surface-muted: 245 243 236; /* Cream #F5F3EC */
+  --color-foreground: 31 41 55; /* Charcoal #1F2937 */
+  --color-foreground-muted: 71 85 105; /* Slate #475569 */
+  --color-foreground-subtle: 148 163 184; /* Muted Gray #94A3B8 */
+  --color-border: 240 239 234; /* Border #F0EFEA */
+  --color-input: 229 231 235; /* Light Gray #E5E7EB */
+  --color-primary: 15 81 50; /* Forest Green #0F5132 */
+  --color-primary-foreground: 255 255 255;
+  --color-secondary: 46 107 79; /* Sage Green #2E6B4F */
+  --color-secondary-foreground: 255 255 255;
+  --color-accent: 167 196 160; /* Soft Green #A7C4A0 */
+  --color-highlight: 212 231 216; /* Highlight #D4E7D8 */
+  --color-success: 34 197 94; /* #22C55E */
+  --color-warning: 245 158 11; /* #F59E0B */
+  --color-error: 239 68 68; /* #EF4444 */
+  --color-info: 59 130 246; /* #3B82F6 */
+  --color-canvas: 247 242 232; /* Cream canvas behind full-bleed screens #F7F2E8 */
+  --color-heading: 11 58 36; /* Deep forest for display headings #0B3A24 */
+  --color-brand: 31 107 64; /* Button gradient start #1F6B40 */
+  --color-brand-deep: 18 82 48; /* Button gradient end #125230 */
+  --color-on-brand: 247 242 232; /* Text on brand surfaces #F7F2E8 */
+  --color-mark: 28 104 62; /* Logo mark + feature icons #1C683E */
+  --color-on-photo: 245 242 231; /* Cream text over photo backdrops #F5F2E7 */
+  --color-on-cta-light: 6 46 26; /* Deep forest text on cream sign-in buttons #062E1A */
+}
+
+.dark:root {
+  --color-background: 14 20 17;
+  --color-surface: 23 31 27;
+  --color-surface-muted: 32 42 37;
+  --color-foreground: 245 243 236;
+  --color-foreground-muted: 167 176 170;
+  --color-foreground-subtle: 120 132 125;
+  --color-border: 44 56 50;
+  --color-input: 58 72 65;
+  --color-primary: 167 196 160;
+  --color-primary-foreground: 14 20 17;
+  --color-secondary: 127 176 141;
+  --color-secondary-foreground: 14 20 17;
+  --color-accent: 46 107 79;
+  --color-highlight: 30 58 42;
+  --color-success: 74 222 128;
+  --color-warning: 251 191 36;
+  --color-error: 248 113 113;
+  --color-info: 96 165 250;
+  --color-canvas: 11 17 14;
+  --color-heading: 241 236 224;
+  --color-brand: 44 116 78;
+  --color-brand-deep: 22 76 48;
+  --color-on-brand: 247 242 232;
+  --color-mark: 143 184 152;
+  --color-on-photo: 241 236 224;
+  --color-on-cta-light: 241 236 224;
+}

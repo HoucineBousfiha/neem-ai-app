@@ -1,0 +1,80 @@
+import { SymbolView } from "expo-symbols";
+import type { ReactNode } from "react";
+import { ActivityIndicator, I18nManager, Pressable, Text, View } from "react-native";
+
+import { useThemeColors } from "@/theme/colors";
+
+type Props = {
+  label: string;
+  icon: ReactNode;
+  variant: "brand" | "light";
+  onPress: () => void;
+  /** Swaps the arrow for a spinner while this option is signing the user in. */
+  loading?: boolean;
+  disabled?: boolean;
+};
+
+/** Sign-in capsule: provider icon at the start, centered label, forward arrow (or spinner) at the end. */
+export function AuthButton({ label, icon, variant, onPress, loading = false, disabled = false }: Props) {
+  const colors = useThemeColors();
+  const brand = variant === "brand";
+
+  // Visuals live on an inner View: NativeWind drops a function `style` on Pressable.
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: loading, disabled: disabled || loading }}
+      disabled={disabled || loading}
+      onPress={onPress}
+    >
+      {({ pressed }) => (
+        <View
+          className={`h-[58px] flex-row items-center justify-center rounded-full px-16 ${
+            brand ? "border-2 border-on-brand/80 dark:border-on-brand/15" : ""
+          }`}
+          style={{
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+            opacity: pressed ? 0.92 : 1,
+            // The brand variant matches the welcome screen's Get Started button.
+            experimental_backgroundImage: brand
+              ? [
+                  `radial-gradient(ellipse 55% 60% at 50% 0%, ${colors.ctaForestGlow} 0%, ${colors.ctaForestGlow}00 100%)`,
+                  `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 45%, ${colors.ctaForestDeep} 100%)`,
+                ].join(", ")
+              : `linear-gradient(180deg, ${colors.ctaLight} 0%, ${colors.ctaLightDeep} 100%)`,
+            boxShadow: [
+              brand
+                ? { offsetX: 0, offsetY: 12, blurRadius: 24, spreadDistance: -6, color: colors.shadow }
+                : { offsetX: 0, offsetY: 10, blurRadius: 24, spreadDistance: -8, color: "rgba(0, 0, 0, 0.35)" },
+              { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true },
+            ],
+          }}
+        >
+          <View className="absolute start-[22px] w-[38px] items-center">{icon}</View>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.15}
+            className={`font-sans text-[16px] ${brand ? "text-on-photo" : "text-on-cta-light"}`}
+          >
+            {label}
+          </Text>
+          <View className="absolute end-[21px]">
+            {loading ? (
+              <ActivityIndicator size="small" color={brand ? colors.onPhoto : colors.onCtaLight} />
+            ) : (
+              <SymbolView
+                name={{ ios: "arrow.right", android: "arrow_forward" }}
+                weight="light"
+                size={19}
+                tintColor={brand ? colors.onPhoto : colors.onCtaLight}
+                style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+              />
+            )}
+          </View>
+        </View>
+      )}
+    </Pressable>
+  );
+}

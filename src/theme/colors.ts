@@ -1,0 +1,69 @@
+import { useColorScheme } from "nativewind";
+
+// JS mirror of the theme tokens in global.css, for props that can't take a
+// className (gradients, shadows, tint colors). Keep both files in sync.
+const light = {
+  canvas: "#F7F2E8",
+  canvasGlow: "#FCF8EF",
+  heading: "#0B3A24",
+  foreground: "#1F2937",
+  foregroundMuted: "#475569",
+  brand: "#1F6B40",
+  brandDeep: "#125230",
+  onBrand: "#F7F2E8",
+  mark: "#1C683E",
+  accent: "#A7C4A0",
+  shadow: "rgba(15, 81, 50, 0.30)",
+  softShadow: "rgba(15, 81, 50, 0.10)",
+  sheen: "rgba(255, 255, 255, 0.18)",
+  leavesOpacity: 0.85,
+  onPhoto: "#F5F2E7",
+  forestDeep: "#032A17",
+  // Welcome call to action: a lighter take on the forest fill in light mode.
+  ctaForest: "#24774B",
+  ctaForestDeep: "#125A35",
+  ctaForestGlow: "#4FA374",
+  ctaLight: "#F5F5EE",
+  ctaLightDeep: "#E6E9DC",
+  onCtaLight: "#062E1A",
+  ctaLogo: "#050806",
+  photoScrim: "rgba(3, 24, 12, 0.10)",
+  danger: "#EF4444",
+};
+
+export type ThemeColors = typeof light;
+
+const dark: ThemeColors = {
+  canvas: "#0B110E",
+  canvasGlow: "#0B110E",
+  heading: "#F1ECE0",
+  foreground: "#F5F3EC",
+  foregroundMuted: "#A7B0AA",
+  brand: "#2C744E",
+  brandDeep: "#164C30",
+  onBrand: "#F7F2E8",
+  mark: "#8FB898",
+  accent: "#2E6B4F",
+  shadow: "rgba(0, 0, 0, 0.55)",
+  softShadow: "rgba(0, 0, 0, 0.35)",
+  sheen: "rgba(255, 255, 255, 0.10)",
+  leavesOpacity: 0.25,
+  onPhoto: "#F1ECE0",
+  forestDeep: "#032A17",
+  ctaForest: "#0F4C2D",
+  ctaForestDeep: "#032A17",
+  ctaForestGlow: "#2E7A4C",
+  ctaLight: "#26332C",
+  ctaLightDeep: "#1A251F",
+  onCtaLight: "#F1ECE0",
+  ctaLogo: "#F1ECE0",
+  photoScrim: "rgba(2, 12, 6, 0.40)",
+  danger: "#F87171",
+};
+
+export const palette = { light, dark };
+
+export function useThemeColors(): ThemeColors {
+  const { colorScheme } = useColorScheme();
+  return colorScheme === "dark" ? dark : light;
+}

@@ -1,0 +1,139 @@
+import { useSSO } from "@clerk/expo";
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SymbolView } from "expo-symbols";
+import { Trans, useTranslation } from "react-i18next";
+import { useState } from "react";
+import { Alert, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AuthBackdrop } from "@/components/auth/auth-backdrop";
+import { AuthButton } from "@/components/auth/auth-button";
+import { BrandLockup } from "@/components/brand-lockup";
+import { authErrorMessageKey } from "@/lib/auth-errors";
+import { openLegalPage } from "@/lib/legal";
+import { remoteImages } from "@/lib/remote-images";
+import { useThemeColors } from "@/theme/colors";
+
+type Strategy = "oauth_google" | "oauth_apple";
+
+export default function SignIn() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+
+  const { startSSOFlow } = useSSO();
+  // The option currently signing in: its arrow becomes a spinner and the other options wait.
+  const [pending, setPending] = useState<Strategy | null>(null);
+
+  // Google and Apple open in a browser sheet. Clerk signs the user in, or creates the account
+  // on first use; the root layout's guards then move to the home screen.
+  const continueWith = async (strategy: Strategy) => {
+    if (pending) return;
+    setPending(strategy);
+    try {
+      const { createdSessionId, setActive } = await startSSOFlow({ strategy });
+      // No session means the user closed the sheet: nothing to report.
+      if (createdSessionId && setActive) await setActive({ session: createdSessionId });
+    } catch (err) {
+      console.error(`${strategy} sign-in failed:`, err);
+      Alert.alert(t(authErrorMessageKey(err)));
+    } finally {
+      setPending(null);
+    }
+  };
+
+  return (
+    <View className="flex-1" style={{ backgroundColor: colors.forestDeep }}>
+      {/* The photo is dark in every appearance, so the status bar stays light. */}
+      <StatusBar style="light" />
+      <AuthBackdrop />
+
+      <View className="flex-1" style={{ paddingTop: insets.top + 55, paddingBottom: Math.max(insets.bottom - 12, 16) }}>
+        <View className="ps-[25px]">
+          <BrandLockup tone="onPhoto" />
+        </View>
+
+        <View className="flex-1 justify-center px-[26px] pt-[14px]">
+          <Text
+            numberOfLines={3}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1}
+            className="max-w-[222px] text-left font-display-medium text-[39px] leading-[41px] tracking-[-0.8px] text-on-photo"
+          >
+            {t("auth.headline")}
+          </Text>
+          <Text maxFontSizeMultiplier={1.3} className="mt-5 max-w-[200px] text-left font-sans text-[16px] leading-[22px] text-on-photo">
+            {t("auth.subtitle")}
+          </Text>
+        </View>
+
+        <View className="gap-[13px] px-[34px]">
+          <AuthButton
+            variant="brand"
+            label={t("auth.continueEmail")}
+            disabled={pending !== null}
+            onPress={() => router.push("/sign-in-email")}
+            icon={
+              <Image
+                source={remoteImages.envelopeIcon()}
+                style={{ width: 31, height: 23 }}
+                tintColor={colors.onPhoto}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+              />
+            }
+          />
+          <AuthButton
+            variant="light"
+            label={t("auth.continueGoogle")}
+            loading={pending === "oauth_google"}
+            disabled={pending !== null}
+            onPress={() => continueWith("oauth_google")}
+            icon={
+              <Image
+                source={remoteImages.googleIcon()}
+                style={{ width: 34, height: 34 }}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+              />
+            }
+          />
+          <AuthButton
+            variant="light"
+            label={t("auth.continueApple")}
+            loading={pending === "oauth_apple"}
+            disabled={pending !== null}
+            onPress={() => continueWith("oauth_apple")}
+            icon={
+              <SymbolView
+                name={{ ios: "apple.logo", android: "phone_iphone" }}
+                size={38}
+                tintColor={colors.ctaLogo}
+              />
+            }
+          />
+        </View>
+
+        <LegalNotice />
+      </View>
+    </View>
+  );
+}
+
+/** Consent line under the sign-in options; the two document names open the hosted pages. */
+function LegalNotice() {
+  const link = "font-sans-medium text-on-photo underline";
+  return (
+    <Text maxFontSizeMultiplier={1.4} className="mt-[24px] px-[40px] text-center font-sans text-[12px] leading-[18px] text-on-photo/75">
+      <Trans
+        i18nKey="auth.legal"
+        components={{
+          terms: <Text accessibilityRole="link" className={link} onPress={() => openLegalPage("terms")} />,
+          privacy: <Text accessibilityRole="link" className={link} onPress={() => openLegalPage("privacy")} />,
+        }}
+      />
+    </Text>
+  );
+}

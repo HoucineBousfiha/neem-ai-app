@@ -1,0 +1,75 @@
+import type { Translation } from "./en";
+
+const fr: Translation = {
+  language: {
+    changeLabel: "Changer de langue",
+  },
+  auth: {
+    headline: "Votre peau.\nGuidée par\nl’intelligence.",
+    subtitle: "Commencez et révélez le potentiel de votre peau.",
+    continueEmail: "Continuer avec l’e-mail",
+    continueGoogle: "Continuer avec Google",
+    continueApple: "Continuer avec Apple",
+    legal: "En continuant, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",
+  },
+  emailAuth: {
+    back: "Retour",
+    title: "Continuer avec l’e-mail",
+    subtitle: "Connectez-vous ou créez votre compte en un instant.",
+    emailLabel: "Adresse e-mail",
+    emailPlaceholder: "vous@exemple.com",
+    passwordLabel: "Mot de passe",
+    passwordPlaceholder: "Au moins 8 caractères",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    submit: "Continuer",
+    verifyTitle: "Vérifiez vos e-mails",
+    verifySubtitle: "Saisissez le code à 6 chiffres envoyé à {{email}}.",
+    codeLabel: "Code de vérification",
+    verify: "Vérifier",
+    resend: "Envoyer un nouveau code",
+    codeResent: "Un nouveau code est en route.",
+    useDifferentEmail: "Utiliser une autre adresse e-mail",
+  },
+  authErrors: {
+    incorrectPassword: "Mot de passe incorrect. Veuillez réessayer.",
+    invalidEmail: "Saisissez une adresse e-mail valide.",
+    passwordTooShort: "Utilisez au moins 8 caractères.",
+    passwordPwned: "Ce mot de passe figure dans une fuite de données. Choisissez-en un autre.",
+    incorrectCode: "Ce code est incorrect.",
+    expiredCode: "Ce code a expiré. Demandez-en un nouveau.",
+    socialAccount: "Cette adresse est associée à Google ou Apple. Continuez plutôt avec cette option.",
+    tooManyRequests: "Trop de tentatives. Patientez un instant puis réessayez.",
+    generic: "Une erreur s’est produite. Veuillez réessayer.",
+  },
+  home: {
+    greeting: "Bonjour, {{name}}",
+    greetingNoName: "Bonjour",
+    subtitle: "Vous êtes connecté à Neem.",
+    signOut: "Se déconnecter",
+    deleteAccount: "Supprimer le compte",
+    deleteConfirmTitle: "Supprimer votre compte ?",
+    deleteConfirmMessage: "Votre compte et vos données personnelles seront supprimés définitivement. Cette action est irréversible.",
+    deleteConfirm: "Supprimer",
+    cancel: "Annuler",
+    deleteFailed: "Impossible de supprimer votre compte. Veuillez réessayer.",
+  },
+  welcome: {
+    tagline: "SIMULATEUR DE SOINS PAR IA",
+    headline: "De vrais résultats.\nVisualisés par l’IA.",
+    subtitle:
+      "Choisissez un visage, décrivez votre peau, scannez un produit et voyez les résultats possibles au fil du temps.",
+    getStarted: "Commencer",
+    previewLabel: "Peau simulée au jour 0 et au jour 90",
+    previewHint: "Balayez vers le haut ou le bas pour afficher plus du jour 0 ou du jour 90",
+    day0: "Jour 0",
+    day90: "Jour 90",
+    features: {
+      faces: "Visages\nréalistes",
+      simulation: "Simulation\npar IA",
+      science: "Inspiré par\nla science",
+    },
+  },
+};
+
+export default fr;
