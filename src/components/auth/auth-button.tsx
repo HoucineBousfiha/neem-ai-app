@@ -31,7 +31,9 @@ export function AuthButton({ label, icon, variant, onPress, loading = false, dis
       {({ pressed }) => (
         <View
           className={`h-[58px] flex-row items-center justify-center rounded-full px-16 ${
-            brand ? "border-2 border-on-brand/80 dark:border-on-brand/15" : ""
+            // Get Started's rim is cream/80 (light) and cream/15 (dark) over a plain canvas. Over the
+            // dark photo those read as a heavy ring and a missing edge, so the strengths are tuned to look the same here.
+            brand ? "border-2 border-on-brand/35 dark:border-on-brand/30" : ""
           }`}
           style={{
             transform: [{ scale: pressed ? 0.98 : 1 }],

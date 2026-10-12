@@ -4,12 +4,17 @@ import { File, Paths } from "expo-file-system";
 // Read synchronously at startup so the first frame already uses the saved values.
 type Preferences = {
   language?: string;
+  appearance?: string;
 };
 
-const file = new File(Paths.document, "preferences.json");
+// Created on first use, not at import: release builds also load this module on web/Node to export
+// the API routes, where expo-file-system isn't available (readPreferences then returns {}).
+let cachedFile: File | undefined;
+const getFile = () => (cachedFile ??= new File(Paths.document, "preferences.json"));
 
 export function readPreferences(): Preferences {
   try {
+    const file = getFile();
     return file.exists ? (JSON.parse(file.textSync()) as Preferences) : {};
   } catch {
     return {};
@@ -18,6 +23,7 @@ export function readPreferences(): Preferences {
 
 export function writePreferences(patch: Partial<Preferences>) {
   const next = { ...readPreferences(), ...patch };
+  const file = getFile();
   if (!file.exists) file.create();
   file.write(JSON.stringify(next));
 }

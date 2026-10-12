@@ -96,7 +96,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 
 **M2 — Face & skin**
 - [ ] Generate + curate ~12 synthetic face models, upload to ImageKit, seed `face_models`
-- [ ] Choose model screen (Women/Men tabs)
+- [x] Choose model screen (Women/Men tabs)
 - [ ] Describe skin (text + chips) → OpenAI structured parse
 - [ ] Skin profile review + edit
 

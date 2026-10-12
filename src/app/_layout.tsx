@@ -1,5 +1,6 @@
 import "../../global.css";
 import "@/i18n";
+import "@/theme/appearance";
 
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
@@ -13,6 +14,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
+import { AccountProvider, useAccount } from "@/lib/account";
+import { useThemeColors } from "@/theme/colors";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
@@ -33,12 +36,22 @@ Sentry.init({
   // Off: users upload face photos, so don't attach IP addresses or other PII by default.
   sendDefaultPii: false,
   tracesSampleRate: __DEV__ ? 1.0 : 0.2,
+  // Only our own API routes get trace headers (sentry-trace, baggage), not Clerk, ImageKit or other hosts.
+  tracePropagationTargets: [/^(https?:\/\/[^/]+)?\/api\//],
   profilesSampleRate: 1.0, // relative to tracesSampleRate
+  // Sentry Logs: console.warn/error are forwarded automatically; use Sentry.logger for structured logs.
   enableLogs: true,
-  // Replay masks all text and images by default; keep it that way.
+  // In release builds, only send info and above (Sentry.logger.debug/trace stay local).
+  beforeSendLog: (log) => (__DEV__ || (log.level !== "debug" && log.level !== "trace") ? log : null),
+  // Session Replay: every session in dev, 10% in production, plus every session that hits an error.
+  replaysSessionSampleRate: __DEV__ ? 1.0 : 0.1,
   replaysOnErrorSampleRate: 1.0,
-  replaysSessionSampleRate: 0.1,
-  integrations: [navigationIntegration, Sentry.mobileReplayIntegration()],
+  integrations: [
+    navigationIntegration,
+    // Users upload face photos: keep all text, images and vectors masked in replays.
+    Sentry.mobileReplayIntegration({ maskAllText: true, maskAllImages: true, maskAllVectors: true }),
+    Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
+  ],
   enableNativeFramesTracking: !isRunningInExpoGo(),
 });
 
@@ -71,15 +84,38 @@ function RootLayout() {
   return (
     // tokenCache keeps the session in the keychain, so users stay signed in across launches.
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <RootStack assetsReady={ready} />
+      <AccountProvider>
+        <RootStack assetsReady={ready} />
+      </AccountProvider>
     </ClerkProvider>
   );
 }
 
+// On launch, keep the splash for at most this long while a signed-in user's account loads,
+// so returning users go straight to their screen without a flash of the loading screen.
+const ACCOUNT_SPLASH_WAIT_MS = 2500;
+
 function RootStack({ assetsReady }: { assetsReady: boolean }) {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const { state: account } = useAccount();
+  const colors = useThemeColors();
+  const [splashWaitOver, setSplashWaitOver] = useState(false);
+  const [shown, setShown] = useState(false);
+
+  // Tag errors and logs with the Clerk user ID only (no email or name; see sendDefaultPii).
+  useEffect(() => {
+    Sentry.setUser(userId ? { id: userId } : null);
+  }, [userId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashWaitOver(true), ACCOUNT_SPLASH_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Keep the splash until Clerk has restored the session, so signed-in users never see the welcome screen flash.
-  const ready = assetsReady && isLoaded;
+  // Once shown, the navigator stays mounted: later account loads use the account-loading screen.
+  const ready = shown || (assetsReady && isLoaded && (account.status !== "loading" || splashWaitOver));
+  if (ready && !shown) setShown(true);
 
   useEffect(() => {
     if (ready) SplashScreen.hide();
@@ -87,18 +123,45 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
 
   if (!ready) return null;
 
+  const accountReady = account.status === "ready";
+  // New accounts whose email earned the free credit start with the free simulation, and stay in
+  // it until the credit is used. Everyone else lands on Home.
+  const freeSimulation = accountReady && account.account.freeSimulation;
+
   return (
     <>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
-        {/* Signing in or out swaps the available screens; Expo Router moves to the first allowed one. */}
-        <Stack.Protected guard={isSignedIn}>
-          <Stack.Screen name="home" />
+        {/* Exactly one signed-in group is open at a time; Expo Router moves to it when the guards change. */}
+        <Stack.Protected guard={!!isSignedIn && !accountReady}>
+          <Stack.Screen name="account-loading" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!isSignedIn && freeSimulation}>
+          <Stack.Screen name="free-simulation" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!isSignedIn && accountReady && !freeSimulation}>
+          <Stack.Screen name="home" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        {/* Declared after the main screens, so a guard change never lands on it first. */}
+        <Stack.Protected guard={!!isSignedIn && accountReady}>
+          <Stack.Screen
+            name="profile"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: "fitToContents",
+              sheetGrabberVisible: true,
+              sheetCornerRadius: 32,
+              // The sheet's container shows under the home indicator; paint it like the content.
+              contentStyle: { backgroundColor: colors.canvas },
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!isSignedIn}>
           <Stack.Screen name="index" />
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="sign-in-email" />
+          <Stack.Screen name="sign-up-email" />
+          <Stack.Screen name="forgot-password" />
         </Stack.Protected>
       </Stack>
     </>

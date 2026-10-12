@@ -30,6 +30,10 @@ export const remoteImages = {
   authBackdropBlur: () => imageKitUrl("neem/auth/auth-bg.png", { width: 32, blur: 6 }),
   envelopeIcon: () => imageKitUrl("neem/auth/envelope.svg", { width: 31 }),
   googleIcon: () => imageKitUrl("neem/auth/google-g.svg", { width: 34 }),
+  // Leaves around the edges, transparent in the middle; drawn over the canvas color.
+  describeSkinBackdrop: (w: Window) => imageKitUrl("neem/free-simulation/describe-skin-bg-v1.png", { width: w.width }),
+  // Face model portraits; the path comes from the face_models table.
+  faceModel: (path: string, width: number) => imageKitUrl(path, { width }),
 };
 
 function screen(): Window {

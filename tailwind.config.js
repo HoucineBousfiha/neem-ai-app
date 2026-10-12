@@ -48,6 +48,11 @@ module.exports = {
         mark: token("mark"),
         "on-photo": token("on-photo"),
         "on-cta-light": token("on-cta-light"),
+        severity: {
+          mild: token("severity-mild"),
+          moderate: token("severity-moderate"),
+          high: token("severity-high"),
+        },
       },
       // Families loaded in src/app/_layout.tsx (@expo-google-fonts). One family per weight on native.
       fontFamily: {

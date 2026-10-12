@@ -1,7 +1,7 @@
 import { reloadAppAsync } from "expo";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
-import { I18nManager } from "react-native";
+import { I18nManager, Platform } from "react-native";
 
 import { readPreferences, writePreferences } from "@/lib/preferences";
 
@@ -43,6 +43,9 @@ i18n.use(initReactI18next).init({
 
 /** Layout direction only changes after a restart, so apply it now and reload if it differs. */
 function applyDirection(language: Language) {
+  // Native only: release builds also load this on web/Node to export the API routes, where
+  // I18nManager.isRTL is undefined and there is no app to reload.
+  if (Platform.OS === "web") return false;
   const rtl = RTL_LANGUAGES.includes(language);
   if (I18nManager.isRTL === rtl) return false;
   I18nManager.allowRTL(rtl);
@@ -52,6 +55,11 @@ function applyDirection(language: Language) {
 
 if (applyDirection(initial)) {
   void reloadAppAsync("Apply layout direction");
+}
+
+/** True when switching to `language` flips the layout direction, which restarts the app. */
+export function changesDirection(language: Language) {
+  return I18nManager.isRTL !== RTL_LANGUAGES.includes(language);
 }
 
 export async function setLanguage(language: Language) {
