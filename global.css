@@ -30,6 +30,9 @@
   --color-mark: 28 104 62; /* Logo mark + feature icons #1C683E */
   --color-on-photo: 245 242 231; /* Cream text over photo backdrops #F5F2E7 */
   --color-on-cta-light: 6 46 26; /* Deep forest text on cream sign-in buttons #062E1A */
+  --color-severity-mild: 46 107 79; /* Sage Green #2E6B4F */
+  --color-severity-moderate: 245 158 11; /* Warning #F59E0B */
+  --color-severity-high: 139 90 43; /* Earth brown #8B5A2B */
 }
 
 .dark:root {
@@ -59,4 +62,7 @@
   --color-mark: 143 184 152;
   --color-on-photo: 241 236 224;
   --color-on-cta-light: 241 236 224;
+  --color-severity-mild: 127 176 141;
+  --color-severity-moderate: 251 191 36;
+  --color-severity-high: 196 141 92;
 }

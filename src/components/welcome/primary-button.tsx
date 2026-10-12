@@ -1,10 +1,23 @@
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { ActivityIndicator, I18nManager, Pressable, Text, View } from "react-native";
 
 import { useThemeColors } from "@/theme/colors";
 
-/** Large brand call-to-action: deep green gradient capsule with a forward arrow. */
-export function PrimaryButton({ label, onPress, loading = false }: { label: string; onPress: () => void; loading?: boolean }) {
+/** Large brand call-to-action: deep green gradient capsule with a forward arrow (or another trailing icon). */
+export function PrimaryButton({
+  label,
+  onPress,
+  loading = false,
+  disabled = false,
+  icon,
+}: {
+  label: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  /** Replaces the forward arrow, e.g. a viewfinder for "Scan a product". Not mirrored in RTL. */
+  icon?: SymbolViewProps["name"];
+}) {
   const colors = useThemeColors();
 
   // Visuals live on an inner View: NativeWind drops a function `style` on Pressable.
@@ -12,8 +25,8 @@ export function PrimaryButton({ label, onPress, loading = false }: { label: stri
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ busy: loading, disabled: loading }}
-      disabled={loading}
+      accessibilityState={{ busy: loading, disabled: disabled || loading }}
+      disabled={disabled || loading}
       onPress={onPress}
     >
       {({ pressed }) => (
@@ -21,7 +34,7 @@ export function PrimaryButton({ label, onPress, loading = false }: { label: stri
           className="h-[50px] flex-row items-center justify-center gap-2.5 rounded-full border-2 border-on-brand/80 dark:border-on-brand/15"
           style={{
             transform: [{ scale: pressed ? 0.98 : 1 }],
-            opacity: pressed ? 0.94 : 1,
+            opacity: disabled ? 0.45 : pressed ? 0.94 : 1,
             // Forest fill of the sign-in "Continue with Email" button; lighter in light mode.
             experimental_backgroundImage: [
               `radial-gradient(ellipse 55% 60% at 50% 0%, ${colors.ctaForestGlow} 0%, ${colors.ctaForestGlow}00 100%)`,
@@ -36,6 +49,15 @@ export function PrimaryButton({ label, onPress, loading = false }: { label: stri
           <Text className="font-display-medium text-[19px] text-on-brand">{label}</Text>
           {loading ? (
             <ActivityIndicator size="small" color={colors.onBrand} />
+          ) : icon ? (
+            <SymbolView
+              name={icon}
+              weight="regular"
+              size={19}
+              tintColor={colors.onBrand}
+              // Measured: centers the symbol on the capitals of the Playfair label.
+              style={{ transform: [{ translateY: 1.2 }] }}
+            />
           ) : (
             <SymbolView
               name={{ ios: "arrow.right", android: "arrow_forward" }}
