@@ -15,6 +15,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 
+import { dividerFade } from "@/components/divider-fade";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
@@ -40,7 +41,12 @@ const MIN_SPLIT = 0.12;
 const MAX_SPLIT = 0.88;
 const A11Y_STEP = 0.1;
 
-const SPRING = { damping: 20, stiffness: 180, mass: 0.8, useNativeDriver: true };
+const SPRING = {
+  damping: 20,
+  stiffness: 180,
+  mass: 0.8,
+  useNativeDriver: true,
+};
 
 /**
  * Day 0 / Day 90 face compare with a draggable divider: Day 0 on the start side of the
@@ -53,7 +59,8 @@ export function BeforeAfterPreview() {
   const [height, setHeight] = useState(0);
 
   const width = Math.min(viewport.width * 0.9, height / ASPECT);
-  const onLayout = (e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height);
+  const onLayout = (e: LayoutChangeEvent) =>
+    setHeight(e.nativeEvent.layout.height);
 
   // Divider position as a fraction of the width, measured from the start edge. Core Animated with
   // the native driver: the divider and clip transforms update on the UI thread.
@@ -71,8 +78,18 @@ export function BeforeAfterPreview() {
     void AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
       if (reduceMotion || cancelled) return;
       const to = (toValue: number, duration: number) =>
-        Animated.timing(split, { toValue, duration, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
-      sweep = Animated.sequence([Animated.delay(700), to(0.32, 650), to(0.68, 900), to(0.5, 650)]);
+        Animated.timing(split, {
+          toValue,
+          duration,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        });
+      sweep = Animated.sequence([
+        Animated.delay(700),
+        to(0.32, 650),
+        to(0.68, 900),
+        to(0.5, 650),
+      ]);
       sweep.start();
     });
     return () => {
@@ -87,19 +104,27 @@ export function BeforeAfterPreview() {
     const fromStart = rtl ? 1 - x / width : x / width;
     return Math.min(MAX_SPLIT, Math.max(MIN_SPLIT, fromStart));
   };
-  const springTo = (toValue: number) => Animated.spring(split, { toValue, ...SPRING }).start();
+  const springTo = (toValue: number) =>
+    Animated.spring(split, { toValue, ...SPRING }).start();
   // Touching the face jumps the divider there with a spring; dragging then follows the finger.
   const onTouchStart = (e: GestureResponderEvent) => springTo(toSplit(e));
   const onTouchMove = (e: GestureResponderEvent) => split.setValue(toSplit(e));
 
   // Physical x of the divider (transforms don't follow RTL, so convert here).
-  const lineX = split.interpolate({ inputRange: [0, 1], outputRange: rtl ? [width, 0] : [0, width] });
+  const lineX = split.interpolate({
+    inputRange: [0, 1],
+    outputRange: rtl ? [width, 0] : [0, width],
+  });
   // Day 0 is drawn in a full-size clip view slid so its edge sits on the divider; the image
   // inside slides back the other way, so only the clip moves. Transforms only: no re-layout per frame.
   const clipX = rtl ? lineX : Animated.subtract(lineX, width);
   const clipStyle = { transform: [{ translateX: clipX }] };
-  const day0Style = { transform: [{ translateX: Animated.multiply(clipX, -1) }] };
-  const dividerStyle = { transform: [{ translateX: Animated.subtract(lineX, width / 2) }] };
+  const day0Style = {
+    transform: [{ translateX: Animated.multiply(clipX, -1) }],
+  };
+  const dividerStyle = {
+    transform: [{ translateX: Animated.subtract(lineX, width / 2) }],
+  };
 
   const nudge = (delta: number) => {
     const next = Math.min(MAX_SPLIT, Math.max(MIN_SPLIT, a11ySplit + delta));
@@ -115,17 +140,23 @@ export function BeforeAfterPreview() {
           pointerEvents="box-only"
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}
-          // Keep the drag even if the finger wanders vertically.
-          onResponderTerminationRequest={() => false}
           onResponderGrant={onTouchStart}
           onResponderMove={onTouchMove}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={t("welcome.previewLabel")}
           accessibilityHint={t("welcome.previewHint")}
-          accessibilityValue={{ min: 0, max: 100, now: Math.round((1 - a11ySplit) * 100) }}
+          accessibilityValue={{
+            min: 0,
+            max: 100,
+            now: Math.round((1 - a11ySplit) * 100),
+          }}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-          onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === "increment" ? -A11Y_STEP : A11Y_STEP)}
+          onAccessibilityAction={(e) =>
+            nudge(
+              e.nativeEvent.actionName === "increment" ? -A11Y_STEP : A11Y_STEP,
+            )
+          }
         >
           {/* Alpha mask fades the shoulders and divider out behind the call to action, over any background. */}
           <MaskedView
@@ -146,8 +177,15 @@ export function BeforeAfterPreview() {
               cachePolicy="memory-disk"
               priority="high"
             />
-            <Animated.View style={[{ position: "absolute", inset: 0, overflow: "hidden" }, clipStyle]}>
-              <Animated.View style={[{ position: "absolute", inset: 0 }, day0Style]}>
+            <Animated.View
+              style={[
+                { position: "absolute", inset: 0, overflow: "hidden" },
+                clipStyle,
+              ]}
+            >
+              <Animated.View
+                style={[{ position: "absolute", inset: 0 }, day0Style]}
+              >
                 <Image
                   source={remoteImages.welcomeFaceDay0(viewport)}
                   style={{ width: "100%", height: "100%" }}
@@ -160,13 +198,21 @@ export function BeforeAfterPreview() {
 
             <Animated.View
               pointerEvents="none"
-              style={[{ position: "absolute", inset: 0, top: `${DIVIDER_TOP * 100}%`, alignItems: "center" }, dividerStyle]}
+              style={[
+                {
+                  position: "absolute",
+                  inset: 0,
+                  top: `${DIVIDER_TOP * 100}%`,
+                  alignItems: "center",
+                },
+                dividerStyle,
+              ]}
             >
               <View
                 className="h-full w-[2px]"
-                // Square tip that fades in from nothing above the hair, solid from the forehead down.
+                // Fades in from nothing above the hair (no visible tip), solid from the forehead down.
                 style={{
-                  experimental_backgroundImage: `linear-gradient(to bottom, ${colors.onPhoto}00 0%, ${colors.onPhoto}59 14%, ${colors.onPhoto}E6 34%, ${colors.onPhoto} 50%)`,
+                  experimental_backgroundImage: dividerFade(colors.onPhoto),
                 }}
               />
             </Animated.View>
@@ -180,13 +226,28 @@ export function BeforeAfterPreview() {
           <Bracket side="start" />
           <Bracket side="end" />
 
-          <DayPill label={t("welcome.day0")} variant="before" edge={{ end: `${(1 - DAY0_CONNECTOR_START) * 100}%` }} />
-          <DayPill label={t("welcome.day90")} variant="after" edge={{ start: `${DAY90_CONNECTOR_START * 100}%` }} />
+          <DayPill
+            label={t("welcome.day0")}
+            variant="before"
+            edge={{ end: `${(1 - DAY0_CONNECTOR_START) * 100}%` }}
+          />
+          <DayPill
+            label={t("welcome.day90")}
+            variant="after"
+            edge={{ start: `${DAY90_CONNECTOR_START * 100}%` }}
+          />
 
           <Animated.View
             pointerEvents="none"
             style={[
-              { position: "absolute", start: 0, end: 0, top: `${HANDLE_Y * 100}%`, marginTop: -HANDLE_SIZE / 2, alignItems: "center" },
+              {
+                position: "absolute",
+                start: 0,
+                end: 0,
+                top: `${HANDLE_Y * 100}%`,
+                marginTop: -HANDLE_SIZE / 2,
+                alignItems: "center",
+              },
               dividerStyle,
             ]}
           >
@@ -207,8 +268,18 @@ function Handle() {
       className="flex-row items-center justify-center"
       style={{ width: HANDLE_SIZE, height: HANDLE_SIZE }}
     >
-      <SymbolView name={{ ios: "chevron.left", android: "chevron_left" }} weight="semibold" size={11} tintColor={colors.mark} />
-      <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} weight="semibold" size={11} tintColor={colors.mark} />
+      <SymbolView
+        name={{ ios: "chevron.left", android: "chevron_left" }}
+        weight="semibold"
+        size={11}
+        tintColor={colors.mark}
+      />
+      <SymbolView
+        name={{ ios: "chevron.right", android: "chevron_right" }}
+        weight="semibold"
+        size={11}
+        tintColor={colors.mark}
+      />
     </GlassSurface>
   );
 }
@@ -219,7 +290,12 @@ function Connector({ from, to }: { from: number; to: number }) {
     <View
       pointerEvents="none"
       className="absolute h-[1.5px] bg-mark"
-      style={{ top: `${PILL_CENTER_Y * 100}%`, marginTop: -0.75, start: `${from * 100}%`, width: `${(to - from) * 100}%` }}
+      style={{
+        top: `${PILL_CENTER_Y * 100}%`,
+        marginTop: -0.75,
+        start: `${from * 100}%`,
+        width: `${(to - from) * 100}%`,
+      }}
     />
   );
 }
@@ -230,7 +306,12 @@ function Dot({ at }: { at: number }) {
     <View
       pointerEvents="none"
       className="absolute h-[9px] w-[9px] rounded-full border border-on-photo bg-mark"
-      style={{ top: `${PILL_CENTER_Y * 100}%`, marginTop: -4.5, start: `${at * 100}%`, marginStart: -4.5 }}
+      style={{
+        top: `${PILL_CENTER_Y * 100}%`,
+        marginTop: -4.5,
+        start: `${at * 100}%`,
+        marginStart: -4.5,
+      }}
     />
   );
 }
@@ -255,7 +336,15 @@ function Bracket({ side }: { side: "start" | "end" }) {
 
 type Edge = { start: `${number}%` } | { end: `${number}%` };
 
-function DayPill({ label, variant, edge }: { label: string; variant: "before" | "after"; edge: Edge }) {
+function DayPill({
+  label,
+  variant,
+  edge,
+}: {
+  label: string;
+  variant: "before" | "after";
+  edge: Edge;
+}) {
   return (
     // Glass labels floating over the photo; Day 0 keeps a sage wash so the two days stay distinct.
     <GlassSurface

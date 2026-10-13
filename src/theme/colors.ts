@@ -31,6 +31,15 @@ const light = {
   // Soft dark halo behind light marks drawn straight on a photo or camera feed.
   photoShadow: "rgba(0, 0, 0, 0.35)",
   danger: "#EF4444",
+  // Warm studio backdrop behind the simulation faces (transparent PNGs), top to bottom.
+  studio: "#EFE9DE",
+  studioDeep: "#DDD3C2",
+  // Dims the screen behind a confirmation sheet.
+  scrim: "rgba(3, 42, 23, 0.30)",
+  // Dims the app while the side menu is open.
+  drawerScrim: "rgba(3, 42, 23, 0.42)",
+  // Hex ink for soft shadow lines drawn as gradients (dividers over pale photos).
+  shadowInk: "#1E2A22",
   // Luxury glass (GlassSurface): warm cream tint, bright rim, soft forest shadow.
   glassTint: "rgba(252, 248, 239, 0.30)",
   glassFallback: "rgba(255, 255, 255, 0.62)",
@@ -72,6 +81,11 @@ const dark: ThemeColors = {
   photoScrim: "rgba(2, 12, 6, 0.40)",
   photoShadow: "rgba(0, 0, 0, 0.45)",
   danger: "#F87171",
+  studio: "#1E2622",
+  studioDeep: "#0B110E",
+  scrim: "rgba(0, 0, 0, 0.55)",
+  drawerScrim: "rgba(0, 0, 0, 0.6)",
+  shadowInk: "#000000",
   glassTint: "rgba(18, 28, 23, 0.35)",
   glassFallback: "rgba(26, 36, 31, 0.72)",
   glassSolid: "#18221D",

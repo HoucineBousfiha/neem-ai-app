@@ -1,0 +1,89 @@
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import type { ReactNode } from "react";
+import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { GlassIconButton } from "@/components/glass/glass-icon-button";
+import { useAccount } from "@/lib/account";
+import { remoteImages } from "@/lib/remote-images";
+import { useThemeColors } from "@/theme/colors";
+
+/**
+ * Frame for pages pushed from the menu or the avatar: the leaf backdrop, a glass back button, a
+ * Playfair title with an optional subtitle, scrolling content and an optional fixed footer
+ * (e.g. the Save button).
+ */
+export function Subpage({
+  title,
+  subtitle,
+  backLabel,
+  footer,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  backLabel: string;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const viewport = useWindowDimensions();
+  const { state: account } = useAccount();
+
+  // Restored as the only screen (after a restart, or from a link) there is nothing to go back to:
+  // go to where this account belongs instead.
+  const back = () => {
+    if (router.canGoBack()) return router.back();
+    const freeSimulation = account.status === "ready" && account.account.freeSimulation;
+    router.replace(freeSimulation ? "/free-simulation" : "/home");
+  };
+
+  return (
+    <View className="flex-1 bg-canvas">
+      <Image
+        source={remoteImages.welcomeLeaves(viewport)}
+        style={{ position: "absolute", inset: 0, opacity: colors.leavesOpacity }}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+      />
+
+      <View className="flex-row px-6" style={{ paddingTop: insets.top + 12 }}>
+        <GlassIconButton
+          icon={{ ios: "chevron.left", android: "arrow_back" }}
+          label={backLabel}
+          size={44}
+          onPress={back}
+          directional
+        />
+      </View>
+
+      <ScrollView
+        contentContainerClassName="px-6"
+        contentContainerStyle={{ paddingBottom: footer ? 24 : insets.bottom + 32 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.2}
+          className="mt-6 px-2 text-left font-display text-[34px] leading-[42px] text-heading"
+        >
+          {title}
+        </Text>
+        {subtitle && (
+          <Text maxFontSizeMultiplier={1.3} className="mt-2 px-2 text-left font-sans text-body-lg text-foreground-muted">
+            {subtitle}
+          </Text>
+        )}
+        {children}
+      </ScrollView>
+
+      {footer && (
+        <View className="px-6 pt-2" style={{ paddingBottom: insets.bottom + 12 }}>
+          {footer}
+        </View>
+      )}
+    </View>
+  );
+}

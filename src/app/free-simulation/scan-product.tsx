@@ -216,8 +216,9 @@ export default function ScanProduct() {
 
         {productPhoto ? (
           <View className="mt-6 gap-3 px-6">
-            {/* The product analysis step is pushed from here once it exists. */}
-            <PrimaryButton label={t("scanProduct.usePhoto")} onPress={() => {}} />
+            {/* Goes straight to the timeline for now; product analysis, relevance and the
+                preparing screen will sit in between once the simulation pipeline exists. */}
+            <PrimaryButton label={t("scanProduct.usePhoto")} onPress={() => router.push("/free-simulation/simulation")} />
             <Pressable accessibilityRole="button" onPress={retake}>
               {({ pressed }) => (
                 <View

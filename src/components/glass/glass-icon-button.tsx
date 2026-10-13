@@ -13,32 +13,47 @@ export function GlassIconButton({
   label,
   onPress,
   directional = false,
+  disabled = false,
+  selected,
+  size = SIZE,
 }: {
   icon: SymbolViewProps["name"];
   label: string;
   onPress: () => void;
   directional?: boolean;
+  disabled?: boolean;
+  /** For toggles (e.g. bookmark): announced to screen readers. */
+  selected?: boolean;
+  size?: number;
 }) {
   const colors = useThemeColors();
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={onPress}
+    >
       {({ pressed }) => (
         <GlassSurface
-          radius={SIZE / 2}
+          radius={size / 2}
           style={{
-            width: SIZE,
-            height: SIZE,
+            width: size,
+            height: size,
             alignItems: "center",
             justifyContent: "center",
+            opacity: disabled ? 0.45 : 1,
             transform: [{ scale: pressed ? 0.94 : 1 }],
           }}
         >
           <SymbolView
             name={icon}
-            size={17}
+            size={Math.round(size * 0.42)}
             weight="semibold"
-            tintColor={colors.heading}
+            tintColor={selected ? colors.mark : colors.heading}
             style={{ transform: directional && I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
           />
         </GlassSurface>

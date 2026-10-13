@@ -15,8 +15,8 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
 import { AccountProvider, useAccount } from "@/lib/account";
-import { useThemeColors } from "@/theme/colors";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
+import { SCREEN_TRANSITIONS } from "@/theme/transitions";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
 if (!publishableKey) throw new Error("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY is not set");
@@ -98,7 +98,6 @@ const ACCOUNT_SPLASH_WAIT_MS = 2500;
 function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const { state: account } = useAccount();
-  const colors = useThemeColors();
   const [splashWaitOver, setSplashWaitOver] = useState(false);
   const [shown, setShown] = useState(false);
 
@@ -131,7 +130,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   return (
     <>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
         {/* Exactly one signed-in group is open at a time; Expo Router moves to it when the guards change. */}
         <Stack.Protected guard={!!isSignedIn && !accountReady}>
           <Stack.Screen name="account-loading" options={{ animation: "fade" }} />
@@ -140,21 +139,16 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
           <Stack.Screen name="free-simulation" options={{ animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={!!isSignedIn && accountReady && !freeSimulation}>
-          <Stack.Screen name="home" options={{ animation: "fade" }} />
+          <Stack.Screen name="(main)" options={{ animation: "fade" }} />
         </Stack.Protected>
-        {/* Declared after the main screens, so a guard change never lands on it first. */}
+        {/* Declared after the main screens, so a guard change never lands on them first. */}
         <Stack.Protected guard={!!isSignedIn && accountReady}>
-          <Stack.Screen
-            name="profile"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetGrabberVisible: true,
-              sheetCornerRadius: 32,
-              // The sheet's container shows under the home indicator; paint it like the content.
-              contentStyle: { backgroundColor: colors.canvas },
-            }}
-          />
+          {/* Pages pushed over the main screens from the side menu and the avatar. */}
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="face-model" />
+          {/* Neem Pro paywall: slides up over the app, its steps slide sideways inside. */}
+          <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+          <Stack.Screen name="profile" />
         </Stack.Protected>
         <Stack.Protected guard={!isSignedIn}>
           <Stack.Screen name="index" />
