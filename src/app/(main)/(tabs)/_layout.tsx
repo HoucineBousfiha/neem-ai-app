@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 
 import { GlassTabBar } from "@/components/tabs/glass-tab-bar";
@@ -13,7 +14,16 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, animation: "fade" }}
     >
       <Tabs.Screen name="home" />
-      <Tabs.Screen name="scan" />
+      {/* Scan opens the camera over the app instead of switching tabs, like on iOS. */}
+      <Tabs.Screen
+        name="scan"
+        listeners={{
+          tabPress: (event) => {
+            event.preventDefault();
+            router.push("/scan-product");
+          },
+        }}
+      />
       <Tabs.Screen name="history" />
     </Tabs>
   );

@@ -24,3 +24,11 @@ export function imageKitUrl(path: string, { width, blur }: Options) {
   const transforms = [`w-${px}`, "q-80", "f-auto", ...(blur ? [`bl-${blur}`] : [])];
   return `${endpoint}/${path.replace(/^\//, "")}?tr=${transforms.join(",")}`;
 }
+
+/**
+ * ImageKit delivery URL for a short, silent video, pinned to H.264 MP4. ImageKit's automatic
+ * format can pick WebM for some clients, which the native iOS player can't play.
+ */
+export function imageKitVideoUrl(path: string) {
+  return `${endpoint}/${path.replace(/^\//, "")}?tr=vc-h264,ac-none`;
+}

@@ -9,7 +9,9 @@ import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
 import { Subpage } from "@/components/menu/subpage";
 import { UserAvatar } from "@/components/profile/user-avatar";
+import { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
+import { usePlus, usePurchases } from "@/lib/purchases";
 import { useThemeColors } from "@/theme/colors";
 
 /**
@@ -23,6 +25,9 @@ export default function Profile() {
   const { signOut } = useClerk();
   const api = useApi();
   const [deleting, setDeleting] = useState(false);
+  const isPro = usePlus();
+  const { plusDetails, restore, manage } = usePurchases();
+  const [restoring, setRestoring] = useState(false);
 
   const name = user?.fullName || user?.firstName;
   const email = user?.primaryEmailAddress?.emailAddress;
@@ -39,6 +44,38 @@ export default function Profile() {
       setDeleting(false);
     }
   };
+
+  const restorePurchases = async () => {
+    if (restoring) return;
+    setRestoring(true);
+    try {
+      if (await restore()) Alert.alert(t("paywall.restoredTitle"), t("paywall.restoredBody"));
+      else Alert.alert(t("paywall.nothingToRestoreTitle"), t("paywall.nothingToRestoreBody"));
+    } catch {
+      Alert.alert(t("paywall.restoreFailedTitle"), t("paywall.restoreFailedBody"));
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  const manageSubscription = async () => {
+    if (!(await manage())) Alert.alert(t("profile.manageUnavailableTitle"), t("profile.manageUnavailableBody"));
+  };
+
+  // "Renews on 12 March 2027" / "Ends on …" from the store; Arabic keeps Latin digits.
+  const language = currentLanguage();
+  const planDate = plusDetails?.expiresAt
+    ? new Date(plusDetails.expiresAt).toLocaleDateString(language === "ar" ? "ar-u-nu-latn" : language, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null;
+  const planHint = !isPro
+    ? t("profile.planHint")
+    : planDate
+      ? t(plusDetails?.willRenew ? "profile.renewsOn" : "profile.endsOn", { date: planDate })
+      : t("profile.planHint");
 
   const confirmDelete = () =>
     Alert.alert(t("profile.deleteConfirmTitle"), t("profile.deleteConfirmMessage"), [
@@ -64,31 +101,39 @@ export default function Profile() {
         )}
       </GlassSurface>
 
-      {/* Billing isn't wired yet (RevenueCat), so every account shows the Free plan for now. */}
       <ListGroup title={t("profile.subscription")}>
         <ListRow
           icon={{ ios: "creditcard", android: "credit_card" }}
-          label={t("profile.planName")}
-          hint={t("profile.planHint")}
+          label={isPro ? t("profile.planPlusName") : t("profile.planName")}
+          hint={planHint}
           trailing={
             <View className="rounded-full border border-mark/40 px-2.5 py-1">
               <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[12px] text-mark">
-                {t("profile.planFree")}
+                {isPro ? t("profile.planPlus") : t("profile.planFree")}
               </Text>
             </View>
           }
         />
-        <ListRow
-          icon={{ ios: "sparkles", android: "auto_awesome" }}
-          label={t("profile.upgrade")}
-          hint={t("profile.upgradeHint")}
-          onPress={() => router.push("/paywall")}
-        />
+        {isPro ? (
+          <ListRow
+            icon={{ ios: "gearshape", android: "settings" }}
+            label={t("profile.manage")}
+            hint={t("profile.manageHint")}
+            onPress={() => void manageSubscription()}
+          />
+        ) : (
+          <ListRow
+            icon={{ ios: "sparkles", android: "auto_awesome" }}
+            label={t("profile.upgrade")}
+            hint={t("profile.upgradeHint")}
+            onPress={() => router.push("/paywall")}
+          />
+        )}
         <ListRow
           icon={{ ios: "arrow.clockwise", android: "restore" }}
           label={t("profile.restore")}
-          soon
-          soonLabel={t("profile.soon")}
+          hint={restoring ? t("profile.restoring") : undefined}
+          onPress={() => void restorePurchases()}
         />
       </ListGroup>
 

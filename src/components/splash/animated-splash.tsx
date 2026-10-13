@@ -1,0 +1,119 @@
+import { useEventListener } from "expo";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { type ReactNode, useEffect, useState } from "react";
+import { StyleSheet } from "react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+
+import { remoteImages } from "@/lib/remote-images";
+
+// Frame 0 of the video. The native splash (app.json) uses the same cream, so the handoff is invisible.
+const SPLASH_CREAM = "#F7F6F0";
+// The video streams from ImageKit on the first launch and plays from the device cache after that.
+// Once the app is ready, wait at most this long for its first frame, then skip it.
+const FIRST_FRAME_BUDGET_MS = 1200;
+// Ceiling on playback (the video is 2.6 s), in case it stalls on a slow network.
+const PLAYBACK_LIMIT_MS = 4000;
+const FADE_MS = 320;
+
+/**
+ * Launch animation over the app: plays the Neem splash video once, then fades into the app as soon
+ * as both the video has ended and `ready` is true. The app renders underneath meanwhile, so it is
+ * warm when revealed. Never holds launch: errors, a slow first download and Reduce Motion skip the
+ * video and fade from plain cream.
+ */
+export function AnimatedSplash({ ready, children }: { ready: boolean; children: ReactNode }) {
+  const [visible, setVisible] = useState(true);
+
+  return (
+    <>
+      {children}
+      {visible && <SplashOverlay ready={ready} onFinish={() => setVisible(false)} />}
+    </>
+  );
+}
+
+type Phase = "waiting" | "playing" | "done";
+
+function SplashOverlay({ ready, onFinish }: { ready: boolean; onFinish: () => void }) {
+  const reduceMotion = useReducedMotion();
+  const [phase, setPhase] = useState<Phase>(reduceMotion ? "done" : "waiting");
+  const [budgetOver, setBudgetOver] = useState(false);
+  const opacity = useSharedValue(1);
+
+  // Unmounted with the overlay, which releases the player.
+  const player = useVideoPlayer(reduceMotion ? null : { uri: remoteImages.splashVideo(), useCaching: true }, (p) => {
+    p.muted = true;
+    p.loop = false;
+    // Silent: never pause music the user is already playing.
+    p.audioMixingMode = "mixWithOthers";
+    p.play();
+  });
+
+  const finishVideo = () => setPhase("done");
+  useEventListener(player, "playToEnd", finishVideo);
+  useEventListener(player, "statusChange", ({ status }) => {
+    if (status === "error") finishVideo();
+  });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBudgetOver(true), FIRST_FRAME_BUDGET_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Skip a video that hasn't started by the time the app is ready and the budget is spent.
+  const skipped = phase === "waiting" && ready && budgetOver;
+  const videoDone = phase === "done" || skipped;
+
+  useEffect(() => {
+    if (skipped) player.pause();
+  }, [skipped, player]);
+
+  useEffect(() => {
+    if (phase !== "playing") return;
+    const timer = setTimeout(finishVideo, PLAYBACK_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  // The native splash stays up until the video shows its first frame, or until the video is skipped:
+  // the overlay underneath is the same cream, so either way the swap can't be seen.
+  useEffect(() => {
+    if (phase !== "waiting" || skipped) SplashScreen.hide();
+  }, [phase, skipped]);
+
+  // Leave once the video has ended and the app is ready. If the app is still loading, the last frame
+  // (the full logo) holds, which reads as intentional.
+  useEffect(() => {
+    if (!videoDone || !ready) return;
+    opacity.value = withTiming(0, { duration: FADE_MS }, (finished) => {
+      if (finished) scheduleOnRN(onFinish);
+    });
+  }, [videoDone, ready, opacity, onFinish]);
+
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: SPLASH_CREAM }, fade]}>
+      {/* Dark icons on the cream, even in dark mode. Re-keyed when the app mounts underneath, so it
+          stays the last-mounted status bar (the one that wins) until the overlay is gone. */}
+      <StatusBar key={ready ? "app" : "launch"} style="dark" />
+      {!reduceMotion && (
+        <VideoView
+          player={player}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          nativeControls={false}
+          allowsVideoFrameAnalysis={false}
+          // Android: "cover" in a view overlapping others can draw out of bounds with the default surface.
+          surfaceType="textureView"
+          // A frame that arrives after the video was skipped is ignored: the fade has already begun.
+          onFirstFrameRender={() => {
+            if (phase === "waiting" && !skipped) setPhase("playing");
+          }}
+        />
+      )}
+    </Animated.View>
+  );
+}

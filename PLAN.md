@@ -25,14 +25,14 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 9. **Preparing simulation**: real step status from the server, polling every ~2s; frames appear as they finish.
 10. **Simulation viewer**: 4 frames. Dragging the slider crossfades between neighbouring frames and snaps to 0/30/60/90. Before/after split-line compare against Day 0. Disclaimer chip.
 11. **Timeline summary**: a short text line for each day.
-12. **Save result** → History. "Explore another product" → paywall if the user has no credits and no Pro.
-13. **History / Compare** (Pro): list of saved simulations; side-by-side compare of 2 simulations on the same face and profile (same cached Day 0).
+12. **Save result** → History. "Explore another product" → paywall if the user has no credits and no Plus.
+13. **History / Compare** (Plus): list of saved simulations; side-by-side compare of 2 simulations on the same face and profile (same cached Day 0).
 14. **Profile/Settings**: language, subscription management, restore purchases, **delete account** (App Store requirement).
 
 ## 3. Monetization
 - **Free:** 1 full simulation credit, reserved at start and **consumed only on successful completion** (refunded on failure). The saved result stays viewable forever.
 - **After the credit is used:** the paywall appears on any new-simulation action (new product, new face, edit concerns and re-run, compare). It can be dismissed ("Maybe later").
-- **Pro:** annual (recommended, "Best value") + monthly, no store trial. Prices set in RevenueCat/App Store Connect/Play Console.
+- **Plus:** annual (recommended, "Best value") + monthly, no store trial. Prices set in RevenueCat/App Store Connect/Play Console.
 - **Billing:** RevenueCat (`react-native-purchases`). Custom paywall screen built in the Neem design system, driven by RevenueCat Offerings.
 - **"Unlimited" fair use:** a hidden cap configurable in the DB (default 10/day, 100/month), plus at most 1 generation running per user at a time.
 
@@ -58,7 +58,7 @@ Expo app (src/app, Expo Router)
   4. Day 30 → 60 → 90: progressive image edits, each starting from the previous frame. The size of each change comes from the per-concern relevance (improvement only, never worsening; untargeted concerns stay unchanged; subtle, realistic changes).
   5. Upload each frame to ImageKit and update the status row after each step.
   6. Finalize: mark the simulation completed and consume the credit. `onFailure` marks it failed and releases the credit.
-- **Entitlement source of truth:** RevenueCat. The DB mirrors it via webhook. The server also falls back to the RevenueCat REST API when the mirror says "not Pro" (covers the moments right after a purchase).
+- **Entitlement source of truth:** RevenueCat. The DB mirrors it via webhook. The server also falls back to the RevenueCat REST API when the mirror says "not Plus" (covers the moments right after a purchase).
 - **Funnel metrics:** no analytics vendor. Write an `events` table on the server, plus RevenueCat charts and Sentry.
 
 ## 5. Data model (Neon)
@@ -114,8 +114,8 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 
 **M5 — Save, history, compare**
 - [ ] Save result + History list
-- [ ] Compare two simulations (Pro)
-- [ ] Detailed timeline insights (Pro)
+- [ ] Compare two simulations (Plus)
+- [ ] Detailed timeline insights (Plus)
 
 **M6 — Monetization**
 - [ ] RevenueCat setup (annual + monthly offerings)

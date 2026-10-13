@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Dimensions, Platform } from "react-native";
 
-import { imageKitUrl } from "./imagekit";
+import { imageKitUrl, imageKitVideoUrl } from "./imagekit";
 
 // Every remote image the app shows, defined once so screens and the preloader
 // request exactly the same URLs (and therefore hit the same cache entries).
@@ -42,6 +42,8 @@ export const remoteImages = {
   simulationDay90: (width: number) => imageKitUrl("neem/onboarding/face-day90-v1.png", { width }),
   // Face model portraits; the path comes from the face_models table.
   faceModel: (path: string, width: number) => imageKitUrl(path, { width }),
+  // Launch animation (1080×1920, 2.6 s, ~210 KB): logo and wordmark over leaves; frame 0 is plain cream.
+  splashVideo: () => imageKitVideoUrl("neem/splash/neem-splash-v1.mp4"),
 };
 
 function screen(): Window {

@@ -20,3 +20,29 @@ export const userDeleteRequested = eventType("user/delete.requested", {
 export const clerkUserDeleted = eventType("clerk/user.deleted", {
   schema: staticSchema<{ userId: string }>(),
 });
+
+/**
+ * A RevenueCat webhook delivery (purchase, renewal, cancellation, expiration, transfer…). The
+ * function re-reads each user's status from RevenueCat rather than trusting the event's order.
+ */
+export const revenueCatEventReceived = eventType("revenuecat/event.received", {
+  schema: staticSchema<{
+    type: string;
+    /** Every app user id the event names: the user, their aliases and both sides of a transfer. */
+    appUserIds: string[];
+    productId: string | null;
+    store: string | null;
+    environment: string | null;
+    purchasedAtMs: number | null;
+    expirationAtMs: number | null;
+  }>(),
+});
+
+/**
+ * The app finished a purchase or restore, or the store says Plus while the account doesn't: re-read
+ * the user's entitlement from RevenueCat. Same function as the webhook, so the two never race.
+ * `appUserIds` holds just the signed-in user; it shares the webhook event's concurrency key.
+ */
+export const billingSyncRequested = eventType("billing/sync.requested", {
+  schema: staticSchema<{ appUserIds: [string]; reason: "purchase" | "restore" | "heal" }>(),
+});

@@ -35,9 +35,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F7F6F0"
         }
       ],
       [
@@ -65,7 +63,8 @@
           "cameraPermission": "Neem uses your camera to photograph the skincare product you want to try.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

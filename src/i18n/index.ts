@@ -1,4 +1,5 @@
 import { reloadAppAsync } from "expo";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { I18nManager, Platform } from "react-native";
@@ -46,6 +47,9 @@ function applyDirection(language: Language) {
   // Native only: release builds also load this on web/Node to export the API routes, where
   // I18nManager.isRTL is undefined and there is no app to reload.
   if (Platform.OS === "web") return false;
+  // Expo Go owns the layout direction and ignores forceRTL, so reloading would loop forever.
+  // Arabic text still shows there, in a left-to-right layout; test RTL in a development build.
+  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return false;
   const rtl = RTL_LANGUAGES.includes(language);
   if (I18nManager.isRTL === rtl) return false;
   I18nManager.allowRTL(rtl);

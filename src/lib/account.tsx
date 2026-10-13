@@ -23,11 +23,11 @@ type AccountContextValue = {
   refresh: () => Promise<void>;
   /** Starts over after an error: sync, then wait for the decision again. */
   retry: () => void;
-  /** When the user saved their free simulation in this session (null if they haven't). */
+  /** When the user saved their free simulation (null if they haven't). */
   savedSimulationAt: number | null;
   /**
-   * Saves the free simulation and leaves the flow for Home. Session only for now: the server keeps
-   * the credit until the simulation pipeline exists, so a relaunch opens the free simulation again.
+   * Saves the free simulation and leaves the flow for Home right away. The server records it (and
+   * uses the credit) once, so the flow never comes back: not after a relaunch, nor when Plus ends.
    */
   finishFreeSimulation: () => void;
 };
@@ -111,16 +111,33 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const [saved, setSaved] = useState<{ userId: string; at: number } | null>(null);
   const finishFreeSimulation = useCallback(() => {
-    if (userId) setSaved({ userId, at: Date.now() });
-  }, [userId]);
-  const savedSimulationAt = saved && saved.userId === userId ? saved.at : null;
+    if (!userId) return;
+    setSaved({ userId, at: Date.now() });
+    // Leave for Home now; record it on the server in the background. The call is idempotent, so
+    // retrying is safe. If it still fails, the flow reopens on the next launch to be saved again.
+    void (async () => {
+      for (const delay of [0, 1000, 3000, 8000]) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        try {
+          await api("/api/me/free-simulation", { method: "POST" });
+          return;
+        } catch (err) {
+          if (delay === 8000) Sentry.captureException(err, { tags: { area: "free-simulation" } });
+        }
+      }
+    })();
+  }, [userId, api]);
+  const completedAt =
+    result && result.userId === userId && result.status === "ready" ? result.account.freeSimulationCompletedAt : null;
+  const serverCompletedAt = completedAt ? Date.parse(completedAt) : null;
+  const savedSimulationAt = saved && saved.userId === userId ? saved.at : serverCompletedAt;
 
   const value: AccountContextValue = {
     state:
       !isSignedIn || !userId
         ? { status: "signed-out" }
         : result?.userId === userId && result.attempt === attempt
-          ? result.status === "ready" && savedSimulationAt !== null
+          ? result.status === "ready" && saved !== null && saved.userId === userId
             ? { ...result, account: { ...result.account, freeSimulation: false } }
             : result
           : { userId, status: "loading" },

@@ -20,7 +20,7 @@ const FEATURES: { key: "unlimited" | "timeline" | "compare" | "history" | "insig
   { key: "insights", icon: { ios: "leaf", android: "eco" } },
 ];
 
-/** Paywall, step 1: what Neem Pro includes. Continue leads to the plans. */
+/** Paywall, step 1: what Neem Plus includes. Continue leads to the plans. */
 export default function PaywallFeatures() {
   const { t } = useTranslation();
   const colors = useThemeColors();

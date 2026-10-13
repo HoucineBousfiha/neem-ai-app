@@ -12,7 +12,7 @@ import { useThemeColors } from "@/theme/colors";
 
 const THUMB = 104;
 
-/** History tab: the simulation saved in this session, or an empty state. */
+/** History tab: the saved free simulation, or an empty state. */
 export default function History() {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();

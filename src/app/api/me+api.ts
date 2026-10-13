@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { inngest, userDeleteRequested, userSyncRequested } from "@/inngest/client";
 import { authenticate, unauthorized } from "@/lib/server/clerk";
+import { readPlus } from "@/lib/server/entitlements";
 import { hasFreeSimulation } from "@/lib/server/free-credit";
 
 const LOCALES = ["en", "fr", "ar"];
@@ -15,6 +16,10 @@ export type MeResponse = {
   /** True while the free credit is unused: the app opens the free simulation flow instead of Home. */
   freeSimulation: boolean;
   faceModelId: string | null;
+  /** When the user saved their free simulation (ISO date), or null. */
+  freeSimulationCompletedAt: string | null;
+  /** Neem Plus: new simulations without credits. From the RevenueCat mirror (webhook + /api/billing/sync). */
+  isPro: boolean;
 };
 
 /** The signed-in user's account state; the app polls it after sign-in until the status is decided. */
@@ -22,14 +27,34 @@ export async function GET(request: Request) {
   const userId = await authenticate(request);
   if (!userId) return unauthorized();
 
-  const [user] = await db
-    .select({ freeCreditStatus: users.freeCreditStatus, freeCredits: users.freeCredits, faceModelId: users.faceModelId })
-    .from(users)
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+  const [[user], isPro] = await Promise.all([
+    db
+      .select({
+        freeCreditStatus: users.freeCreditStatus,
+        freeCredits: users.freeCredits,
+        faceModelId: users.faceModelId,
+        freeSimulationCompletedAt: users.freeSimulationCompletedAt,
+      })
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt))),
+    readPlus(userId),
+  ]);
 
   const body: MeResponse = user
-    ? { ...user, freeSimulation: hasFreeSimulation(user) }
-    : { freeCreditStatus: "pending", freeCredits: 0, freeSimulation: false, faceModelId: null };
+    ? {
+        ...user,
+        freeSimulation: hasFreeSimulation(user),
+        freeSimulationCompletedAt: user.freeSimulationCompletedAt?.toISOString() ?? null,
+        isPro,
+      }
+    : {
+        freeCreditStatus: "pending",
+        freeCredits: 0,
+        freeSimulation: false,
+        faceModelId: null,
+        freeSimulationCompletedAt: null,
+        isPro: false,
+      };
   return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }
 

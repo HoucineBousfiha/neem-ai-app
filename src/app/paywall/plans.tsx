@@ -1,28 +1,68 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
-import { PaywallFrame } from "@/components/paywall/paywall-frame";
+import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-frame";
 import { ProBadge } from "@/components/paywall/pro-badge";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { openLegalPage } from "@/lib/legal";
-import { formatPrice, type PlanId, PRO_PLANS, YEARLY_SAVING } from "@/lib/pro-plans";
+import { formatPrice, type PlanId, yearlySaving } from "@/lib/pro-plans";
+import { type Plan, usePurchases } from "@/lib/purchases";
 import { useThemeColors } from "@/theme/colors";
 
-/** Paywall, step 2: yearly (recommended) or monthly, then subscribe. Purchases are mocked for now. */
+/**
+ * Paywall, step 2: yearly (recommended) or monthly, then subscribe. Plans and prices come from the
+ * current RevenueCat offering; in development builds the Test Store simulates the purchase.
+ */
 export default function PaywallPlans() {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const [plan, setPlan] = useState<PlanId>("yearly");
+  const close = useClosePaywall();
+  const { offer, reloadOffer, purchase, restore } = usePurchases();
+  const [choice, setChoice] = useState<PlanId>("yearly");
+  const [busy, setBusy] = useState<"purchase" | "restore" | null>(null);
 
-  const yearly = formatPrice(PRO_PLANS.yearly.price);
-  const yearlyPerMonth = formatPrice(PRO_PLANS.yearly.price / PRO_PLANS.yearly.months);
-  const monthly = formatPrice(PRO_PLANS.monthly.price);
+  const yearly = offer.status === "ready" ? offer.yearly : null;
+  const monthly = offer.status === "ready" ? offer.monthly : null;
+  // Yearly is recommended; fall back to whichever plan the offering has.
+  const selected: Plan | null = (choice === "yearly" ? yearly : monthly) ?? yearly ?? monthly;
+  const price = (plan: Plan) => formatPrice(plan.price, plan.currency);
+  const saving = yearly && monthly ? yearlySaving(yearly.price, monthly.price) : 0;
 
-  // Until RevenueCat is set up, purchase and restore only say Pro is on its way.
-  const comingSoon = () => Alert.alert(t("paywall.soonTitle"), t("paywall.soonBody"));
+  const subscribe = async () => {
+    if (!selected || busy) return;
+    setBusy("purchase");
+    try {
+      const result = await purchase(selected);
+      if (result === "purchased") {
+        Alert.alert(t("paywall.welcomeTitle"), t("paywall.welcomeBody"), [{ text: t("paywall.ok"), onPress: close }]);
+      } else if (result === "pending") {
+        Alert.alert(t("paywall.pendingTitle"), t("paywall.pendingBody"));
+      }
+    } catch {
+      Alert.alert(t("paywall.purchaseFailedTitle"), t("paywall.purchaseFailedBody"));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const restorePurchases = async () => {
+    if (busy) return;
+    setBusy("restore");
+    try {
+      if (await restore()) {
+        Alert.alert(t("paywall.restoredTitle"), t("paywall.restoredBody"), [{ text: t("paywall.ok"), onPress: close }]);
+      } else {
+        Alert.alert(t("paywall.nothingToRestoreTitle"), t("paywall.nothingToRestoreBody"));
+      }
+    } catch {
+      Alert.alert(t("paywall.restoreFailedTitle"), t("paywall.restoreFailedBody"));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const link = "font-sans-medium text-foreground-muted underline";
 
@@ -31,20 +71,36 @@ export default function PaywallPlans() {
       showBack
       footer={
         <>
-          <PrimaryButton label={t("paywall.subscribe")} onPress={comingSoon} />
-          <Pressable accessibilityRole="button" onPress={comingSoon} className="mt-1 h-10 items-center justify-center">
-            {({ pressed }) => (
-              <Text
-                maxFontSizeMultiplier={1.3}
-                className="font-sans-medium text-[15px] text-brand dark:text-mark"
-                style={{ opacity: pressed ? 0.5 : 1 }}
-              >
-                {t("paywall.restore")}
-              </Text>
-            )}
+          <PrimaryButton
+            label={t("paywall.subscribe")}
+            onPress={() => void subscribe()}
+            loading={busy === "purchase"}
+            disabled={!selected || busy === "restore"}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ busy: busy === "restore", disabled: busy !== null }}
+            disabled={busy !== null}
+            onPress={() => void restorePurchases()}
+            className="mt-1 h-10 items-center justify-center"
+          >
+            {({ pressed }) =>
+              busy === "restore" ? (
+                <ActivityIndicator size="small" color={colors.mark} />
+              ) : (
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  className="font-sans-medium text-[15px] text-brand dark:text-mark"
+                  style={{ opacity: pressed ? 0.5 : 1 }}
+                >
+                  {t("paywall.restore")}
+                </Text>
+              )
+            }
           </Pressable>
           <Text maxFontSizeMultiplier={1.3} className="px-2 text-center font-sans text-[11px] leading-[16px] text-foreground-muted">
-            {plan === "yearly" ? t("paywall.renewYearly", { price: yearly }) : t("paywall.renewMonthly", { price: monthly })}{" "}
+            {selected &&
+              `${selected.id === "yearly" ? t("paywall.renewYearly", { price: price(selected) }) : t("paywall.renewMonthly", { price: price(selected) })} `}
             <Trans
               i18nKey="paywall.legal"
               components={{
@@ -70,25 +126,56 @@ export default function PaywallPlans() {
         </Text>
       </View>
 
-      <View accessibilityRole="radiogroup" className="mt-8 gap-4">
-        <PlanCard
-          selected={plan === "yearly"}
-          onPress={() => setPlan("yearly")}
-          name={t("paywall.yearly")}
-          hint={t("paywall.yearlyHint", { price: yearlyPerMonth })}
-          price={yearly}
-          period={t("paywall.perYear")}
-          badge={t("paywall.bestValue", { percent: YEARLY_SAVING })}
-        />
-        <PlanCard
-          selected={plan === "monthly"}
-          onPress={() => setPlan("monthly")}
-          name={t("paywall.monthly")}
-          hint={t("paywall.monthlyHint")}
-          price={monthly}
-          period={t("paywall.perMonth")}
-        />
-      </View>
+      {offer.status === "loading" ? (
+        <View accessibilityLabel={t("paywall.loadingPlans")} className="mt-8 h-[196px] items-center justify-center">
+          <ActivityIndicator color={colors.mark} />
+        </View>
+      ) : offer.status === "error" ? (
+        <GlassSurface radius={24} className="mt-8 items-center px-6 py-7">
+          <SymbolView name={{ ios: "wifi.exclamationmark", android: "wifi_off" }} size={22} tintColor={colors.mark} />
+          <Text maxFontSizeMultiplier={1.3} className="mt-3 text-center font-sans-semibold text-[16px] text-heading">
+            {t("paywall.loadFailedTitle")}
+          </Text>
+          <Text maxFontSizeMultiplier={1.3} className="mt-1 text-center font-sans text-[14px] leading-[20px] text-foreground-muted">
+            {t("paywall.loadFailedBody")}
+          </Text>
+          <Pressable accessibilityRole="button" onPress={reloadOffer} className="mt-3 h-10 items-center justify-center px-4">
+            {({ pressed }) => (
+              <Text
+                maxFontSizeMultiplier={1.3}
+                className="font-sans-medium text-[15px] text-brand dark:text-mark"
+                style={{ opacity: pressed ? 0.5 : 1 }}
+              >
+                {t("paywall.retry")}
+              </Text>
+            )}
+          </Pressable>
+        </GlassSurface>
+      ) : (
+        <View accessibilityRole="radiogroup" className="mt-8 gap-4">
+          {yearly && (
+            <PlanCard
+              selected={selected?.id === "yearly"}
+              onPress={() => setChoice("yearly")}
+              name={t("paywall.yearly")}
+              hint={t("paywall.yearlyHint", { price: formatPrice(yearly.price / yearly.months, yearly.currency) })}
+              price={price(yearly)}
+              period={t("paywall.perYear")}
+              badge={saving > 0 ? t("paywall.bestValue", { percent: saving }) : undefined}
+            />
+          )}
+          {monthly && (
+            <PlanCard
+              selected={selected?.id === "monthly"}
+              onPress={() => setChoice("monthly")}
+              name={t("paywall.monthly")}
+              hint={t("paywall.monthlyHint")}
+              price={price(monthly)}
+              period={t("paywall.perMonth")}
+            />
+          )}
+        </View>
+      )}
 
       <View className="mt-5 flex-row items-center justify-center gap-2">
         <SymbolView name={{ ios: "checkmark.shield", android: "verified_user" }} size={15} tintColor={colors.mark} />

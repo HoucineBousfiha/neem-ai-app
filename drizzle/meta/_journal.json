@@ -15,6 +15,20 @@
       "when": 1791829750764,
       "tag": "0001_free_credit_and_face_models",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791918934239,
+      "tag": "0002_entitlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791921717106,
+      "tag": "0003_free_simulation_completed",
+      "breakpoints": true
     }
   ]
 }

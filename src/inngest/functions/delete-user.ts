@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { clerk, isNotFound } from "@/lib/server/clerk";
+import { deleteRevenueCatCustomer, revenueCatConfigured } from "@/lib/server/revenuecat";
 
 import { clerkUserDeleted, inngest, userDeleteRequested } from "../client";
 
@@ -32,6 +33,12 @@ export const deleteUser = inngest.createFunction(
           if (!isNotFound(err)) throw err; // already gone: retries are safe
         }
       });
+    }
+
+    // RevenueCat keeps purchase history per customer; delete it too (GDPR). A store subscription
+    // itself stays with the store account and is cancelled there.
+    if (revenueCatConfigured) {
+      await step.run("delete-in-revenuecat", () => deleteRevenueCatCustomer(userId)); // 404 counts as done
     }
 
     return { userId };

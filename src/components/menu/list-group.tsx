@@ -5,19 +5,21 @@ import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { useThemeColors } from "@/theme/colors";
 
-/** A titled glass card of rows, with hairline dividers between them. */
-export function ListGroup({ title, children }: { title: string; children: ReactNode }) {
+/** A glass card of rows, with hairline dividers between them and an optional title above. */
+export function ListGroup({ title, children }: { title?: string; children: ReactNode }) {
   const rows = Children.toArray(children);
 
   return (
     <View className="mt-7">
-      <Text
-        accessibilityRole="header"
-        maxFontSizeMultiplier={1.3}
-        className="mb-2.5 px-2 text-left font-sans-semibold text-[13px] uppercase tracking-[0.6px] text-foreground-muted"
-      >
-        {title}
-      </Text>
+      {title && (
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.3}
+          className="mb-2.5 px-2 text-left font-sans-semibold text-[13px] uppercase tracking-[0.6px] text-foreground-muted"
+        >
+          {title}
+        </Text>
+      )}
       <GlassSurface radius={24} className="overflow-hidden">
         {rows.map((row, i) => (
           <Fragment key={i}>
@@ -35,7 +37,8 @@ export function ListGroup({ title, children }: { title: string; children: ReactN
  * One row in a ListGroup: a tinted icon (or a custom leading element), a label with an optional
  * hint, and a chevron. `soon` marks a row whose destination isn't built yet: it shows a badge and
  * can't be tapped. Without `onPress` the row is informational: no chevron, and `trailing` (e.g. a
- * status pill) shows at the end instead.
+ * status pill) shows at the end instead. `control` is an interactive element at the end (a picker,
+ * a switch) that handles its own taps; the row around it isn't tappable.
  */
 export function ListRow({
   icon,
@@ -46,6 +49,7 @@ export function ListRow({
   soon,
   soonLabel,
   trailing,
+  control,
 }: {
   icon?: SymbolViewProps["name"];
   leading?: ReactNode;
@@ -55,17 +59,18 @@ export function ListRow({
   soon?: boolean;
   soonLabel?: string;
   trailing?: ReactNode;
+  control?: ReactNode;
 }) {
   const colors = useThemeColors();
-  const informational = !onPress && !soon;
+  const informational = !onPress && !soon && !control;
 
   return (
     <Pressable
-      accessible={informational ? true : undefined}
-      accessibilityRole={informational ? "text" : "button"}
+      accessible={informational ? true : control ? false : undefined}
+      accessibilityRole={informational ? "text" : control ? undefined : "button"}
       accessibilityLabel={soon && soonLabel ? `${label}, ${soonLabel}` : undefined}
-      accessibilityState={informational ? undefined : { disabled: soon }}
-      disabled={soon || informational}
+      accessibilityState={informational || control ? undefined : { disabled: soon }}
+      disabled={soon || informational || !!control}
       onPress={onPress}
     >
       {({ pressed }) => (
@@ -95,7 +100,7 @@ export function ListRow({
             )}
           </View>
 
-          {soon ? (
+          {control ?? (soon ? (
             <View className="rounded-full bg-accent/25 px-2.5 py-1 dark:bg-accent/40">
               <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-mark">
                 {soonLabel}
@@ -111,7 +116,7 @@ export function ListRow({
               tintColor={colors.foregroundMuted}
               style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
             />
-          )}
+          ))}
         </View>
       )}
     </Pressable>

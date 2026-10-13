@@ -9,9 +9,8 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useThemeColors } from "@/theme/colors";
 
 /**
- * Scan tab: starts a new simulation. The tabs only open once the free simulation is done, so a
- * new one needs Neem Pro: the button opens the paywall. Pro accounts will go straight to the scan
- * once entitlements exist (RevenueCat).
+ * Scan tab: the tab bar opens the camera (`/scan-product`) instead of this screen, which only
+ * shows when the tab is reached another way (a link). Its button opens the same camera.
  */
 export default function Scan() {
   const { t } = useTranslation();
@@ -29,7 +28,7 @@ export default function Scan() {
         <PrimaryButton
           label={t("scanTab.cta")}
           icon={{ ios: "barcode.viewfinder", android: "barcode_scanner" }}
-          onPress={() => router.push("/paywall")}
+          onPress={() => router.push("/scan-product")}
         />
       </View>
     </TabScreen>

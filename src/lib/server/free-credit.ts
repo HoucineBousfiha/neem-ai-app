@@ -1,5 +1,5 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { freeCreditClaims, users } from "@/db/schema";
@@ -77,7 +77,39 @@ export async function decideFreeCredit(userId: string, emailHashes: string[]): P
   return status;
 }
 
-/** The free simulation flow (starting with the choose-model screen) is open while the credit is unused. */
-export function hasFreeSimulation(user: { freeCreditStatus: string; freeCredits: number }) {
-  return user.freeCreditStatus === "granted" && user.freeCredits > 0;
+/**
+ * The free simulation flow (starting with the choose-model screen) is open while the credit is
+ * unused and the flow hasn't been completed. Plus doesn't change this: once completed, the flow
+ * never opens again, so a lapsed subscriber lands on Home as a Free user.
+ */
+export function hasFreeSimulation(user: {
+  freeCreditStatus: string;
+  freeCredits: number;
+  freeSimulationCompletedAt: Date | null;
+}) {
+  return user.freeCreditStatus === "granted" && user.freeCredits > 0 && user.freeSimulationCompletedAt === null;
+}
+
+/**
+ * The user saved their free simulation: close the onboarding flow and use the credit, in one
+ * statement. Idempotent: retries and double taps change nothing after the first call, and the
+ * credit can't go below zero. (The simulation pipeline will consume credits itself once it exists;
+ * until then saving the result stands in for a successful simulation.)
+ */
+export async function completeFreeSimulation(userId: string) {
+  await db
+    .update(users)
+    .set({
+      freeSimulationCompletedAt: sql`now()`,
+      freeCredits: sql`greatest(${users.freeCredits} - 1, 0)`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(users.id, userId),
+        isNull(users.deletedAt),
+        isNull(users.freeSimulationCompletedAt),
+        eq(users.freeCreditStatus, "granted"),
+      ),
+    );
 }

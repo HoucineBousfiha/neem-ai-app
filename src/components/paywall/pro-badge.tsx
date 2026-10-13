@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { useThemeColors } from "@/theme/colors";
 
-/** "Neem Pro" pill with a sparkle, above the paywall titles. */
+/** "Neem Plus" pill with a sparkle, above the paywall titles. */
 export function ProBadge() {
   const { t } = useTranslation();
   const colors = useThemeColors();

@@ -1,34 +1,42 @@
 import { useUser } from "@clerk/expo";
-import Constants from "expo-constants";
-import { router } from "expo-router";
+import { type Href, router } from "expo-router";
 import type { DrawerContentComponentProps } from "expo-router/drawer";
 import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BrandLockup } from "@/components/brand-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { ProBadge } from "@/components/paywall/pro-badge";
 import { UserAvatar } from "@/components/profile/user-avatar";
+import { AppearancePicker } from "@/components/settings/appearance-picker";
+import { PrimaryButton } from "@/components/welcome/primary-button";
+import { usePlus } from "@/lib/purchases";
+import { useAccountLanguage } from "@/lib/use-account-language";
+import { useAppearanceSetting } from "@/theme/appearance";
 
+import { AboutMenu } from "./about-menu";
+import { LanguageSelect } from "./language-select";
 import { ListGroup, ListRow } from "./list-group";
 import { LogOutButton } from "./log-out-button";
 
-const VERSION = Constants.expoConfig?.version;
-
 /**
- * Side menu content: the Neem brand, then the account, preferences and help, grouped, with log
- * out and the app version at the bottom. Rows close the menu and push their page over the app.
+ * Side menu content: the account and an upgrade card, then the user's skin setup, app preferences
+ * (language, appearance) inline, and log out. The "i" button holds the version, legal pages and
+ * support. Rows that lead somewhere close the menu and push their page over the app.
  */
 export function MenuPanel({ navigation }: DrawerContentComponentProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { user } = useUser();
+  const [appearance, setAppearance] = useAppearanceSetting();
+  const language = useAccountLanguage();
+  const isPro = usePlus();
 
-  const name = user?.fullName || user?.firstName;
-  const open = (href: "/profile" | "/settings" | "/face-model") => {
+  const name = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress;
+  const open = (href: Href) => {
     navigation.closeDrawer();
-    router.push(href);
+    router.navigate(href);
   };
 
   return (
@@ -38,39 +46,60 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
         contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Brand at the top with the close button; the menu title sits under it. */}
-        <View className="flex-row items-center justify-between ps-1">
-          <BrandLockup />
+        {/* Close at the start, the title in the middle, the about menu at the end. */}
+        <View className="flex-row items-center justify-between">
           <GlassIconButton
             icon={{ ios: "xmark", android: "close" }}
             label={t("menu.close")}
             size={40}
             onPress={() => navigation.closeDrawer()}
           />
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.2}
+            className="font-display text-[22px] leading-[28px] text-heading"
+          >
+            {t("menu.title")}
+          </Text>
+          <AboutMenu />
         </View>
 
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={1.2}
-          className="mt-8 ps-2 text-left font-display text-[30px] leading-[38px] text-heading"
-        >
-          {t("menu.title")}
-        </Text>
-
-        <ListGroup title={t("menu.account")}>
+        <ListGroup>
           <ListRow
             leading={
-              <GlassSurface radius={23} elevated={false} style={{ padding: 2 }}>
-                <UserAvatar size={42} />
+              <GlassSurface radius={25} elevated={false} style={{ padding: 2 }}>
+                <UserAvatar size={46} />
               </GlassSurface>
             }
             label={name || t("menu.profile")}
-            hint={t("menu.profileHint")}
+            hint={isPro ? t("menu.planPlus") : t("menu.planFree")}
             onPress={() => open("/profile")}
           />
         </ListGroup>
 
-        <ListGroup title={t("menu.preferences")}>
+        {/* Plus members have nothing to upgrade to. */}
+        {!isPro && (
+          <GlassSurface radius={24} className="mt-4 px-5 pb-5 pt-[18px]">
+            <View className="items-start">
+              <ProBadge />
+            </View>
+            <Text
+              maxFontSizeMultiplier={1.2}
+              className="mt-3 text-left font-display text-[22px] leading-[28px] text-heading"
+            >
+              {t("menu.upgradeTitle")}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={1.3}
+              className="mb-4 mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted"
+            >
+              {t("menu.upgradeBody")}
+            </Text>
+            <PrimaryButton compact label={t("menu.upgrade")} onPress={() => open("/paywall")} />
+          </GlassSurface>
+        )}
+
+        <ListGroup title={t("menu.yourSkin")}>
           <ListRow
             icon={{ ios: "face.smiling", android: "face" }}
             label={t("menu.faceModel")}
@@ -78,37 +107,43 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
             onPress={() => open("/face-model")}
           />
           <ListRow
-            icon={{ ios: "gearshape", android: "settings" }}
-            label={t("menu.settings")}
-            hint={t("menu.settingsHint")}
-            onPress={() => open("/settings")}
+            icon={{ ios: "clock.arrow.circlepath", android: "history" }}
+            label={t("menu.history")}
+            hint={t("menu.historyHint")}
+            onPress={() => open("/history")}
           />
         </ListGroup>
 
-        <ListGroup title={t("menu.help")}>
+        <ListGroup title={t("menu.app")}>
           <ListRow
-            icon={{ ios: "questionmark.circle", android: "help" }}
-            label={t("menu.helpCenter")}
-            soon
-            soonLabel={t("menu.soon")}
+            icon={{ ios: "globe", android: "language" }}
+            label={t("menu.language")}
+            control={
+              <LanguageSelect
+                value={language.language}
+                disabled={language.busy}
+                onChange={(next) => void language.change(next)}
+              />
+            }
           />
           <ListRow
-            icon={{ ios: "lock.shield", android: "shield" }}
-            label={t("menu.privacy")}
+            icon={{ ios: "bell", android: "notifications" }}
+            label={t("menu.notifications")}
             soon
             soonLabel={t("menu.soon")}
           />
         </ListGroup>
 
-        {/* Pins log out and the version to the bottom when the list is shorter than the screen. */}
+        <ListGroup title={t("menu.appearance")}>
+          <View className="px-3.5 pb-3.5 pt-4">
+            <AppearancePicker value={appearance} onChange={setAppearance} />
+          </View>
+        </ListGroup>
+
+        {/* Pins log out to the bottom when the list is shorter than the screen. */}
         <View className="min-h-8 flex-1" />
 
         <LogOutButton />
-        {VERSION && (
-          <Text maxFontSizeMultiplier={1.3} className="mt-4 text-center font-sans text-[13px] text-foreground-muted">
-            {`Neem · ${t("menu.version", { version: VERSION })}`}
-          </Text>
-        )}
       </ScrollView>
     </View>
   );

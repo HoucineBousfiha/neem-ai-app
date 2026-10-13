@@ -14,7 +14,9 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
+import { AnimatedSplash } from "@/components/splash/animated-splash";
 import { AccountProvider, useAccount } from "@/lib/account";
+import { PurchasesProvider } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
 import { SCREEN_TRANSITIONS } from "@/theme/transitions";
 
@@ -85,7 +87,10 @@ function RootLayout() {
     // tokenCache keeps the session in the keychain, so users stay signed in across launches.
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <AccountProvider>
-        <RootStack assetsReady={ready} />
+        {/* RevenueCat, identified as the Clerk user: Neem Plus purchases and status. */}
+        <PurchasesProvider>
+          <RootStack assetsReady={ready} />
+        </PurchasesProvider>
       </AccountProvider>
     </ClerkProvider>
   );
@@ -116,49 +121,49 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const ready = shown || (assetsReady && isLoaded && (account.status !== "loading" || splashWaitOver));
   if (ready && !shown) setShown(true);
 
-  useEffect(() => {
-    if (ready) SplashScreen.hide();
-  }, [ready]);
-
-  if (!ready) return null;
-
   const accountReady = account.status === "ready";
   // New accounts whose email earned the free credit start with the free simulation, and stay in
   // it until the credit is used. Everyone else lands on Home.
   const freeSimulation = accountReady && account.account.freeSimulation;
 
+  // The launch animation hides the native splash and covers the app until both are done.
   return (
-    <>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
-        {/* Exactly one signed-in group is open at a time; Expo Router moves to it when the guards change. */}
-        <Stack.Protected guard={!!isSignedIn && !accountReady}>
-          <Stack.Screen name="account-loading" options={{ animation: "fade" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!isSignedIn && freeSimulation}>
-          <Stack.Screen name="free-simulation" options={{ animation: "fade" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!isSignedIn && accountReady && !freeSimulation}>
-          <Stack.Screen name="(main)" options={{ animation: "fade" }} />
-        </Stack.Protected>
-        {/* Declared after the main screens, so a guard change never lands on them first. */}
-        <Stack.Protected guard={!!isSignedIn && accountReady}>
-          {/* Pages pushed over the main screens from the side menu and the avatar. */}
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="face-model" />
-          {/* Neem Pro paywall: slides up over the app, its steps slide sideways inside. */}
-          <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
-          <Stack.Screen name="profile" />
-        </Stack.Protected>
-        <Stack.Protected guard={!isSignedIn}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="sign-in" />
-          <Stack.Screen name="sign-in-email" />
-          <Stack.Screen name="sign-up-email" />
-          <Stack.Screen name="forgot-password" />
-        </Stack.Protected>
-      </Stack>
-    </>
+    <AnimatedSplash ready={ready}>
+      {ready && (
+        <>
+          <StatusBar style="auto" />
+          <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
+            {/* Exactly one signed-in group is open at a time; Expo Router moves to it when the guards change. */}
+            <Stack.Protected guard={!!isSignedIn && !accountReady}>
+              <Stack.Screen name="account-loading" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={!!isSignedIn && freeSimulation}>
+              <Stack.Screen name="free-simulation" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={!!isSignedIn && accountReady && !freeSimulation}>
+              <Stack.Screen name="(main)" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            {/* Declared after the main screens, so a guard change never lands on them first. */}
+            <Stack.Protected guard={!!isSignedIn && accountReady}>
+              {/* Pages pushed over the main screens from the side menu and the avatar. */}
+              <Stack.Screen name="face-model" />
+              {/* The Scan tab's camera: slides up full screen, the paywall can open on top of it. */}
+              <Stack.Screen name="scan-product" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+              {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
+              <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+              <Stack.Screen name="profile" />
+            </Stack.Protected>
+            <Stack.Protected guard={!isSignedIn}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="sign-in" />
+              <Stack.Screen name="sign-in-email" />
+              <Stack.Screen name="sign-up-email" />
+              <Stack.Screen name="forgot-password" />
+            </Stack.Protected>
+          </Stack>
+        </>
+      )}
+    </AnimatedSplash>
   );
 }
 

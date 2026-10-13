@@ -10,6 +10,7 @@ export function PrimaryButton({
   loading = false,
   disabled = false,
   icon,
+  compact = false,
 }: {
   label: string;
   onPress: () => void;
@@ -17,6 +18,8 @@ export function PrimaryButton({
   disabled?: boolean;
   /** Replaces the forward arrow, e.g. a viewfinder for "Scan a product". Not mirrored in RTL. */
   icon?: SymbolViewProps["name"];
+  /** Small capsule that hugs its label, for a call to action inside a card. */
+  compact?: boolean;
 }) {
   const colors = useThemeColors();
 
@@ -28,10 +31,11 @@ export function PrimaryButton({
       accessibilityState={{ busy: loading, disabled: disabled || loading }}
       disabled={disabled || loading}
       onPress={onPress}
+      className={compact ? "self-start" : undefined}
     >
       {({ pressed }) => (
         <View
-          className="h-[50px] flex-row items-center justify-center gap-2.5 rounded-full border-2 border-on-brand/80 dark:border-on-brand/15"
+          className={`${compact ? "h-[40px] px-5" : "h-[50px]"} flex-row items-center justify-center gap-2.5 rounded-full border-2 border-on-brand/80 dark:border-on-brand/15`}
           style={{
             transform: [{ scale: pressed ? 0.98 : 1 }],
             opacity: disabled ? 0.45 : pressed ? 0.94 : 1,
@@ -46,7 +50,7 @@ export function PrimaryButton({
             ],
           }}
         >
-          <Text className="font-display-medium text-[19px] text-on-brand">{label}</Text>
+          <Text className={`font-display-medium text-on-brand ${compact ? "text-[16px]" : "text-[19px]"}`}>{label}</Text>
           {loading ? (
             <ActivityIndicator size="small" color={colors.onBrand} />
           ) : icon ? (
@@ -62,7 +66,7 @@ export function PrimaryButton({
             <SymbolView
               name={{ ios: "arrow.right", android: "arrow_forward" }}
               weight="regular"
-              size={18}
+              size={compact ? 15 : 18}
               tintColor={colors.onBrand}
               // Nudged down to the optical middle of Playfair's lowercase letters.
               style={{ transform: [{ translateY: 2.5 }, ...(I18nManager.isRTL ? [{ scaleX: -1 }] : [])] }}
