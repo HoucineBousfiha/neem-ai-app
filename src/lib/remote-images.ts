@@ -36,6 +36,10 @@ export const remoteImages = {
   describeSkinBackdrop: (w: Window) => imageKitUrl("neem/free-simulation/describe-skin-bg-v1.png", { width: w.width }),
   // Leaves in the bottom-left and top-right corners, transparent elsewhere; drawn inside the scan sheet.
   scanProductLeaves: (width: number) => imageKitUrl("neem/free-simulation/scan-product-bg-v1.png", { width }),
+  // Simulation timeline frames. Placeholders until generated frames exist: the welcome faces,
+  // requested at the size the viewer draws them (wider than the screen, so the face fills it).
+  simulationDay0: (width: number) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width }),
+  simulationDay90: (width: number) => imageKitUrl("neem/onboarding/face-day90-v1.png", { width }),
   // Face model portraits; the path comes from the face_models table.
   faceModel: (path: string, width: number) => imageKitUrl(path, { width }),
 };

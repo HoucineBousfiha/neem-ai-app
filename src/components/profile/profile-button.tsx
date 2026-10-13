@@ -6,7 +6,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 
 import { UserAvatar } from "./user-avatar";
 
-/** Avatar at the top end of signed-in screens; opens the profile sheet. */
+/** Avatar at the top end of signed-in screens; opens the profile page. */
 export function ProfileButton() {
   const { t } = useTranslation();
   return (

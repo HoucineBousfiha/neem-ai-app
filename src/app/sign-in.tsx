@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthBackdrop } from "@/components/auth/auth-backdrop";
 import { AuthButton } from "@/components/auth/auth-button";
 import { BrandLockup } from "@/components/brand-lockup";
+import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { authErrorMessageKey } from "@/lib/auth-errors";
 import { openLegalPage } from "@/lib/legal";
 import { remoteImages } from "@/lib/remote-images";
@@ -51,6 +52,15 @@ export default function SignIn() {
       <AuthBackdrop />
 
       <View className="flex-1" style={{ paddingTop: insets.top + 55, paddingBottom: Math.max(insets.bottom - 12, 16) }}>
+        {/* Swipe back is off app-wide, so the way back to the welcome screen is a button. */}
+        <View className="absolute z-10" style={{ top: insets.top + 6, start: 18 }}>
+          <GlassIconButton
+            icon={{ ios: "chevron.left", android: "arrow_back" }}
+            label={t("emailAuth.back")}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+            directional
+          />
+        </View>
         <View className="ps-[25px]">
           <BrandLockup tone="onPhoto" />
         </View>

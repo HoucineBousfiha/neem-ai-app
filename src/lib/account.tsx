@@ -23,6 +23,13 @@ type AccountContextValue = {
   refresh: () => Promise<void>;
   /** Starts over after an error: sync, then wait for the decision again. */
   retry: () => void;
+  /** When the user saved their free simulation in this session (null if they haven't). */
+  savedSimulationAt: number | null;
+  /**
+   * Saves the free simulation and leaves the flow for Home. Session only for now: the server keeps
+   * the credit until the simulation pipeline exists, so a relaunch opens the free simulation again.
+   */
+  finishFreeSimulation: () => void;
 };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -102,15 +109,25 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
+  const [saved, setSaved] = useState<{ userId: string; at: number } | null>(null);
+  const finishFreeSimulation = useCallback(() => {
+    if (userId) setSaved({ userId, at: Date.now() });
+  }, [userId]);
+  const savedSimulationAt = saved && saved.userId === userId ? saved.at : null;
+
   const value: AccountContextValue = {
     state:
       !isSignedIn || !userId
         ? { status: "signed-out" }
         : result?.userId === userId && result.attempt === attempt
-          ? result
+          ? result.status === "ready" && savedSimulationAt !== null
+            ? { ...result, account: { ...result.account, freeSimulation: false } }
+            : result
           : { userId, status: "loading" },
     refresh,
     retry,
+    savedSimulationAt,
+    finishFreeSimulation,
   };
 
   return <AccountContext value={value}>{children}</AccountContext>;

@@ -1,0 +1,45 @@
+import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { useWindowDimensions, View } from "react-native";
+
+import { FaceModelPicker, useFaceModelChoice } from "@/components/free-simulation/face-model-picker";
+import { Subpage } from "@/components/menu/subpage";
+import { PrimaryButton } from "@/components/welcome/primary-button";
+
+// Subpage content padding (px-6) on each side.
+const PADDING_X = 24;
+
+/**
+ * Change the face model, opened from the menu (outside the simulation flow). Saving stores it on
+ * the account, so the next simulation runs on it.
+ */
+export default function FaceModel() {
+  const { t } = useTranslation();
+  const viewport = useWindowDimensions();
+  const choice = useFaceModelChoice();
+
+  const save = async () => {
+    if (await choice.save()) router.back();
+  };
+
+  return (
+    <Subpage
+      title={t("faceModel.title")}
+      subtitle={t("faceModel.subtitle")}
+      backLabel={t("faceModel.back")}
+      footer={
+        <PrimaryButton
+          label={t("faceModel.save")}
+          onPress={save}
+          loading={choice.saving}
+          // Nothing to save until a different face is picked.
+          disabled={!choice.selection || choice.selection === choice.savedId}
+        />
+      }
+    >
+      <View className="mt-6">
+        <FaceModelPicker choice={choice} width={viewport.width - PADDING_X * 2} />
+      </View>
+    </Subpage>
+  );
+}
