@@ -1,6 +1,17 @@
 import { useAuth } from "@clerk/expo";
 import { useCallback, useLayoutEffect, useRef } from "react";
 
+/** A non-2xx answer from an API route, with the route's `{ error }` code when it sent one. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string | null,
+  ) {
+    super(message);
+  }
+}
+
 /**
  * fetch() for the app's own API routes, with the Clerk session token attached.
  * Relative paths resolve to the dev server in development (Expo Router API routes).
@@ -28,7 +39,11 @@ export function useApi() {
         },
         body: json !== undefined ? JSON.stringify(json) : undefined,
       });
-      if (!response.ok) throw new Error(`${init.method ?? "GET"} ${path} failed: ${response.status}`);
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        const code = typeof body?.error === "string" ? body.error : null;
+        throw new ApiError(`${init.method ?? "GET"} ${path} failed: ${response.status}`, response.status, code);
+      }
       return response;
     },
     [],

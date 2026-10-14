@@ -11,7 +11,6 @@ import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-he
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { useAccount } from "@/lib/account";
 import { DAY_SUMMARY, DAYS } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 
@@ -28,7 +27,7 @@ const RAIL_COLUMN = 18;
 
 /**
  * Free simulation result, step 2: the four days at a glance (no slider), each with its face and
- * a short note, then "Save to my history". Saving confirms in a sheet that leads to Home.
+ * a short note, then "Save to my history". Saving confirms in a sheet that leads to routine setup.
  * Fits one screen: the timeline takes the space between the header and the note, rows spread evenly.
  */
 export default function TimelineSummary() {
@@ -127,13 +126,12 @@ export default function TimelineSummary() {
   );
 }
 
-/** Confirmation after saving: a check, where the simulation now lives, and the way to Home. */
+/** Confirmation after saving: a check, where the simulation now lives, and the way on to routine setup. */
 function SavedSheet() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const { finishFreeSimulation } = useAccount();
 
   return (
     <View style={{ position: "absolute", inset: 0 }} accessibilityViewIsModal>
@@ -167,10 +165,10 @@ function SavedSheet() {
             {t("timelineSummary.savedBody")}
           </Text>
           <View className="mt-7 self-stretch">
+            {/* Routine setup records the save on the way out, whether the user confirms or skips. */}
             <PrimaryButton
-              label={t("timelineSummary.goHome")}
-              icon={{ ios: "house", android: "home" }}
-              onPress={finishFreeSimulation}
+              label={t("timelineSummary.setUpRoutine")}
+              onPress={() => router.push("/free-simulation/routine-setup")}
             />
           </View>
         </GlassSurface>

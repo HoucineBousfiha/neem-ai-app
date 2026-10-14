@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { Text, View } from "react-native";
 
+import { isPrivateRelayEmail } from "@/lib/user-name";
 import { useThemeColors } from "@/theme/colors";
 
 function initials(first?: string | null, last?: string | null, email?: string) {
@@ -10,7 +11,8 @@ function initials(first?: string | null, last?: string | null, email?: string) {
     .map((part) => part?.trim()[0])
     .filter(Boolean)
     .join("");
-  return (letters || email?.trim()[0] || "").toUpperCase();
+  // A relay address's first letter is random: show the person symbol instead.
+  return (letters || (isPrivateRelayEmail(email) ? "" : email?.trim()[0]) || "").toUpperCase();
 }
 
 /**

@@ -16,6 +16,8 @@ import { useEffect, useState } from "react";
 
 import { AnimatedSplash } from "@/components/splash/animated-splash";
 import { AccountProvider, useAccount } from "@/lib/account";
+import { useApi } from "@/lib/api";
+import { useReminderNotifications } from "@/lib/notifications/push";
 import { PurchasesProvider } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
 import { SCREEN_TRANSITIONS } from "@/theme/transitions";
@@ -103,6 +105,7 @@ const ACCOUNT_SPLASH_WAIT_MS = 2500;
 function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const { state: account } = useAccount();
+  const api = useApi();
   const [splashWaitOver, setSplashWaitOver] = useState(false);
   const [shown, setShown] = useState(false);
 
@@ -122,6 +125,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   if (ready && !shown) setShown(true);
 
   const accountReady = account.status === "ready";
+  // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
+  useReminderNotifications(api, !!isSignedIn && accountReady);
   // New accounts whose email earned the free credit start with the free simulation, and stay in
   // it until the credit is used. Everyone else lands on Home.
   const freeSimulation = accountReady && account.account.freeSimulation;
@@ -152,6 +157,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
               <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
               <Stack.Screen name="profile" />
+              {/* Set up a routine later, or edit one, from My Schedule. */}
+              <Stack.Screen name="routine-setup" />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="index" />

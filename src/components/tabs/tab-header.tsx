@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { ProfileButton } from "@/components/profile/profile-button";
+import { displayFirstName } from "@/lib/user-name";
 
 /**
  * Top row of the main tabs: the avatar (opens the profile page) with a greeting at the start,
@@ -15,7 +16,7 @@ export function TabHeader() {
   const { user } = useUser();
   const navigation = useNavigation();
 
-  const name = user?.firstName || user?.fullName || user?.primaryEmailAddress?.emailAddress.split("@")[0];
+  const name = displayFirstName(user);
 
   return (
     <View className="flex-row items-center gap-3">

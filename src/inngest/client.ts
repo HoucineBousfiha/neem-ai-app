@@ -1,6 +1,8 @@
 // Server-only. Dev mode comes from INNGEST_DEV=1 in .env, so no event or signing keys are needed.
 import { eventType, Inngest, staticSchema } from "inngest";
 
+import type { DateKey, RoutineConfig, RoutineStatus, Slot } from "@/lib/routine-schedule";
+
 export const inngest = new Inngest({ id: "neem-ai-app" });
 
 /**
@@ -45,4 +47,73 @@ export const revenueCatEventReceived = eventType("revenuecat/event.received", {
  */
 export const billingSyncRequested = eventType("billing/sync.requested", {
   schema: staticSchema<{ appUserIds: [string]; reason: "purchase" | "restore" | "heal" }>(),
+});
+
+/** Product details a routine keeps, resolved and checked by the API route before the event is sent. */
+export type RoutineProduct = {
+  productId: string | null;
+  key: string;
+  name: string;
+  brand: string | null;
+  category: string | null;
+  imagePath: string | null;
+};
+
+/**
+ * "Confirm routine": create the user's routine for a product, or update it when that product
+ * already has one. `requestId` is the event id (duplicates are dropped) and is written to the row,
+ * which the app polls for to confirm the save.
+ */
+export const routineCreateRequested = eventType("routine/create.requested", {
+  schema: staticSchema<{
+    userId: string;
+    requestId: string;
+    product: RoutineProduct;
+    simulationId: string | null;
+    config: RoutineConfig;
+    /** The user's local day the routine starts. */
+    startsOn: DateKey;
+  }>(),
+});
+
+/** Edit a routine's configuration, or pause or resume it from `on` (the user's local day). */
+export const routineUpdateRequested = eventType("routine/update.requested", {
+  schema: staticSchema<{
+    userId: string;
+    requestId: string;
+    routineId: string;
+    config?: RoutineConfig;
+    status?: { status: RoutineStatus; on: DateKey };
+  }>(),
+});
+
+/** Mark one routine task (a day and time of day) done, or not done. */
+export const routineTaskRequested = eventType("routine/task.requested", {
+  schema: staticSchema<{
+    userId: string;
+    requestId: string;
+    routineId: string;
+    date: DateKey;
+    slot: Slot;
+    completed: boolean;
+  }>(),
+});
+
+/**
+ * The app has a Firebase Cloud Messaging token for this device (after sign-in, a token refresh, a
+ * language change): save it with the device's language and time zone for routine reminders.
+ */
+export const pushDeviceRegisterRequested = eventType("push/device.register.requested", {
+  schema: staticSchema<{
+    userId: string;
+    token: string;
+    platform: "ios" | "android";
+    locale: string;
+    timeZone: string;
+  }>(),
+});
+
+/** The user signed out on this device: stop sending it their reminders. */
+export const pushDeviceUnregisterRequested = eventType("push/device.unregister.requested", {
+  schema: staticSchema<{ userId: string; token: string }>(),
 });

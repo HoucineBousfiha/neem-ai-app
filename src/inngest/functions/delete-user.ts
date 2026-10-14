@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { clerk, isNotFound } from "@/lib/server/clerk";
+import { deleteUserDevices } from "@/lib/server/reminders";
 import { deleteRevenueCatCustomer, revenueCatConfigured } from "@/lib/server/revenuecat";
 
 import { clerkUserDeleted, inngest, userDeleteRequested } from "../client";
@@ -23,6 +24,9 @@ export const deleteUser = inngest.createFunction(
         .set({ email: null, firstName: null, lastName: null, imageUrl: null, deletedAt: new Date(), updatedAt: new Date() })
         .where(eq(users.id, userId));
     });
+
+    // No more reminders to the user's phones.
+    await step.run("delete-push-devices", () => deleteUserDevices(userId));
 
     // When Clerk itself reported the deletion there is nothing left to delete there.
     if (event.name === userDeleteRequested.name) {

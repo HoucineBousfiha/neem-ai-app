@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "neem-ai-app",
+    "name": "Neem",
     "slug": "neem-ai-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,15 +8,16 @@
     "scheme": "neemaiapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.houcine-expo.neem-ai-app",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2D4C34",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -35,7 +36,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F7F6F0"
+          "backgroundColor": "#F7F6F0",
+          "android": {
+            "image": "./assets/images/splash-blank.png",
+            "imageWidth": 200
+          }
         }
       ],
       [
@@ -48,6 +53,7 @@
         }
       ],
       "@clerk/expo",
+      "expo-apple-authentication",
       "expo-secure-store",
       [
         "expo-camera",
@@ -64,7 +70,24 @@
           "microphonePermission": false
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#1F6B40"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging"
     ],
     "experiments": {
       "typedRoutes": true,

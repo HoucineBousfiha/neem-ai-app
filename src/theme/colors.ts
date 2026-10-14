@@ -31,6 +31,8 @@ const light = {
   // Soft dark halo behind light marks drawn straight on a photo or camera feed.
   photoShadow: "rgba(0, 0, 0, 0.35)",
   danger: "#EF4444",
+  // Caution icons (unverified product directions): Warning #F59E0B, deepened to read on cream.
+  warning: "#D97706",
   // Warm studio backdrop behind the simulation faces (transparent PNGs), top to bottom.
   studio: "#EFE9DE",
   studioDeep: "#DDD3C2",
@@ -81,6 +83,7 @@ const dark: ThemeColors = {
   photoScrim: "rgba(2, 12, 6, 0.40)",
   photoShadow: "rgba(0, 0, 0, 0.45)",
   danger: "#F87171",
+  warning: "#FBBF24",
   studio: "#1E2622",
   studioDeep: "#0B110E",
   scrim: "rgba(0, 0, 0, 0.55)",

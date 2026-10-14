@@ -1,4 +1,5 @@
 import { useSSO } from "@clerk/expo";
+import { useSignInWithApple } from "@clerk/expo/apple";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -25,16 +26,36 @@ export default function SignIn() {
   const insets = useSafeAreaInsets();
 
   const { startSSOFlow } = useSSO();
+  const { startAppleAuthenticationFlow } = useSignInWithApple();
   // The option currently signing in: its arrow becomes a spinner and the other options wait.
   const [pending, setPending] = useState<Strategy | null>(null);
 
-  // Google and Apple open in a browser sheet. Clerk signs the user in, or creates the account
-  // on first use; the root layout's guards then move to the home screen.
+  // Google opens in a browser sheet. Apple uses the native iOS sheet: Apple shares the user's name
+  // only with the app itself (on the first sign-in), and Clerk saves it on the new account, so the
+  // app can greet them by name; Android has no native Apple sign-in and uses the browser. Clerk
+  // signs the user in, or creates the account; the root layout's guards then move on.
+  // Native Apple sign-in, or the browser when this device or build can't offer it (a build made
+  // before Sign in with Apple was added, or a simulator not signed in to an Apple Account).
+  const signInWithApple = async () => {
+    try {
+      return await startAppleAuthenticationFlow();
+    } catch (err) {
+      if (err instanceof Error && /not available/i.test(err.message)) {
+        console.warn("Native Apple sign-in unavailable, using the browser:", err.message);
+        return startSSOFlow({ strategy: "oauth_apple" });
+      }
+      throw err;
+    }
+  };
+
   const continueWith = async (strategy: Strategy) => {
     if (pending) return;
     setPending(strategy);
     try {
-      const { createdSessionId, setActive } = await startSSOFlow({ strategy });
+      const { createdSessionId, setActive } =
+        strategy === "oauth_apple" && Platform.OS === "ios"
+          ? await signInWithApple()
+          : await startSSOFlow({ strategy });
       // No session means the user closed the sheet: nothing to report.
       if (createdSessionId && setActive) await setActive({ session: createdSessionId });
     } catch (err) {

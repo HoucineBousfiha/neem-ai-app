@@ -1,0 +1,77 @@
+import { and, eq, isNull } from "drizzle-orm";
+
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { inngest, routineCreateRequested } from "@/inngest/client";
+import {
+  addDays,
+  isDateKey,
+  isPlausibleToday,
+  isUuid,
+  parseRoutineConfig,
+  validateRoutineConfig,
+} from "@/lib/routine-schedule";
+import { authenticate, unauthorized } from "@/lib/server/clerk";
+import { listCompletions, listRoutines, resolveProduct, type RoutinesResponse } from "@/lib/server/routines";
+
+// My Schedule asks for a week or two at a time.
+const MAX_RANGE_DAYS = 62;
+
+/** The user's routines, and their completed tasks from `from` to `to` (local days, inclusive). */
+export async function GET(request: Request) {
+  const userId = await authenticate(request);
+  if (!userId) return unauthorized();
+
+  const params = new URL(request.url).searchParams;
+  const from = params.get("from");
+  const to = params.get("to");
+  if (!isDateKey(from) || !isDateKey(to) || to < from || addDays(from, MAX_RANGE_DAYS) < to) {
+    return Response.json({ error: "invalid_range" }, { status: 400 });
+  }
+
+  const [routines, completions] = await Promise.all([listRoutines(userId), listCompletions(userId, from, to)]);
+  const body: RoutinesResponse = { routines, completions };
+  return Response.json(body, { headers: { "Cache-Control": "no-store" } });
+}
+
+/**
+ * "Confirm routine": checks the request, then queues the save (Inngest save-routine). The app polls
+ * GET until a routine carries this `requestId`. Resending the same request is harmless.
+ */
+export async function POST(request: Request) {
+  const userId = await authenticate(request);
+  if (!userId) return unauthorized();
+
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body || !isUuid(body.requestId)) {
+    return Response.json({ error: "invalid_request" }, { status: 400 });
+  }
+  const { requestId } = body;
+
+  const config = parseRoutineConfig(body.config);
+  if (!config) return Response.json({ error: "invalid_config" }, { status: 400 });
+  if (!isPlausibleToday(body.startsOn)) return Response.json({ error: "invalid_start" }, { status: 400 });
+  // Simulations aren't stored yet, so there is no record to link; never accept a made-up one.
+  if (body.simulationId != null) return Response.json({ error: "unknown_simulation" }, { status: 422 });
+
+  const resolved = await resolveProduct(body.product);
+  if ("error" in resolved) return Response.json({ error: resolved.error }, { status: 422 });
+
+  // The product's label decides what can be scheduled (e.g. no "every day" against its directions).
+  const errors = validateRoutineConfig(config, resolved.label);
+  if (errors.length > 0) return Response.json({ error: "invalid_config", details: errors }, { status: 422 });
+
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+  if (!user) return Response.json({ error: "account_not_ready" }, { status: 409 });
+
+  await inngest.send(
+    routineCreateRequested.create(
+      { userId, requestId, product: resolved.product, simulationId: null, config, startsOn: body.startsOn },
+      { id: `routine-create-${requestId}` },
+    ),
+  );
+  return Response.json({ status: "queued", requestId }, { status: 202 });
+}
