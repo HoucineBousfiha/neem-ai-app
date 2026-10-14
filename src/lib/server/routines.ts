@@ -1,0 +1,222 @@
+// Server-only: import from API routes and Inngest functions, never from app screens.
+import { and, asc, between, eq, sql } from "drizzle-orm";
+
+import { db } from "@/db";
+import { products, routineCompletions, routines } from "@/db/schema";
+import type { RoutineProduct } from "@/inngest/client";
+import {
+  type DateKey,
+  isUuid,
+  type LabelDirections,
+  type RoutineConfig,
+  type RoutineStatus,
+  type ScheduledRoutine,
+  type Slot,
+  parseNamedProduct,
+} from "@/lib/routine-schedule";
+
+/** A routine as the app receives it: the schedule fields plus the product to show. */
+export type RoutineDto = ScheduledRoutine & {
+  productId: string | null;
+  productName: string;
+  productBrand: string | null;
+  productCategory: string | null;
+  productImagePath: string | null;
+  simulationId: string | null;
+  lastRequestId: string;
+};
+
+export type RoutinesResponse = {
+  routines: RoutineDto[];
+  /** Completed tasks between `from` and `to`. */
+  completions: { routineId: string; date: DateKey; slot: Slot }[];
+};
+
+const routineColumns = {
+  id: routines.id,
+  productId: routines.productId,
+  productName: routines.productName,
+  productBrand: routines.productBrand,
+  productCategory: routines.productCategory,
+  productImagePath: routines.productImagePath,
+  simulationId: routines.simulationId,
+  morning: routines.morning,
+  evening: routines.evening,
+  frequency: routines.frequency,
+  weekdays: routines.weekdays,
+  morningReminder: routines.morningReminder,
+  eveningReminder: routines.eveningReminder,
+  status: routines.status,
+  startsOn: routines.startsOn,
+  pausedOn: routines.pausedOn,
+  lastRequestId: routines.lastRequestId,
+  // Verified label directions of the analyzed product; null without one.
+  label: products.usageDirections,
+};
+
+/** The user's routines, oldest first, so products keep their place on My Schedule. */
+export async function listRoutines(userId: string): Promise<RoutineDto[]> {
+  const rows = await db
+    .select(routineColumns)
+    .from(routines)
+    .leftJoin(products, eq(products.id, routines.productId))
+    .where(eq(routines.userId, userId))
+    .orderBy(asc(routines.createdAt));
+  return rows.map((row) => ({ ...row, label: row.label ?? null }));
+}
+
+/** One of the user's routines, or null when it doesn't exist or belongs to someone else. */
+export async function findRoutine(userId: string, routineId: string): Promise<RoutineDto | null> {
+  if (!isUuid(routineId)) return null;
+  const [row] = await db
+    .select(routineColumns)
+    .from(routines)
+    .leftJoin(products, eq(products.id, routines.productId))
+    .where(and(eq(routines.id, routineId), eq(routines.userId, userId)));
+  return row ? { ...row, label: row.label ?? null } : null;
+}
+
+export async function listCompletions(userId: string, from: DateKey, to: DateKey) {
+  return db
+    .select({ routineId: routineCompletions.routineId, date: routineCompletions.date, slot: routineCompletions.slot })
+    .from(routineCompletions)
+    .where(and(eq(routineCompletions.userId, userId), between(routineCompletions.date, from, to)));
+}
+
+// ---- Products ----------------------------------------------------------------------------------
+
+type ProductResult = { product: RoutineProduct; label: LabelDirections | null } | { error: "invalid_product" };
+
+/**
+ * The product a new routine is for. An analyzed product comes from the catalog, with its verified
+ * label directions; the app's copy is ignored. Without one (the simulation is still a mock), the
+ * app sends the product's name: it gets no label directions and no image, since nothing verified it.
+ */
+export async function resolveProduct(input: unknown): Promise<ProductResult> {
+  if (typeof input !== "object" || input === null) return { error: "invalid_product" };
+  const body = input as Record<string, unknown>;
+
+  if (body.productId != null) {
+    if (!isUuid(body.productId)) return { error: "invalid_product" };
+    const [row] = await db.select().from(products).where(eq(products.id, body.productId));
+    if (!row) return { error: "invalid_product" };
+    return {
+      product: {
+        productId: row.id,
+        key: `catalog:${row.normalizedKey}`,
+        name: row.name,
+        brand: row.brand,
+        category: row.category,
+        imagePath: row.imagePath,
+      },
+      label: row.usageDirections ?? null,
+    };
+  }
+
+  const named = parseNamedProduct(body);
+  if (!named) return { error: "invalid_product" };
+  return {
+    product: {
+      productId: null,
+      key: named.key,
+      name: named.name,
+      brand: named.brand,
+      category: named.category,
+      imagePath: null,
+    },
+    label: null,
+  };
+}
+
+// ---- Writes (Inngest functions only) ------------------------------------------------------------
+
+/**
+ * Creates the routine, or updates the user's existing routine for the same product (setting a
+ * product up again edits it rather than adding a second one). Its start date and history stay.
+ * Safe to retry: the same request writes the same row.
+ */
+export async function upsertRoutine(data: {
+  userId: string;
+  requestId: string;
+  product: RoutineProduct;
+  simulationId: string | null;
+  config: RoutineConfig;
+  startsOn: DateKey;
+}) {
+  const { userId, requestId, product, simulationId, config, startsOn } = data;
+  const fields = {
+    productId: product.productId,
+    productName: product.name,
+    productBrand: product.brand,
+    productCategory: product.category,
+    productImagePath: product.imagePath,
+    ...config,
+    lastRequestId: requestId,
+  };
+  const [row] = await db
+    .insert(routines)
+    .values({ userId, productKey: product.key, simulationId, startsOn, ...fields })
+    .onConflictDoUpdate({
+      target: [routines.userId, routines.productKey],
+      set: {
+        ...fields,
+        simulationId: sql`coalesce(excluded.simulation_id, ${routines.simulationId})`,
+        status: "active",
+        pausedOn: null,
+        updatedAt: sql`now()`,
+      },
+    })
+    .returning({ id: routines.id });
+  return row.id;
+}
+
+/** Applies an edit to one of the user's routines; false when it isn't theirs. */
+export async function updateRoutine(data: {
+  userId: string;
+  requestId: string;
+  routineId: string;
+  config?: RoutineConfig;
+  status?: { status: RoutineStatus; on: DateKey };
+}) {
+  const { userId, requestId, routineId, config, status } = data;
+  const updated = await db
+    .update(routines)
+    .set({
+      ...config,
+      ...(status && {
+        status: status.status,
+        // Pausing keeps the days before `on`; resuming schedules every day again.
+        pausedOn: status.status === "paused" ? status.on : null,
+      }),
+      lastRequestId: requestId,
+      updatedAt: sql`now()`,
+    })
+    .where(and(eq(routines.id, routineId), eq(routines.userId, userId)))
+    .returning({ id: routines.id });
+  return updated.length > 0;
+}
+
+/** Records or clears one completed task. Repeats change nothing: the primary key keeps one row. */
+export async function setTaskCompleted(data: {
+  userId: string;
+  routineId: string;
+  date: DateKey;
+  slot: Slot;
+  completed: boolean;
+}) {
+  const { userId, routineId, date, slot, completed } = data;
+  if (completed) {
+    await db.insert(routineCompletions).values({ routineId, userId, date, slot }).onConflictDoNothing();
+  } else {
+    await db
+      .delete(routineCompletions)
+      .where(
+        and(
+          eq(routineCompletions.routineId, routineId),
+          eq(routineCompletions.userId, userId),
+          eq(routineCompletions.date, date),
+          eq(routineCompletions.slot, slot),
+        ),
+      );
+  }
+}

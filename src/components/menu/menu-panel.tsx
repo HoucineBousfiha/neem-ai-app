@@ -11,7 +11,9 @@ import { ProBadge } from "@/components/paywall/pro-badge";
 import { UserAvatar } from "@/components/profile/user-avatar";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { useNotificationPermission } from "@/lib/notifications/push";
 import { usePlus } from "@/lib/purchases";
+import { displayFullName, isPrivateRelayEmail } from "@/lib/user-name";
 import { useAccountLanguage } from "@/lib/use-account-language";
 import { useAppearanceSetting } from "@/theme/appearance";
 
@@ -31,9 +33,12 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
   const { user } = useUser();
   const [appearance, setAppearance] = useAppearanceSetting();
   const language = useAccountLanguage();
+  const notifications = useNotificationPermission();
   const isPro = usePlus();
 
-  const name = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress;
+  // A real name, else a readable email; Apple relay addresses are left out.
+  const email = user?.primaryEmailAddress?.emailAddress;
+  const name = displayFullName(user) ?? (email && !isPrivateRelayEmail(email) ? email : null);
   const open = (href: Href) => {
     navigation.closeDrawer();
     router.navigate(href);
@@ -126,11 +131,12 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
               />
             }
           />
+          {/* Routine reminders: shows whether they can reach this phone; opens the system settings. */}
           <ListRow
             icon={{ ios: "bell", android: "notifications" }}
             label={t("menu.notifications")}
-            soon
-            soonLabel={t("menu.soon")}
+            hint={notifications.permission === "granted" ? t("menu.notificationsOn") : t("menu.notificationsOff")}
+            onPress={notifications.permission === "unavailable" ? undefined : notifications.openSettings}
           />
         </ListGroup>
 

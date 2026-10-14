@@ -12,14 +12,18 @@ import { TabHeader } from "./tab-header";
 /**
  * Shared frame for the main tab screens: the leaf backdrop, safe-area padding, room for the
  * floating tab bar, the greeting header with the menu, and an optional Playfair title with a subtitle.
+ * A screen whose content scrolls passes `scrollsUnderTabBar`: its scroll view then runs to the bottom
+ * edge, behind the glass tab bar, and leaves the tab bar's room inside its content (useTabBarSpace).
  */
 export function TabScreen({
   title,
   subtitle,
+  scrollsUnderTabBar = false,
   children,
 }: {
   title?: string;
   subtitle?: string;
+  scrollsUnderTabBar?: boolean;
   children?: ReactNode;
 }) {
   const colors = useThemeColors();
@@ -35,7 +39,7 @@ export function TabScreen({
         cachePolicy="memory-disk"
       />
 
-      <View className="flex-1 px-6" style={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE }}>
+      <View className="flex-1 px-6" style={{ paddingTop: insets.top + 12, paddingBottom: scrollsUnderTabBar ? 0 : insets.bottom + TAB_BAR_SPACE }}>
         <TabHeader />
         {title && (
           <View className="mt-10 px-2">

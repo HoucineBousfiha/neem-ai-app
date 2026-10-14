@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
+import { useApi } from "@/lib/api";
+import { unregisterDevice } from "@/lib/notifications/push";
 import { useThemeColors } from "@/theme/colors";
 
 /** Secondary glass capsule that ends the session; the forest fill stays reserved for primary actions. */
@@ -12,10 +14,13 @@ export function LogOutButton({ disabled = false, className }: { disabled?: boole
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { signOut } = useClerk();
+  const api = useApi();
   const [busy, setBusy] = useState(false);
 
   const logOut = async () => {
     setBusy(true);
+    // While still signed in: this phone stops getting the account's reminders.
+    await unregisterDevice(api);
     // The root layout's guards return to the welcome screen once the session ends.
     await signOut().catch((err) => {
       console.error("Sign-out failed:", err);

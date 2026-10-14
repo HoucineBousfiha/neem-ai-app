@@ -37,12 +37,16 @@ const withSceneAppDelegate = (config) =>
     }
 
     // The scene delegate creates the window and starts React Native, so drop the app-delegate copy.
-    contents = contents.replace(
-      /\n#if os\(iOS\) \|\| os\(tvOS\)\n\s*window = UIWindow\(frame: UIScreen\.main\.bounds\)\n\s*factory\.startReactNative\([\s\S]*?\)\n#endif\n/,
-      "",
-    );
+    // Each line goes on its own: other plugins insert code between them (React Native Firebase puts
+    // `FirebaseApp.configure()` right above `startReactNative`), and that code has to stay.
+    contents = contents.replace(/\n[ \t]*window = UIWindow\(frame: UIScreen\.main\.bounds\)\n/, "\n");
+    contents = contents.replace(/\n[ \t]*factory\.startReactNative\([\s\S]*?\)\n/, "\n");
 
-    if (!contents.includes("ExpoReactNativeFactoryProvider") || contents.includes("UIScreen.main.bounds")) {
+    if (
+      !contents.includes("ExpoReactNativeFactoryProvider") ||
+      contents.includes("UIScreen.main.bounds") ||
+      contents.includes("factory.startReactNative(")
+    ) {
       throw new Error("with-scene-lifecycle could not patch AppDelegate.swift; the template has changed");
     }
     config.modResults.contents = contents;

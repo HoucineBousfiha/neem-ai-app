@@ -1,0 +1,142 @@
+import { getCalendars } from "expo-localization";
+import * as Notifications from "expo-notifications";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { AppState, Linking, Platform } from "react-native";
+
+import { currentLanguage } from "@/i18n";
+import { type useApi } from "@/lib/api";
+
+import { firebaseMessaging } from "./firebase";
+import { configureReminderNotifications, handleReminderAction, presentReminder } from "./reminders";
+
+type Api = ReturnType<typeof useApi>;
+
+if (Platform.OS !== "web") {
+  // Reminders that arrive while Neem is open still show as a banner.
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+/** The device's IANA time zone, e.g. "Africa/Casablanca": reminders go out on local time. */
+function deviceTimeZone() {
+  return getCalendars()[0]?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
+}
+
+/**
+ * Sends this device's FCM token to the server, with the app language and time zone, if the user
+ * allowed notifications. Never prompts. Safe to repeat: the server keeps one row per token.
+ */
+async function registerDevice(api: Api) {
+  if (!firebaseMessaging) return;
+  const { status } = await Notifications.getPermissionsAsync();
+  if (status !== "granted") return;
+  const { getMessaging, getToken } = firebaseMessaging;
+  const token = await getToken(getMessaging());
+  await api("/api/push-devices", {
+    method: "POST",
+    json: { token, platform: Platform.OS, locale: currentLanguage(), timeZone: deviceTimeZone() },
+  });
+}
+
+/**
+ * Asks for notification permission when the user turns a reminder on (the system prompt shows
+ * only once), then registers the device. Resolves with whether notifications are allowed.
+ */
+export async function enableReminders(api: Api) {
+  let { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (status !== "granted" && canAskAgain) ({ status } = await Notifications.requestPermissionsAsync());
+  if (status !== "granted") return false;
+  await registerDevice(api).catch((err) => console.warn("Registering for reminders failed:", err));
+  return true;
+}
+
+/** Signing out: the server stops sending this user's reminders to this device. */
+export async function unregisterDevice(api: Api) {
+  if (!firebaseMessaging) return;
+  try {
+    const { getMessaging, getToken } = firebaseMessaging;
+    const token = await getToken(getMessaging());
+    await api("/api/push-devices", { method: "DELETE", json: { token } });
+  } catch (err) {
+    console.warn("Unregistering from reminders failed:", err);
+  }
+}
+
+/**
+ * Reminders for the signed-in user: the snooze buttons in the app language, this device's
+ * registration (again after a token refresh or a language change), Android reminders that arrive
+ * while the app is open, and snooze taps made while it's open.
+ */
+export function useReminderNotifications(api: Api, enabled: boolean) {
+  const { t } = useTranslation();
+
+  // `t` changes with the language: the buttons and the server's copy of the language follow it.
+  useEffect(() => {
+    if (!enabled || Platform.OS === "web") return;
+    void configureReminderNotifications(t)
+      .then(() => registerDevice(api))
+      .catch((err) => console.warn("Setting up reminders failed:", err));
+  }, [enabled, api, t]);
+
+  useEffect(() => {
+    if (!enabled || Platform.OS === "web") return;
+    const actions = Notifications.addNotificationResponseReceivedListener((response) => {
+      void handleReminderAction(response).catch((err) => console.warn("Snoozing the reminder failed:", err));
+    });
+    if (!firebaseMessaging) return () => actions.remove();
+
+    const { getMessaging, onMessage, onTokenRefresh } = firebaseMessaging;
+    const messaging = getMessaging();
+    const unsubscribeToken = onTokenRefresh(messaging, () => {
+      void registerDevice(api).catch((err) => console.warn("Registering for reminders failed:", err));
+    });
+    // iOS shows reminders from the APNs alert; Android reminders are data and shown by the app.
+    const unsubscribeMessages =
+      Platform.OS === "android"
+        ? onMessage(messaging, (message) => {
+            if (message.data) void presentReminder(message.data);
+          })
+        : () => {};
+    return () => {
+      actions.remove();
+      unsubscribeToken();
+      unsubscribeMessages();
+    };
+  }, [enabled, api]);
+}
+
+export type NotificationPermission = "granted" | "denied" | "undetermined" | "unavailable";
+
+/**
+ * Whether reminders can reach this device: re-read whenever the app comes back to the foreground,
+ * since the user may have changed it in Settings. "unavailable" without Firebase (e.g. Expo Go).
+ */
+export function useNotificationPermission() {
+  const [permission, setPermission] = useState<NotificationPermission>(firebaseMessaging ? "undetermined" : "unavailable");
+
+  useEffect(() => {
+    if (!firebaseMessaging) return;
+    let mounted = true;
+    const read = () =>
+      void Notifications.getPermissionsAsync().then(({ status, canAskAgain }) => {
+        if (mounted) setPermission(status === "granted" ? "granted" : canAskAgain ? "undetermined" : "denied");
+      });
+    read();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") read();
+    });
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return { permission, openSettings: () => void Linking.openSettings() };
+}

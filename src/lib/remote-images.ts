@@ -40,6 +40,12 @@ export const remoteImages = {
   // requested at the size the viewer draws them (wider than the screen, so the face fills it).
   simulationDay0: (width: number) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width }),
   simulationDay90: (width: number) => imageKitUrl("neem/onboarding/face-day90-v1.png", { width }),
+  // Sunlit leaves and their shadows on a cream wall: the header of the routine setup screen.
+  routineHeader: (width: number) => imageKitUrl("neem/routine/edit-routine-bg-v1.png", { width }),
+  // Product photos; the path comes from the products table (or a routine's copy of it).
+  product: (path: string, width: number) => imageKitUrl(path, { width }),
+  // Leaves on the right, soft dark green on the left: the background of the Today card on Home.
+  todayCard: (width: number) => imageKitUrl("neem/home/today-card-bg-v1.png", { width }),
   // Face model portraits; the path comes from the face_models table.
   faceModel: (path: string, width: number) => imageKitUrl(path, { width }),
   // Launch animation (1080×1920, 2.6 s, ~210 KB): logo and wordmark over leaves; frame 0 is plain cream.

@@ -12,6 +12,7 @@ import { UserAvatar } from "@/components/profile/user-avatar";
 import { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
 import { usePlus, usePurchases } from "@/lib/purchases";
+import { displayFullName } from "@/lib/user-name";
 import { useThemeColors } from "@/theme/colors";
 
 /**
@@ -29,7 +30,7 @@ export default function Profile() {
   const { plusDetails, restore, manage } = usePurchases();
   const [restoring, setRestoring] = useState(false);
 
-  const name = user?.fullName || user?.firstName;
+  const name = displayFullName(user);
   const email = user?.primaryEmailAddress?.emailAddress;
 
   const deleteAccount = async () => {
