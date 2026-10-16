@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthBackdrop } from "@/components/auth/auth-backdrop";
 import { AuthButton } from "@/components/auth/auth-button";
-import { BrandLockup } from "@/components/brand-lockup";
+import { BrandLockup } from "@/components/brand/brand-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { authErrorMessageKey } from "@/lib/auth-errors";
 import { openLegalPage } from "@/lib/legal";

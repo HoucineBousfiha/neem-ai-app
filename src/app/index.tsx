@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BrandLockup } from "@/components/brand-lockup";
+import { BrandLockup } from "@/components/brand/brand-lockup";
 import { BeforeAfterPreview } from "@/components/welcome/before-after-preview";
 import { FeatureRow } from "@/components/welcome/feature-row";
 import { LanguageMenu } from "@/components/welcome/language-menu";

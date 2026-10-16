@@ -6,7 +6,7 @@ import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated"
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-frame";
-import { ProBadge } from "@/components/paywall/pro-badge";
+import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { LAST_FRAME } from "@/lib/simulation-timeline";
@@ -67,7 +67,7 @@ export default function PaywallFeatures() {
       </View>
 
       <View className="mt-6 items-center">
-        <ProBadge />
+        <NeemPlusLockup />
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={1.2}

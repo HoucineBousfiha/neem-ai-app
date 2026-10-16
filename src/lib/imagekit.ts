@@ -26,9 +26,10 @@ export function imageKitUrl(path: string, { width, blur }: Options) {
 }
 
 /**
- * ImageKit delivery URL for a short, silent video, pinned to H.264 MP4. ImageKit's automatic
- * format can pick WebM for some clients, which the native iOS player can't play.
+ * ImageKit delivery URL for a short, silent video that is already an H.264 MP4, served as the
+ * original file. ImageKit's automatic format can pick WebM for some clients, which the native iOS
+ * player can't play, and its default re-encode visibly softens gradients.
  */
 export function imageKitVideoUrl(path: string) {
-  return `${endpoint}/${path.replace(/^\//, "")}?tr=vc-h264,ac-none`;
+  return `${endpoint}/${path.replace(/^\//, "")}?tr=orig-true`;
 }

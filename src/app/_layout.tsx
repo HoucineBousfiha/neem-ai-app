@@ -5,7 +5,11 @@ import "@/theme/appearance";
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from "@expo-google-fonts/inter";
-import { PlayfairDisplay_500Medium, PlayfairDisplay_600SemiBold } from "@expo-google-fonts/playfair-display";
+import {
+  PlayfairDisplay_500Medium,
+  PlayfairDisplay_500Medium_Italic,
+  PlayfairDisplay_600SemiBold,
+} from "@expo-google-fonts/playfair-display";
 import * as Sentry from "@sentry/react-native";
 import { isRunningInExpoGo } from "expo";
 import { useFonts } from "expo-font";
@@ -63,6 +67,7 @@ function RootLayout() {
   const ref = useNavigationContainerRef();
   const [fontsLoaded, fontError] = useFonts({
     PlayfairDisplay_500Medium,
+    PlayfairDisplay_500Medium_Italic,
     PlayfairDisplay_600SemiBold,
     Inter_400Regular,
     Inter_500Medium,
