@@ -47,6 +47,15 @@ module.exports = {
         "on-brand": token("on-brand"),
         mark: token("mark"),
         "on-photo": token("on-photo"),
+        wordmark: token("wordmark"),
+        tagline: token("tagline"),
+        "tagline-on-photo": token("tagline-on-photo"),
+        plus: {
+          honey: token("plus-honey"),
+          text: token("plus-text"),
+          deep: token("plus-deep"),
+          light: token("plus-light"),
+        },
         "on-cta-light": token("on-cta-light"),
         severity: {
           mild: token("severity-mild"),
@@ -63,6 +72,7 @@ module.exports = {
       fontFamily: {
         display: ["PlayfairDisplay_600SemiBold"],
         "display-medium": ["PlayfairDisplay_500Medium"],
+        "display-italic": ["PlayfairDisplay_500Medium_Italic"],
         sans: ["Inter_400Regular"],
         "sans-medium": ["Inter_500Medium"],
         "sans-semibold": ["Inter_600SemiBold"],

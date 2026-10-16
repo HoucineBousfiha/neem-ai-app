@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BrandLockup } from "@/components/brand-lockup";
+import { BrandLockup } from "@/components/brand/brand-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { remoteImages } from "@/lib/remote-images";

@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { NeemMark } from "@/components/brand/neem-mark";
+import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GlassSurface } from "@/components/glass/glass-surface";
-import { ProBadge } from "@/components/paywall/pro-badge";
 import { UserAvatar } from "@/components/profile/user-avatar";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
 import { PrimaryButton } from "@/components/welcome/primary-button";
@@ -16,6 +17,7 @@ import { usePlus } from "@/lib/purchases";
 import { displayFullName, isPrivateRelayEmail } from "@/lib/user-name";
 import { useAccountLanguage } from "@/lib/use-account-language";
 import { useAppearanceSetting } from "@/theme/appearance";
+import { useThemeColors } from "@/theme/colors";
 
 import { AboutMenu } from "./about-menu";
 import { LanguageSelect } from "./language-select";
@@ -35,6 +37,7 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
   const language = useAccountLanguage();
   const notifications = useNotificationPermission();
   const isPro = usePlus();
+  const colors = useThemeColors();
 
   // A real name, else a readable email; Apple relay addresses are left out.
   const email = user?.primaryEmailAddress?.emailAddress;
@@ -85,8 +88,20 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
         {/* Plus members have nothing to upgrade to. */}
         {!isPro && (
           <GlassSurface radius={24} className="mt-4 px-5 pb-5 pt-[18px]">
+            {/* A large, faint Plus symbol bleeding off the top corner (the end side, so it stays
+                clear of the text in RTL), clipped to the card. */}
+            <View
+              pointerEvents="none"
+              className="absolute inset-0 overflow-hidden rounded-[24px]"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <View className="absolute -end-7 -top-6 opacity-[0.14] dark:opacity-[0.2]">
+                <NeemMark size={150} plus color={colors.plusHoney} />
+              </View>
+            </View>
             <View className="items-start">
-              <ProBadge />
+              <NeemPlusLockup size="sm" />
             </View>
             <Text
               maxFontSizeMultiplier={1.2}

@@ -52,6 +52,16 @@ const light = {
   // Glass over the dark auth photo: cream enough for deep-forest text.
   glassPhotoTint: "rgba(245, 245, 238, 0.72)",
   glassPhotoFallback: "rgba(245, 245, 238, 0.86)",
+  // Neem logo (assets/Neem-Logo-Assets): forest + sage forms, leaf with its vein knocked out.
+  logoFront: "#1F4A33",
+  logoBack: "#A9C29A",
+  logoLeaf: "#3D6B47",
+  logoVein: "#F1EDE2",
+  // Background of the launch splash (native splash and frame 0 of the splash video).
+  splash: "#F1EDE2",
+  // Neem Plus (logo system): honey marks Plus only, never the free experience.
+  plusHoney: "#C8A45A",
+  plusText: "#8E6E26",
 };
 
 export type ThemeColors = typeof light;
@@ -97,6 +107,14 @@ const dark: ThemeColors = {
   glassShadow: "rgba(0, 0, 0, 0.45)",
   glassPhotoTint: "rgba(24, 36, 30, 0.45)",
   glassPhotoFallback: "rgba(30, 42, 36, 0.80)",
+  // Reversed logo: cream + sage forms, leaf with a cream vein.
+  logoFront: "#F5EEDC",
+  logoBack: "#B9CC9F",
+  logoLeaf: "#3D6B47",
+  logoVein: "#F5EEDC",
+  splash: "#1F4A33",
+  plusHoney: "#E3C98A",
+  plusText: "#E3C98A",
 };
 
 export const palette = { light, dark };

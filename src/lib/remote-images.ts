@@ -19,7 +19,6 @@ export function authBackdropSize({ width, height }: Window) {
 }
 
 export const remoteImages = {
-  logoMark: () => imageKitUrl("neem/onboarding/logo-mark.png", { width: 50 }),
   welcomeLeaves: (w: Window) => imageKitUrl("neem/onboarding/leaves-bg.png", { width: w.width }),
   // Day 0 / Day 90 faces for the compare slider: same 1024×1229 canvas, aligned pixel for pixel.
   // Requested at their largest possible size (90% of the screen) so the URLs don't depend on layout.
@@ -48,8 +47,9 @@ export const remoteImages = {
   todayCard: (width: number) => imageKitUrl("neem/home/today-card-bg-v1.png", { width }),
   // Face model portraits; the path comes from the face_models table.
   faceModel: (path: string, width: number) => imageKitUrl(path, { width }),
-  // Launch animation (1080×1920, 2.6 s, ~210 KB): logo and wordmark over leaves; frame 0 is plain cream.
-  splashVideo: () => imageKitVideoUrl("neem/splash/neem-splash-v1.mp4"),
+  // Launch animation (1080×1920, 2.55 s, ~460 KB): a drop falls from a neem sprig and becomes the
+  // logo. Light (cream) and dark (forest) versions; frame 0 is the plain splash background.
+  splashVideo: (scheme: "light" | "dark") => imageKitVideoUrl(`neem/splash/neem-splash-${scheme}-v3.mp4`),
 };
 
 function screen(): Window {
@@ -62,7 +62,6 @@ export function welcomeImages() {
     remoteImages.welcomeLeaves(w),
     remoteImages.welcomeFaceDay0(w),
     remoteImages.welcomeFaceDay90(w),
-    remoteImages.logoMark(),
   ];
 }
 

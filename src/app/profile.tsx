@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
+import { NeemMark } from "@/components/brand/neem-mark";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
@@ -108,8 +109,13 @@ export default function Profile() {
           label={isPro ? t("profile.planPlusName") : t("profile.planName")}
           hint={planHint}
           trailing={
-            <View className="rounded-full border border-mark/40 px-2.5 py-1">
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[12px] text-mark">
+            <View
+              className={`rounded-full border px-2.5 py-1 ${isPro ? "border-plus-honey/60 bg-plus-honey/15" : "border-mark/40"}`}
+            >
+              <Text
+                maxFontSizeMultiplier={1.2}
+                className={`font-sans-semibold text-[12px] ${isPro ? "text-plus-text" : "text-mark"}`}
+              >
                 {isPro ? t("profile.planPlus") : t("profile.planFree")}
               </Text>
             </View>
@@ -124,7 +130,11 @@ export default function Profile() {
           />
         ) : (
           <ListRow
-            icon={{ ios: "sparkles", android: "auto_awesome" }}
+            leading={
+              <View className="h-9 w-9 items-center justify-center rounded-[12px] bg-plus-honey/20">
+                <NeemMark size={22} plus color={colors.plusText} />
+              </View>
+            }
             label={t("profile.upgrade")}
             hint={t("profile.upgradeHint")}
             onPress={() => router.push("/paywall")}

@@ -2,15 +2,19 @@ import { useEventListener } from "expo";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { useColorScheme } from "nativewind";
 import { type ReactNode, useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { remoteImages } from "@/lib/remote-images";
+import { palette } from "@/theme/colors";
 
-// Frame 0 of the video. The native splash (app.json) uses the same cream, so the handoff is invisible.
-const SPLASH_CREAM = "#F7F6F0";
+// Frame 0 of each video is the plain splash background, the same color as the native splash
+// (app.json) in that appearance, so the handoff is invisible. The native splash follows the device
+// appearance; when the app is set to the other one, this fade softens the switch.
+SplashScreen.setOptions({ fade: true, duration: 250 });
 // The video streams from ImageKit on the first launch and plays from the device cache after that.
 // Once the app is ready, wait at most this long for its first frame, then skip it.
 const FIRST_FRAME_BUDGET_MS = 1200;
@@ -20,9 +24,10 @@ const FADE_MS = 320;
 
 /**
  * Launch animation over the app: plays the Neem splash video once, then fades into the app as soon
- * as both the video has ended and `ready` is true. The app renders underneath meanwhile, so it is
- * warm when revealed. Never holds launch: errors, a slow first download and Reduce Motion skip the
- * video and fade from plain cream.
+ * as both the video has ended and `ready` is true. The light (cream) or dark (forest) video follows
+ * the app's appearance: Light, Dark, or the device's under System. The app renders underneath
+ * meanwhile, so it is warm when revealed. Never holds launch: errors, a slow first download and
+ * Reduce Motion skip the video and fade from the plain background.
  */
 export function AnimatedSplash({ ready, children }: { ready: boolean; children: ReactNode }) {
   const [visible, setVisible] = useState(true);
@@ -39,12 +44,15 @@ type Phase = "waiting" | "playing" | "done";
 
 function SplashOverlay({ ready, onFinish }: { ready: boolean; onFinish: () => void }) {
   const reduceMotion = useReducedMotion();
+  // Fixed at launch, so the video never swaps halfway through.
+  const { colorScheme } = useColorScheme();
+  const [scheme] = useState<"light" | "dark">(colorScheme === "dark" ? "dark" : "light");
   const [phase, setPhase] = useState<Phase>(reduceMotion ? "done" : "waiting");
   const [budgetOver, setBudgetOver] = useState(false);
   const opacity = useSharedValue(1);
 
   // Unmounted with the overlay, which releases the player.
-  const player = useVideoPlayer(reduceMotion ? null : { uri: remoteImages.splashVideo(), useCaching: true }, (p) => {
+  const player = useVideoPlayer(reduceMotion ? null : { uri: remoteImages.splashVideo(scheme), useCaching: true }, (p) => {
     p.muted = true;
     p.loop = false;
     // Silent: never pause music the user is already playing.
@@ -78,7 +86,7 @@ function SplashOverlay({ ready, onFinish }: { ready: boolean; onFinish: () => vo
   }, [phase]);
 
   // The native splash stays up until the video shows its first frame, or until the video is skipped:
-  // the overlay underneath is the same cream, so either way the swap can't be seen.
+  // the overlay underneath is the same color, so either way the swap can't be seen.
   useEffect(() => {
     if (phase !== "waiting" || skipped) SplashScreen.hide();
   }, [phase, skipped]);
@@ -95,10 +103,10 @@ function SplashOverlay({ ready, onFinish }: { ready: boolean; onFinish: () => vo
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: SPLASH_CREAM }, fade]}>
-      {/* Dark icons on the cream, even in dark mode. Re-keyed when the app mounts underneath, so it
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: palette[scheme].splash }, fade]}>
+      {/* Icons that read on the splash background. Re-keyed when the app mounts underneath, so it
           stays the last-mounted status bar (the one that wins) until the overlay is gone. */}
-      <StatusBar key={ready ? "app" : "launch"} style="dark" />
+      <StatusBar key={ready ? "app" : "launch"} style={scheme === "dark" ? "light" : "dark"} />
       {!reduceMotion && (
         <VideoView
           player={player}

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BrandLockup } from "@/components/brand-lockup";
+import { BrandLockup } from "@/components/brand/brand-lockup";
 import { TextLink } from "@/components/auth/form-bits";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";

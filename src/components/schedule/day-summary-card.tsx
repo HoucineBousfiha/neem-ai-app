@@ -98,7 +98,17 @@ export function DaySummaryCard({
       <Image
         source={remoteImages.todayCard(width)}
         // Mirrored in Arabic, so the leaves stay on the side away from the text.
-        style={{ position: "absolute", inset: 0, transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+        // Pinned to every edge, so the photo still fills the card when its height changes.
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          width: "100%",
+          height: "100%",
+          transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined,
+        }}
         contentFit="cover"
         contentPosition="right"
         cachePolicy="memory-disk"
@@ -120,8 +130,13 @@ export function DaySummaryCard({
         {/* No layout animation here: on Android it can keep the old height and clip a longer status. */}
         <View className="flex-1">
           <Animated.View key={date} entering={fadeIn}>
+            {/* One line whatever the weekday ("Wednesday's", "mercredi", "الأربعاء"): long names shrink
+                to fit instead of wrapping, so the card keeps the same height across the week. */}
             <Text
               maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
               className="text-left font-display text-[28px] leading-[34px] text-on-photo"
             >
               {title}
@@ -138,7 +153,7 @@ export function DaySummaryCard({
             <Animated.View key={status} entering={fadeIn}>
               <Text
                 maxFontSizeMultiplier={1.2}
-                numberOfLines={3}
+                numberOfLines={2}
                 className="mt-3.5 text-left font-sans text-[16px] leading-[22px] text-on-photo"
               >
                 {status}
