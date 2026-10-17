@@ -45,7 +45,8 @@ export function ProductScanner({
   onPhotoChange: (photo: ProductPhoto | null) => void;
   /** Shows a back chevron (a step in a flow); without it only the close button is shown. */
   onBack?: () => void;
-  onClose: () => void;
+  /** Absent in the free simulation, which goes one way: no close button. */
+  onClose?: () => void;
   onUsePhoto: () => void;
 }) {
   const { t } = useTranslation();
@@ -106,7 +107,7 @@ export function ProductScanner({
 
   function close() {
     setProductPhoto(null);
-    onClose();
+    onClose?.();
   }
 
   // The sheet runs SHEET_RADIUS past the bottom edge so its lower corners never show the camera.
@@ -132,14 +133,39 @@ export function ProductScanner({
           onMountError={(event) => Sentry.captureMessage(`Camera mount error: ${event.message}`)}
         />
       )}
-      {productPhoto && (
+      {productPhoto?.source === "camera" && (
+        // Camera shots fill the screen like the preview did.
         <Image
           source={{ uri: productPhoto.uri }}
           accessibilityLabel={t("scanProduct.photoLabel")}
           style={{ position: "absolute", inset: 0 }}
-          // Camera shots fill the screen like the preview did; library photos stay whole.
-          contentFit={productPhoto.source === "camera" ? "cover" : "contain"}
+          contentFit="cover"
         />
+      )}
+      {productPhoto?.source === "library" && (
+        // Library photos stay whole, in the space above the sheet; the same photo, blurred, fills
+        // the screen behind them, so any shape of photo reads as one full-bleed picture.
+        <>
+          <Image
+            source={{ uri: productPhoto.uri }}
+            style={{ position: "absolute", inset: 0, transform: [{ scale: 1.15 }] }}
+            contentFit="cover"
+            blurRadius={40}
+            accessible={false}
+          />
+          <Image
+            source={{ uri: productPhoto.uri }}
+            accessibilityLabel={t("scanProduct.photoLabel")}
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: insets.top,
+              height: (sheetHeight > 0 ? sheetTop : viewport.height) - insets.top,
+            }}
+            contentFit="contain"
+          />
+        </>
       )}
 
       {/* Keeps the status bar and the top controls readable over bright scenes. */}
@@ -185,7 +211,7 @@ export function ProductScanner({
         ) : (
           <View />
         )}
-        <GlassIconButton icon={{ ios: "xmark", android: "close" }} label={t("scanProduct.close")} onPress={close} />
+        {onClose ? <GlassIconButton icon={{ ios: "xmark", android: "close" }} label={t("scanProduct.close")} onPress={close} /> : <View />}
       </View>
 
       <GlassSurface

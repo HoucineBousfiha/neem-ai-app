@@ -59,6 +59,8 @@ const light = {
   logoVein: "#F1EDE2",
   // Background of the launch splash (native splash and frame 0 of the splash video).
   splash: "#F1EDE2",
+  // Background of the product analysis illustration videos, so their card blends with them.
+  analysisStage: "#FBF9F3",
   // Neem Plus (logo system): honey marks Plus only, never the free experience.
   plusHoney: "#C8A45A",
   plusText: "#8E6E26",
@@ -113,6 +115,7 @@ const dark: ThemeColors = {
   logoLeaf: "#3D6B47",
   logoVein: "#F5EEDC",
   splash: "#1F4A33",
+  analysisStage: "#111A15",
   plusHoney: "#E3C98A",
   plusText: "#E3C98A",
 };

@@ -7,11 +7,14 @@ import { RoutineSetupScreen, TextButton } from "@/components/routine/routine-set
 import { FIRST_WEEKDAY, routineProduct } from "@/components/routine/routine-text";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf } from "@/lib/routine-schedule";
-import { routineForProduct, RoutineSaveTimeout, simulatedProduct, useRoutineActions, useRoutines } from "@/lib/routines";
+import { routineForProduct, RoutineSaveTimeout, simulatedProduct, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
+import { useSimulation } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
 
 // Opened from a link or after a reload there is nothing under it: land on My Schedule instead.
 const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
+// The end of a simulation (save → routine): back to Home, where the routine now shows on the schedule.
+const finishSimulation = () => router.dismissTo("/home");
 
 function currentWeek() {
   const today = toDateKey(new Date());
@@ -21,23 +24,25 @@ function currentWeek() {
 
 /**
  * The routine setup screen outside the free simulation: `?routineId=` edits that routine (and can
- * pause or resume it); without it, sets up a routine for the saved simulation's product (the
- * "Skip for now" → "set up later" path). If that product already has a routine, it is edited.
+ * pause or resume it); `?simulationId=` sets one up for that simulation's product; without either,
+ * for the saved free simulation's product (the "Skip for now" → "set up later" path). If that
+ * product already has a routine, it is edited.
  */
 export default function RoutineSetup() {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const { routineId } = useLocalSearchParams<{ routineId?: string }>();
+  const { routineId, simulationId } = useLocalSearchParams<{ routineId?: string; simulationId?: string }>();
+  const { simulation } = useSimulation(simulationId);
   const [{ today, range }] = useState(currentWeek);
   const { state, reload, replace } = useRoutines(range);
   const { createRoutine, updateRoutine } = useRoutineActions();
   const [pausing, setPausing] = useState(false);
-  const sample = simulatedProduct();
+  const sample = simulationId && simulation ? simulationProduct(simulation) : simulatedProduct();
 
-  if (state.status !== "ready") {
+  if (state.status !== "ready" || (simulationId && !simulation)) {
     return (
       <View className="flex-1 items-center justify-center bg-canvas px-8">
-        {state.status === "loading" ? (
+        {state.status === "loading" || state.status === "ready" ? (
           <ActivityIndicator color={colors.mark} />
         ) : (
           <>
@@ -68,13 +73,15 @@ export default function RoutineSetup() {
       <RoutineSetupScreen
         mode="create"
         product={sample}
+        photoUri={simulation?.product.imageUrl}
         initialConfig={DEFAULT_ROUTINE_CONFIG}
         onBack={close}
         onSubmit={async (config) => {
-          await createRoutine(sample, config, today, range);
-          close();
+          await createRoutine(sample, config, today, range, simulation?.id);
+          if (simulationId) finishSimulation();
+          else close();
         }}
-        onSkip={close}
+        onSkip={simulationId ? finishSimulation : close}
       />
     );
   }

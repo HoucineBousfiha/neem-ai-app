@@ -21,6 +21,8 @@ type AccountContextValue = {
   state: { status: "signed-out" } | State;
   /** Re-reads the account without leaving the current screen (e.g. after spending a credit). */
   refresh: () => Promise<void>;
+  /** Shows a change the app is saving on the server right away (e.g. the chosen face). */
+  patch: (changes: Partial<Account>) => void;
   /** Starts over after an error: sync, then wait for the decision again. */
   retry: () => void;
   /** When the user saved their free simulation (null if they haven't). */
@@ -34,8 +36,8 @@ type AccountContextValue = {
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
-// The first sign-in waits for Inngest to create the account and check the email for the free
-// credit (about a second locally). Poll quickly, then back off, for up to ~30 seconds.
+// When the sign-in sync couldn't run inline it is queued (Inngest): poll quickly, then back off,
+// for up to ~30 seconds.
 const POLL_DELAYS_MS = [400, 600, 800, 1000, 1000, 1500, 1500, 2000, 2000, 2000, 3000, 3000, 3000, 3000, 3000, 3000];
 
 const sleep = (ms: number, signal: AbortSignal) =>
@@ -62,14 +64,25 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
     // Traced in Sentry: how long users wait for their account (sync + polling for the free credit decision).
     void Sentry.startSpan({ name: "Load account", op: "app.account.load" }, async (span) => {
-      // Mirror the Clerk profile and app language into Neon, and decide the free credit (Inngest).
-      // Runs on every launch: it also covers local dev, where Clerk's webhook can't reach the dev server.
-      await api("/api/me", { method: "POST", json: { locale: currentLanguage() } }).catch((err) =>
-        console.warn("User sync failed:", err),
-      );
+      // Mirror the Clerk profile and app language into Neon and decide the free credit, in one
+      // request that returns the account: a new user goes straight to their first screen. Runs on
+      // every launch (it also covers local dev, where Clerk's webhook can't reach the dev server).
+      try {
+        const response = await api("/api/me", { method: "POST", json: { locale: currentLanguage() } });
+        const account = (await response.json()) as Account;
+        if (signal.aborted) return span.setAttribute("account.outcome", "aborted");
+        if (account.freeCreditStatus !== "pending") {
+          span.setAttributes({ "account.outcome": "ready", "account.polls": 0 });
+          setResult({ userId, attempt, status: "ready", account });
+          return;
+        }
+      } catch (err) {
+        console.warn("User sync failed:", err);
+      }
 
+      // The sync was queued instead (or the request failed): poll until the account is decided.
       let lastError: unknown = null;
-      for (const [poll, delay] of [0, ...POLL_DELAYS_MS].entries()) {
+      for (const [poll, delay] of POLL_DELAYS_MS.entries()) {
         await sleep(delay, signal);
         if (signal.aborted) return span.setAttribute("account.outcome", "aborted");
         try {
@@ -107,6 +120,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     );
   }, [userId, fetchAccount]);
 
+  const patch = useCallback(
+    (changes: Partial<Account>) =>
+      setResult((current) => {
+        if (!current || current.userId !== userId || current.status !== "ready") return current;
+        return { ...current, account: { ...current.account, ...changes } };
+      }),
+    [userId],
+  );
+
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const [saved, setSaved] = useState<{ userId: string; at: number } | null>(null);
@@ -142,6 +164,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             : result
           : { userId, status: "loading" },
     refresh,
+    patch,
     retry,
     savedSimulationAt,
     finishFreeSimulation,

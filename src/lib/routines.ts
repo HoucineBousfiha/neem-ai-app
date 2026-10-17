@@ -1,9 +1,12 @@
 import { randomUUID } from "expo-crypto";
+import type { ImageSource } from "expo-image";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 
 import type { RoutineDto, RoutinesResponse } from "@/lib/server/routines";
+import type { SimulationDto } from "@/lib/simulation-client";
 import { ApiError, useApi } from "@/lib/api";
+import { remoteImages } from "@/lib/remote-images";
 import {
   completionKey,
   type DateKey,
@@ -28,9 +31,28 @@ export type RoutineProductInput = {
   label: LabelDirections | null;
   /** ImageKit path, once the product photo is stored there. */
   imagePath: string | null;
+  /** The user's own photo of the product (signed URL), when there is no public image. */
+  photoUrl?: string | null;
   /** Placeholder data standing in for product analysis: the screen says so. */
   sample: boolean;
 };
+
+/**
+ * The product of a simulation, for setting up its routine: the catalog product when the label was
+ * verified, else the name as read (or typed). No label directions are claimed for it.
+ */
+export function simulationProduct(simulation: SimulationDto): RoutineProductInput {
+  const { product } = simulation;
+  return {
+    productId: product.productId,
+    name: product.name ?? product.brand ?? "",
+    brand: product.name ? product.brand : null,
+    category: product.category,
+    label: null,
+    imagePath: null,
+    sample: false,
+  };
+}
 
 /** Photo of the sample serum (Unsplash License, by Content Pixie), in ImageKit. */
 const SAMPLE_PRODUCT_IMAGE = "neem/products/sample-niacinamide-serum-v1.jpg";
@@ -62,6 +84,16 @@ export function routineImagePath(routine: Routine) {
   return routine.productId === null && routine.productName === sample.name && routine.productBrand === sample.brand
     ? sample.imagePath
     : null;
+}
+
+/**
+ * What to draw for a routine's product: its public image, else the user's own photo of it (a
+ * signed URL that changes daily, cached under its stable file path), else nothing.
+ */
+export function routineImageSource(routine: Routine, width: number): ImageSource | null {
+  const path = routineImagePath(routine);
+  if (path) return { uri: remoteImages.product(path, width) };
+  return routine.productPhotoUrl ? { uri: routine.productPhotoUrl, cacheKey: routine.productPhotoUrl.split("?")[0] } : null;
 }
 
 /** True when a routine already exists for the product (setting it up again edits that routine). */
@@ -156,7 +188,7 @@ export function useRoutineActions() {
   );
 
   const createRoutine = useCallback(
-    async (product: RoutineProductInput, config: RoutineConfig, today: DateKey, range: RoutineRange) => {
+    async (product: RoutineProductInput, config: RoutineConfig, today: DateKey, range: RoutineRange, simulationId?: string) => {
       const requestId = randomUUID();
       await api("/api/routines", {
         method: "POST",
@@ -165,6 +197,7 @@ export function useRoutineActions() {
           product: product.productId
             ? { productId: product.productId }
             : { name: product.name, brand: product.brand, category: product.category },
+          simulationId: simulationId ?? null,
           config,
           startsOn: today,
         },

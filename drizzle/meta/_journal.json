@@ -64,6 +64,62 @@
       "when": 1791956154184,
       "tag": "0008_drop_single_reminder",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792180060897,
+      "tag": "0009_simulation_pipeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792180395905,
+      "tag": "0010_one_active_simulation",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792186457659,
+      "tag": "0011_reference_inventories",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792190321718,
+      "tag": "0012_personalized_day_zero",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792192236386,
+      "tag": "0013_personalized_faces",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792198489824,
+      "tag": "0014_locked_frames",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792207211886,
+      "tag": "0015_simulation_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792213792056,
+      "tag": "0016_notify_when_ready",
+      "breakpoints": true
     }
   ]
 }

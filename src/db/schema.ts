@@ -12,14 +12,24 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { FaceFraming } from "@/lib/face-framing";
+import type { ProductExtraction, Relevance } from "@/lib/product-analysis";
+import type { ReferenceInventory } from "@/lib/reference-inventory";
 import type { LabelDirections } from "@/lib/routine-schedule";
+import type { SimulationPlan } from "@/lib/simulation-plan";
+import type { ProfileConcern } from "@/lib/skin-profile";
 
 export const gender = pgEnum("gender", ["female", "male"]);
 
-/** Synthetic faces users pick from; images live in ImageKit. */
+/**
+ * Synthetic faces users pick from; images live in ImageKit. The base image is the immutable Day 0
+ * of every simulation on that face: it is only ever read, never edited or replaced. To change a
+ * face, add a new model (new slug and path) and deactivate the old one.
+ */
 export const faceModels = pgTable("face_models", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
@@ -27,6 +37,8 @@ export const faceModels = pgTable("face_models", {
   skinTone: text("skin_tone"),
   // ImageKit path, e.g. "neem/face-models/women-01.png"
   baseImagePath: text("base_image_path").notNull(),
+  // Where the head and the facial skin are in the base image; null until measured (such a face can't be simulated).
+  framing: jsonb("framing").$type<FaceFraming>(),
   sortOrder: integer("sort_order").notNull().default(0),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -141,9 +153,8 @@ export const routines = pgTable(
     productBrand: text("product_brand"),
     productCategory: text("product_category"),
     productImagePath: text("product_image_path"),
-    // The saved simulation this routine came from. Simulations aren't stored yet (the flow is
-    // UI-only), so this stays null; it becomes a foreign key when the simulations table exists.
-    simulationId: uuid("simulation_id"),
+    // The saved simulation this routine came from, when it was set up from one.
+    simulationId: uuid("simulation_id").references(() => simulations.id),
     morning: boolean("morning").notNull(),
     evening: boolean("evening").notNull(),
     frequency: routineFrequency("frequency").notNull(),
@@ -239,3 +250,222 @@ export const reminderDeliveries = pgTable(
 );
 
 export type PushDevice = typeof pushDevices.$inferSelect;
+
+/**
+ * A skin profile: the user's description and chips, read into concerns (severity, score, areas).
+ * The user can edit it on the profile screen; `confirmedAt` is set when they move on to the
+ * product scan, and from then on the row is frozen so simulations built on it stay reproducible.
+ */
+export const skinProfiles = pgTable(
+  "skin_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    // The face picked when the profile was made (shown on the profile screen).
+    faceModelId: uuid("face_model_id").references(() => faceModels.id),
+    rawDescription: text("raw_description").notNull().default(""),
+    selectedConcerns: text("selected_concerns").array().notNull().default(sql`'{}'::text[]`),
+    locale: text("locale").notNull(),
+    concerns: jsonb("concerns").$type<ProfileConcern[]>().notNull(),
+    // "ai" when a model read the description; "chips" when only chips were picked (no model call).
+    source: text("source").notNull(),
+    model: text("model"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("skin_profiles_user_idx").on(table.userId, table.createdAt)],
+);
+
+export const productScanStatus = pgEnum("product_scan_status", ["identified", "partial", "unreadable", "not_skincare"]);
+
+/**
+ * One product photo (and optional ingredient-label photo) and what was read from it. `requestId`
+ * makes the app's upload-and-analyze call idempotent. Relevance is cached for the last profile it
+ * was computed against, so going back and forth never pays for it twice.
+ */
+export const productScans = pgTable(
+  "product_scans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    requestId: uuid("request_id").notNull(),
+    // Private ImageKit paths under neem/users/<userId>/scans.
+    frontImagePath: text("front_image_path").notNull(),
+    labelImagePath: text("label_image_path"),
+    status: productScanStatus("status").notNull(),
+    extraction: jsonb("extraction").$type<ProductExtraction>().notNull(),
+    verified: boolean("verified").notNull().default(false),
+    // The catalog row, for verified products.
+    productId: uuid("product_id").references(() => products.id),
+    relevance: jsonb("relevance").$type<Relevance>(),
+    relevanceProfileId: uuid("relevance_profile_id").references(() => skinProfiles.id),
+    model: text("model"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique("product_scans_user_request_unique").on(table.userId, table.requestId)],
+);
+
+/**
+ * queued: created, waiting for the pipeline. planning: building the plan and summaries.
+ * generating: Day 30/60/90 frames being edited. completed: every frame that isn't locked stored.
+ * failed: stopped with at least one frame missing (finished frames are kept; retry redoes the rest).
+ */
+export const simulationStatus = pgEnum("simulation_status", ["queued", "planning", "generating", "completed", "failed"]);
+
+/** What a simulation keeps of its product: the facts the app shows, frozen at the start. */
+export type ProductSnapshot = {
+  productId: string | null;
+  name: string | null;
+  brand: string | null;
+  category: string | null;
+  verified: boolean;
+  /** Fields not confirmed by the label (see product-analysis unverifiedFields). */
+  unverified: string[];
+  /** The user's photo of it (private ImageKit path). */
+  imagePath: string;
+};
+
+/**
+ * One simulation: a face, a confirmed skin profile and a scanned product. Day 0 is the face model's
+ * base image, recorded here as it was when the simulation started (never a copy, never edited).
+ */
+export const simulations = pgTable(
+  "simulations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    // The app's request: repeated taps and retries of "Continue" return the same simulation.
+    requestId: uuid("request_id").notNull(),
+    faceModelId: uuid("face_model_id")
+      .notNull()
+      .references(() => faceModels.id),
+    // The face model's own photo, as it was when the simulation started. Never modified.
+    referenceImagePath: text("reference_image_path").notNull(),
+    // The user's Day 0: the face model edited to show the confirmed skin profile (a private file),
+    // or the reference itself when that edit wasn't possible. Null until that step has run.
+    dayZeroImagePath: text("day_zero_image_path"),
+    dayZeroCheck: jsonb("day_zero_check").$type<Record<string, unknown>>(),
+    skinProfileId: uuid("skin_profile_id")
+      .notNull()
+      .references(() => skinProfiles.id),
+    productScanId: uuid("product_scan_id")
+      .notNull()
+      .references(() => productScans.id),
+    status: simulationStatus("status").notNull().default("queued"),
+    // The product as it was when the simulation started, so later corrections of the scan never
+    // change this result. Null on simulations made before it was recorded (they read the scan).
+    productSnapshot: jsonb("product_snapshot").$type<ProductSnapshot>(),
+    // The relevance the plan was built from (the scan's own copy is re-worked out per profile).
+    relevance: jsonb("relevance").$type<Relevance>(),
+    plan: jsonb("plan").$type<SimulationPlan>(),
+    // One line per day ("day0"…"day90") in the locale the simulation was made in.
+    summaries: jsonb("summaries").$type<Record<"day0" | "day30" | "day60" | "day90", string>>(),
+    locale: text("locale").notNull(),
+    // Started with the free credit: at most one such simulation is open (queued → completed) at a time.
+    usedFreeCredit: boolean("used_free_credit").notNull().default(false),
+    // "Notify me when it's ready" on the preparing screen: a push goes out when it completes (then cleared).
+    notifyWhenReady: boolean("notify_when_ready").notNull().default(false),
+    imageModel: text("image_model").notNull(),
+    imageQuality: text("image_quality").notNull(),
+    imageSize: text("image_size").notNull(),
+    textModel: text("text_model").notNull(),
+    errorCode: text("error_code"),
+    savedAt: timestamp("saved_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("simulations_user_request_unique").on(table.userId, table.requestId),
+    index("simulations_user_idx").on(table.userId, table.createdAt),
+    // At most one simulation in progress per user: concurrent "Continue" taps can't start two.
+    uniqueIndex("simulations_one_active_per_user")
+      .on(table.userId)
+      .where(sql`status in ('queued', 'planning', 'generating')`),
+  ],
+);
+
+/**
+ * locked: not generated, because the free simulation shows Day 0 and Day 90 only (Day 30 and 60
+ * are part of Neem Plus). Subscribing unlocks it: it becomes pending and is generated like any other.
+ */
+export const frameStatus = pgEnum("frame_status", ["pending", "generating", "completed", "failed", "locked"]);
+
+/**
+ * The generated frames of a simulation (Day 30, 60, 90), each edited from the Day 0 reference with
+ * its own plan. A frame that completed is never generated again; retry only touches the others.
+ * The free simulation's Day 30 and 60 start locked.
+ */
+export const simulationFrames = pgTable(
+  "simulation_frames",
+  {
+    simulationId: uuid("simulation_id")
+      .notNull()
+      .references(() => simulations.id, { onDelete: "cascade" }),
+    day: smallint("day").notNull(),
+    status: frameStatus("status").notNull().default("pending"),
+    // Private ImageKit path under neem/users/<userId>/simulations/<simulationId>.
+    imagePath: text("image_path"),
+    // Paid image generations for this frame, across runs and retries (capped).
+    attempts: smallint("attempts").notNull().default(0),
+    errorCode: text("error_code"),
+    // The frame check's verdict and the provider's token usage, for QA and cost tracking.
+    check: jsonb("check").$type<Record<string, unknown>>(),
+    usage: jsonb("usage").$type<Record<string, unknown>>(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.simulationId, table.day] })],
+);
+
+export type SkinProfileRow = typeof skinProfiles.$inferSelect;
+export type ProductScan = typeof productScans.$inferSelect;
+export type Simulation = typeof simulations.$inferSelect;
+export type SimulationFrame = typeof simulationFrames.$inferSelect;
+
+/**
+ * What a face reference photo shows, area by area (read once by a vision model, then reused by
+ * every simulation on that photo). Keyed by the immutable ImageKit path; not personal data.
+ */
+export const referenceInventories = pgTable("reference_inventories", {
+  imagePath: text("image_path").primaryKey(),
+  inventory: jsonb("inventory").$type<ReferenceInventory>().notNull(),
+  model: text("model").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * The user's skin on a face model: the face photo edited once to show a skin profile's concerns.
+ * Keyed by the photo and the concerns, so the profile screen and the simulation's Day 0 share one
+ * paid edit, and going back to an earlier profile state reuses it.
+ */
+export const personalizedFaces = pgTable(
+  "personalized_faces",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    // sha256 of the face photo's path and the concerns (see personalized-faces.ts).
+    key: text("key").notNull(),
+    referenceImagePath: text("reference_image_path").notNull(),
+    concerns: jsonb("concerns").$type<ProfileConcern[]>().notNull(),
+    // pending → ready | failed; superseded when the profile changed before it was made.
+    status: text("status").$type<"pending" | "ready" | "failed" | "superseded">().notNull().default("pending"),
+    imagePath: text("image_path"),
+    check: jsonb("check").$type<Record<string, unknown>>(),
+    errorCode: text("error_code"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique("personalized_faces_user_key_unique").on(table.userId, table.key)],
+);
+
+export type PersonalizedFace = typeof personalizedFaces.$inferSelect;

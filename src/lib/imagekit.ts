@@ -1,14 +1,12 @@
 import { PixelRatio } from "react-native";
 
+import { bucket } from "@/lib/image-widths";
+
 const endpoint = process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT;
 
-// Requested widths snap up to one of these (physical pixels). Every distinct URL is a
-// separate ImageKit transform (slow on first request) and a separate cache entry, so a
-// small fixed set keeps URLs identical across screens and devices and stays warm on the CDN.
-const WIDTH_BUCKETS = [64, 96, 128, 192, 256, 384, 512, 640, 828, 1080, 1290, 1440, 1600, 1920];
-
-function bucket(px: number) {
-  return WIDTH_BUCKETS.find((w) => w >= px) ?? WIDTH_BUCKETS[WIDTH_BUCKETS.length - 1];
+/** The width bucket (physical pixels) an image drawn `width` points wide is requested at. */
+export function imageWidthBucket(width: number) {
+  return bucket(PixelRatio.getPixelSizeForLayoutSize(width));
 }
 
 type Options = {

@@ -30,7 +30,7 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { formatTime } from "@/components/schedule/format";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { ApiError, useApi } from "@/lib/api";
-import { enableReminders, useNotificationPermission } from "@/lib/notifications/push";
+import { enableNotifications, useNotificationPermission } from "@/lib/notifications/push";
 import {
   DEFAULT_REMINDER_MINUTES,
   type Frequency,
@@ -86,7 +86,8 @@ type Props = {
   /** The photo taken in this flow, shown until product photos are stored. */
   photoUri?: string | null;
   initialConfig: RoutineConfig;
-  onBack: () => void;
+  /** Absent in the free simulation, which goes one way. */
+  onBack?: () => void;
   /** Saves the routine; resolves only once the server confirmed it, throws otherwise. */
   onSubmit: (config: RoutineConfig) => Promise<void>;
   /** "Skip for now": leave without a routine. */
@@ -143,7 +144,7 @@ export function RoutineSetupScreen({
     try {
       // A reminder needs notifications: ask now (once), but save the routine whatever the answer.
       if (config.morningReminder !== null || config.eveningReminder !== null) {
-        await enableReminders(api).catch(() => false);
+        await enableNotifications(api).catch(() => false);
       }
       await onSubmit(config);
     } catch (err) {
@@ -183,12 +184,16 @@ export function RoutineSetupScreen({
           <View pointerEvents="none" className="absolute inset-0 bg-canvas/0 dark:bg-canvas/60" />
           <View style={{ paddingHorizontal: STEP_PADDING_X }}>
             <View className="h-11 flex-row items-center justify-between">
-              <GlassIconButton
-                icon={{ ios: "chevron.left", android: "arrow_back" }}
-                label={t("routineSetup.back")}
-                onPress={onBack}
-                directional
-              />
+              {onBack ? (
+                <GlassIconButton
+                  icon={{ ios: "chevron.left", android: "arrow_back" }}
+                  label={t("routineSetup.back")}
+                  onPress={onBack}
+                  directional
+                />
+              ) : (
+                <View />
+              )}
               {status && <PauseButton status={status} />}
             </View>
             <Animated.View entering={motion.rise(40)}>
@@ -480,7 +485,14 @@ function ProductCard({
   return (
     <GlassSurface radius={24} className="px-4 py-4">
       <View className="flex-row items-center gap-4">
-        <ProductThumb imagePath={product.imagePath} photoUri={photoUri} size={76} radius={18} />
+        <ProductThumb
+          imagePath={product.imagePath}
+          photoUri={photoUri}
+          // The user's own photo of the product, when it has no public image (signed: cached by its path).
+          source={product.photoUrl ? { uri: product.photoUrl, cacheKey: product.photoUrl.split("?")[0] } : null}
+          size={76}
+          radius={18}
+        />
         <View className="flex-1">
           <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[20px] leading-[26px] text-heading">
             {product.name}
@@ -514,7 +526,11 @@ function ProductCard({
                 tintColor={colors.mark}
               />
               <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[12px] text-mark">
-                {product.label ? t("routineSetup.labelVerified") : t("routineSetup.sample")}
+                {product.label
+                  ? t("routineSetup.labelVerified")
+                  : product.sample
+                    ? t("routineSetup.sample")
+                    : t("routineSetup.labelUnverified")}
               </Text>
             </View>
           </View>

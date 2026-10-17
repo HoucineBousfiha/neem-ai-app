@@ -1,8 +1,9 @@
-import { Image } from "expo-image";
+import { Image, type ImageSource } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  ActivityIndicator,
   Animated,
   I18nManager,
   Text,
@@ -17,22 +18,29 @@ import Reanimated, {
 
 import { dividerFade } from "@/components/divider-fade";
 import { GlassSurface, GLASS_LITE } from "@/components/glass/glass-surface";
-import { remoteImages } from "@/lib/remote-images";
-import { LAST_FRAME } from "@/lib/simulation-timeline";
+import type { FaceFraming } from "@/lib/face-framing";
+import { DAYS, LOCKED_BLUR, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 
-// Source faces: 1024×1229 transparent PNGs, aligned pixel for pixel.
-export const FACE_ASPECT = 1229 / 1024;
-// Measured on the source images, as fractions of their height: top of the hair and the chin.
-export const FACE_TOP = 0.11;
-export const FACE_CHIN = 0.76;
+/**
+ * Where the head sits in a face model's photos (Day 0 and its generated frames share the framing):
+ * height/width, and the top of the hair and the chin as fractions of the height.
+ */
+export type FaceGeometry = { aspect: number; top: number; chin: number; background: string };
+
+export function faceGeometry(framing: FaceFraming): FaceGeometry {
+  return { aspect: framing.height / framing.width, top: framing.faceTop, chin: framing.faceChin, background: framing.background };
+}
 
 const HANDLE_SIZE = 30;
 const LABEL_GAP = 8;
 const LABEL_BOX = 96;
-// How far the divider travels, from the start edge (keeps the handle and its labels on screen).
-const MIN_SPLIT = 0.25;
-const MAX_SPLIT = 0.75;
+// The divider travels edge to edge, so either day can be seen whole. The handle stops this far
+// inside the screen edge, and each day's label fades out as the divider reaches its side.
+const MIN_SPLIT = 0;
+const MAX_SPLIT = 1;
+const HANDLE_INSET = 6;
+const LABEL_FADE = 0.24;
 const A11Y_STEP = 0.1;
 const SPRING = {
   damping: 20,
@@ -56,23 +64,38 @@ export type FaceLayout = {
 /**
  * Full-screen before/after compare: Day 0 on the start side of the divider, the selected day
  * on the end side, so in RTL the timeline still reads from the start edge. Dragging anywhere on
- * the face moves the divider. `progress` (0…3) crossfades the end side between the frames.
+ * the face moves the divider. `progress` (0…3) crossfades the end side between the frames:
+ * `frames[0]` is the untouched Day 0 photo, `frames[1…3]` Days 30, 60 and 90 (null until generated).
+ * Days in `locked` (Neem Plus) show the last day there is, heavily blurred.
  */
 export function CompareViewer({
   layout,
   progress,
   day,
+  frames,
+  locked,
+  generating = true,
+  geometry,
 }: {
   layout: FaceLayout;
   progress: SharedValue<number>;
   /** The day nearest to `progress`, for labels and screen readers. */
   day: number;
+  frames: (ImageSource | null)[];
+  locked?: boolean[];
+  /** A run is making frames: a missing day says so (otherwise it is locked or failed). */
+  generating?: boolean;
+  geometry: FaceGeometry;
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const rtl = I18nManager.isRTL;
   const { width, imageWidth, imageTop, lineTop, lineBottom } = layout;
-  const imageHeight = imageWidth * FACE_ASPECT;
+  const imageHeight = imageWidth * geometry.aspect;
+  // The nearest day's frame is still being generated: say so over the face.
+  const dayIndex = DAYS.indexOf(day as (typeof DAYS)[number]);
+  const pending = generating && frames[dayIndex] === null && !locked?.[dayIndex];
+  const teaser = lockedTeaser(frames);
 
   // Divider position as a fraction of the width, measured from the start edge. Core Animated with
   // the native driver, exactly like the welcome compare (BeforeAfterPreview): setValue on every
@@ -112,11 +135,23 @@ export function CompareViewer({
   const dividerStyle = {
     transform: [{ translateX: Animated.subtract(lineX, width / 2) }],
   };
+  // The handle follows the line but stays on screen at the edges.
+  const edge = Math.min(0.5, (HANDLE_SIZE / 2 + HANDLE_INSET) / width);
+  const handleX = split.interpolate({
+    inputRange: [0, edge, 1 - edge, 1],
+    outputRange: rtl
+      ? [width * (1 - edge), width * (1 - edge), width * edge, width * edge]
+      : [width * edge, width * edge, width * (1 - edge), width * (1 - edge)],
+  });
+  const handleStyle = { transform: [{ translateX: Animated.subtract(handleX, width / 2) }] };
+  // Day 0's label sits on the start side of the handle, the other day's on the end side.
+  const startLabelStyle = {
+    opacity: split.interpolate({ inputRange: [0.06, LABEL_FADE], outputRange: [0, 1], extrapolate: "clamp" }),
+  };
+  const endLabelStyle = {
+    opacity: split.interpolate({ inputRange: [1 - LABEL_FADE, 0.94], outputRange: [1, 0], extrapolate: "clamp" }),
+  };
 
-  // Days 30 and 60 are blends of the Day 0 and Day 90 faces until generated frames exist.
-  const day90Style = useAnimatedStyle(() => ({
-    opacity: progress.get() / LAST_FRAME,
-  }));
   // Nothing to compare on Day 0: the divider fades in as the timeline moves away from it.
   const dividerFadeStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.get(), [0.05, 0.5], [0, 1], "clamp"),
@@ -159,32 +194,18 @@ export function CompareViewer({
         nudge(e.nativeEvent.actionName === "increment" ? -A11Y_STEP : A11Y_STEP)
       }
     >
-      {/* Warm studio backdrop behind the transparent faces, with a soft light behind the head. */}
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          inset: 0,
-          experimental_backgroundImage: `radial-gradient(circle at 50% 38%, ${colors.studio} 0%, ${colors.studio} 30%, ${colors.studioDeep} 100%)`,
-        }}
-      />
+      {/* The photos' own studio background, carried past their edges so the face fills the screen. */}
+      <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: geometry.background }} />
 
-      <Image
-        source={remoteImages.simulationDay0(imageWidth)}
-        style={imageFrame}
-        contentFit="contain"
-        cachePolicy="memory-disk"
-        priority="high"
-      />
-      <Reanimated.View pointerEvents="none" style={[imageFrame, day90Style]}>
-        <Image
-          source={remoteImages.simulationDay90(imageWidth)}
-          style={{ flex: 1 }}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          priority="high"
-        />
-      </Reanimated.View>
+      {frames[0] && (
+        <Image source={frames[0]} style={imageFrame} contentFit="contain" cachePolicy="memory-disk" priority="high" />
+      )}
+      {frames.slice(1).map((source, i) => {
+        if (locked?.[i + 1]) {
+          return teaser ? <FrameLayer key={i} index={i + 1} source={teaser} progress={progress} style={imageFrame} blurred /> : null;
+        }
+        return source ? <FrameLayer key={i} index={i + 1} source={source} progress={progress} style={imageFrame} /> : null;
+      })}
 
       <Animated.View
         pointerEvents="none"
@@ -193,16 +214,23 @@ export function CompareViewer({
           clipStyle,
         ]}
       >
-        <Animated.View style={[{ position: "absolute", inset: 0 }, day0Style]}>
-          <Image
-            source={remoteImages.simulationDay0(imageWidth)}
-            style={imageFrame}
-            contentFit="contain"
-            cachePolicy="memory-disk"
-            priority="high"
-          />
+        <Animated.View style={[{ position: "absolute", inset: 0, backgroundColor: geometry.background }, day0Style]}>
+          {frames[0] && (
+            <Image source={frames[0]} style={imageFrame} contentFit="contain" cachePolicy="memory-disk" priority="high" />
+          )}
         </Animated.View>
       </Animated.View>
+
+      {pending && (
+        <View pointerEvents="none" className="absolute items-center" style={{ left: 0, right: 0, top: imageTop + imageHeight * 0.42 }}>
+          <View className={`flex-row items-center gap-2 rounded-full px-4 py-2 ${GLASS_LITE}`}>
+            <ActivityIndicator size="small" color={colors.mark} />
+            <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-heading">
+              {t("simulation.generatingDay", { day })}
+            </Text>
+          </View>
+        </View>
+      )}
 
       <Reanimated.View
         pointerEvents="none"
@@ -218,7 +246,7 @@ export function CompareViewer({
         ]}
       >
         <Animated.View
-          style={[{ flex: 1, alignItems: "center" }, dividerStyle]}
+          style={[{ position: "absolute", inset: 0, alignItems: "center" }, dividerStyle]}
         >
           {/* Soft dark line under the cream one keeps it visible over the pale backdrop. Both fade in
               from nothing at the top (a boxShadow would run the full height and show above the fade). */}
@@ -237,6 +265,8 @@ export function CompareViewer({
               experimental_backgroundImage: dividerFade(colors.onPhoto),
             }}
           />
+        </Animated.View>
+        <Animated.View style={[{ position: "absolute", inset: 0, alignItems: "center" }, handleStyle]}>
           <View
             style={{
               position: "absolute",
@@ -246,12 +276,47 @@ export function CompareViewer({
             }}
           >
             <Handle />
-            <SideLabel label={t("simulation.day", { day: 0 })} side="start" />
-            <SideLabel label={t("simulation.day", { day })} side="end" />
+            <SideLabel label={t("simulation.day", { day: 0 })} side="start" style={startLabelStyle} />
+            <SideLabel label={t("simulation.day", { day })} side="end" style={endLabelStyle} />
           </View>
         </Animated.View>
       </Reanimated.View>
     </View>
+  );
+}
+
+/**
+ * One generated day over the ones before it: fully shown from its own index on, fading in over the
+ * last stretch before it, so dragging between two days crossfades exactly those two frames.
+ */
+function FrameLayer({
+  index,
+  source,
+  progress,
+  style,
+  blurred = false,
+}: {
+  index: number;
+  source: ImageSource;
+  progress: SharedValue<number>;
+  style: object;
+  /** A locked day: the teaser, blurred. */
+  blurred?: boolean;
+}) {
+  const layerStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.get(), [index - 1, index], [0, 1], "clamp"),
+  }));
+  return (
+    <Reanimated.View pointerEvents="none" style={[style, layerStyle]}>
+      <Image
+        source={source}
+        style={{ flex: 1 }}
+        contentFit="contain"
+        cachePolicy="memory-disk"
+        priority="high"
+        blurRadius={blurred ? LOCKED_BLUR.full : undefined}
+      />
+    </Reanimated.View>
   );
 }
 
@@ -280,20 +345,20 @@ function Handle() {
 }
 
 /** Small glass label beside the handle: which day each side of the divider shows. */
-function SideLabel({ label, side }: { label: string; side: "start" | "end" }) {
+function SideLabel({ label, side, style }: { label: string; side: "start" | "end"; style: object }) {
   return (
     // A wide box past the handle (logical offsets: in RTL the Day 0 label moves right with the start
     // side), with the pill hugging the handle's edge of it.
-    <View
+    <Animated.View
       className="absolute"
-      style={{
+      style={[style, {
         top: (HANDLE_SIZE - 24) / 2,
         width: LABEL_BOX,
         alignItems: side === "start" ? "flex-end" : "flex-start",
         ...(side === "start"
           ? { end: HANDLE_SIZE + LABEL_GAP }
           : { start: HANDLE_SIZE + LABEL_GAP }),
-      }}
+      }]}
     >
       <View
         className={`h-[24px] items-center justify-center rounded-full px-2.5 ${GLASS_LITE}`}
@@ -306,6 +371,6 @@ function SideLabel({ label, side }: { label: string; side: "start" | "end" }) {
           {label}
         </Text>
       </View>
-    </View>
+    </Animated.View>
   );
 }

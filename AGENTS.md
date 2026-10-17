@@ -109,6 +109,11 @@ Neem should feel **premium and unique**: the forest/cream design system from rul
 - Luxury details: generous radii (20–28 for cards, capsules for controls), hairline rims instead of heavy borders, soft and wide shadows, Playfair for display type, lots of breathing room. Restraint over decoration.
 - Check glass in Light, Dark and Arabic (rule 4): text on glass must stay readable over the busiest part of the backdrop behind it.
 
-### 6. Progress tracking
+### 6. Instant buttons: no spinner on the button
+- Tapping a button responds at once: never show a loading spinner on the button while a request runs. The app moves to the next screen (or shows the result) immediately, and any wait is shown **on the screen it leads to**, in context (e.g. the scan sweep over the face on the skin profile, the step list on Preparing).
+- How: update the UI optimistically and send the request in the background. The step that actually needs the server result waits for it there (pattern: `saveFaceModel` / `faceModelSaved`, `confirmSkinProfileSoon` / `profileConfirmed`, `readProfile` in the flow draft). A failed background write is retried once at that step, which then shows its usual error.
+- Only exception: actions whose outcome must be known before anything can happen (sign-in and verification codes, purchases and restores). Keep those as short as possible.
+
+### 7. Progress tracking
 - After a feature is implemented and verified, tick its item `[x]` in `PLAN.md` in the same change.
 - Don't start implementing until the user says so.

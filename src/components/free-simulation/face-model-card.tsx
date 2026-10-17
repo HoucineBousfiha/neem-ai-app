@@ -1,7 +1,9 @@
 import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
+import { PreviewEyeButton } from "@/components/free-simulation/face-preview";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 
@@ -12,10 +14,16 @@ type Props = {
   selected: boolean;
   label: string;
   onPress: () => void;
+  /** Opens the whole portrait (the eye at the bottom end corner). */
+  onPreview: () => void;
 };
 
-/** Portrait tile; the selected one gets a forest ring and a check badge at the bottom end corner. */
-export function FaceModelCard({ imagePath, width, height, selected, label, onPress }: Props) {
+/**
+ * Portrait tile: an eye at the bottom end corner opens the whole photo; the selected tile gets a
+ * forest ring and a check badge at the top end corner.
+ */
+export function FaceModelCard({ imagePath, width, height, selected, label, onPress, onPreview }: Props) {
+  const { t } = useTranslation();
   const colors = useThemeColors();
 
   return (
@@ -23,6 +31,9 @@ export function FaceModelCard({ imagePath, width, height, selected, label, onPre
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected, checked: selected }}
+      // The eye isn't reachable inside the tile with a screen reader, so it is an action here.
+      accessibilityActions={[{ name: "preview", label: t("chooseModel.preview") }]}
+      onAccessibilityAction={(e) => e.nativeEvent.actionName === "preview" && onPreview()}
       onPress={onPress}
     >
       {({ pressed }) => (
@@ -39,8 +50,11 @@ export function FaceModelCard({ imagePath, width, height, selected, label, onPre
               cachePolicy="memory-disk"
             />
           </View>
+          <View className="absolute bottom-[7px] end-[7px]">
+            <PreviewEyeButton label={t("chooseModel.preview")} onPress={onPreview} size={30} />
+          </View>
           {selected && (
-            <View className="absolute bottom-[7px] end-[7px] h-[30px] w-[30px] items-center justify-center rounded-full border-2 border-canvas bg-brand">
+            <View className="absolute end-[7px] top-[7px] h-[30px] w-[30px] items-center justify-center rounded-full border-2 border-canvas bg-brand">
               <SymbolView
                 name={{ ios: "checkmark", android: "check" }}
                 size={14}

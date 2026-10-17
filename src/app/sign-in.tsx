@@ -51,18 +51,23 @@ export default function SignIn() {
   const continueWith = async (strategy: Strategy) => {
     if (pending) return;
     setPending(strategy);
+    let signedIn = false;
     try {
       const { createdSessionId, setActive } =
         strategy === "oauth_apple" && Platform.OS === "ios"
           ? await signInWithApple()
           : await startSSOFlow({ strategy });
       // No session means the user closed the sheet: nothing to report.
-      if (createdSessionId && setActive) await setActive({ session: createdSessionId });
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+        signedIn = true;
+      }
     } catch (err) {
       console.error(`${strategy} sign-in failed:`, err);
       Alert.alert(t(authErrorMessageKey(err)));
     } finally {
-      setPending(null);
+      // Signed in: keep the button spinning until the app moves on to the user's first screen.
+      if (!signedIn) setPending(null);
     }
   };
 

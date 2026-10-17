@@ -1,0 +1,1 @@
+ALTER TYPE "public"."frame_status" ADD VALUE 'locked';

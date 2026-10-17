@@ -30,7 +30,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 14. **Profile/Settings**: language, subscription management, restore purchases, **delete account** (App Store requirement).
 
 ## 3. Monetization
-- **Free:** 1 full simulation credit, reserved at start and **consumed only on successful completion** (refunded on failure). The saved result stays viewable forever.
+- **Free:** 1 simulation credit, reserved at start and **consumed only on successful completion** (refunded on failure). The saved result stays viewable forever. To keep the free credit cheap, the free simulation generates **Day 0 and Day 90 only**: Day 30 and 60 are created `locked` (not paid for), shown blurred with a lock, and lead to the paywall, whose first step compares Free and Neem Plus in a table. Subscribing unlocks them: back on the simulation, the app calls `POST /api/simulations/<id>/unlock`, which generates just those two days from the same Day 0 and plan, then the flow continues as usual (summary, save, routine, Home with Plus).
 - **After the credit is used:** the paywall appears on any new-simulation action (new product, new face, edit concerns and re-run, compare). It can be dismissed ("Maybe later").
 - **Plus:** annual (recommended, "Best value") + monthly, no store trial. Prices set in RevenueCat/App Store Connect/Play Console.
 - **Billing:** RevenueCat (`react-native-purchases`). Custom paywall screen built in the Neem design system, driven by RevenueCat Offerings.
@@ -53,11 +53,11 @@ Expo app (src/app, Expo Router)
 - **Synchronous endpoints** (a few seconds each): parse skin description, analyze product scan.
 - **Async (Inngest) `simulation/requested`**, idempotency key = simulation id, concurrency of 1 per user:
   1. Check entitlement or reserve the free credit; check the fair-use cap.
-  2. Compute relevance (OpenAI) for the profile against the product.
-  3. Day 0: if the cache has an entry for `(face_model_id, profile_hash)`, reuse it. Otherwise generate it by editing the face's clean base image with the profile.
-  4. Day 30 → 60 → 90: progressive image edits, each starting from the previous frame. The size of each change comes from the per-concern relevance (improvement only, never worsening; untargeted concerns stay unchanged; subtle, realistic changes).
-  5. Upload each frame to ImageKit and update the status row after each step.
-  6. Finalize: mark the simulation completed and consume the credit. `onFailure` marks it failed and releases the credit.
+  2. Compute relevance (OpenAI) for the profile against the product (capped by evidence: label ingredient > label claim > category).
+  3. Day 0 is the user's personalized face: the face model's original ImageKit photo (itself never modified) edited to show the skin profile (GPT Image 2.5 Sunburst), checked for the same person and the described concerns, one extra paid try if they're too faint. It is made in the background (`personalize-face`) as soon as the profile exists or changes, shown on the skin profile screen with an original-vs-yours compare, cached per face + concerns (`personalized_faces`), and reused as Day 0. If no edit keeps the person, Day 0 falls back to the original photo.
+  4. Plan in code (`src/lib/simulation-plan.ts`): per-concern change for Day 30, 60 and 90 from relevance × evidence × each concern's pace (improvement only, untargeted concerns unchanged, capped, conservative when nothing is supported).
+  5. Day 30, 60 and 90 in parallel (Day 90 only for the free simulation, until Plus unlocks the rest), each an edit of the Day 0 photo with its own day's plan (GPT Image 2.5 Sunburst, no mask), checked against Day 0 by a vision model; one extra paid try if the check fails. A day with no planned change shows Day 0 (unpaid).
+  6. Upload each frame to ImageKit (private) and update its row. Finalize: completed when all three frames exist; otherwise failed, keeping finished frames (Retry regenerates only the missing ones). The free credit is used when the free simulation is saved and its routine step finished (unchanged).
 - **Entitlement source of truth:** RevenueCat. The DB mirrors it via webhook. The server also falls back to the RevenueCat REST API when the mirror says "not Plus" (covers the moments right after a purchase).
 - **Funnel metrics:** no analytics vendor. Write an `events` table on the server, plus RevenueCat charts and Sentry.
 
@@ -71,7 +71,7 @@ Expo app (src/app, Expo Router)
 | `day0_renders` | id, face_model_id, profile_hash, image_path, status, **unique(face_model_id, profile_hash)** |
 | `products` | id, normalized_key unique, brand, name, category, ingredients text[], actives jsonb, target_concerns jsonb, i18n jsonb (benefit text per locale), confidence, verified, image_path |
 | `product_scans` | id, user_id, product_id null, front_path, back_path, status, extracted jsonb, user_corrections jsonb, error_code |
-| `simulations` | id, user_id, skin_profile_id, product_id, day0_render_id, status (queued/analyzing/day0/day30/day60/day90/completed/failed), relevance jsonb, used_free_credit, saved_at, error_code, created_at |
+| `simulations` | id, user_id, skin_profile_id, product_id, day0_render_id, status (queued/analyzing/day0/day30/day60/day90/completed/failed), relevance jsonb, product_snapshot jsonb, used_free_credit, saved_at, error_code, created_at. Each simulation keeps its own face photo path, its (then locked) skin profile, its product snapshot and the relevance its plan used, so later profile or scan changes never alter it. |
 | `simulation_frames` | simulation_id + day (0/30/60/90) PK, image_path, summary i18n jsonb |
 | `events` | id, user_id, name, props jsonb, created_at |
 | `app_config` | key PK, value jsonb (caps, prompt versions, feature flags) |
@@ -82,7 +82,7 @@ Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, hyperpigmentation,
 Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so.
 
 **M0 — Foundations**
-- [ ] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
+- [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
 - [ ] Project setup: design tokens, fonts (Playfair Display / Inter), base UI components
 - [ ] i18n (EN/FR/AR) + RTL handling + language picker on welcome
 - [ ] Neon + Drizzle schema & migrations
@@ -95,31 +95,34 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [ ] Welcome / sign-in / sign-up screens
 
 **M2 — Face & skin**
-- [ ] Generate + curate ~12 synthetic face models, upload to ImageKit, seed `face_models`
+- [ ] Generate + curate ~12 synthetic face models, upload to ImageKit, seed `face_models` (V1 ships the 2 faces in ImageKit, seeded by `npm run db:seed`)
 - [x] Choose model screen (Women/Men tabs)
-- [ ] Describe skin (text + chips) → OpenAI structured parse
-- [ ] Skin profile review + edit
+- [x] Describe skin (text + chips) → OpenAI structured parse
+- [x] Skin profile review + edit
 
 **M3 — Product**
-- [ ] Camera/gallery scan + signed ImageKit upload
-- [ ] Product analysis (vision) + shared product cache + guided recovery
-- [ ] Product analysis screen + relevance screen
+- [x] Camera/gallery scan + signed ImageKit upload
+- [x] Product analysis (vision) + shared product cache + guided recovery
+- [x] Product analysis screen + relevance screen
 
 **M4 — Simulation**
-- [ ] Inngest `simulation/requested` pipeline (credit reserve/refund, Day 0 cache, Day 30/60/90 edits)
-- [ ] Fair-use cap + 1 concurrent generation per user
-- [ ] Preparing-simulation screen (polling, progressive frames)
-- [ ] Simulation viewer (crossfade slider + split compare, RTL-safe)
-- [ ] Timeline summary + disclaimers
+- [x] Inngest `simulation/requested` pipeline (free-credit/Plus checks, personalized Day 0 from the immutable face photo, independent Day 30/60/90 edits, retry of missing frames)
+- [x] Fair-use cap + 1 concurrent generation per user
+- [x] Preparing-simulation screen (polling, progressive frames)
+- [x] Simulation viewer (crossfade slider + split compare, RTL-safe)
+- [x] Timeline summary + disclaimers
 
 **M5 — Save, history, compare**
-- [ ] Save result + History list
+- [x] Save result + History list
 - [ ] Compare two simulations (Plus)
 - [ ] Detailed timeline insights (Plus)
+- [ ] Free simulation = Day 0 + Day 90 only; Day 30/60 locked and blurred, unlocked by Plus from the paywall's Free vs Plus table (code done, lint + typecheck + tests pass; waiting on simulator QA in Light/Dark/Arabic)
 
 **M6 — Monetization**
 - [ ] RevenueCat setup (annual + monthly offerings)
-- [ ] Custom paywall + gating rules + restore purchases
+- [ ] Custom paywall + gating rules + restore purchases (Free vs Plus comparison table on step 1: code done, waiting on simulator QA)
+- [ ] Plus flow: routine setup after a simulation returns to Home (code done, waiting on simulator QA)
+- [ ] Skin profile management: Skin Profile card on the face-model page; "Ready to scan" summary (face + profile, Edit, Continue to scan) before the Scan tab camera; editor returns where it was opened; simulation snapshots (code done, waiting on simulator QA)
 - [ ] RevenueCat webhook → `entitlements` mirror + REST fallback
 
 **M7 — Settings & compliance**

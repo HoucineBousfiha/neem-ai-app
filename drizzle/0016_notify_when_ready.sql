@@ -1,0 +1,1 @@
+ALTER TABLE "simulations" ADD COLUMN "notify_when_ready" boolean DEFAULT false NOT NULL;

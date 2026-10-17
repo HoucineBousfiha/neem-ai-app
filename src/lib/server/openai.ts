@@ -1,0 +1,212 @@
+// Server-only: import from API routes and Inngest functions, never from app screens.
+// Plain fetch against OpenAI's REST API (no SDK): structured text/vision answers through the
+// Responses API, and image edits through the Images API.
+
+/**
+ * Image model for the timeline edits. GPT Image 2.5 ships as two models: Sunburst (positioned for
+ * editing precision) and Flare (fast everyday generation). Identity-preserving skin edits need the
+ * precision, so Sunburst is the default.
+ */
+export const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-sunburst";
+/**
+ * low | medium | high | xhigh | max. High: in a side-by-side test on a freckled face model, medium
+ * visibly softened freckles, lashes and pores (and Day 90, an edit of the generated Day 0, softened
+ * twice), while high kept the original's detail. About 2× the time and 4× the image tokens of medium.
+ */
+export const IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "high";
+/** Same aspect as the face references (1094×1438), in multiples of 16, so the frames line up with Day 0. */
+export const IMAGE_SIZE = process.env.OPENAI_IMAGE_SIZE || "1024x1344";
+/**
+ * Vision + structured output: skin parsing, label reading, relevance, summaries and the measuring
+ * frame check. GPT-6.1 Sol is near the flagship's quality at a fifth of its price.
+ */
+export const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL || "gpt-6.1-sol";
+/** The once-per-photo inventory of a face reference: the flagship, since it runs only once and is cached. */
+export const REFERENCE_MODEL = process.env.OPENAI_REFERENCE_MODEL || "gpt-6-astra";
+
+const IMAGE_TIMEOUT_MS = 180_000;
+const TEXT_TIMEOUT_MS = 120_000;
+
+/**
+ * A failed provider call. `retryable` errors (rate limits, timeouts, 5xx) are worth another try;
+ * the others (refusals, invalid requests) would fail the same way again.
+ */
+export class ProviderError extends Error {
+  // Plain fields, not parameter properties: Node's type stripping (the tests) can't run those.
+  readonly code: ProviderErrorCode;
+  readonly retryable: boolean;
+  readonly retryAfterSeconds: number | null;
+
+  constructor(message: string, code: ProviderErrorCode, retryable: boolean, retryAfterSeconds: number | null = null) {
+    super(message);
+    this.name = "ProviderError";
+    this.code = code;
+    this.retryable = retryable;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export type ProviderErrorCode = "rate_limited" | "timeout" | "unavailable" | "refused" | "rejected" | "bad_output" | "not_configured";
+
+function apiKey() {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new ProviderError("OPENAI_API_KEY is not set", "not_configured", false);
+  return key;
+}
+
+/** Maps an error response to a ProviderError, without echoing the request (it may hold user text). */
+export async function providerErrorFrom(response: Response): Promise<ProviderError> {
+  const body = (await response.json().catch(() => null)) as { error?: { code?: string; type?: string; message?: string } } | null;
+  const code = body?.error?.code ?? body?.error?.type ?? "";
+  const message = `OpenAI ${response.status}${code ? ` (${code})` : ""}`;
+  if (response.status === 429) {
+    const after = Number(response.headers.get("retry-after"));
+    // Out of quota is a billing problem, not a busy moment: retrying won't help.
+    if (code === "insufficient_quota") return new ProviderError(message, "rejected", false);
+    return new ProviderError(message, "rate_limited", true, Number.isFinite(after) && after > 0 ? after : null);
+  }
+  if (response.status >= 500) return new ProviderError(message, "unavailable", true);
+  if (/moderation|content_policy|safety/i.test(code) || /safety system|content policy/i.test(body?.error?.message ?? "")) {
+    return new ProviderError(message, "refused", false);
+  }
+  return new ProviderError(message, "rejected", false);
+}
+
+async function send(url: string, init: RequestInit, timeoutMs: number) {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      throw new ProviderError("OpenAI request timed out", "timeout", true);
+    }
+    throw new ProviderError(`OpenAI request failed: ${err instanceof Error ? err.message : "network error"}`, "unavailable", true);
+  }
+}
+
+export type InputContent =
+  | { type: "input_text"; text: string }
+  | { type: "input_image"; image_url: string; detail?: "low" | "high" | "auto" };
+
+export type Usage = { input_tokens?: number; output_tokens?: number; total_tokens?: number } | null;
+
+/** The JSON text of a Responses API answer (the REST API has no `output_text` shortcut). */
+export function responseText(body: unknown): string | null {
+  const output = (body as { output?: unknown[] } | null)?.output;
+  if (!Array.isArray(output)) return null;
+  for (const item of output) {
+    const message = item as { type?: string; content?: { type?: string; text?: string; refusal?: string }[] };
+    if (message.type !== "message" || !Array.isArray(message.content)) continue;
+    for (const part of message.content) {
+      if (part.type === "refusal") throw new ProviderError("The model refused", "refused", false);
+      if (part.type === "output_text" && typeof part.text === "string") return part.text;
+    }
+  }
+  return null;
+}
+
+/**
+ * One structured answer: `schema` is a strict JSON schema, and the parsed JSON is returned
+ * unvalidated (callers validate it with their own parser before using any of it).
+ */
+export async function structuredResponse({
+  name,
+  instructions,
+  content,
+  schema,
+  model = TEXT_MODEL,
+  effort = "low",
+}: {
+  name: string;
+  instructions: string;
+  content: InputContent[];
+  schema: Record<string, unknown>;
+  model?: string;
+  /** Reasoning effort: "low" for routine reads, higher for the careful one-off ones. */
+  effort?: "none" | "low" | "medium" | "high";
+}): Promise<{ json: unknown; usage: Usage; model: string }> {
+  const response = await send(
+    "https://api.openai.com/v1/responses",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        instructions,
+        input: [{ role: "user", content }],
+        reasoning: { effort },
+        // Nothing to keep on OpenAI's side: every request carries its own context.
+        store: false,
+        text: { format: { type: "json_schema", name, strict: true, schema } },
+      }),
+    },
+    TEXT_TIMEOUT_MS,
+  );
+  if (!response.ok) throw await providerErrorFrom(response);
+  const body = await response.json();
+  const text = responseText(body);
+  if (!text) throw new ProviderError("OpenAI returned no text", "bad_output", true);
+  try {
+    return { json: JSON.parse(text), usage: (body as { usage?: Usage }).usage ?? null, model };
+  } catch {
+    throw new ProviderError("OpenAI returned invalid JSON", "bad_output", true);
+  }
+}
+
+/**
+ * No mask: in live tests GPT Image 2.5 Sunburst filled the masked face area with solid black (both
+ * with a plain mask and with one carrying the photo's own pixels), while the same edit without a
+ * mask kept the person, pose, hair, lighting and background intact. The prompt names the areas.
+ */
+export type ImageEditRequest = {
+  /** The untouched reference photo (PNG): the image that is edited. */
+  image: Uint8Array;
+  /** Further images the prompt refers to ("image 2"…), e.g. the timeline's Day 90; never edited. */
+  guides?: Uint8Array[];
+  prompt: string;
+  model?: string;
+  quality?: string;
+  size?: string;
+};
+
+/**
+ * Edit inputs travel as the original, lossless file (EDIT_INPUT): every bit of detail the model gets
+ * is detail it can keep, and the frames are edits of edits. JPEG inputs are accepted too.
+ */
+export const EDIT_INPUT = "orig-true";
+
+const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8;
+
+/** Adds one input image, typed by its bytes (JPEG or PNG). */
+function appendImage(form: FormData, bytes: Uint8Array, name: string) {
+  const jpeg = isJpeg(bytes);
+  form.append("image[]", new Blob([bytes as BlobPart], { type: jpeg ? "image/jpeg" : "image/png" }), `${name}.${jpeg ? "jpg" : "png"}`);
+}
+
+/** The multipart body of an image edit; separate so tests can check exactly what is sent. */
+export function imageEditForm({ image, guides = [], prompt, model = IMAGE_MODEL, quality = IMAGE_QUALITY, size = IMAGE_SIZE }: ImageEditRequest) {
+  const form = new FormData();
+  form.append("model", model);
+  appendImage(form, image, "reference");
+  guides.forEach((guide, i) => appendImage(form, guide, `guide-${i + 2}`));
+  form.append("prompt", prompt);
+  form.append("n", "1");
+  form.append("size", size);
+  form.append("quality", quality);
+  form.append("output_format", "png");
+  form.append("background", "opaque");
+  return form;
+}
+
+/** Edits the reference photo once and returns the new image's bytes. */
+export async function editImage(request: ImageEditRequest): Promise<{ image: Uint8Array; usage: Usage; model: string }> {
+  const response = await send(
+    "https://api.openai.com/v1/images/edits",
+    { method: "POST", headers: { Authorization: `Bearer ${apiKey()}` }, body: imageEditForm(request) },
+    IMAGE_TIMEOUT_MS,
+  );
+  if (!response.ok) throw await providerErrorFrom(response);
+  const body = (await response.json()) as { data?: { b64_json?: string }[]; usage?: Usage };
+  const b64 = body.data?.[0]?.b64_json;
+  if (!b64) throw new ProviderError("OpenAI returned no image", "bad_output", true);
+  return { image: Uint8Array.from(Buffer.from(b64, "base64")), usage: body.usage ?? null, model: request.model ?? IMAGE_MODEL };
+}

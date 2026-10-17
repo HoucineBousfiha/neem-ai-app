@@ -1,25 +1,26 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 
 import { ProductScanner } from "@/components/scan/product-scanner";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 
-// Opened from a link or after a reload there is no history: go to the previous step instead.
-const goBack = () =>
-  router.canGoBack() ? router.back() : router.replace("/free-simulation/skin-profile");
-
-/** Free simulation, step 4: photograph the product (or pick a photo from the library). */
+/**
+ * Free simulation, step 4: photograph the product (or pick a photo from the library). The free
+ * simulation goes one way, so there is no back or close here.
+ */
 export default function ScanProduct() {
-  const { productPhoto, setProductPhoto } = useFreeSimulationDraft();
+  const { productPhoto, setProductPhoto, profile } = useFreeSimulationDraft();
+  // The route carries the profile too, so the flow survives the draft being reset.
+  const params = useLocalSearchParams<{ profileId?: string }>();
+  const profileId = params.profileId ?? profile?.id;
 
   return (
     <ProductScanner
       photo={productPhoto}
       onPhotoChange={setProductPhoto}
-      onBack={goBack}
-      onClose={goBack}
-      // Goes straight to the timeline for now; product analysis, relevance and the
-      // preparing screen will sit in between once the simulation pipeline exists.
-      onUsePhoto={() => router.push("/free-simulation/simulation")}
+      // Product analysis uploads and reads the photo, then relevance and the simulation follow.
+      onUsePhoto={() =>
+        router.push({ pathname: "/free-simulation/product-analysis", params: profileId ? { profileId } : {} })
+      }
     />
   );
 }

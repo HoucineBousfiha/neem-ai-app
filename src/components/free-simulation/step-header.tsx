@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
@@ -9,8 +10,9 @@ export const STEP_PADDING_X = 22;
 /**
  * Back chevron, profile avatar, title and subtitle at the top of every free simulation step.
  * Without `onBack` (the first step: nothing to go back to) the chevron's place stays empty so titles line up.
+ * `end` replaces the avatar in the end corner (e.g. a close button on a screen opened as a sheet).
  */
-export function StepHeader({ title, subtitle, onBack }: { title: string; subtitle: string; onBack?: () => void }) {
+export function StepHeader({ title, subtitle, onBack, end }: { title: string; subtitle: string; onBack?: () => void; end?: ReactNode }) {
   const { t } = useTranslation();
 
   return (
@@ -29,7 +31,7 @@ export function StepHeader({ title, subtitle, onBack }: { title: string; subtitl
         )}
         {/* Keeps the avatar at the end when there is no back button. */}
         {!onBack && <View />}
-        <ProfileButton />
+        {end ?? <ProfileButton />}
       </View>
 
       <View style={{ paddingHorizontal: STEP_PADDING_X }}>

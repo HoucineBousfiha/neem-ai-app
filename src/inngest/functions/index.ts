@@ -1,4 +1,6 @@
 import { deleteUser } from "./delete-user";
+import { personalizeFace } from "./personalize-face";
+import { runSimulation } from "./run-simulation";
 import { saveRoutine } from "./save-routine";
 import { sendRoutineReminders } from "./send-routine-reminders";
 import { setRoutineTask } from "./set-routine-task";
@@ -14,4 +16,6 @@ export const functions = [
   setRoutineTask,
   syncPushDevice,
   sendRoutineReminders,
+  runSimulation,
+  personalizeFace,
 ];

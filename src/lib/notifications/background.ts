@@ -6,15 +6,17 @@ import { Platform } from "react-native";
 
 import { firebaseMessaging } from "./firebase";
 import { handleReminderAction, presentReminder } from "./reminders";
+import { presentSimulationReady } from "./simulation-ready";
 
 const REMINDER_ACTION_TASK = "routine-reminder-action";
 
 if (Platform.OS === "android" && firebaseMessaging) {
   const { getMessaging, setBackgroundMessageHandler } = firebaseMessaging;
 
-  // A reminder arrived (FCM data message) while the app is in the background or closed.
+  // A reminder or a "simulation ready" notice arrived (FCM data) while the app is in the background or closed.
   setBackgroundMessageHandler(getMessaging(), async (message) => {
-    if (message.data) await presentReminder(message.data);
+    if (!message.data) return;
+    if (!(await presentSimulationReady(message.data))) await presentReminder(message.data);
   });
 
   // A snooze button was tapped while the app is in the background or closed.

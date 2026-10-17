@@ -12,6 +12,7 @@ import {
   validateRoutineConfig,
 } from "@/lib/routine-schedule";
 import { authenticate, unauthorized } from "@/lib/server/clerk";
+import { findSavableSimulation } from "@/lib/server/simulations";
 import { listCompletions, listRoutines, resolveProduct, type RoutinesResponse } from "@/lib/server/routines";
 
 // My Schedule asks for a week or two at a time.
@@ -51,8 +52,13 @@ export async function POST(request: Request) {
   const config = parseRoutineConfig(body.config);
   if (!config) return Response.json({ error: "invalid_config" }, { status: 400 });
   if (!isPlausibleToday(body.startsOn)) return Response.json({ error: "invalid_start" }, { status: 400 });
-  // Simulations aren't stored yet, so there is no record to link; never accept a made-up one.
-  if (body.simulationId != null) return Response.json({ error: "unknown_simulation" }, { status: 422 });
+  // The routine may come from one of the user's own finished simulations; never a made-up one.
+  let simulationId: string | null = null;
+  if (body.simulationId != null) {
+    const simulation = await findSavableSimulation(userId, body.simulationId);
+    if (!simulation) return Response.json({ error: "unknown_simulation" }, { status: 422 });
+    simulationId = simulation.id;
+  }
 
   const resolved = await resolveProduct(body.product);
   if ("error" in resolved) return Response.json({ error: resolved.error }, { status: 422 });
@@ -69,7 +75,7 @@ export async function POST(request: Request) {
 
   await inngest.send(
     routineCreateRequested.create(
-      { userId, requestId, product: resolved.product, simulationId: null, config, startsOn: body.startsOn },
+      { userId, requestId, product: resolved.product, simulationId, config, startsOn: body.startsOn },
       { id: `routine-create-${requestId}` },
     ),
   );
