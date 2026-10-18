@@ -41,30 +41,29 @@ export async function decideFreeCredit(userId: string, emailHashes: string[]): P
   if (!user) return "missing-user";
   if (user.status !== "pending") return "already-decided";
 
+  const decided = await decidePendingFreeCredit(userId, emailHashes);
+  return decided?.freeCreditStatus === "granted" ? "granted" : decided ? "ineligible" : "already-decided";
+}
+
+/** The columns the app's account is built from: what the sign-in sync reads and returns. */
+export const accountColumns = {
+  freeCreditStatus: users.freeCreditStatus,
+  freeCredits: users.freeCredits,
+  faceModelId: users.faceModelId,
+  freeSimulationCompletedAt: users.freeSimulationCompletedAt,
+  deletedAt: users.deletedAt,
+};
+
+/**
+ * decideFreeCredit for an account the caller just read as pending, in two round trips (sign-in
+ * waits on it). Returns the decided account's columns, or null when another run decided it first.
+ */
+export async function decidePendingFreeCredit(userId: string, emailHashes: string[]) {
   const hashes = [...new Set(emailHashes)];
-  let eligible = hashes.length > 0;
-
-  if (eligible) {
-    await db
-      .insert(freeCreditClaims)
-      .values(hashes.map((hash) => ({ emailHash: hash, userId })))
-      .onConflictDoNothing();
-    const claims = await db
-      .select({ userId: freeCreditClaims.userId })
-      .from(freeCreditClaims)
-      .where(inArray(freeCreditClaims.emailHash, hashes));
-    eligible = claims.every((claim) => claim.userId === userId);
-
-    if (!eligible) {
-      // This account gets no credit, so drop the claims it just took: the table only records grants.
-      await db
-        .delete(freeCreditClaims)
-        .where(and(eq(freeCreditClaims.userId, userId), inArray(freeCreditClaims.emailHash, hashes)));
-    }
-  }
+  const eligible = hashes.length > 0 && (await claimEmails(userId, hashes));
 
   const status = eligible ? "granted" : "ineligible";
-  await db
+  const decide = db
     .update(users)
     .set({
       freeCreditStatus: status,
@@ -72,9 +71,53 @@ export async function decideFreeCredit(userId: string, emailHashes: string[]): P
       ...(eligible && { freeCredits: sql`${users.freeCredits} + 1` }),
       updatedAt: sql`now()`,
     })
-    .where(and(eq(users.id, userId), eq(users.freeCreditStatus, "pending")));
+    .where(and(eq(users.id, userId), eq(users.freeCreditStatus, "pending")))
+    .returning(accountColumns);
 
-  return status;
+  if (eligible || hashes.length === 0) {
+    const [row] = await decide;
+    return row ?? null;
+  }
+  // This account gets no credit, so drop the claims it just took: the table only records grants.
+  const [rows] = await db.batch([
+    decide,
+    db
+      .delete(freeCreditClaims)
+      .where(and(eq(freeCreditClaims.userId, userId), inArray(freeCreditClaims.emailHash, hashes))),
+  ]);
+  return rows[0] ?? null;
+}
+
+/**
+ * Claims every address for the account and reports whether it owns them all, in one statement:
+ * the insert returns the addresses it took, the select those claimed before (with their owner).
+ * An address claimed by a run that committed during the statement is in neither; it's read again.
+ */
+async function claimEmails(userId: string, hashes: string[]) {
+  const { rows } = await db.execute<{ email_hash: string; user_id: string }>(sql`
+    with taken as (
+      insert into ${freeCreditClaims} (email_hash, user_id)
+      values ${sql.join(
+        hashes.map((hash) => sql`(${hash}, ${userId})`),
+        sql`, `,
+      )}
+      on conflict do nothing
+      returning email_hash, user_id
+    )
+    select email_hash, user_id from taken
+    union all
+    select email_hash, user_id from ${freeCreditClaims} where ${inArray(freeCreditClaims.emailHash, hashes)}
+  `);
+  const owners = new Map(rows.map((row) => [row.email_hash, row.user_id]));
+
+  if (hashes.some((hash) => !owners.has(hash))) {
+    const claims = await db
+      .select({ emailHash: freeCreditClaims.emailHash, userId: freeCreditClaims.userId })
+      .from(freeCreditClaims)
+      .where(inArray(freeCreditClaims.emailHash, hashes));
+    for (const claim of claims) owners.set(claim.emailHash, claim.userId);
+  }
+  return hashes.every((hash) => owners.get(hash) === userId);
 }
 
 /**

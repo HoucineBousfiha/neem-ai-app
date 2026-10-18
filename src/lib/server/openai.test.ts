@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { editImage, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, imageEditForm, ProviderError, providerErrorFrom, responseText, structuredResponse } from "./openai.ts";
+import { editImage, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, IMAGE_TIERS, imageEditForm, ProviderError, providerErrorFrom, responseText, structuredResponse } from "./openai.ts";
 
 const realFetch = globalThis.fetch;
 const reference = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
@@ -20,6 +20,11 @@ describe("image edit request", () => {
     assert.equal(IMAGE_MODEL, "gpt-image-2.5-sunburst");
     assert.equal(IMAGE_SIZE, "1024x1344");
     assert.equal(IMAGE_QUALITY, "high");
+  });
+
+  it("gives the free simulation the best settings and Plus the cheaper ones, at the same aspect", () => {
+    assert.deepEqual(IMAGE_TIERS.free, { model: "gpt-image-2.5-sunburst", quality: "high", size: "1024x1344" });
+    assert.deepEqual(IMAGE_TIERS.plus, { model: "gpt-image-2", quality: "medium", size: "1024x1344" });
   });
 
   it("sends the untouched reference as the only image, with no mask", async () => {

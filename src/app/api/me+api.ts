@@ -37,13 +37,15 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { locale?: unknown };
   const locale = typeof body.locale === "string" && LOCALES.includes(body.locale) ? body.locale : undefined;
 
+  let account: MeResponse | null;
   try {
-    await syncUser(userId, locale);
+    account = await syncUser(userId, locale);
   } catch (err) {
     console.warn("Inline user sync failed; queueing it:", err instanceof Error ? err.message : err);
     await inngest.send(userSyncRequested.create({ userId, locale }));
+    account = null;
   }
-  return Response.json(await readAccount(userId), { headers: { "Cache-Control": "no-store" } });
+  return Response.json(account ?? (await readAccount(userId)), { headers: { "Cache-Control": "no-store" } });
 }
 
 /** "Delete account": Inngest removes the user from Neon and Clerk, which also ends every session. */

@@ -297,15 +297,22 @@ export async function unlockSimulation(api: Api, id: string, widths: { full: num
   return remember((await response.json()) as SimulationDto);
 }
 
-export async function saveSimulation(api: Api, id: string) {
-  await api(`/api/simulations/${id}/save`, { method: "POST" });
-}
-
 export async function listSimulations(api: Api, which: "saved" | "open", widths: { full: number; thumb: number }) {
   const response = await api(`/api/simulations?which=${which}&${widthQuery(widths)}`, {
     headers: { "Cache-Control": "no-cache" },
   });
   return ((await response.json()) as { simulations: SimulationDto[] }).simulations.map(remember);
+}
+
+/** One simulation by id (kept for its screen, so it draws at once), or null when it no longer exists. */
+export async function loadSimulation(api: Api, id: string, widths: { full: number; thumb: number }) {
+  try {
+    const response = await api(`/api/simulations/${id}?${widthQuery(widths)}`, { headers: { "Cache-Control": "no-cache" } });
+    return remember((await response.json()) as SimulationDto);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }
 
 export const isActive = (status: SimulationDto["status"]) => status === "queued" || status === "planning" || status === "generating";

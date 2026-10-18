@@ -12,6 +12,7 @@ import {
   evaluateChange,
   holdToFinal,
   evaluateDayZero,
+  finishFor,
   frameCheckInput,
   identityHolds,
   parseDayZeroCheck,
@@ -54,7 +55,7 @@ describe("editPrompt", () => {
 
   it("always asks to preserve identity and composition, and to keep natural texture", () => {
     const prompt = editPrompt(plan.days[60], false, null);
-    for (const phrase of ["same person", "jawline", "hairstyle", "skin tone", "expression", "pose", "lighting", "background", "framing", "No airbrushing", "porcelain"]) {
+    for (const phrase of ["same person", "jawline", "hairstyle", "skin tone", "expression", "pose", "lighting", "background", "framing", "No heavy airbrushing", "porcelain", "plastic"]) {
       assert.ok(prompt.includes(phrase), phrase);
     }
     assert.match(prompt, /Leave these exactly as they are.*redness/s);
@@ -72,6 +73,25 @@ describe("editPrompt", () => {
     assert.match(day60, /every blemish still visible in image 2 stays/);
     assert.ok(!editPrompt(concretePlan.days[60], false, null).includes("Image 2"));
     assert.match(editPrompt(concretePlan.days[60], false, "too_much", true), /clearer than image 2/);
+  });
+
+  it("finishes the timeline on a clean, healthy-looking face, growing from Day 30", () => {
+    assert.deepEqual([30, 60, 90].map((d) => finishFor(plan.days[d as 30 | 60 | 90], false)), ["fresh", "even", "clean"]);
+    assert.match(editPrompt(plan.days[90], false, null), /clean, clear and healthy/);
+    assert.match(editPrompt(plan.days[30], false, null), /touch fresher/);
+    // Overdoing it is corrected without taking the finish away.
+    assert.match(editPrompt(plan.days[90], false, "too_much"), /keep the overall finish light/);
+  });
+
+  it("adds no finish without a supported change", () => {
+    const unsupported = buildSimulationPlan(profile, { ...relevance, concerns: relevance.concerns.map((c) => ({ ...c, match: 0, evidence: "none" as const })) });
+    assert.equal(unsupported.conservative, true);
+    for (const day of [30, 60, 90] as const) {
+      assert.equal(finishFor(unsupported.days[day], true), null);
+      const prompt = editPrompt(unsupported.days[day], true, null);
+      assert.ok(!prompt.includes("overall finish"));
+      assert.match(prompt, /No airbrushing/);
+    }
   });
 
   it("explains what the previous attempt got wrong", () => {
@@ -103,6 +123,8 @@ describe("frame check", () => {
     const input = JSON.parse(frameCheckInput(concretePlan.days[90]));
     assert.equal(input.targets[0].id, "f1");
     assert.equal(input.targets[0].countable, true);
+    assert.equal(input.intended_finish, undefined);
+    assert.match(JSON.parse(frameCheckInput(concretePlan.days[90], "clean")).intended_finish, /clean, healthy look/);
   });
 
   const day = concretePlan.days[90];

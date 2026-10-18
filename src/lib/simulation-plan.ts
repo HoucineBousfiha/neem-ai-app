@@ -42,11 +42,17 @@ const CONCERN_PACE: Record<SkinConcern, keyof typeof PACE> = {
 const EVIDENCE_WEIGHT: Record<Evidence, number> = { ingredient: 1, claim: 0.85, category: 0.45, none: 0 };
 
 /**
- * The largest reduction any concern can show by Day 90: a well-supported concern ends clearly
- * improved, yet never vanishes completely. (Image edits tend to render less change than asked,
- * so the plan aims for a visible result.)
+ * The largest reduction any concern can show by Day 90: a well-supported concern ends almost
+ * cleared, a clean-looking face (only the odd faint trace may remain). Day 90 is the result the
+ * user came for, so it is shown a little beyond a cautious estimate. (Image edits also tend to
+ * render less change than asked, so the plan aims high.)
  */
-export const MAX_REDUCTION = 0.9;
+export const MAX_REDUCTION = 0.97;
+/**
+ * The response curve's shape (support^RESPONSE, support 0–1): below 1 it is concave, so a product
+ * that does target a concern shows most of the result, while a weak match still shows only a part.
+ */
+const RESPONSE = 0.4;
 /** Below this a concern is planned as unchanged rather than as an imperceptible edit. */
 const MIN_VISIBLE = 0.05;
 /** Without any supported concern, the conservative scenario's only change (hydration and glow). */
@@ -168,15 +174,17 @@ function instructionFor(concern: SkinConcern, areas: FacialArea[], reduction: nu
         ? "slightly less visible"
         : degree === "noticeable"
           ? "noticeably less visible, yet still clearly present"
-          : "clearly reduced, yet still present";
+          : reduction >= 0.85
+            ? "almost entirely cleared, with only faint traces left"
+            : "clearly reduced, yet still present";
   return `${looks} on the ${where}: make it ${amount} (about ${pct(reduction)} less visible than in the original; leave the rest exactly as it is).`;
 }
 
 /**
  * Builds the plan for one simulation. Each concern's Day 90 reduction grows with its support (the
  * product match, 0–100, already capped by evidence, × the evidence's weight) on a concave curve up
- * to MAX_REDUCTION: a product that does target a concern ends with a result you can see, while a
- * weak match still shows only a little. Each day takes its share by how quickly the concern tends
+ * to MAX_REDUCTION: a product that does target a concern ends close to clear, while a weak match
+ * still shows only part of that. Each day takes its share by how quickly the concern tends
  * to respond. Concerns without support stay unchanged; when nothing has support the
  * plan is conservative: only a slight hydration and glow change, labelled hypothetical.
  */
@@ -192,7 +200,7 @@ export function buildSimulationPlan(
   for (const p of profile) {
     const r = matchFor(p.concern);
     const support = r ? (r.match / 100) * EVIDENCE_WEIGHT[r.evidence] : 0;
-    const reduction = Math.sqrt(support) * MAX_REDUCTION;
+    const reduction = Math.pow(support, RESPONSE) * MAX_REDUCTION;
     finalReduction.set(p.concern, Math.min(MAX_REDUCTION, reduction));
   }
   const conservative = [...finalReduction.values()].every((r) => r < MIN_VISIBLE);

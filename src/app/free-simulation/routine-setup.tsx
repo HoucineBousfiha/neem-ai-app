@@ -11,8 +11,8 @@ import { useSimulation } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
 
 /**
- * Free simulation, last step: after saving the timeline to history, set up how the simulated
- * product will be used. Confirming or skipping both finish the free simulation (its save is
+ * Free simulation, last step: after the timeline summary (the simulation is already in History),
+ * set up how the simulated product will be used. Confirming or skipping both finish the free simulation (its save is
  * recorded either way) and land on My Schedule, which then shows the routine, or the way to set
  * one up later.
  */

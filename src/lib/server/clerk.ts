@@ -5,6 +5,10 @@ import { isClerkAPIResponseError } from "@clerk/backend/errors";
 const secretKey = process.env.CLERK_SECRET_KEY;
 if (!secretKey) throw new Error("CLERK_SECRET_KEY is not set");
 
+// Optional: the instance's PEM public key (Clerk Dashboard → API keys → JWT public key). With it,
+// session tokens are verified locally; without it, each cold server first fetches Clerk's JWKS.
+const jwtKey = process.env.CLERK_JWT_KEY || undefined;
+
 export const clerk = createClerkClient({ secretKey });
 
 /** True when a Clerk Backend API call failed because the user no longer exists. */
@@ -20,7 +24,7 @@ export async function authenticate(request: Request): Promise<string | null> {
   const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (!token) return null;
   try {
-    const { sub } = await verifyToken(token, { secretKey });
+    const { sub } = await verifyToken(token, { secretKey, jwtKey });
     return sub;
   } catch {
     return null;

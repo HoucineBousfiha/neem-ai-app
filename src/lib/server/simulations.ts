@@ -27,9 +27,7 @@ import { deleteFolder, downloadImage, publicImageUrl, signedImageUrl, signedOrig
 import {
   EDIT_INPUT,
   editImage,
-  IMAGE_MODEL,
-  IMAGE_QUALITY,
-  IMAGE_SIZE,
+  IMAGE_TIERS,
   ProviderError,
   type InputContent,
   REFERENCE_MODEL,
@@ -44,6 +42,7 @@ import {
   type Correction,
   editPrompt,
   evaluateChange,
+  finishFor,
   FRAME_CHECK_SCHEMA,
   holdToFinal,
   frameCheckInput,
@@ -289,8 +288,9 @@ export async function getSimulation(userId: string, id: unknown, widths: Widths)
 }
 
 /**
- * The user's simulations, newest first: saved ones (History), or the latest unsaved one that is in
- * progress or finished (so the app can take the user back to it after a relaunch).
+ * The user's simulations, newest first: saved ones (History: every simulation whose result
+ * exists, saved automatically), or the one in progress (so the app can take the user back to it
+ * after a relaunch; it may be saved already while days unlocked with Neem Plus are made).
  */
 export async function listSimulations(userId: string, which: "saved" | "open", widths: Widths) {
   const rows = await db
@@ -299,7 +299,7 @@ export async function listSimulations(userId: string, which: "saved" | "open", w
     .where(
       and(
         eq(simulations.userId, userId),
-        which === "saved" ? isNotNull(simulations.savedAt) : and(isNull(simulations.savedAt), ne(simulations.status, "failed")),
+        which === "saved" ? isNotNull(simulations.savedAt) : inArray(simulations.status, [...ACTIVE]),
       ),
     )
     .orderBy(desc(simulations.createdAt))
@@ -402,6 +402,9 @@ export async function createSimulation(
     usedFreeCredit = true;
   }
 
+  // The free credit and Plus generate with different image settings (see IMAGE_TIERS).
+  const image = IMAGE_TIERS[usedFreeCredit ? "free" : "plus"];
+
   let simulation: Simulation;
   try {
     [simulation] = await db
@@ -425,9 +428,9 @@ export async function createSimulation(
         },
         locale: input.locale,
         usedFreeCredit,
-        imageModel: IMAGE_MODEL,
-        imageQuality: IMAGE_QUALITY,
-        imageSize: IMAGE_SIZE,
+        imageModel: image.model,
+        imageQuality: image.quality,
+        imageSize: image.size,
         textModel: TEXT_MODEL,
       })
       .returning();
@@ -528,7 +531,6 @@ export async function unlockSimulation(userId: string, id: unknown): Promise<Unl
   }
 }
 
-type SaveResult = { simulation: Simulation } | { error: "not_found" | "not_completed" };
 
 /** The simulation's result exists: its Day 90 frame (the end of the timeline) is stored. */
 const hasFinalDay = (frames: Pick<SimulationFrame, "day" | "status">[]) => frames.some((f) => f.day === 90 && f.status === "completed");
@@ -548,20 +550,6 @@ async function isSavable(simulationId: string) {
     .from(simulationFrames)
     .where(eq(simulationFrames.simulationId, simulationId));
   return hasFinalDay(frames);
-}
-
-/** "Save to my history": once its result exists (canSave). Idempotent (the first save time stays). */
-export async function saveSimulation(userId: string, id: unknown): Promise<SaveResult> {
-  const sim = await findSimulation(userId, id);
-  if (!sim) return { error: "not_found" };
-  if (!(await isSavable(sim.id))) return { error: "not_completed" };
-  if (sim.savedAt) return { simulation: sim };
-  const [updated] = await db
-    .update(simulations)
-    .set({ savedAt: new Date(), updatedAt: new Date() })
-    .where(and(eq(simulations.id, sim.id), isNull(simulations.savedAt)))
-    .returning();
-  return { simulation: updated ?? sim };
 }
 
 // ---- The pipeline (Inngest run-simulation steps) ------------------------------------------------------
@@ -645,13 +633,16 @@ export async function planSimulation(simulationId: string) {
   const [profile] = await db.select().from(skinProfiles).where(eq(skinProfiles.id, sim.skinProfileId));
   const [scanRow] = await db.select().from(productScans).where(eq(productScans.id, sim.productScanId));
   const locale: Locale = isLocale(sim.locale) ? sim.locale : "en";
-  const scan = await ensureRelevance(scanRow, profile, locale);
   // Without an inventory (the vision call failed) the plan falls back to general instructions.
+  // The two are independent model calls (usually both cached already), so they run side by side.
   const dayZero = dayZeroOf(sim);
-  const inventory = await withRetries(() => ensureInventory(dayZero, modelUrl(sim, dayZero, INVENTORY_INPUT))).catch((err) => {
-    console.warn("Reference inventory unavailable; planning without it:", err instanceof Error ? err.message : err);
-    return null;
-  });
+  const [scan, inventory] = await Promise.all([
+    ensureRelevance(scanRow, profile, locale),
+    withRetries(() => ensureInventory(dayZero, modelUrl(sim, dayZero, INVENTORY_INPUT))).catch((err) => {
+      console.warn("Reference inventory unavailable; planning without it:", err instanceof Error ? err.message : err);
+      return null;
+    }),
+  ]);
   const relevance = scan.relevance!;
   const plan = buildSimulationPlan(profile.concerns, relevance, inventory);
 
@@ -788,13 +779,18 @@ export async function generateFrameAttempt(
     finalPath ? downloadImage(signedOriginalUrl(finalPath, EDIT_INPUT)) : Promise.resolve(null),
   ]);
   try {
-    const result = await editImage({
+    const request = {
       image: reference,
       guides: final ? [final] : [],
       prompt: editPrompt(plan.days[day], plan.conservative, correction, final !== null),
-      model: sim.imageModel,
-      quality: sim.imageQuality,
-      size: sim.imageSize,
+    };
+    const result = await editImage({ ...request, model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize }).catch((err) => {
+      // A Plus model that turns the request down (a parameter it doesn't take, a renamed model)
+      // must not fail the frame: the free settings are known to work, at the same size.
+      const fallback = IMAGE_TIERS.free;
+      if (!(err instanceof ProviderError && err.code === "rejected") || sim.imageModel === fallback.model) throw err;
+      console.warn(`Image model ${sim.imageModel} rejected the edit; using ${fallback.model}:`, err.message);
+      return editImage({ ...request, ...fallback });
     });
     // A new file per attempt: nothing is ever overwritten, least of all the reference.
     const path = await uploadPrivateFile(
@@ -856,7 +852,7 @@ export async function checkFrame(simulationId: string, day: GeneratedDay, imageP
       name: "frame_check",
       instructions: frameCheckInstructions(),
       content: [
-        { type: "input_text", text: frameCheckInput(dayPlan) },
+        { type: "input_text", text: frameCheckInput(dayPlan, finishFor(dayPlan, sim.plan.conservative)) },
         // Both at the same size and detail, so the two are rated on the same scale.
         { type: "input_image", image_url: modelUrl(sim, dayZero, "w-1024,f-jpg,q-90"), detail: "high" },
         { type: "input_image", image_url: signedOriginalUrl(imagePath, "w-1024,f-jpg,q-90"), detail: "high" },
@@ -937,14 +933,19 @@ export async function finalizeSimulation(simulationId: string) {
   const done = toGenerate(frames).length === 0;
   await db
     .update(simulations)
-    .set(
-      done
-        ? { status: "completed", completedAt: new Date(), errorCode: null, updatedAt: new Date() }
-        : { status: "failed", errorCode: "frames_incomplete", updatedAt: new Date() },
-    )
+    .set({
+      ...(done
+        ? { status: "completed" as const, completedAt: new Date(), errorCode: null }
+        : { status: "failed" as const, errorCode: "frames_incomplete" }),
+      ...(hasFinalDay(frames) && { savedAt: savedNow }),
+      updatedAt: new Date(),
+    })
     .where(eq(simulations.id, simulationId));
   return done ? "completed" : "failed";
 }
+
+/** Every simulation is kept in History once its result (Day 90) exists; the first save time stays. */
+const savedNow = sql`coalesce(${simulations.savedAt}, now())`;
 
 /** The run itself failed (e.g. planning kept failing): stop, keeping any finished frames. */
 export async function failSimulation(simulationId: string, errorCode: string) {
@@ -952,9 +953,14 @@ export async function failSimulation(simulationId: string, errorCode: string) {
     .update(simulationFrames)
     .set({ status: "failed", errorCode, updatedAt: new Date() })
     .where(and(eq(simulationFrames.simulationId, simulationId), inArray(simulationFrames.status, ["pending", "generating"])));
+  // A run that failed after its Day 90 was made still has a result: it goes to History too.
+  const [final] = await db
+    .select({ day: simulationFrames.day })
+    .from(simulationFrames)
+    .where(and(eq(simulationFrames.simulationId, simulationId), eq(simulationFrames.day, 90), eq(simulationFrames.status, "completed")));
   await db
     .update(simulations)
-    .set({ status: "failed", errorCode, updatedAt: new Date() })
+    .set({ status: "failed", errorCode, ...(final && { savedAt: savedNow }), updatedAt: new Date() })
     .where(and(eq(simulations.id, simulationId), ne(simulations.status, "completed")));
 }
 

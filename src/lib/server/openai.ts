@@ -16,6 +16,32 @@ export const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-sunb
 export const IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "high";
 /** Same aspect as the face references (1094×1438), in multiples of 16, so the frames line up with Day 0. */
 export const IMAGE_SIZE = process.env.OPENAI_IMAGE_SIZE || "1024x1344";
+
+/**
+ * Who pays for a simulation's frames: the one free credit, or Neem Plus (many simulations a month).
+ * The tier is chosen when the simulation is created and frozen on its row, so every frame of one
+ * timeline (unlocked days and retries included) is made the same way. The app never sees it.
+ */
+export type ImageTier = "free" | "plus";
+
+export type ImageSettings = { model: string; quality: string; size: string };
+
+/**
+ * The free simulation is the first impression, so it gets the best settings (above). Plus frames
+ * (many simulations a month) use GPT Image 2 at medium quality: a fraction of the price per frame,
+ * and about half the time of high. The frame check still holds every Plus frame to the same
+ * identity and plan. Day 0 (personalize-face) stays on the free settings for everyone: it is made
+ * once per face and profile, and every frame inherits its detail. Same size for both, so the
+ * frames line up with Day 0 and the zoomed checks crop the same regions.
+ */
+export const IMAGE_TIERS: Record<ImageTier, ImageSettings> = {
+  free: { model: IMAGE_MODEL, quality: IMAGE_QUALITY, size: IMAGE_SIZE },
+  plus: {
+    model: process.env.OPENAI_PLUS_IMAGE_MODEL || "gpt-image-2",
+    quality: process.env.OPENAI_PLUS_IMAGE_QUALITY || "medium",
+    size: IMAGE_SIZE,
+  },
+};
 /**
  * Vision + structured output: skin parsing, label reading, relevance, summaries and the measuring
  * frame check. GPT-6.1 Sol is near the flagship's quality at a fifth of its price.
