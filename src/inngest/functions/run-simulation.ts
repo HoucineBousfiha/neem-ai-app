@@ -22,8 +22,8 @@ import {
 
 import { inngest, simulationRequested } from "../client";
 
-/** Checks for the personalized Day 0 (4 s apart): about 4 minutes before going on without it. */
-const DAY_ZERO_POLLS = 60;
+/** Checks for the personalized Day 0 (2 s apart, so a ready face is picked up quickly): about 4 minutes before going on without it. */
+const DAY_ZERO_POLLS = 120;
 
 /** Rate limits come back with a wait; everything else that is worth retrying is plain thrown. */
 function rethrow(err: unknown): never {
@@ -72,7 +72,7 @@ export const runSimulation = inngest.createFunction(
       // it, briefly, then go on with the face photo itself.
       let settled = false;
       for (let i = 0; i < DAY_ZERO_POLLS && !settled; i++) {
-        if (i > 0) await step.sleep(`day-0-wait-${i}`, "4s");
+        if (i > 0) await step.sleep(`day-0-wait-${i}`, "2s");
         settled = (await step.run(`day-0-${i}`, () => resolveDayZero(simulationId))) === "settled";
       }
       if (!settled) await step.run("day-0-timeout", () => settleDayZero(simulationId, null, { fallback: "timeout" }));

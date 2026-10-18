@@ -4,7 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FacePreview, PreviewEyeButton } from "@/components/free-simulation/face-preview";
@@ -13,14 +13,12 @@ import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-he
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { useApi } from "@/lib/api";
-import { isActive, saveSimulation, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
+import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { frameSources, lockedFrames, simulationGeometry, summaryFor } from "@/lib/simulation-frames";
 import { DAY_SUMMARY, DAYS, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 
-import { alertFlowError } from "./flow-errors";
 
 // Thumbnails are this size when the screen has room, and shrink (down to MIN_THUMB) on short
 // screens so the whole summary fits without scrolling.
@@ -38,8 +36,8 @@ const routineSetup = (flow: Flow, simulationId: string) =>
 
 /**
  * Simulation result, step 2: the four days at a glance (no slider), each with its face and the
- * simulation's own note for that day, then "Save to my history". Saving confirms in a sheet that
- * leads to routine setup. Fits one screen: the timeline takes the space between the header and
+ * simulation's own note for that day, then "Set up my routine". There is nothing to save: every
+ * simulation is kept in History as soon as its result exists (the server does it). Fits one screen: the timeline takes the space between the header and
  * the note, rows spread evenly. Days locked behind Neem Plus (the free simulation's Day 30 and
  * 60) show blurred and lead to the paywall.
  */
@@ -48,13 +46,10 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const api = useApi();
   const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
   const { simulation, replace } = useSimulation(simulationId);
   useUnlockWithPlus(simulation, replace);
   const generating = !!simulation && isActive(simulation.status);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [timelineHeight, setTimelineHeight] = useState(0);
   // The day opened full screen with the eye.
   const [preview, setPreview] = useState<{ source: ImageSource; label: string } | null>(null);
@@ -69,20 +64,6 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
   // Rows settle in one after another, top to bottom, like the days they stand for.
   const rowEntering = (i: number) => (reduceMotion ? undefined : FadeInDown.delay(120 + i * 90).duration(420));
 
-  const save = async () => {
-    if (!simulation) return;
-    setSaving(true);
-    try {
-      await saveSimulation(api, simulation.id);
-      setSaved(true);
-    } catch (err) {
-      alertFlowError(t, err, "save-simulation");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const alreadySaved = !!simulation?.savedAt && !saved;
   const sources = simulation ? frameSources(simulation, "thumb", MAX_THUMB / 0.72) : [];
   const geometry = simulation ? simulationGeometry(simulation) : null;
   const locked = simulation ? lockedFrames(simulation) : [];
@@ -200,74 +181,16 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
         </Animated.View>
 
         <View className="mt-4">
-          {alreadySaved ? (
-            <PrimaryButton
-              label={t("timelineSummary.setUpRoutine")}
-              onPress={() => simulation && router.push(routineSetup(flow, simulation.id))}
-            />
-          ) : (
-            <PrimaryButton
-              label={t("timelineSummary.save")}
-              icon={{ ios: "bookmark", android: "bookmark_border" }}
-              onPress={() => void save()}
-              loading={saving}
-              disabled={!simulation?.canSave}
-            />
-          )}
+          {/* The routine links to this simulation, so it waits for the result (Day 90) to exist. */}
+          <PrimaryButton
+            label={t("timelineSummary.setUpRoutine")}
+            onPress={() => simulation && router.push(routineSetup(flow, simulation.id))}
+            disabled={!simulation?.canSave}
+          />
         </View>
       </View>
 
       <FacePreview source={preview?.source ?? null} label={preview?.label ?? ""} onClose={() => setPreview(null)} />
-
-      {saved && simulation && <SavedSheet onNext={() => router.push(routineSetup(flow, simulation.id))} />}
-    </View>
-  );
-}
-
-/** Confirmation after saving: a check, where the simulation now lives, and the way on to routine setup. */
-function SavedSheet({ onNext }: { onNext: () => void }) {
-  const { t } = useTranslation();
-  const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <View style={{ position: "absolute", inset: 0 }} accessibilityViewIsModal>
-      <Animated.View
-        entering={reduceMotion ? undefined : FadeIn.duration(150)}
-        style={{ position: "absolute", inset: 0, backgroundColor: colors.scrim }}
-      />
-      <Animated.View
-        // A quick, plain fade: the save is instant, so the confirmation should feel instant too.
-        entering={reduceMotion ? undefined : FadeIn.duration(150)}
-        style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 12 }}
-      >
-        <GlassSurface radius={30} className="items-center px-7 pb-6 pt-8">
-          <View
-            className="h-[68px] w-[68px] items-center justify-center rounded-full"
-            style={{
-              experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
-              boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 22, spreadDistance: -6, color: colors.shadow }],
-            }}
-          >
-            <SymbolView name={{ ios: "checkmark", android: "check" }} size={30} weight="semibold" tintColor={colors.onBrand} />
-          </View>
-          <Text
-            accessibilityRole="header"
-            maxFontSizeMultiplier={1.2}
-            className="mt-5 text-center font-display text-[26px] leading-[32px] text-heading"
-          >
-            {t("timelineSummary.savedTitle")}
-          </Text>
-          <Text maxFontSizeMultiplier={1.3} className="mt-2 text-center font-sans text-[16px] leading-[23px] text-foreground-muted">
-            {t("timelineSummary.savedBody")}
-          </Text>
-          <View className="mt-7 self-stretch">
-            {/* Routine setup records the save on the way out, whether the user confirms or skips. */}
-            <PrimaryButton label={t("timelineSummary.setUpRoutine")} onPress={onNext} />
-          </View>
-        </GlassSurface>
-      </Animated.View>
     </View>
   );
 }

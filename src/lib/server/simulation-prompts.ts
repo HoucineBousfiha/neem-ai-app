@@ -2,7 +2,7 @@
 import { EVIDENCE, PRODUCT_CATEGORIES, type ProductExtraction } from "../product-analysis.ts";
 import { INVENTORY_AREAS } from "../reference-inventory.ts";
 import { DEFAULT_AREAS, FACIAL_AREAS, PROFILE_CONCERNS, type SkinConcern } from "../skin-concerns.ts";
-import { areaWords, concernLooks, type DayPlan, type SimulationPlan } from "../simulation-plan.ts";
+import { areaWords, concernLooks, type DayPlan, type GeneratedDay, type SimulationPlan } from "../simulation-plan.ts";
 import { SEVERITIES, type ProfileConcern, type Severity } from "../skin-profile.ts";
 
 export type Locale = "en" | "fr" | "ar";
@@ -207,8 +207,44 @@ const PRESERVE =
 const REALISM =
   "Keep the result photographic and believable: natural skin texture with visible pores, fine lines, peach fuzz and small imperfections remain. No airbrushing, no beauty filter, no porcelain or plastic skin, no makeup, no lightening or darkening of the skin tone, no sharpening or change in image quality.";
 
+/** With a finish: a little polish is asked for, so realism guards against overdoing it instead. */
+const REALISM_FINISHED =
+  "Keep the result photographic and believable: the same skin, healthier. Pores, fine lines and peach fuzz stay faintly visible. No heavy airbrushing, no porcelain, waxy or plastic skin, no blur, no makeup, no lightening or darkening of the skin tone, no sharpening or change in image quality.";
+
+/**
+ * The overall finish of a day that shows a working routine: the skin reads a little better than a
+ * strict estimate, growing to a clean, healthy-looking face on Day 90 (the result the user came
+ * for). Never on the conservative scenario or a day without changes: without a product that
+ * supports it, nothing improves.
+ */
+export type Finish = "fresh" | "even" | "clean";
+
+const FINISH_BY_DAY: Record<GeneratedDay, Finish> = { 30: "fresh", 60: "even", 90: "clean" };
+
+export function finishFor(plan: DayPlan, conservative: boolean): Finish | null {
+  return conservative || plan.changes.length === 0 ? null : FINISH_BY_DAY[plan.day];
+}
+
+const FINISHES: Record<Finish, string> = {
+  fresh: "the skin looks a touch fresher and better rested than in the input.",
+  even: "the skin looks fresher and a little more even, with the first hint of a healthy glow.",
+  clean:
+    "this is the result: the skin looks clean, clear and healthy, like well cared-for skin photographed in flattering daylight. A more even tone within the same skin color, a soft healthy glow, and a surface slightly smoother than in an untouched photo.",
+};
+
+/** The finish as the frame checker reads it (intended, so not counted as a change elsewhere). */
+const FINISH_NOTES: Record<Finish, string> = {
+  fresh: "slightly fresher-looking skin overall",
+  even: "slightly fresher, more even skin with a hint of glow overall",
+  clean: "a clean, healthy look overall: more even tone (same color), soft glow, slightly smoother surface",
+};
+
 /** Why a frame is generated again: it lost the person, or missed the planned amount of change. */
 export type Correction = "identity" | "too_little" | "too_much";
+
+/** too_much once a finish is asked for: the polish itself stays, only the overdoing goes. */
+const TOO_MUCH_FINISHED =
+  "Important: a previous attempt changed too much (features beyond the list changed, or the skin turned plastic, waxy or blurred). Change only the listed features, only by the stated amount, keep the overall finish light and natural, and keep pores and fine texture visible.";
 
 const CORRECTIONS: Record<Correction, string> = {
   identity:
@@ -236,8 +272,9 @@ const BETWEEN_FINAL = (day: number) =>
  * 60, made after Day 90), image 2 is Day 90 and the day must stay between the two.
  */
 export function editPrompt(plan: DayPlan, conservative: boolean, correction: Correction | null, withFinal = false) {
+  const finish = finishFor(plan, conservative);
   const lines = [
-    `Skin retouching task. Edit this real-looking portrait to show a hypothetical "Day ${plan.day}" of a skincare routine that is working: the same person after ${plan.day} days of using the product, with the skin concerns listed below visibly improved. The improvement is the purpose of this edit; change only those concerns, only in the named areas.`,
+    `Skin retouching task. Edit this real-looking portrait to show a hypothetical "Day ${plan.day}" of a skincare routine that is working: the same person after ${plan.day} days of using the product, with the skin concerns listed below visibly improved. The improvement is the purpose of this edit; change only those concerns, only in the named areas${finish ? ", plus the overall finish described below" : ""}.`,
   ];
   if (plan.changes.length > 0) {
     lines.push("Improvements to make:");
@@ -252,12 +289,13 @@ export function editPrompt(plan: DayPlan, conservative: boolean, correction: Cor
   if (conservative) {
     lines.push("This is a deliberately minimal scenario: at most a barely perceptible improvement in hydration; nothing else changes.");
   }
+  if (finish) lines.push(`Besides the listed improvements, the overall finish of Day ${plan.day}: ${FINISHES[finish]}`);
   if (plan.unchanged.length > 0) {
     lines.push(`Leave these exactly as they are, at the same intensity: ${plan.unchanged.map(concernLooks).join("; ")}.`);
   }
   if (withFinal && plan.changes.length > 0) lines.push(BETWEEN_FINAL(plan.day));
-  lines.push(PRESERVE, REALISM);
-  if (correction) lines.push(CORRECTIONS[correction]);
+  lines.push(PRESERVE, finish ? REALISM_FINISHED : REALISM);
+  if (correction) lines.push(correction === "too_much" && finish ? TOO_MUCH_FINISHED : CORRECTIONS[correction]);
   if (correction === "too_much" && withFinal) {
     lines.push("The previous attempt also looked clearer than image 2 (Day 90): keep every area between the input and image 2.");
   }
@@ -476,20 +514,21 @@ export function frameCheckInstructions() {
     "same_person: the same individual (face shape, eyes, nose, lips, jawline, ears, hairstyle). composition_preserved: same pose, framing, expression, background, lighting and clothing.",
     "skin_tone_preserved: overall skin tone not lighter or darker. realistic_texture: skin still shows natural texture (not airbrushed, plastic or blurred).",
     "other_skin_changed: true only if skin features NOT in the target list were clearly removed or added, or the whole face was smoothed. Ignore tiny rendering differences in grain, pores or lighting.",
+    "intended_finish, when given, is a deliberate overall improvement (evenness, glow, light smoothing): it is not other_skin_changed, and realistic_texture stays true unless the skin looks plastic, waxy or blurred.",
     "After the two full portraits come close-up crops: for each target, its region in image 1 then the same region in image 2. Rate and count from the close-ups.",
     "targets: for each listed target id, rate its visibility 0–100 in image 1 and in image 2 on the same scale (5 barely, 30 noticeable up close, 60 clearly visible, 90 dominant), and for countable targets count them in both images (null if not countable).",
     "Judge each image on its own; do not assume the edit worked. issues: short English notes on anything that fails.",
   ].join("\n");
 }
 
-export function frameCheckInput(plan: DayPlan) {
+export function frameCheckInput(plan: DayPlan, finish: Finish | null = null) {
   const targets = plan.changes.flatMap((c) =>
     c.targets.map((t) => ({ id: t.featureId, concern: c.concern, place: `${t.description} (${areaWords(t.area)})`, countable: t.count !== null })),
   );
   const general = plan.changes
     .filter((c) => c.targets.length === 0)
     .map((c) => `${concernLooks(c.concern)} on the ${c.areas.map(areaWords).join(", ")} (${c.degree})`);
-  return JSON.stringify({ targets, other_intended_changes: general });
+  return JSON.stringify({ targets, other_intended_changes: general, ...(finish && { intended_finish: FINISH_NOTES[finish] }) });
 }
 
 export type MeasuredTarget = {

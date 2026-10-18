@@ -5,6 +5,7 @@ import { createContext, type ReactNode, use, useCallback, useEffect, useState } 
 import type { MeResponse } from "@/app/api/me+api";
 import { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
+import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
 
 export type Account = MeResponse;
 
@@ -142,6 +143,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         await new Promise((resolve) => setTimeout(resolve, delay));
         try {
           await api("/api/me/free-simulation", { method: "POST" });
+          // Recorded: the flow won't open again, so there's no place in it to come back to. (Until
+          // then the checkpoint stays, so a flow that reopens lands back on routine setup.)
+          clearCheckpoint(userId);
           return;
         } catch (err) {
           if (delay === 8000) Sentry.captureException(err, { tags: { area: "free-simulation" } });

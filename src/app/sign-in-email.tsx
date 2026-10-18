@@ -31,7 +31,7 @@ export default function EmailSignIn() {
   const [message, setMessage] = useState<FormMessage | null>(
     params.notice ? { text: t(`emailAuth.${params.notice}`), tone: "info" } : null,
   );
-  // Signed in: the button keeps spinning until the app moves on to the user's first screen.
+  // Signed in: the app moves on to the welcome screen in this same render.
   const { isSignedIn } = useAuth();
   const busy = fetchStatus === "fetching" || !!isSignedIn;
 

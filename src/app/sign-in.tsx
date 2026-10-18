@@ -66,7 +66,7 @@ export default function SignIn() {
       console.error(`${strategy} sign-in failed:`, err);
       Alert.alert(t(authErrorMessageKey(err)));
     } finally {
-      // Signed in: keep the button spinning until the app moves on to the user's first screen.
+      // Signed in: the app moves on to the welcome screen in this same render; keep the options disabled.
       if (!signedIn) setPending(null);
     }
   };

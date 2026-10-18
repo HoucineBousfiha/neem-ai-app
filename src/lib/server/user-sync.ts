@@ -1,12 +1,12 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import type { MeResponse } from "@/app/api/me+api";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { clerk, isNotFound } from "@/lib/server/clerk";
 import { readPlus } from "@/lib/server/entitlements";
-import { decideFreeCredit, emailHash, hasFreeSimulation } from "@/lib/server/free-credit";
+import { accountColumns, decidePendingFreeCredit, emailHash, hasFreeSimulation } from "@/lib/server/free-credit";
 
 export type ClerkSnapshot = {
   profile: { email: string | null; firstName: string | null; lastName: string | null; imageUrl: string };
@@ -34,9 +34,34 @@ export async function readClerkUser(userId: string): Promise<ClerkSnapshot | nul
   }
 }
 
-/** Creates the user's row, or refreshes its profile; a new row starts with no credit (pending). */
+type AccountRow = { [K in keyof typeof accountColumns]: (typeof users.$inferSelect)[K] };
+
+const PENDING_ACCOUNT: MeResponse = {
+  freeCreditStatus: "pending",
+  freeCredits: 0,
+  freeSimulation: false,
+  faceModelId: null,
+  freeSimulationCompletedAt: null,
+  isPro: false,
+};
+
+function toAccount(user: AccountRow | undefined, isPro: boolean): MeResponse {
+  if (!user || user.deletedAt) return PENDING_ACCOUNT;
+  const { deletedAt: _deletedAt, ...fields } = user;
+  return {
+    ...fields,
+    freeSimulation: hasFreeSimulation(user),
+    freeSimulationCompletedAt: user.freeSimulationCompletedAt?.toISOString() ?? null,
+    isPro,
+  };
+}
+
+/**
+ * Creates the user's row, or refreshes its profile; a new row starts with no credit (pending).
+ * Returns the row's account columns, so callers don't need to read it again.
+ */
 export async function upsertUser(userId: string, profile: ClerkSnapshot["profile"], locale?: string) {
-  await db
+  const [row] = await db
     .insert(users)
     .values({ id: userId, ...profile, locale: locale ?? null })
     .onConflictDoUpdate({
@@ -46,49 +71,36 @@ export async function upsertUser(userId: string, profile: ClerkSnapshot["profile
         locale: sql`coalesce(excluded.locale, ${users.locale})`,
         updatedAt: sql`now()`,
       },
-    });
+    })
+    .returning(accountColumns);
+  return row;
 }
 
 /**
- * Clerk → Neon in one go: the profile, then the free credit decision (only while it is still
- * pending). Safe to run alongside the Inngest sync the Clerk webhook starts: both writes are
- * idempotent, and the credit is decided once.
+ * Clerk → Neon in one go (POST /api/me): the profile, then the free credit decision (only while it
+ * is still pending), and returns the account. Safe to run alongside the Inngest sync the Clerk
+ * webhook starts: both writes are idempotent, and the credit is decided once.
+ *
+ * Sign-in waits on this, so it keeps round trips down: Plus is read alongside Clerk, the upsert
+ * returns the account, and a returning user (credit already decided) needs nothing more.
+ * Returns null when Clerk no longer has the user.
  */
-export async function syncUser(userId: string, locale?: string) {
-  const clerkUser = await readClerkUser(userId);
-  if (!clerkUser) return "deleted" as const;
-  await upsertUser(userId, clerkUser.profile, locale);
-  return decideFreeCredit(userId, clerkUser.verifiedEmailHashes);
+export async function syncUser(userId: string, locale?: string): Promise<MeResponse | null> {
+  const [clerkUser, isPro] = await Promise.all([readClerkUser(userId), readPlus(userId)]);
+  if (!clerkUser) return null;
+  const row = await upsertUser(userId, clerkUser.profile, locale);
+  if (row.freeCreditStatus !== "pending" || row.deletedAt) return toAccount(row, isPro);
+
+  const decided = await decidePendingFreeCredit(userId, clerkUser.verifiedEmailHashes);
+  // Null: another sync (the webhook's) decided it first. Read what it wrote.
+  return decided ? toAccount(decided, isPro) : readAccount(userId);
 }
 
 /** The signed-in user's account as the app sees it ("pending" until the row and credit exist). */
 export async function readAccount(userId: string): Promise<MeResponse> {
   const [[user], isPro] = await Promise.all([
-    db
-      .select({
-        freeCreditStatus: users.freeCreditStatus,
-        freeCredits: users.freeCredits,
-        faceModelId: users.faceModelId,
-        freeSimulationCompletedAt: users.freeSimulationCompletedAt,
-      })
-      .from(users)
-      .where(and(eq(users.id, userId), isNull(users.deletedAt))),
+    db.select(accountColumns).from(users).where(eq(users.id, userId)),
     readPlus(userId),
   ]);
-
-  return user
-    ? {
-        ...user,
-        freeSimulation: hasFreeSimulation(user),
-        freeSimulationCompletedAt: user.freeSimulationCompletedAt?.toISOString() ?? null,
-        isPro,
-      }
-    : {
-        freeCreditStatus: "pending",
-        freeCredits: 0,
-        freeSimulation: false,
-        faceModelId: null,
-        freeSimulationCompletedAt: null,
-        isPro: false,
-      };
+  return toAccount(user, isPro);
 }

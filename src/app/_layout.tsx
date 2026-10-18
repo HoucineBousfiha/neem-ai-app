@@ -109,9 +109,9 @@ function RootLayout() {
 // On launch, keep the splash for at most this long while a signed-in user's account loads,
 // so returning users go straight to their screen without a flash of the loading screen.
 const ACCOUNT_SPLASH_WAIT_MS = 2500;
-// Right after signing in, the sign-in screen (its button still spinning) stays up while the account
-// loads, so a new user goes straight to choosing a face. Past this, the account-loading screen shows.
-const SIGN_IN_HOLD_MS = 4000;
+// Right after signing in, the welcome (account-loading) screen opens at once and stays at least this
+// long, so a fast account load reads as a calm hand-off rather than a flash between two fades.
+const MIN_WELCOME_MS = 1100;
 
 function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
@@ -145,20 +145,22 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   // the guards below never see a signed-in render without it.
   const [prevSignedIn, setPrevSignedIn] = useState(isSignedIn);
   const [justSignedIn, setJustSignedIn] = useState(false);
-  const [holdOver, setHoldOver] = useState(false);
+  const [welcomeOver, setWelcomeOver] = useState(false);
   if (isLoaded && isSignedIn !== prevSignedIn) {
     setPrevSignedIn(isSignedIn);
     setJustSignedIn(!!isSignedIn && prevSignedIn === false);
-    setHoldOver(false);
+    setWelcomeOver(false);
   }
   useEffect(() => {
     if (!justSignedIn) return;
-    const timer = setTimeout(() => setHoldOver(true), SIGN_IN_HOLD_MS);
+    const timer = setTimeout(() => setWelcomeOver(true), MIN_WELCOME_MS);
     return () => clearTimeout(timer);
   }, [justSignedIn]);
-  const holdSignIn = !!isSignedIn && justSignedIn && account.status === "loading" && !holdOver;
+  const welcoming = !!isSignedIn && justSignedIn && !welcomeOver;
 
   const accountReady = account.status === "ready";
+  // The app's screens open once the account is ready and the welcome has had its moment.
+  const appOpen = !!isSignedIn && accountReady && !welcoming;
   // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
   useReminderNotifications(api, !!isSignedIn && accountReady);
   // New accounts whose email earned the free credit start with the free simulation, and stay in
@@ -175,17 +177,17 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
           <StatusBar style="auto" />
           <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
             {/* Exactly one signed-in group is open at a time; Expo Router moves to it when the guards change. */}
-            <Stack.Protected guard={!!isSignedIn && !accountReady && !holdSignIn}>
+            <Stack.Protected guard={!!isSignedIn && !appOpen}>
               <Stack.Screen name="account-loading" options={{ animation: "fade" }} />
             </Stack.Protected>
-            <Stack.Protected guard={!!isSignedIn && freeSimulation}>
+            <Stack.Protected guard={appOpen && freeSimulation}>
               <Stack.Screen name="free-simulation" options={{ animation: "fade" }} />
             </Stack.Protected>
-            <Stack.Protected guard={!!isSignedIn && accountReady && !freeSimulation}>
+            <Stack.Protected guard={appOpen && !freeSimulation}>
               <Stack.Screen name="(main)" options={{ animation: "fade" }} />
             </Stack.Protected>
             {/* Declared after the main screens, so a guard change never lands on them first. */}
-            <Stack.Protected guard={!!isSignedIn && accountReady}>
+            <Stack.Protected guard={appOpen}>
               {/* Pages pushed over the main screens from the side menu and the avatar. */}
               <Stack.Screen name="face-model" />
               {/* The Scan tab's camera: slides up full screen, the paywall can open on top of it. */}
@@ -198,8 +200,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* Set up a routine later, or edit one, from My Schedule. */}
               <Stack.Screen name="routine-setup" />
             </Stack.Protected>
-            {/* Also kept just after signing in, until the account is ready (see SIGN_IN_HOLD_MS). */}
-            <Stack.Protected guard={!isSignedIn || holdSignIn}>
+            <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="index" />
               <Stack.Screen name="sign-in" />
               <Stack.Screen name="sign-in-email" />

@@ -30,6 +30,16 @@ describe("buildSimulationPlan", () => {
     assert.ok(acne[2] <= MAX_REDUCTION);
   });
 
+  it("ends a well-supported concern almost cleared by Day 90", () => {
+    const strong = buildSimulationPlan(
+      [{ concern: "acne", severity: "high", score: 80, areas: ["forehead"] }] as never,
+      { score: 9, targeted: 1, summary: "", concerns: [{ concern: "acne", match: 95, evidence: "ingredient", basis: [], note: "" }] },
+    );
+    const acne = strong.days[90].changes[0];
+    assert.ok(acne.reduction >= 0.9 && acne.reduction <= MAX_REDUCTION);
+    assert.match(acne.instruction, /almost entirely cleared/);
+  });
+
   it("keeps unsupported concerns exactly as they are", () => {
     for (const day of GENERATED_DAYS) {
       assert.ok(plan.days[day].unchanged.includes("redness"));

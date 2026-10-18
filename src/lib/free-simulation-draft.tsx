@@ -1,7 +1,9 @@
 import { randomUUID } from "expo-crypto";
-import { createContext, type ReactNode, use, useRef, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { useApi } from "@/lib/api";
+import { type CheckpointDraft, photoStillThere, readCheckpoint, writeCheckpoint } from "@/lib/free-flow-checkpoint";
 import { createSkinProfile } from "@/lib/simulation-client";
 import type { SkinConcern } from "@/lib/skin-concerns";
 
@@ -45,20 +47,53 @@ const DraftContext = createContext<Draft | null>(null);
 export const profileInputKey = (description: string, concerns: ReadonlySet<SkinConcern>) =>
   JSON.stringify([description.trim(), [...concerns].sort()]);
 
+/** The draft saved with the account's checkpoint, minus a photo the system has since cleared. */
+function restoreDraft(userId: string): CheckpointDraft | null {
+  const draft = readCheckpoint(userId).draft;
+  if (!draft?.productPhoto || photoStillThere(draft.productPhoto.uri)) return draft;
+  // Without its photo an unfinished analysis can't run again; a finished one (scanId) still opens.
+  return { ...draft, productPhoto: null, scan: draft.scan?.scanId ? draft.scan : null };
+}
+
+/** Typing is saved this long after the last keystroke (and at once when the app goes away). */
+const SAVE_DELAY_MS = 300;
+
 /**
  * What the user entered across the simulation steps. Lives in the flow's layout, so going back a
  * step and returning keeps it. Used by the free simulation and by later simulations (Plus).
+ * With `persistFor` (the free simulation's account) it is also kept on the device, so after the
+ * app is closed the flow reopens with everything as the user left it.
  */
-export function FreeSimulationDraftProvider({ children }: { children: ReactNode }) {
+export function FreeSimulationDraftProvider({ children, persistFor = null }: { children: ReactNode; persistFor?: string | null }) {
   const api = useApi();
-  const [description, setDescription] = useState("");
-  const [concerns, setConcerns] = useState<ReadonlySet<SkinConcern>>(new Set());
-  const [profile, setProfile] = useState<{ id: string; inputKey: string } | null>(null);
-  const [productPhoto, setPhoto] = useState<ProductPhoto | null>(null);
-  const [scan, setScan] = useState<Scan | null>(null);
+  // Read once, synchronously, so the first frame already shows what was typed.
+  const [restored] = useState(() => (persistFor ? restoreDraft(persistFor) : null));
+  const [description, setDescription] = useState(restored?.description ?? "");
+  const [concerns, setConcerns] = useState<ReadonlySet<SkinConcern>>(() => new Set(restored?.concerns ?? []));
+  const [profile, setProfile] = useState<{ id: string; inputKey: string } | null>(restored?.profile ?? null);
+  const [productPhoto, setPhoto] = useState<ProductPhoto | null>(restored?.productPhoto ?? null);
+  const [scan, setScan] = useState<Scan | null>(restored?.scan ?? null);
   const [reading, setReading] = useState<ProfileReading | null>(null);
   // The input read last: an older read that finishes late doesn't replace it.
   const latestRead = useRef<string | null>(null);
+
+  // Kept on the device as it changes: shortly after typing stops, and at once when the app is
+  // sent to the background (the system may end it there without warning).
+  const latest = useRef<CheckpointDraft | null>(null);
+  useEffect(() => {
+    if (!persistFor) return;
+    const draft: CheckpointDraft = { description, concerns: [...concerns], profile, productPhoto, scan };
+    latest.current = draft;
+    const timer = setTimeout(() => writeCheckpoint(persistFor, { draft }), SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [persistFor, description, concerns, profile, productPhoto, scan]);
+  useEffect(() => {
+    if (!persistFor) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active" && latest.current) writeCheckpoint(persistFor, { draft: latest.current });
+    });
+    return () => subscription.remove();
+  }, [persistFor]);
 
   const readProfile = () => {
     const inputKey = profileInputKey(description, concerns);

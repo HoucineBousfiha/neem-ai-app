@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { useAuth } from "@clerk/expo";
+import { type Href, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FaceLockSheet } from "@/components/free-simulation/face-lock-sheet";
@@ -11,17 +12,22 @@ import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-he
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
 import { faceCardWidth } from "@/lib/face-models";
+import { readCheckpoint, writeCheckpoint } from "@/lib/free-flow-checkpoint";
+import { type ResumeTarget, resumeTarget } from "@/lib/free-flow-resume";
 import { remoteImages } from "@/lib/remote-images";
-import { isActive, latestSkinProfile, listSimulations, useImageWidths } from "@/lib/simulation-client";
+import { latestSkinProfile, listSimulations, loadSimulation, useImageWidths } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
 
 const PADDING_X = STEP_PADDING_X;
+/** How long resuming waits for the server before going on the checkpoint alone. */
+const RESUME_WAIT_MS = 6000;
 
 /**
- * Free simulation, step 1: pick the face the simulation runs on. After a relaunch, a free
- * simulation that is still generating, finished but unsaved, or saved before routine setup opens
- * again instead; or, before any simulation, the skin profile already described (or the product
- * scan, once it was confirmed): the free flow goes one way and has one description.
+ * Free simulation, step 1: pick the face the simulation runs on. After a relaunch the flow reopens
+ * where the user left it instead (see resumeTarget): the simulation once there is one (still
+ * being made, failed with its retry, or its result, summary or routine setup), else the step the
+ * device recorded (with the typed description, the product photo, the scan), else the skin
+ * profile already described: the free flow goes one way and has one description.
  */
 export default function ChooseModel() {
   const { t } = useTranslation();
@@ -35,35 +41,45 @@ export default function ChooseModel() {
   const [confirming, setConfirming] = useState(false);
   const chosen = choice.models.find((m) => m.id === choice.selection);
 
+  // Coming back to the flow (the app was closed): reopen the step the user was on. With a place to
+  // go back to, step 1 stays hidden until it is decided, so it never flashes on the way.
+  const { userId } = useAuth();
+  const [checkpoint] = useState(() => (userId ? readCheckpoint(userId) : null));
+  const [resuming, setResuming] = useState(!!checkpoint?.step);
+
   useEffect(() => {
     let cancelled = false;
+    // A slow network never strands the user: past the wait, the checkpoint alone decides.
+    const ask = <T,>(request: Promise<T>) =>
+      Promise.race([request, new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), RESUME_WAIT_MS))]).catch((err) => {
+        console.warn("Checking where the free simulation was failed:", err);
+        return undefined;
+      });
     (async () => {
-      const [open] = await listSimulations(api, "open", widths);
+      const cp = checkpoint ?? { step: null, params: {}, draft: null };
+      const [openList, savedList] = await Promise.all([ask(listSimulations(api, "open", widths)), ask(listSimulations(api, "saved", widths))]);
+      const open = openList && (openList[0] ?? null);
+      const saved = savedList && (savedList[0] ?? null);
+      // The checkpoint's simulation, when the server listed neither (it failed, or is gone).
+      const cpSimulation = cp.params.simulationId;
+      const checkpointSimulation = cpSimulation && open === null && saved === null ? await ask(loadSimulation(api, cpSimulation, widths)) : undefined;
       if (cancelled) return;
-      if (open) {
-        // Still being made: the progress screen; once its result exists (e.g. while the days unlocked
-        // with Neem Plus are made), the simulation itself.
-        const pathname = isActive(open.status) && !open.canSave ? "/free-simulation/preparing" : "/free-simulation/simulation";
-        router.push({ pathname, params: { simulationId: open.id } });
-        return;
+
+      let target: ResumeTarget | "profile" | null = resumeTarget({ open, saved, checkpointSimulation, checkpoint: cp });
+      if (target === "profile") {
+        // Nothing to reopen from the checkpoint: don't try it again on the way back here.
+        if (userId && cp.step) writeCheckpoint(userId, { step: null, params: {} });
+        // The skin was already described (the free simulation has one description): carry on from it.
+        const profile = await ask(latestSkinProfile(api, true));
+        if (cancelled) return;
+        target = profile ? { step: profile.confirmed ? "scan-product" : "skin-profile", params: { profileId: profile.id } } : null;
       }
-      // Saved but the flow isn't finished (closed before routine setup): pick up from the summary.
-      const [saved] = await listSimulations(api, "saved", widths);
-      if (cancelled) return;
-      if (saved) {
-        router.push({ pathname: "/free-simulation/timeline-summary", params: { simulationId: saved.id } });
-        return;
-      }
-      // The skin was already described (the free simulation has one description): carry on from it.
-      const profile = await latestSkinProfile(api, true);
-      if (cancelled || !profile) return;
-      router.push(
-        profile.confirmed
-          ? { pathname: "/free-simulation/scan-product", params: { profileId: profile.id } }
-          : { pathname: "/free-simulation/skin-profile", params: { profileId: profile.id } },
-      );
-    })()
-      .catch((err) => console.warn("Checking for an open simulation failed:", err));
+      if (target) router.push({ pathname: `/free-simulation/${target.step}`, params: target.params } as Href);
+      else setResuming(false);
+    })().catch((err) => {
+      console.warn("Resuming the free simulation failed:", err);
+      if (!cancelled) setResuming(false);
+    });
     return () => {
       cancelled = true;
     };
@@ -77,6 +93,20 @@ export default function ChooseModel() {
     if (chosen) void Image.prefetch(remoteImages.faceModel(chosen.imagePath, viewport.width - PADDING_X * 2));
     if (choice.save()) router.push("/free-simulation/describe-skin");
   };
+
+  if (resuming) {
+    return (
+      <View className="flex-1 items-center justify-center bg-canvas">
+        <Image
+          source={remoteImages.welcomeLeaves(viewport)}
+          style={{ position: "absolute", inset: 0, opacity: colors.leavesOpacity }}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+        />
+        <ActivityIndicator color={colors.mark} accessibilityLabel={t("freeSimulation.resuming")} />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-canvas">

@@ -29,7 +29,7 @@ export default function EmailSignUp() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<FormMessage | null>(null);
-  // Signed in: the button keeps spinning until the app moves on to the user's first screen.
+  // Signed in: the app moves on to the welcome screen in this same render.
   const { isSignedIn } = useAuth();
   const busy = fetchStatus === "fetching" || !!isSignedIn;
 

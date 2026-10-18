@@ -120,6 +120,13 @@
       "when": 1792213792056,
       "tag": "0016_notify_when_ready",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792350811641,
+      "tag": "0017_auto_save_simulations",
+      "breakpoints": true
     }
   ]
 }
