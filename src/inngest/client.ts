@@ -1,7 +1,7 @@
 // Server-only. Dev mode comes from INNGEST_DEV=1 in .env, so no event or signing keys are needed.
 import { eventType, Inngest, staticSchema } from "inngest";
 
-import type { DateKey, RoutineConfig, RoutineStatus, Slot } from "@/lib/routine-schedule";
+import type { DateKey, LabelDirections, RoutineConfig, RoutineStatus } from "@/lib/routine-schedule";
 
 export const inngest = new Inngest({ id: "neem-ai-app" });
 
@@ -22,6 +22,15 @@ export const userDeleteRequested = eventType("user/delete.requested", {
 export const clerkUserDeleted = eventType("clerk/user.deleted", {
   schema: staticSchema<{ userId: string }>(),
 });
+
+/**
+ * Stops a user's running work (simulations, faces, routines, devices, sync) the moment their
+ * account deletion starts, so nothing writes their data back while it is being deleted.
+ */
+export const cancelOnUserDeletion = [
+  { event: userDeleteRequested, match: "data.userId" },
+  { event: clerkUserDeleted, match: "data.userId" },
+];
 
 /**
  * A RevenueCat webhook delivery (purchase, renewal, cancellation, expiration, transfer…). The
@@ -73,6 +82,8 @@ export const routineCreateRequested = eventType("routine/create.requested", {
     config: RoutineConfig;
     /** The user's local day the routine starts. */
     startsOn: DateKey;
+    /** The product's usage plan, saved with the routine (what "label" schedules). */
+    usagePlan?: LabelDirections | null;
   }>(),
 });
 
@@ -84,18 +95,6 @@ export const routineUpdateRequested = eventType("routine/update.requested", {
     routineId: string;
     config?: RoutineConfig;
     status?: { status: RoutineStatus; on: DateKey };
-  }>(),
-});
-
-/** Mark one routine task (a day and time of day) done, or not done. */
-export const routineTaskRequested = eventType("routine/task.requested", {
-  schema: staticSchema<{
-    userId: string;
-    requestId: string;
-    routineId: string;
-    date: DateKey;
-    slot: Slot;
-    completed: boolean;
   }>(),
 });
 

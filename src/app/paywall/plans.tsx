@@ -1,12 +1,13 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-frame";
 import { ProBadge } from "@/components/paywall/pro-badge";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { openLegalPage } from "@/lib/legal";
 import { formatPrice, type PlanId, yearlySaving } from "@/lib/pro-plans";
 import { type Plan, usePurchases } from "@/lib/purchases";
@@ -86,7 +87,7 @@ export default function PaywallPlans() {
           >
             {({ pressed }) =>
               busy === "restore" ? (
-                <ActivityIndicator size="small" color={colors.mark} />
+                <PulseDots />
               ) : (
                 <Text
                   maxFontSizeMultiplier={1.3}
@@ -127,9 +128,21 @@ export default function PaywallPlans() {
       </View>
 
       {offer.status === "loading" ? (
-        <View accessibilityLabel={t("paywall.loadingPlans")} className="mt-8 h-[196px] items-center justify-center">
-          <ActivityIndicator color={colors.mark} />
-        </View>
+        // The two plans on their way, as cards in their places.
+        <SkeletonGroup label={t("paywall.loadingPlans")} className="mt-8 gap-4">
+          {[0, 1].map((i) => (
+            <View key={i} className="rounded-[28px] border-2 border-transparent p-[3px]">
+              <GlassSurface radius={24} className="flex-row items-center gap-3.5 px-[18px] py-[18px]">
+                <Skeleton width={24} height={24} radius={12} />
+                <View className="flex-1 gap-2">
+                  <Skeleton width="45%" height={16} radius={8} />
+                  <Skeleton width="70%" height={12} radius={6} />
+                </View>
+                <Skeleton width={64} height={20} radius={10} />
+              </GlassSurface>
+            </View>
+          ))}
+        </SkeletonGroup>
       ) : offer.status === "error" ? (
         <GlassSurface radius={24} className="mt-8 items-center px-6 py-7">
           <SymbolView name={{ ios: "wifi.exclamationmark", android: "wifi_off" }} size={22} tintColor={colors.mark} />

@@ -1,33 +1,28 @@
-import { eq, inArray } from "drizzle-orm";
-
-import { db } from "@/db";
-import { entitlements, reminderDeliveries, routineCompletions, routines, users } from "@/db/schema";
+import { deleteUserImages, deleteUserRows } from "@/lib/server/account-deletion";
 import { clerk, isNotFound } from "@/lib/server/clerk";
-import { deleteUserDevices } from "@/lib/server/reminders";
-import { deleteSimulationData } from "@/lib/server/simulations";
 import { deleteRevenueCatCustomer, revenueCatConfigured } from "@/lib/server/revenuecat";
 
 import { clerkUserDeleted, inngest, userDeleteRequested } from "../client";
 
 /**
- * Deletes the user's row and everything that refers to it: routines with their check-ins and
- * reminder log, and the Neem Plus mirror. Only `free_credit_claims` stays (a hash of the email, no
- * personal data), so a new account with the same email doesn't earn a second free credit.
+ * Long enough for an image step that was already running when the deletion began (an edit takes
+ * at most 180 s) to finish, so nothing lands in the user's ImageKit folder after it is deleted.
  */
-async function deleteUserRows(userId: string) {
-  const owned = db.select({ id: routines.id }).from(routines).where(eq(routines.userId, userId));
-  await db.delete(reminderDeliveries).where(inArray(reminderDeliveries.routineId, owned));
-  await db.delete(routineCompletions).where(eq(routineCompletions.userId, userId));
-  await db.delete(routines).where(eq(routines.userId, userId));
-  await db.delete(entitlements).where(eq(entitlements.userId, userId));
-  await db.delete(users).where(eq(users.id, userId));
-}
+const RUNNING_STEPS_GRACE = "4m";
 
+/**
+ * "Delete account": removes the user from Clerk, Neon, RevenueCat and ImageKit. Every step is safe
+ * to repeat and retried on its own, so a failing service (ImageKit, RevenueCat) never keeps the
+ * user's data in Neon: the database goes in one transaction, right after Clerk. The user's other
+ * work (simulations, faces, routines, sync) is cancelled as soon as this starts (cancelOnUserDeletion).
+ */
 export const deleteUser = inngest.createFunction(
   {
     id: "delete-user",
     triggers: [userDeleteRequested, clerkUserDeleted],
+    // The app's request and Clerk's own user.deleted both arrive: one run at a time per user.
     concurrency: { key: "event.data.userId", limit: 1 },
+    retries: 10,
   },
   async ({ event, step }) => {
     const { userId } = event.data;
@@ -45,11 +40,9 @@ export const deleteUser = inngest.createFunction(
       });
     }
 
-    // No more reminders to the user's phones.
-    await step.run("delete-push-devices", () => deleteUserDevices(userId));
-
-    // Skin profiles, product scans, simulations, and their photos and generated frames in ImageKit.
-    await step.run("delete-simulation-data", () => deleteSimulationData(userId));
+    // Everything the user owns in Neon, the user's row included, in one transaction. Only the
+    // free credit claim (an email hash) stays, so the same email never earns a second credit.
+    await step.run("delete-in-neon", () => deleteUserRows(userId));
 
     // RevenueCat keeps purchase history per customer; delete it too (GDPR). A store subscription
     // itself stays with the store account and is cancelled there.
@@ -57,8 +50,9 @@ export const deleteUser = inngest.createFunction(
       await step.run("delete-in-revenuecat", () => deleteRevenueCatCustomer(userId)); // 404 counts as done
     }
 
-    // Last, once nothing else refers to it: the user's row itself.
-    await step.run("delete-in-neon", () => deleteUserRows(userId));
+    // Last, the photos and generated images, once no running step can add one.
+    await step.sleep("let-running-steps-finish", RUNNING_STEPS_GRACE);
+    await step.run("delete-images", () => deleteUserImages(userId));
 
     return { userId };
   },

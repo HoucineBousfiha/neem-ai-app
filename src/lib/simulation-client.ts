@@ -111,21 +111,27 @@ export function useCurrentSkinProfile() {
   const [state, setState] = useState<{ status: "loading" } | { status: "ready"; profile: SkinProfileDto | null } | { status: "error" }>({
     status: "loading",
   });
+  // Just described again: the face with the new skin is still being made, so check back for it.
+  const facePending = state.status === "ready" && state.profile?.face?.status === "pending";
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      latestSkinProfile(api)
-        .then((profile) => !cancelled && setState({ status: "ready", profile }))
-        .catch((err) => {
-          console.warn("Loading the skin profile failed:", err);
-          // Keep what is shown through a passing network error.
-          if (!cancelled) setState((current) => (current.status === "ready" ? current : { status: "error" }));
-        });
+      const load = () =>
+        latestSkinProfile(api)
+          .then((profile) => !cancelled && setState({ status: "ready", profile }))
+          .catch((err) => {
+            console.warn("Loading the skin profile failed:", err);
+            // Keep what is shown through a passing network error.
+            if (!cancelled) setState((current) => (current.status === "ready" ? current : { status: "error" }));
+          });
+      void load();
+      const timer = facePending ? setInterval(() => void load(), 3000) : null;
       return () => {
         cancelled = true;
+        if (timer) clearInterval(timer);
       };
-    }, [api]),
+    }, [api, facePending]),
   );
 
   return state;

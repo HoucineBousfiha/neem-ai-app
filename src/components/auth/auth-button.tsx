@@ -1,9 +1,10 @@
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
-import { ActivityIndicator, I18nManager, Pressable, Text, View } from "react-native";
+import { I18nManager, Pressable, Text, View } from "react-native";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { useThemeColors } from "@/theme/colors";
+import { PulseDots } from "@/components/skeleton/skeleton";
 
 type Props = {
   label: string;
@@ -43,7 +44,7 @@ export function AuthButton({ label, icon, variant, onPress, loading = false, dis
             </Text>
             <View className="absolute end-[21px]">
               {loading ? (
-                <ActivityIndicator size="small" color={brand ? colors.onPhoto : colors.onCtaLight} />
+                <PulseDots color={brand ? colors.onPhoto : colors.onCtaLight} size={7} />
               ) : (
                 <SymbolView
                   name={{ ios: "arrow.right", android: "arrow_forward" }}

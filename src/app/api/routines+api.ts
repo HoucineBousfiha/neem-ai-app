@@ -8,11 +8,12 @@ import {
   isDateKey,
   isPlausibleToday,
   isUuid,
+  type LabelDirections,
   parseRoutineConfig,
   validateRoutineConfig,
 } from "@/lib/routine-schedule";
 import { authenticate, unauthorized } from "@/lib/server/clerk";
-import { findSavableSimulation } from "@/lib/server/simulations";
+import { findSavableSimulation, simulationUsagePlan } from "@/lib/server/simulations";
 import { listCompletions, listRoutines, resolveProduct, type RoutinesResponse } from "@/lib/server/routines";
 
 // My Schedule asks for a week or two at a time.
@@ -54,17 +55,20 @@ export async function POST(request: Request) {
   if (!isPlausibleToday(body.startsOn)) return Response.json({ error: "invalid_start" }, { status: 400 });
   // The routine may come from one of the user's own finished simulations; never a made-up one.
   let simulationId: string | null = null;
+  let usagePlan: LabelDirections | null = null;
   if (body.simulationId != null) {
     const simulation = await findSavableSimulation(userId, body.simulationId);
     if (!simulation) return Response.json({ error: "unknown_simulation" }, { status: 422 });
     simulationId = simulation.id;
+    usagePlan = await simulationUsagePlan(simulation);
   }
 
   const resolved = await resolveProduct(body.product);
   if ("error" in resolved) return Response.json({ error: resolved.error }, { status: 422 });
+  // The plan "Follow product recommendations" schedules: the product analysis's, else the catalog's.
+  usagePlan ??= resolved.label;
 
-  // The product's label decides what can be scheduled (e.g. no "every day" against its directions).
-  const errors = validateRoutineConfig(config, resolved.label);
+  const errors = validateRoutineConfig(config);
   if (errors.length > 0) return Response.json({ error: "invalid_config", details: errors }, { status: 422 });
 
   const [user] = await db
@@ -75,7 +79,7 @@ export async function POST(request: Request) {
 
   await inngest.send(
     routineCreateRequested.create(
-      { userId, requestId, product: resolved.product, simulationId, config, startsOn: body.startsOn },
+      { userId, requestId, product: resolved.product, simulationId, config, startsOn: body.startsOn, usagePlan },
       { id: `routine-create-${requestId}` },
     ),
   );

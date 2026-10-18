@@ -1,4 +1,5 @@
 // Shared by the app and the server: no app-only imports (the server's tests run it in plain Node).
+import { type LabelDirections, parseUsagePlan } from "./routine-schedule.ts";
 import { isSkinConcern, type SkinConcern } from "./skin-concerns.ts";
 import type { ProfileConcern } from "./skin-profile.ts";
 
@@ -17,7 +18,10 @@ export const PRODUCT_CATEGORIES = [
 ] as const;
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
-/** What could be read from the photos. Facts only: nothing here is inferred from the product's name. */
+/**
+ * What could be read from the photos. Facts only: nothing here is inferred from the product's name,
+ * except `usage`, the AI's usage plan (the label's directions, else a recommendation for the product).
+ */
 export type ProductExtraction = {
   /**
    * identified: brand and name read; partial: some of it read; unreadable: nothing usable read;
@@ -39,6 +43,11 @@ export type ProductExtraction = {
   confidence: "high" | "medium" | "low";
   /** Where the information came from. */
   source: "photo" | "manual";
+  /**
+   * How often and when to use it: the printed directions when legible, else the AI's
+   * recommendation for the product's type and actives. Absent on products read before plans existed.
+   */
+  usage?: LabelDirections | null;
 };
 
 /** Fields the analysis could not confirm from the label; shown as "not verified". */
@@ -119,6 +128,7 @@ export function parseProductExtraction(input: unknown, source: "photo" | "manual
     claims: status === "not_skincare" ? [] : claims,
     confidence,
     source,
+    usage: status === "identified" || status === "partial" ? parseUsagePlan(raw.usage) : null,
   };
 }
 

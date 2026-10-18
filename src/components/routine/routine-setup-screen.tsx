@@ -1,9 +1,9 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Fragment, type ReactNode, useState } from "react";
+import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { Image } from "expo-image";
 import {
-  ActivityIndicator,
   Alert,
   I18nManager,
   Platform,
@@ -29,12 +29,13 @@ import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { formatTime } from "@/components/schedule/format";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { PulseDots, Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { ApiError, useApi } from "@/lib/api";
 import { enableNotifications, useNotificationPermission } from "@/lib/notifications/push";
 import {
+  CHOOSABLE_FREQUENCIES,
   DEFAULT_REMINDER_MINUTES,
   type Frequency,
-  FREQUENCIES,
   labelAllowsDaily,
   type LabelDirections,
   reminderKey,
@@ -43,6 +44,7 @@ import {
   type Slot,
   SLOTS,
   validateRoutineConfig,
+  WEEKDAYS,
 } from "@/lib/routine-schedule";
 import { remoteImages } from "@/lib/remote-images";
 import { type RoutineProductInput, RoutineSaveTimeout } from "@/lib/routines";
@@ -79,6 +81,43 @@ function useMotion() {
 
 // How far the settings sheet rises into the header image.
 const HEADER_OVERLAP = 36;
+// The header photos (design/edit-routine-bg-img.png and its night version edit-routine-dark.png,
+// in ImageKit) are 9:16.
+const HEADER_PHOTO_ASPECT = 1066 / 600;
+
+/** Sunlit leaves in light mode; at night in dark mode, already dark, so no dimming over it. */
+const headerPhoto = (width: number, scheme: string | undefined) =>
+  scheme === "dark" ? remoteImages.routineHeaderDark(width) : remoteImages.routineHeader(width);
+
+/** The header photo at the screen's width and its own height, from the top (mirrored in Arabic). */
+const headerPhotoStyle = (width: number) =>
+  ({
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width,
+    height: width * HEADER_PHOTO_ASPECT,
+    transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined,
+  }) as const;
+
+/**
+ * Turns on the times of day the product's plan names (and off the others, with their reminders).
+ * A newly turned-on time gets a reminder when the routine already had one. Plans that name no
+ * time leave the user's choice alone.
+ */
+function withPlanTimes(config: RoutineConfig, plan: LabelDirections): RoutineConfig {
+  const times = plan.times ?? [];
+  if (times.length === 0) return config;
+  const hadReminder = config.morningReminder !== null || config.eveningReminder !== null;
+  const next = { ...config };
+  for (const slot of SLOTS) {
+    const on = times.includes(slot);
+    next[slot] = on;
+    if (!on) next[reminderKey(slot)] = null;
+    else if (!config[slot] && hadReminder) next[reminderKey(slot)] = DEFAULT_REMINDER_MINUTES[slot];
+  }
+  return next;
+}
 
 type Props = {
   mode: "create" | "edit";
@@ -116,10 +155,14 @@ export function RoutineSetupScreen({
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const { width } = useWindowDimensions();
+  const { colorScheme } = useColorScheme();
   const motion = useMotion();
   // The product card's height, so it can sit exactly halfway over the sheet's edge.
   const [cardHeight, setCardHeight] = useState(112);
-  const [config, setConfig] = useState(initialConfig);
+  // A new routine starts on the product's plan, at the times it recommends.
+  const [config, setConfig] = useState(() =>
+    mode === "create" && initialConfig.frequency === "label" ? withPlanTimes(initialConfig, product.label) : initialConfig,
+  );
   // The time of day whose reminder is being set in the bottom sheet, if open.
   const [sheetSlot, setSheetSlot] = useState<Slot | null>(null);
   const [saving, setSaving] = useState(false);
@@ -127,12 +170,21 @@ export function RoutineSetupScreen({
 
   const api = useApi();
   const { permission, openSettings } = useNotificationPermission();
-  const errors = validateRoutineConfig(config, product.label);
+  const errors = validateRoutineConfig(config);
   const hasReminder = config.morningReminder !== null || config.eveningReminder !== null;
   // Editing saves only real changes; untouched settings leave the button off.
   const dirty = mode === "create" || JSON.stringify(config) !== JSON.stringify(initialConfig);
   const update = (change: Partial<RoutineConfig>) => {
     setConfig((current) => ({ ...current, ...change }));
+    setSaveError(null);
+  };
+  // Following the product applies its times; choosing my schedule starts with every day selected.
+  const chooseFrequency = (frequency: Frequency) => {
+    setConfig((current) =>
+      frequency === "label"
+        ? withPlanTimes({ ...current, frequency }, product.label)
+        : { ...current, frequency, weekdays: current.weekdays.length > 0 ? current.weekdays : [...WEEKDAYS] },
+    );
     setSaveError(null);
   };
 
@@ -170,18 +222,17 @@ export function RoutineSetupScreen({
         keyboardShouldPersistTaps="handled"
       >
         {/* Header: back, title and subtitle over the sunlit leaves. */}
-        <View style={{ paddingTop: insets.top + 8, paddingBottom: HEADER_OVERLAP + cardHeight / 2 + 24 }}>
+        <View className="overflow-hidden" style={{ paddingTop: insets.top + 8, paddingBottom: HEADER_OVERLAP + cardHeight / 2 + 24 }}>
           <Image
-            source={remoteImages.routineHeader(width)}
+            source={headerPhoto(width, colorScheme)}
+            // Its own size from the top, cropped by the header: sized to the header instead, iOS drew
+            // only the lower part of the photo once the header grew (the product card measuring itself).
             // Mirrored in Arabic, so the leaves stay on the side away from the text.
-            style={{ position: "absolute", inset: 0, transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+            style={headerPhotoStyle(width)}
             contentFit="cover"
-            contentPosition="top"
             cachePolicy="memory-disk"
             transition={200}
           />
-          {/* Dims the bright photo in dark mode. */}
-          <View pointerEvents="none" className="absolute inset-0 bg-canvas/0 dark:bg-canvas/60" />
           <View style={{ paddingHorizontal: STEP_PADDING_X }}>
             <View className="h-11 flex-row items-center justify-between">
               {onBack ? (
@@ -303,11 +354,7 @@ export function RoutineSetupScreen({
                   : t(`schedule.frequency.${config.frequency}`)
               }
             >
-              <FrequencyList
-                value={config.frequency}
-                label={product.label}
-                onChange={(frequency) => update({ frequency })}
-              />
+              <FrequencyList value={config.frequency} label={product.label} onChange={chooseFrequency} />
               {config.frequency === "custom" && (
                 <Animated.View entering={motion.fadeIn} exiting={motion.fadeOut} className="mt-4">
                   <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-heading">
@@ -319,7 +366,7 @@ export function RoutineSetupScreen({
               )}
               {/* The notice crossfades when the choice changes what it needs to say. */}
               <Animated.View key={config.frequency} entering={motion.fadeIn}>
-                <FrequencyNotice frequency={config.frequency} label={product.label} />
+                <FrequencyNotice frequency={config.frequency} label={product.label} sample={product.sample} />
               </Animated.View>
             </Section>
           </Animated.View>
@@ -375,6 +422,62 @@ export function RoutineSetupScreen({
         />
       )}
     </View>
+  );
+}
+
+/**
+ * The routine setup screen while its routine or product loads: the same header photo, then the
+ * title, product card and settings sections as shaped placeholders, so the screen is in place at once.
+ */
+export function RoutineSetupSkeleton() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { colorScheme } = useColorScheme();
+  const card = 108;
+
+  return (
+    <SkeletonGroup label={t("simulationFlow.loading")} className="flex-1 bg-canvas">
+      <View className="overflow-hidden" style={{ paddingTop: insets.top + 8, paddingBottom: HEADER_OVERLAP + card / 2 + 24 }}>
+        <Image source={headerPhoto(width, colorScheme)} style={headerPhotoStyle(width)} contentFit="cover" cachePolicy="memory-disk" />
+        <View style={{ paddingHorizontal: STEP_PADDING_X }}>
+          <View className="h-11" />
+          <View className="mt-5 gap-3" style={{ maxWidth: "85%" }}>
+            <Skeleton width="80%" height={30} radius={12} />
+            <SkeletonText lines={2} lineHeight={13} />
+          </View>
+        </View>
+      </View>
+
+      <View style={{ zIndex: 2, marginHorizontal: STEP_PADDING_X + 12, marginTop: -(HEADER_OVERLAP + card / 2) }}>
+        <GlassSurface radius={24} className="flex-row items-center gap-4 px-4 py-4">
+          <Skeleton width={76} height={76} radius={20} />
+          <View className="flex-1 gap-2">
+            <Skeleton width="70%" height={18} radius={9} />
+            <Skeleton width="45%" height={12} radius={6} />
+          </View>
+        </GlassSurface>
+      </View>
+
+      <View className="gap-4" style={{ paddingHorizontal: STEP_PADDING_X, paddingTop: 16 }}>
+        {[2, 3].map((rows, i) => (
+          <GlassSurface key={i} radius={24} className="px-4 pb-4 pt-3.5">
+            <View className="mb-3.5 flex-row items-center gap-3">
+              <Skeleton width={40} height={40} radius={20} />
+              <View className="flex-1 gap-2">
+                <Skeleton width="50%" height={15} radius={8} />
+                <Skeleton width="75%" height={11} radius={6} />
+              </View>
+            </View>
+            <View className="gap-2.5">
+              {Array.from({ length: rows }, (_, r) => (
+                <Skeleton key={r} height={46} radius={14} />
+              ))}
+            </View>
+          </GlassSurface>
+        ))}
+      </View>
+    </SkeletonGroup>
   );
 }
 
@@ -518,19 +621,21 @@ function ProductCard({
             <View className={`flex-row items-center gap-1.5 rounded-full px-2.5 py-1 ${GLASS_LITE}`}>
               <SymbolView
                 name={
-                  product.label
-                    ? { ios: "checkmark.seal", android: "verified" }
-                    : { ios: "info.circle", android: "info" }
+                  product.sample
+                    ? { ios: "info.circle", android: "info" }
+                    : product.label.basis === "label"
+                      ? { ios: "checkmark.seal", android: "verified" }
+                      : { ios: "sparkles", android: "auto_awesome" }
                 }
                 size={13}
                 tintColor={colors.mark}
               />
               <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[12px] text-mark">
-                {product.label
-                  ? t("routineSetup.labelVerified")
-                  : product.sample
-                    ? t("routineSetup.sample")
-                    : t("routineSetup.labelUnverified")}
+                {product.sample
+                  ? t("routineSetup.sample")
+                  : product.label.basis === "label"
+                    ? t("routineSetup.planFromLabelBadge")
+                    : t("routineSetup.planFromAiBadge")}
               </Text>
             </View>
           </View>
@@ -540,11 +645,14 @@ function ProductCard({
   );
 }
 
-/** "As the label says" for verified directions: every day, once a week, or n days a week. */
+/** The product's plan in a line: "3 days a week · Evening" (days, then the times it names). */
 export function labelSummary(label: LabelDirections, t: ReturnType<typeof useTranslation>["t"]) {
-  if (labelAllowsDaily(label)) return t("routineSetup.labelDaily");
-  if (label.timesPerWeek <= 1) return t("routineSetup.labelOnceAWeek");
-  return t("routineSetup.labelTimesPerWeek", { count: label.timesPerWeek });
+  const days = labelAllowsDaily(label)
+    ? t("routineSetup.planDaily")
+    : label.timesPerWeek <= 1
+      ? t("routineSetup.planOnceAWeek")
+      : t("routineSetup.planTimesPerWeek", { count: label.timesPerWeek });
+  return [days, ...SLOTS.filter((slot) => label.times?.includes(slot)).map((slot) => t(`routineSetup.${slot}`))].join(" · ");
 }
 
 function FrequencyList({
@@ -553,7 +661,7 @@ function FrequencyList({
   onChange,
 }: {
   value: Frequency;
-  label: LabelDirections | null;
+  label: LabelDirections;
   onChange: (frequency: Frequency) => void;
 }) {
   const { t } = useTranslation();
@@ -561,25 +669,22 @@ function FrequencyList({
 
   return (
     <View accessibilityRole="radiogroup" className={`overflow-hidden rounded-[18px] ${GLASS_LITE}`}>
-      {FREQUENCIES.map((frequency, i) => {
+      {CHOOSABLE_FREQUENCIES.map((frequency, i) => {
         const selected = frequency === value;
-        // A verified label with fewer days rules out every day; the reason shows below the list.
-        const disabled = frequency === "daily" && label !== null && !labelAllowsDaily(label) && !selected;
-        const caption = frequency === "label" && label ? labelSummary(label, t) : null;
+        const caption = frequency === "label" ? labelSummary(label, t) : null;
         return (
           <Fragment key={frequency}>
             {/* Dividers are Views: border-s/e don't flip in Arabic. */}
             {i > 0 && <View className="mx-4 h-px bg-accent/30 dark:bg-glass-edge/60" />}
             <Pressable
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected, disabled }}
-              disabled={disabled}
+              accessibilityState={{ checked: selected }}
               onPress={() => onChange(frequency)}
             >
               {({ pressed }) => (
                 <View
                   className="min-h-[56px] flex-row items-center gap-3.5 px-4 py-3"
-                  style={{ opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }}
+                  style={{ opacity: pressed ? 0.7 : 1 }}
                 >
                   <View
                     className={`h-[22px] w-[22px] items-center justify-center rounded-full border-2 ${
@@ -598,7 +703,11 @@ function FrequencyList({
                     {caption && (
                       <View className="mt-0.5 flex-row items-center gap-1">
                         <SymbolView
-                          name={{ ios: "checkmark.seal", android: "verified" }}
+                          name={
+                            label.basis === "label"
+                              ? { ios: "checkmark.seal", android: "verified" }
+                              : { ios: "sparkles", android: "auto_awesome" }
+                          }
                           size={12}
                           tintColor={colors.mark}
                         />
@@ -618,20 +727,12 @@ function FrequencyList({
   );
 }
 
-/** What the chosen frequency means for this product, and what Neem couldn't verify. */
-function FrequencyNotice({ frequency, label }: { frequency: Frequency; label: LabelDirections | null }) {
+/** Where the product's plan comes from (the label, or Neem AI), or that a custom schedule is the user's. */
+function FrequencyNotice({ frequency, label, sample }: { frequency: Frequency; label: LabelDirections; sample: boolean }) {
   const { t } = useTranslation();
-  if (frequency === "label" && label === null) return <Notice tone="caution" text={t("routineSetup.labelUnknown")} />;
-  if (frequency === "daily" && label === null)
-    return <Notice tone="caution" text={t("routineSetup.dailyUnverified")} />;
-  if (frequency === "daily" && !labelAllowsDaily(label))
-    return <Notice tone="caution" text={t("routineSetup.dailyNotOnLabel")} />;
-  if (label !== null && !labelAllowsDaily(label) && frequency !== "daily") {
-    // Fewer days than daily: say why "every day" is greyed out.
-    return <Notice tone="info" text={t("routineSetup.dailyNotOnLabel")} />;
-  }
   if (frequency === "custom") return <Notice tone="info" text={t("routineSetup.customNote")} />;
-  return null;
+  if (frequency !== "label" || sample) return null;
+  return <Notice tone="info" text={t(label.basis === "label" ? "routineSetup.planFromLabel" : "routineSetup.planFromAi")} />;
 }
 
 export function Notice({
@@ -918,7 +1019,7 @@ function PauseButton({ status }: { status: NonNullable<Props["status"]> }) {
           style={{ opacity: pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }}
         >
           {busy ? (
-            <ActivityIndicator size="small" color={colors.mark} />
+            <PulseDots size={4} />
           ) : (
             <SymbolView
               name={paused ? { ios: "play.fill", android: "play_arrow" } : { ios: "pause.fill", android: "pause" }}

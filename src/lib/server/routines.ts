@@ -10,6 +10,7 @@ import {
   isUuid,
   type LabelDirections,
   type RoutineConfig,
+  routinePlan,
   type RoutineStatus,
   type ScheduledRoutine,
   type Slot,
@@ -77,9 +78,16 @@ const routineColumns = {
   startsOn: routines.startsOn,
   pausedOn: routines.pausedOn,
   lastRequestId: routines.lastRequestId,
-  // Verified label directions of the analyzed product; null without one.
-  label: products.usageDirections,
+  usagePlan: routines.usagePlan,
+  productDirections: products.usageDirections,
 };
+
+/** A routine row with its plan worked out (see routinePlan). */
+function withPlan<T extends { usagePlan: LabelDirections | null; productDirections: LabelDirections | null; productCategory: string | null }>(
+  { usagePlan, productDirections, ...row }: T,
+) {
+  return { ...row, label: routinePlan(usagePlan, productDirections, row.productCategory) };
+}
 
 /** The user's routines, oldest first, so products keep their place on My Schedule. */
 export async function listRoutines(userId: string): Promise<RoutineDto[]> {
@@ -89,7 +97,7 @@ export async function listRoutines(userId: string): Promise<RoutineDto[]> {
     .leftJoin(products, eq(products.id, routines.productId))
     .where(eq(routines.userId, userId))
     .orderBy(asc(routines.createdAt));
-  return withPhotos(userId, rows.map((row) => ({ ...row, label: row.label ?? null })));
+  return withPhotos(userId, rows.map(withPlan));
 }
 
 /** One of the user's routines, or null when it doesn't exist or belongs to someone else. */
@@ -101,7 +109,7 @@ export async function findRoutine(userId: string, routineId: string): Promise<Ro
     .leftJoin(products, eq(products.id, routines.productId))
     .where(and(eq(routines.id, routineId), eq(routines.userId, userId)));
   if (!row) return null;
-  const [withPhoto] = await withPhotos(userId, [{ ...row, label: row.label ?? null }]);
+  const [withPhoto] = await withPhotos(userId, [withPlan(row)]);
   return withPhoto;
 }
 
@@ -171,9 +179,11 @@ export async function upsertRoutine(data: {
   simulationId: string | null;
   config: RoutineConfig;
   startsOn: DateKey;
+  usagePlan?: LabelDirections | null;
 }) {
-  const { userId, requestId, product, simulationId, config, startsOn } = data;
+  const { userId, requestId, product, simulationId, config, startsOn, usagePlan = null } = data;
   const fields = {
+    usagePlan,
     productId: product.productId,
     productName: product.name,
     productBrand: product.brand,

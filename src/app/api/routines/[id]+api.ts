@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { id }: Record<string, string>) {
   const config = body.config === undefined ? undefined : parseRoutineConfig(body.config);
   if (config === null) return Response.json({ error: "invalid_config" }, { status: 400 });
   if (config) {
-    const errors = validateRoutineConfig(config, routine.label);
+    const errors = validateRoutineConfig(config);
     if (errors.length > 0) return Response.json({ error: "invalid_config", details: errors }, { status: 422 });
   }
 

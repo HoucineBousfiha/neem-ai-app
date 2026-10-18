@@ -3,7 +3,6 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ActivityIndicator,
   Animated,
   I18nManager,
   Text,
@@ -18,6 +17,7 @@ import Reanimated, {
 
 import { dividerFade } from "@/components/divider-fade";
 import { GlassSurface, GLASS_LITE } from "@/components/glass/glass-surface";
+import { PulseDots } from "@/components/skeleton/skeleton";
 import type { FaceFraming } from "@/lib/face-framing";
 import { DAYS, LOCKED_BLUR, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
@@ -224,7 +224,7 @@ export function CompareViewer({
       {pending && (
         <View pointerEvents="none" className="absolute items-center" style={{ left: 0, right: 0, top: imageTop + imageHeight * 0.42 }}>
           <View className={`flex-row items-center gap-2 rounded-full px-4 py-2 ${GLASS_LITE}`}>
-            <ActivityIndicator size="small" color={colors.mark} />
+            <PulseDots />
             <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-heading">
               {t("simulation.generatingDay", { day })}
             </Text>

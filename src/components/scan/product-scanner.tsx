@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, I18nManager, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,12 +27,15 @@ const FRAME_ASPECT = 0.78;
 const LEAVES_ASPECT = 1599 / 984;
 // How far the top-right cluster sits past the sheet's end edge.
 const LEAVES_TOP_PUSH = 44;
+// Space between a floating accessory and the sheet below it.
+const ACCESSORY_GAP = 12;
 
 /**
  * Photograph a product (or pick a photo from the library): full-bleed camera with a scan frame,
  * and a cream glass sheet holding the capture controls. After a capture the photo replaces the
  * preview until the user keeps it (`onUsePhoto`) or retakes it. The screen that hosts it owns the photo.
- * Used by the free simulation's scan step and by the Scan tab.
+ * Used by the free simulation's scan step and by the Scan tab. `accessory` floats just above the
+ * sheet while the camera is up (the Scan tab's skin profile card); the sheet is then a little shorter.
  */
 export function ProductScanner({
   photo: productPhoto,
@@ -40,6 +43,7 @@ export function ProductScanner({
   onBack,
   onClose,
   onUsePhoto,
+  accessory,
 }: {
   photo: ProductPhoto | null;
   onPhotoChange: (photo: ProductPhoto | null) => void;
@@ -48,6 +52,7 @@ export function ProductScanner({
   /** Absent in the free simulation, which goes one way: no close button. */
   onClose?: () => void;
   onUsePhoto: () => void;
+  accessory?: ReactNode;
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -63,6 +68,7 @@ export function ProductScanner({
   const [cameraReady, setCameraReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [sheetHeight, setSheetHeight] = useState(0);
+  const [accessoryHeight, setAccessoryHeight] = useState(0);
 
   // The user just tapped "Scan a product", so ask right away rather than behind another tap.
   const undetermined = permission?.status === "undetermined" && permission.canAskAgain;
@@ -113,7 +119,11 @@ export function ProductScanner({
   // The sheet runs SHEET_RADIUS past the bottom edge so its lower corners never show the camera.
   const sheetTop = viewport.height - Math.max(sheetHeight - SHEET_RADIUS, 0);
   const areaTop = insets.top + CONTROLS_HEIGHT;
-  const areaHeight = Math.max(sheetTop - areaTop - 18, 0);
+  // The accessory shows over the live camera only; the scan frame stays clear of it.
+  const showAccessory = !!accessory && !productPhoto;
+  const compact = !!accessory;
+  const accessorySpace = showAccessory && accessoryHeight > 0 ? accessoryHeight + ACCESSORY_GAP : 0;
+  const areaHeight = Math.max(sheetTop - accessorySpace - areaTop - 18, 0);
   const frameHeight = Math.min(areaHeight - 12, (viewport.width * 0.78) / FRAME_ASPECT);
   const frameWidth = frameHeight * FRAME_ASPECT;
   const leavesWidth = viewport.width * 0.95;
@@ -214,6 +224,15 @@ export function ProductScanner({
         {onClose ? <GlassIconButton icon={{ ios: "xmark", android: "close" }} label={t("scanProduct.close")} onPress={close} /> : <View />}
       </View>
 
+      {showAccessory && sheetHeight > 0 && (
+        <View
+          onLayout={(e) => setAccessoryHeight(e.nativeEvent.layout.height)}
+          style={{ position: "absolute", left: 16, right: 16, bottom: viewport.height - sheetTop + ACCESSORY_GAP }}
+        >
+          {accessory}
+        </View>
+      )}
+
       <GlassSurface
         tone="photo"
         radius={SHEET_RADIUS}
@@ -223,8 +242,8 @@ export function ProductScanner({
           left: 0,
           right: 0,
           bottom: -SHEET_RADIUS,
-          paddingTop: 28,
-          paddingBottom: insets.bottom + SHEET_RADIUS + 14,
+          paddingTop: compact ? 22 : 28,
+          paddingBottom: insets.bottom + SHEET_RADIUS + (compact ? 6 : 14),
         }}
       >
         <View
@@ -247,14 +266,14 @@ export function ProductScanner({
           </Text>
           <Text
             maxFontSizeMultiplier={1.3}
-            className="mt-2 text-center font-sans text-[16px] leading-[23px] text-foreground-muted"
+            className={`${compact ? "mt-1.5" : "mt-2"} text-center font-sans text-[16px] leading-[23px] text-foreground-muted`}
           >
             {t(productPhoto ? "scanProduct.reviewSubtitle" : "scanProduct.subtitle")}
           </Text>
         </View>
 
         {productPhoto ? (
-          <View className="mt-6 gap-3 px-6">
+          <View className={`${compact ? "mt-5" : "mt-6"} gap-3 px-6`}>
             <PrimaryButton label={t("scanProduct.usePhoto")} onPress={onUsePhoto} />
             <Pressable accessibilityRole="button" onPress={retake}>
               {({ pressed }) => (
@@ -270,7 +289,7 @@ export function ProductScanner({
             </Pressable>
           </View>
         ) : (
-          <View className="mt-6 flex-row items-center justify-between px-10">
+          <View className={`${compact ? "mt-4" : "mt-6"} flex-row items-center justify-between px-10`}>
             <SheetAction
               icon={{ ios: "photo", android: "image" }}
               label={t("scanProduct.gallery")}

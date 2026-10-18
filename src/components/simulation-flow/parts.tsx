@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,7 +7,9 @@ import { Pressable, Text, View } from "react-native";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ProductThumb } from "@/components/routine/product-thumb";
 import { categoryName } from "@/components/routine/routine-text";
+import { brandLogo, UNKNOWN_BRAND_LOGO } from "@/lib/brand-logos";
 import type { ProductExtraction } from "@/lib/product-analysis";
+import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 
 /** Section heading inside a step (e.g. "Key ingredients"). */
@@ -80,7 +83,31 @@ export function productLine(product: Pick<ProductExtraction, "category" | "size"
   return [product.category && categoryName(product.category, t), product.size].filter(Boolean).join(" · ");
 }
 
-/** The product as read: photo, brand, name, category and size, and a badge. */
+/**
+ * Small brand logo above the product name, standing in for the brand's name (read out by screen
+ * readers); the unknown-brand bottle when it isn't one we have. Tinted to the heading color.
+ */
+function BrandLogo({ brand }: { brand: string | null }) {
+  const colors = useThemeColors();
+  const { slug, aspect } = brandLogo(brand);
+  const known = slug !== UNKNOWN_BRAND_LOGO.slug;
+  // A logo fits a 20pt-tall, 64pt-wide box; the bottle is a small 14pt mark beside the brand's name.
+  const width = known ? Math.min(64, 20 * aspect) : 14 * aspect;
+  return (
+    <Image
+      source={remoteImages.brandLogo(slug, width)}
+      style={{ width, height: width / aspect }}
+      contentFit="contain"
+      tintColor={colors.heading}
+      cachePolicy="memory-disk"
+      accessible={known}
+      accessibilityLabel={known ? (brand ?? undefined) : undefined}
+      accessibilityRole={known ? "image" : undefined}
+    />
+  );
+}
+
+/** The product as read: photo, brand logo and name, product name, category and size, and a badge. */
 export function ProductCard({
   photoUri,
   product,
@@ -104,11 +131,19 @@ export function ProductCard({
       <View className="flex-1">
         {product ? (
           <>
-            {product.brand && (
-              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left font-sans-semibold text-[16px] text-heading">
-                {product.brand}
-              </Text>
-            )}
+            {/* A known brand shows as its logo alone; an unknown one as the bottle beside its name. */}
+            <View className="flex-row items-center gap-1.5">
+              <BrandLogo brand={product.brand} />
+              {product.brand && brandLogo(product.brand).slug === UNKNOWN_BRAND_LOGO.slug && (
+                <Text
+                  maxFontSizeMultiplier={1.2}
+                  numberOfLines={1}
+                  className="flex-shrink text-left font-sans-medium text-[13px] tracking-[0.3px] text-foreground-muted"
+                >
+                  {product.brand}
+                </Text>
+              )}
+            </View>
             <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[19px] leading-[24px] text-heading">
               {product.name ?? t("productAnalysis.unnamedProduct")}
             </Text>

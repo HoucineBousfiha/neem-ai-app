@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -23,6 +23,7 @@ import { CompareViewer, type FaceGeometry, type FaceLayout } from "@/components/
 import { DaySlider, SNAP_SPRING } from "@/components/simulation/day-slider";
 import { AboutSheet } from "@/components/simulation/about-sheet";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useApi } from "@/lib/api";
 import { isActive, retrySimulation, useImageWidths, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
@@ -53,7 +54,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
+  const { simulationId, from } = useLocalSearchParams<{ simulationId: string; from?: string }>();
   const { simulation, error, replace } = useSimulation(simulationId);
   // Back from the paywall with Neem Plus: the locked days are generated now.
   useUnlockWithPlus(simulation, replace);
@@ -139,7 +140,10 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
               {t(error === "not_found" ? "simulationFlow.errors.notFound" : "simulationFlow.errors.loadFailed")}
             </Text>
           ) : (
-            <ActivityIndicator color={colors.mark} />
+            // The face on its way: a portrait-shaped block where it will appear.
+            <SkeletonGroup label={t("simulationFlow.loading")}>
+              <Skeleton width={viewport.width * 0.62} height={viewport.width * 0.62 * 1.3} radius={viewport.width * 0.31} />
+            </SkeletonGroup>
           )}
         </View>
       )}
@@ -202,7 +206,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
           style={{ left: 0, right: 0, top: insets.top + 6 + HEADER_HEIGHT + 10 }}
         >
           <GlassSurface radius={999} className="h-9 flex-row items-center gap-2 px-4">
-            <ActivityIndicator size="small" color={colors.mark} />
+            <PulseDots />
             <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-heading">
               {t("simulation.creatingTimeline")}
             </Text>
@@ -285,7 +289,11 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
             <PrimaryButton
               label={t("simulation.seeSummary")}
               disabled={!simulation}
-              onPress={() => simulation && router.push({ pathname: flowPath(flow, "summary"), params: { simulationId: simulation.id } })}
+              onPress={() => simulation && router.push({
+                  pathname: flowPath(flow, "summary"),
+                  // Reopened from History: the summary stays view-only.
+                  params: from === "history" ? { simulationId: simulation.id, from } : { simulationId: simulation.id },
+                })}
             />
           )}
         </View>

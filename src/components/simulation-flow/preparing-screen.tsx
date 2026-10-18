@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Text, useWindowDimensions, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,6 +13,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 import { ProductThumb } from "@/components/routine/product-thumb";
 import { ProgressRing } from "@/components/schedule/progress-ring";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { PulseDots } from "@/components/skeleton/skeleton";
 import { useApi } from "@/lib/api";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import { remoteImages } from "@/lib/remote-images";
@@ -52,7 +53,7 @@ function stepsOf(simulation: SimulationDto | null) {
 /**
  * Preparing your simulation: the chosen face with the product, and the pipeline's real steps
  * (polled every 2 s, and right away when the app comes back to the foreground). Moves on to the
- * timeline once the three days exist. A failure keeps the finished days and offers to retry only
+ * timeline once the three days exist (Neem Plus: once Day 90 does; the others fill in there). A failure keeps the finished days and offers to retry only
  * the missing ones.
  */
 export function PreparingScreen({ flow }: { flow: Flow }) {
@@ -73,11 +74,14 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
   const goBack = () =>
     flow === "free" ? router.replace("/free-simulation") : router.canGoBack() ? router.back() : router.replace(flowPath(flow, "relevance"));
 
-  // Done: on to the timeline (replacing this screen, so Back from the timeline skips the wait).
-  const completed = simulation?.status === "completed";
+  // On to the timeline (replacing this screen, so Back from the timeline skips the wait). Neem Plus
+  // goes as soon as the result (Day 90) exists: Day 30 and 60 follow it and fill in on the viewer,
+  // which says they're being made, so the wait here is one frame instead of the whole timeline.
+  const resultReady =
+    simulation?.status === "completed" || (flow === "plus" && !!simulation?.canSave && simulation.status !== "failed");
   useEffect(() => {
-    if (completed && simulationId) router.replace({ pathname: flowPath(flow, "simulation"), params: { simulationId } });
-  }, [completed, simulationId, flow]);
+    if (resultReady && simulationId) router.replace({ pathname: flowPath(flow, "simulation"), params: { simulationId } });
+  }, [resultReady, simulationId, flow]);
 
   const retry = async () => {
     if (!simulation) return;
@@ -143,7 +147,7 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
                   {state === "done" ? (
                     <SymbolView name={{ ios: "checkmark.circle.fill", android: "check_circle" }} size={21} tintColor={colors.mark} />
                   ) : state === "active" ? (
-                    <ActivityIndicator size="small" color={colors.mark} />
+                    <PulseDots size={5} />
                   ) : state === "failed" ? (
                     <SymbolView name={{ ios: "exclamationmark.circle", android: "error_outline" }} size={21} tintColor={colors.warning} />
                   ) : (

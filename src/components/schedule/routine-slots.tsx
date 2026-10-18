@@ -1,9 +1,13 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Fragment, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, {
+  Easing,
   FadeIn,
+  interpolate,
+  interpolateColor,
+  type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -20,8 +24,17 @@ import { type Routine, routineImageSource } from "@/lib/routines";
 import { useThemeColors } from "@/theme/colors";
 
 import { formatTime } from "./format";
+import { WaterFill } from "./water-fill";
 
 const THUMB = 44;
+/** The check inside the ticked disc. */
+const CHECK = 15;
+
+/** Ticking fills the row in this long (fast, then settling); unticking drains it quicker. */
+const FILL_MS = 460;
+const DRAIN_MS = 300;
+/** The text turns cream while the waterline passes it (shares of the fill). */
+const TEXT_TURN = [0.35, 0.7];
 
 const SLOT_ICON: Record<Slot, SymbolViewProps["name"]> = {
   morning: { ios: "sun.max", android: "light_mode" },
@@ -32,7 +45,8 @@ const SLOT_ICON: Record<Slot, SymbolViewProps["name"]> = {
  * The selected day's tasks, in a Morning and an Evening section (only those with tasks). The
  * summary card above already gives the day, the count and the progress, so sections show only
  * what is specific to them: a "Done" mark once every task in them is ticked. Each row shows the
- * product and when its reminder goes off; the whole row ticks, and future days can't be ticked.
+ * product and when its reminder goes off; the whole row ticks (at once: the save follows behind),
+ * filling with forest like a glass of water, and future days can't be ticked.
  */
 export function RoutineSlots({
   date,
@@ -40,7 +54,6 @@ export function RoutineSlots({
   tasks,
   routines,
   completed,
-  pending,
   onToggle,
 }: {
   date: DateKey;
@@ -48,7 +61,6 @@ export function RoutineSlots({
   tasks: Task[];
   routines: Routine[];
   completed: ReadonlySet<string>;
-  pending: ReadonlySet<string>;
   onToggle: (task: Task, done: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -89,7 +101,7 @@ export function RoutineSlots({
                 </Animated.View>
               )}
             </View>
-            <GlassSurface radius={24} className="py-1">
+            <GlassSurface radius={24} className="py-1.5">
               {slotTasks.map((task, i) => {
                 const routine = routines.find((r) => r.id === task.routineId);
                 if (!routine) return null;
@@ -97,12 +109,11 @@ export function RoutineSlots({
                 return (
                   <Fragment key={key}>
                     {/* Dividers are Views: border-s/e don't flip in Arabic. */}
-                    {i > 0 && <View className="mx-5 h-px bg-accent/25 dark:bg-glass-edge/50" />}
+                    {i > 0 && <View className="mx-5 my-0.5 h-px bg-accent/25 dark:bg-glass-edge/50" />}
                     <TaskRow
                       routine={routine}
                       slot={slot}
                       done={completed.has(key)}
-                      busy={pending.has(key)}
                       upcoming={upcoming}
                       onToggle={(isDone) => onToggle(task, isDone)}
                     />
@@ -121,18 +132,18 @@ function TaskRow({
   routine,
   slot,
   done,
-  busy,
   upcoming,
   onToggle,
 }: {
   routine: Routine;
   slot: Slot;
   done: boolean;
-  busy: boolean;
   upcoming: boolean;
   onToggle: (done: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
+  const reduceMotion = useReducedMotion();
   const slotName = t(`schedule.${slot}`);
   // What the row adds to its section: when this product's reminder goes off, else what it is.
   const detail =
@@ -141,88 +152,115 @@ function TaskRow({
       : productDetails({ brand: routine.productBrand, category: routine.productCategory }, t);
   const status = upcoming ? t("schedule.upcoming") : done ? t("schedule.statusDone") : t("schedule.statusPending");
 
+  // 0 empty, 1 full: drives the water, the text and the check together. Animated only on change.
+  const progress = useSharedValue(done ? 1 : 0);
+  const shown = useRef(done);
+  useEffect(() => {
+    if (shown.current === done) return;
+    shown.current = done;
+    progress.value = reduceMotion
+      ? withTiming(done ? 1 : 0, { duration: 160 })
+      : done
+        ? withTiming(1, { duration: FILL_MS, easing: Easing.out(Easing.cubic) })
+        : withTiming(0, { duration: DRAIN_MS, easing: Easing.inOut(Easing.quad) });
+  }, [done, reduceMotion, progress]);
+
+  const nameStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(progress.value, TEXT_TURN, [colors.heading, colors.onBrand]),
+  }));
+  const detailStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(progress.value, TEXT_TURN, [colors.foregroundMuted, `${colors.onBrand}C7`]),
+  }));
+  const pressedScale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressedScale.value }] }));
+
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: done, busy, disabled: upcoming || busy }}
+      accessibilityState={{ checked: done, disabled: upcoming }}
       accessibilityLabel={`${routine.productName}, ${slotName}, ${status}`}
       accessibilityHint={
         upcoming
           ? undefined
           : t(done ? "schedule.markNotDone" : "schedule.markDone", { product: routine.productName, slot: slotName })
       }
-      disabled={upcoming || busy}
+      disabled={upcoming}
       onPress={() => onToggle(done)}
+      // A light press-in, so the tap is felt before the water rises.
+      onPressIn={() => pressedScale.set(withTiming(0.98, { duration: 90 }))}
+      onPressOut={() => pressedScale.set(withSpring(1, { damping: 14, stiffness: 320 }))}
     >
-      {({ pressed }) => (
-        <View className="min-h-[70px] flex-row items-center gap-3.5 px-5 py-3" style={{ opacity: pressed ? 0.7 : 1 }}>
-          <View style={{ opacity: done ? 0.6 : 1 }}>
-            <ProductThumb imagePath={null} source={routineImageSource(routine, THUMB)} size={THUMB} radius={THUMB / 2} />
-          </View>
+      {/* The row's own pill inside the glass card: the shape the water fills. */}
+      <Animated.View className="mx-1.5 min-h-[70px] overflow-hidden rounded-[18px]" style={pressStyle}>
+        {!upcoming && <WaterFill progress={progress} fade={reduceMotion} />}
+        <View className="min-h-[70px] flex-row items-center gap-3.5 px-3.5 py-3">
+          <ProductThumb imagePath={null} source={routineImageSource(routine, THUMB)} size={THUMB} radius={THUMB / 2} />
           <View className="flex-1">
-            <Text
+            <Animated.Text
               maxFontSizeMultiplier={1.3}
               numberOfLines={2}
-              className={`text-left font-sans-semibold text-[16px] leading-[21px] ${done ? "text-foreground-muted line-through" : "text-heading"}`}
+              className="text-left font-sans-semibold text-[16px] leading-[21px]"
+              style={nameStyle}
             >
               {routine.productName}
-            </Text>
+            </Animated.Text>
             {detail !== "" && (
-              <Text
+              <Animated.Text
                 maxFontSizeMultiplier={1.3}
                 numberOfLines={1}
-                className="mt-0.5 text-left font-sans text-[13px] text-foreground-muted"
+                className="mt-0.5 text-left font-sans text-[13px]"
+                style={detailStyle}
               >
                 {detail}
-              </Text>
+              </Animated.Text>
             )}
           </View>
-          {!upcoming && <CheckCircle done={done} busy={busy} />}
+          {!upcoming && <CheckCircle done={done} progress={progress} />}
         </View>
-      )}
+      </Animated.View>
     </Pressable>
   );
 }
 
 /**
- * The row's check: an outlined circle that fills forest with a check when ticked, with a small
- * pop as the fill fades in (only when it changes, not on first show; none with Reduce Motion).
+ * The row's check: an outlined circle that turns into a cream disc with a forest check as the row
+ * fills (on the forest water, a forest disc would vanish), with a small pop when it is ticked
+ * (only when it changes, not on first show; none with Reduce Motion).
  */
-function CheckCircle({ done, busy }: { done: boolean; busy: boolean }) {
+function CheckCircle({ done, progress }: { done: boolean; progress: SharedValue<number> }) {
   const colors = useThemeColors();
   const reduceMotion = useReducedMotion();
-  const fill = useSharedValue(done ? 1 : 0);
   const scale = useSharedValue(1);
   const shown = useRef(done);
 
   useEffect(() => {
     if (shown.current === done) return;
     shown.current = done;
-    if (reduceMotion) {
-      fill.value = done ? 1 : 0;
-      return;
-    }
-    fill.value = withTiming(done ? 1 : 0, { duration: 180 });
-    if (done)
-      scale.value = withSequence(withTiming(1.16, { duration: 110 }), withSpring(1, { damping: 12, stiffness: 260 }));
-  }, [done, reduceMotion, fill, scale]);
+    if (done && !reduceMotion)
+      scale.value = withSequence(
+        withTiming(1, { duration: FILL_MS * 0.55 }),
+        withTiming(1.16, { duration: 110 }),
+        withSpring(1, { damping: 12, stiffness: 260 }),
+      );
+  }, [done, reduceMotion, scale]);
 
-  const circleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const fillStyle = useAnimatedStyle(() => ({ opacity: fill.value }));
+  const circleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    borderColor: interpolateColor(progress.value, TEXT_TURN, [`${colors.foregroundSubtle}99`, colors.onBrand]),
+  }));
+  // The cream disc and its check arrive once the water has reached the check.
+  const fillStyle = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [0.45, 0.8], [0, 1], "clamp") }));
 
   return (
-    <Animated.View
-      className="h-[28px] w-[28px] items-center justify-center rounded-full border-2 border-foreground-subtle/60"
-      style={circleStyle}
-    >
+    <Animated.View className="h-[28px] w-[28px] items-center justify-center rounded-full border-2" style={circleStyle}>
       <Animated.View
         pointerEvents="none"
-        className="absolute -inset-[2px] items-center justify-center rounded-full bg-brand dark:bg-mark"
-        style={fillStyle}
+        className="absolute -inset-[2px] items-center justify-center rounded-full"
+        style={[{ backgroundColor: colors.onBrand }, fillStyle]}
       >
-        <SymbolView name={{ ios: "checkmark", android: "check" }} size={13} weight="bold" tintColor={colors.canvas} />
+        {/* 15 pt, heavy: a thinner, smaller check looks jagged against the forest fill. */}
+        <SymbolView name={{ ios: "checkmark", android: "check" }} size={CHECK} weight="heavy" tintColor={colors.ctaForestDeep} />
       </Animated.View>
-      {busy && <ActivityIndicator size="small" color={done ? colors.canvas : colors.mark} />}
     </Animated.View>
   );
 }

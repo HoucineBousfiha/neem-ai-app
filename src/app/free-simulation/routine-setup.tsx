@@ -1,14 +1,12 @@
 import { useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
 
-import { RoutineSetupScreen } from "@/components/routine/routine-setup-screen";
+import { RoutineSetupScreen, RoutineSetupSkeleton } from "@/components/routine/routine-setup-screen";
 import { FIRST_WEEKDAY } from "@/components/routine/routine-text";
 import { useAccount } from "@/lib/account";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import { DEFAULT_ROUTINE_CONFIG, toDateKey, weekOf } from "@/lib/routine-schedule";
 import { simulationProduct, useRoutineActions } from "@/lib/routines";
 import { useSimulation } from "@/lib/simulation-client";
-import { useThemeColors } from "@/theme/colors";
 
 /**
  * Free simulation, last step: after the timeline summary (the simulation is already in History),
@@ -17,7 +15,6 @@ import { useThemeColors } from "@/theme/colors";
  * one up later.
  */
 export default function FreeSimulationRoutineSetup() {
-  const colors = useThemeColors();
   const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
   const { productPhoto } = useFreeSimulationDraft();
   const { finishFreeSimulation } = useAccount();
@@ -25,11 +22,7 @@ export default function FreeSimulationRoutineSetup() {
   const { simulation } = useSimulation(simulationId);
 
   if (!simulation) {
-    return (
-      <View className="flex-1 items-center justify-center bg-canvas">
-        <ActivityIndicator color={colors.mark} />
-      </View>
-    );
+    return <RoutineSetupSkeleton />;
   }
   const product = simulationProduct(simulation);
 

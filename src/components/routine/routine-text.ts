@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 
 import i18n from "@/i18n";
+import { categoryUsagePlan } from "@/lib/routine-schedule";
 import { type Routine, routineImagePath } from "@/lib/routines";
 
 /** Weeks start on Monday in Neem's pickers and on My Schedule. */
@@ -25,7 +26,7 @@ export function routineProduct(routine: Routine) {
     name: routine.productName,
     brand: routine.productBrand,
     category: routine.productCategory,
-    label: routine.label,
+    label: routine.label ?? categoryUsagePlan(routine.productCategory),
     imagePath: routineImagePath(routine),
     photoUrl: routine.productPhotoUrl,
     // Saved without a catalog product: it came from the sample that stands in for analysis.

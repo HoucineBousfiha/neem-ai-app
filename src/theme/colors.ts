@@ -8,6 +8,8 @@ const light = {
   heading: "#0B3A24",
   foreground: "#1F2937",
   foregroundMuted: "#475569",
+  // Same as --color-foreground-subtle in global.css (outlines such as the task check ring).
+  foregroundSubtle: "#94A3B8",
   brand: "#1F6B40",
   brandDeep: "#125230",
   onBrand: "#F7F2E8",
@@ -48,6 +50,10 @@ const light = {
   glassSolid: "#FCF9F2",
   glassRim: "rgba(255, 255, 255, 0.85)",
   glassSheen: "rgba(255, 255, 255, 0.45)",
+  // Liquid glass on a ticked task (WaterFill): light on the forest water's surface, rim and crest.
+  liquidSheen: "rgba(255, 255, 255, 0.22)",
+  liquidRim: "rgba(255, 255, 255, 0.40)",
+  liquidCrest: "rgba(255, 255, 255, 0.55)",
   glassShadow: "rgba(15, 81, 50, 0.12)",
   // Glass over the dark auth photo: cream enough for deep-forest text.
   glassPhotoTint: "rgba(245, 245, 238, 0.72)",
@@ -74,6 +80,7 @@ const dark: ThemeColors = {
   heading: "#F1ECE0",
   foreground: "#F5F3EC",
   foregroundMuted: "#A7B0AA",
+  foregroundSubtle: "#78847D",
   brand: "#2C744E",
   brandDeep: "#164C30",
   onBrand: "#F7F2E8",
@@ -106,6 +113,9 @@ const dark: ThemeColors = {
   glassSolid: "#18221D",
   glassRim: "rgba(255, 255, 255, 0.14)",
   glassSheen: "rgba(255, 255, 255, 0.07)",
+  liquidSheen: "rgba(255, 255, 255, 0.12)",
+  liquidRim: "rgba(255, 255, 255, 0.20)",
+  liquidCrest: "rgba(255, 255, 255, 0.32)",
   glassShadow: "rgba(0, 0, 0, 0.45)",
   glassPhotoTint: "rgba(24, 36, 30, 0.45)",
   glassPhotoFallback: "rgba(30, 42, 36, 0.80)",

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { products, pushDevices, reminderDeliveries, routineCompletions, routines, users } from "@/db/schema";
-import { completionKey, type DateKey, dueReminders, localClock, reminderOf, type Slot } from "@/lib/routine-schedule";
+import { completionKey, type DateKey, dueReminders, localClock, reminderOf, routinePlan, type Slot } from "@/lib/routine-schedule";
 
 export type DeviceRegistration = {
   userId: string;
@@ -71,7 +71,9 @@ export async function findDueReminders(now: Date): Promise<DueReminder[]> {
         startsOn: routines.startsOn,
         pausedOn: routines.pausedOn,
         productName: routines.productName,
-        label: products.usageDirections,
+        productCategory: routines.productCategory,
+        usagePlan: routines.usagePlan,
+        productDirections: products.usageDirections,
       },
       device: {
         id: pushDevices.id,
@@ -91,7 +93,7 @@ export async function findDueReminders(now: Date): Promise<DueReminder[]> {
 
   const due = rows.flatMap(({ routine, device }) => {
     const clock = localClock(now, device.timeZone);
-    const scheduled = { ...routine, label: routine.label ?? null };
+    const scheduled = { ...routine, label: routinePlan(routine.usagePlan, routine.productDirections, routine.productCategory) };
     // A routine can have a morning and an evening reminder: each is its own delivery.
     return dueReminders(scheduled, clock).map((slot) => ({
       routineId: routine.id,
