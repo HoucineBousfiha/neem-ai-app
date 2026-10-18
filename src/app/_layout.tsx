@@ -17,11 +17,14 @@ import { Stack, useNavigationContainerRef } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import { Dimensions } from "react-native";
 
 import { AnimatedSplash } from "@/components/splash/animated-splash";
 import { AccountProvider, useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
+import { preloadFaceModels } from "@/lib/face-models";
 import { useReminderNotifications } from "@/lib/notifications/push";
+import { useSimulationReadyTaps } from "@/lib/notifications/simulation-ready";
 import { PurchasesProvider } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
 import { SCREEN_TRANSITIONS } from "@/theme/transitions";
@@ -106,6 +109,9 @@ function RootLayout() {
 // On launch, keep the splash for at most this long while a signed-in user's account loads,
 // so returning users go straight to their screen without a flash of the loading screen.
 const ACCOUNT_SPLASH_WAIT_MS = 2500;
+// Right after signing in, the sign-in screen (its button still spinning) stays up while the account
+// loads, so a new user goes straight to choosing a face. Past this, the account-loading screen shows.
+const SIGN_IN_HOLD_MS = 4000;
 
 function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
@@ -119,6 +125,12 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
     Sentry.setUser(userId ? { id: userId } : null);
   }, [userId]);
 
+  // The face models (list and tiles) download while the account loads, so the free simulation's
+  // first screen shows its faces at once.
+  useEffect(() => {
+    if (isSignedIn) void preloadFaceModels(api, Dimensions.get("window").width);
+  }, [isSignedIn, api]);
+
   useEffect(() => {
     const timer = setTimeout(() => setSplashWaitOver(true), ACCOUNT_SPLASH_WAIT_MS);
     return () => clearTimeout(timer);
@@ -129,12 +141,31 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const ready = shown || (assetsReady && isLoaded && (account.status !== "loading" || splashWaitOver));
   if (ready && !shown) setShown(true);
 
+  // Signed in while the app was open (not a session restored at launch). Derived during render, so
+  // the guards below never see a signed-in render without it.
+  const [prevSignedIn, setPrevSignedIn] = useState(isSignedIn);
+  const [justSignedIn, setJustSignedIn] = useState(false);
+  const [holdOver, setHoldOver] = useState(false);
+  if (isLoaded && isSignedIn !== prevSignedIn) {
+    setPrevSignedIn(isSignedIn);
+    setJustSignedIn(!!isSignedIn && prevSignedIn === false);
+    setHoldOver(false);
+  }
+  useEffect(() => {
+    if (!justSignedIn) return;
+    const timer = setTimeout(() => setHoldOver(true), SIGN_IN_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [justSignedIn]);
+  const holdSignIn = !!isSignedIn && justSignedIn && account.status === "loading" && !holdOver;
+
   const accountReady = account.status === "ready";
   // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
   useReminderNotifications(api, !!isSignedIn && accountReady);
   // New accounts whose email earned the free credit start with the free simulation, and stay in
   // it until the credit is used. Everyone else lands on Home.
   const freeSimulation = accountReady && account.account.freeSimulation;
+  // "Your simulation is ready": a tap opens it (once the account knows which flow it belongs to).
+  useSimulationReadyTaps(!!isSignedIn && accountReady && ready, freeSimulation);
 
   // The launch animation hides the native splash and covers the app until both are done.
   return (
@@ -144,7 +175,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
           <StatusBar style="auto" />
           <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
             {/* Exactly one signed-in group is open at a time; Expo Router moves to it when the guards change. */}
-            <Stack.Protected guard={!!isSignedIn && !accountReady}>
+            <Stack.Protected guard={!!isSignedIn && !accountReady && !holdSignIn}>
               <Stack.Screen name="account-loading" options={{ animation: "fade" }} />
             </Stack.Protected>
             <Stack.Protected guard={!!isSignedIn && freeSimulation}>
@@ -162,10 +193,13 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
               <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
               <Stack.Screen name="profile" />
+              {/* Simulations after the free one (from the Scan tab), and saved ones reopened from History. */}
+              <Stack.Screen name="simulate" />
               {/* Set up a routine later, or edit one, from My Schedule. */}
               <Stack.Screen name="routine-setup" />
             </Stack.Protected>
-            <Stack.Protected guard={!isSignedIn}>
+            {/* Also kept just after signing in, until the account is ready (see SIGN_IN_HOLD_MS). */}
+            <Stack.Protected guard={!isSignedIn || holdSignIn}>
               <Stack.Screen name="index" />
               <Stack.Screen name="sign-in" />
               <Stack.Screen name="sign-in-email" />

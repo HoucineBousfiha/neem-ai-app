@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInRight, useReducedMotion } from "react-native-reanimated";
@@ -8,9 +9,9 @@ import Animated, { FadeInRight, useReducedMotion } from "react-native-reanimated
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryName, WEEK_ORDER } from "@/components/routine/routine-text";
 import { reminderOf, type Slot, SLOTS } from "@/lib/routine-schedule";
-import { type Routine, routineForProduct, routineImagePath, simulatedProduct } from "@/lib/routines";
-import { remoteImages } from "@/lib/remote-images";
-import { useAccount } from "@/lib/account";
+import { useApi } from "@/lib/api";
+import { type Routine, routineForProduct, routineImagePath, routineImageSource, simulationProduct } from "@/lib/routines";
+import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
 
 import { formatTime } from "./format";
@@ -36,11 +37,13 @@ export function ProductShelf({ routines }: { routines: Routine[] }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const { savedSimulationAt } = useAccount();
+  const latest = useLatestSavedSimulation();
 
   const cardWidth = Math.round(Math.min(280, Math.max(210, width * 0.6)));
-  const sample = simulatedProduct();
-  const canSetUpSample = savedSimulationAt !== null && !routineForProduct(routines, sample);
+  // The latest saved simulation's product, until it has a routine.
+  const product = latest ? simulationProduct(latest) : null;
+  const canSetUp =
+    latest !== null && product !== null && !routines.some((r) => r.simulationId === latest.id) && !routineForProduct(routines, product);
 
   return (
     <View>
@@ -73,12 +76,33 @@ export function ProductShelf({ routines }: { routines: Routine[] }) {
         ))}
         <AddProductCard
           width={cardWidth}
-          label={canSetUpSample ? t("schedule.setUpFor", { product: sample.name }) : t("schedule.addProduct")}
-          onPress={() => router.push(canSetUpSample ? "/routine-setup" : "/scan-product")}
+          label={canSetUp ? t("schedule.setUpFor", { product: product.name }) : t("schedule.addProduct")}
+          onPress={() =>
+            canSetUp ? router.push({ pathname: "/routine-setup", params: { simulationId: latest.id } }) : router.push("/scan-product")
+          }
         />
       </ScrollView>
     </View>
   );
+}
+
+/** The newest simulation in History, refreshed whenever the screen comes back into focus. */
+function useLatestSavedSimulation() {
+  const api = useApi();
+  const widths = useImageWidths();
+  const [latest, setLatest] = useState<SimulationDto | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      listSimulations(api, "saved", widths)
+        .then(([first]) => !cancelled && setLatest(first ?? null))
+        .catch((err) => console.warn("Loading the latest simulation failed:", err));
+      return () => {
+        cancelled = true;
+      };
+    }, [api, widths.full, widths.thumb]), // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  return latest;
 }
 
 function ProductCard({ routine, width }: { routine: Routine; width: number }) {
@@ -86,6 +110,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
   const colors = useThemeColors();
   const imagePath = routineImagePath(routine);
   const imageSize = width - 16;
+  const image = routineImageSource(routine, imageSize);
   const paused = routine.status === "paused";
   const sample = routine.productId === null && imagePath !== null && !routine.productImagePath;
 
@@ -140,9 +165,9 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
               experimental_backgroundImage: `radial-gradient(circle at 50% 40%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
             }}
           >
-            {imagePath ? (
+            {image ? (
               <Image
-                source={remoteImages.product(imagePath, imageSize)}
+                source={image}
                 style={{ width: "100%", height: "100%" }}
                 contentFit="cover"
                 cachePolicy="memory-disk"

@@ -117,3 +117,20 @@ export const pushDeviceRegisterRequested = eventType("push/device.register.reque
 export const pushDeviceUnregisterRequested = eventType("push/device.unregister.requested", {
   schema: staticSchema<{ userId: string; token: string }>(),
 });
+
+/**
+ * Generate a simulation's missing frames: the first run after "Continue", or a retry after a
+ * failure. The event id is `simulation-<id>-<run>`, so a resent request never starts a second run.
+ */
+/**
+ * Show a skin profile on the face model: edit the face photo with the profile's concerns (for the
+ * profile screen, and as the simulation's Day 0). `profileId` lets a superseded request be skipped.
+ */
+export const personalizedFaceRequested = eventType("personalized-face/requested", {
+  /** `settle`: asked by a profile edit; wait a moment so quick successive edits pay only for the last. */
+  schema: staticSchema<{ userId: string; faceId: string; profileId: string; settle?: boolean }>(),
+});
+
+export const simulationRequested = eventType("simulation/requested", {
+  schema: staticSchema<{ userId: string; simulationId: string; run: string }>(),
+});

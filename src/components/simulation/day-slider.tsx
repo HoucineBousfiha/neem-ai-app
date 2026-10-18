@@ -1,3 +1,4 @@
+import { SymbolView } from "expo-symbols";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,6 +23,7 @@ import { useThemeColors } from "@/theme/colors";
 // The track is inset from the card's content edges so the end labels sit centered over their ticks.
 const TRACK_INSET = 24;
 const LABEL_WIDTH = 72;
+const LOCK_ROOM = 18;
 const THUMB = 24;
 const TICK = 7;
 export const SNAP_SPRING = { damping: 18, stiffness: 190, mass: 0.7 };
@@ -30,14 +32,17 @@ export const SNAP_SPRING = { damping: 18, stiffness: 190, mass: 0.7 };
  * Glass timeline card: Day 0 / 30 / 60 / 90 over a track. Dragging scrubs `progress` continuously
  * (the faces crossfade); releasing snaps to the nearest day, carried a little by a flick.
  * Tapping anywhere on the track jumps there. Runs from the start edge, so it flips in RTL.
+ * Days in `locked` (Neem Plus) carry a small lock beside their label.
  */
 export function DaySlider({
   progress,
   index,
+  locked,
 }: {
   progress: SharedValue<number>;
   /** The day nearest to `progress`. */
   index: number;
+  locked?: boolean[];
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -126,7 +131,7 @@ export function DaySlider({
       accessibilityRole="adjustable"
       accessibilityLabel={t("simulation.timelineLabel")}
       accessibilityHint={t("simulation.timelineHint")}
-      accessibilityValue={{ text: t("simulation.day", { day: DAYS[index] }) }}
+      accessibilityValue={{ text: t(locked?.[index] ? "simulation.lockedDay" : "simulation.day", { day: DAYS[index] }) }}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={(e) => {
         const next = Math.min(
@@ -162,26 +167,39 @@ export function DaySlider({
           <>
             {DAYS.map((day, i) => {
               const selected = i === index;
+              // Room for the lock (locked days are inner days, away from the card's edges).
+              const labelWidth = locked?.[i] ? LABEL_WIDTH + LOCK_ROOM : LABEL_WIDTH;
               return (
-                <Text
+                <View
                   key={day}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.2}
-                  className={`absolute top-[20px] text-center text-[16px] ${
-                    selected
-                      ? "font-sans-semibold text-heading"
-                      : "font-sans text-foreground-muted"
-                  }`}
+                  className="absolute top-[20px] flex-row items-center justify-center gap-1"
                   style={{
                     start:
                       TRACK_INSET +
                       (i / LAST_FRAME) * trackWidth -
-                      LABEL_WIDTH / 2,
-                    width: LABEL_WIDTH,
+                      labelWidth / 2,
+                    width: labelWidth,
                   }}
                 >
-                  {t("simulation.day", { day })}
-                </Text>
+                  {locked?.[i] && (
+                    <SymbolView
+                      name={{ ios: "lock.fill", android: "lock" }}
+                      size={11}
+                      tintColor={selected ? colors.heading : colors.foregroundMuted}
+                    />
+                  )}
+                  <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.2}
+                    className={`text-center text-[16px] ${
+                      selected
+                        ? "font-sans-semibold text-heading"
+                        : "font-sans text-foreground-muted"
+                    }`}
+                  >
+                    {t("simulation.day", { day })}
+                  </Text>
+                </View>
               );
             })}
 

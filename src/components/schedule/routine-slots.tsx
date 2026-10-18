@@ -16,7 +16,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 import { ProductThumb } from "@/components/routine/product-thumb";
 import { productDetails } from "@/components/routine/routine-text";
 import { completionKey, type DateKey, reminderOf, type Slot, SLOTS, type Task } from "@/lib/routine-schedule";
-import { type Routine, routineImagePath } from "@/lib/routines";
+import { type Routine, routineImageSource } from "@/lib/routines";
 import { useThemeColors } from "@/theme/colors";
 
 import { formatTime } from "./format";
@@ -157,7 +157,7 @@ function TaskRow({
       {({ pressed }) => (
         <View className="min-h-[70px] flex-row items-center gap-3.5 px-5 py-3" style={{ opacity: pressed ? 0.7 : 1 }}>
           <View style={{ opacity: done ? 0.6 : 1 }}>
-            <ProductThumb imagePath={routineImagePath(routine)} size={THUMB} radius={THUMB / 2} />
+            <ProductThumb imagePath={null} source={routineImageSource(routine, THUMB)} size={THUMB} radius={THUMB / 2} />
           </View>
           <View className="flex-1">
             <Text

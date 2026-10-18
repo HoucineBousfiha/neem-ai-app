@@ -1,81 +1,197 @@
+import { Image } from "expo-image";
+import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Text, View } from "react-native";
+import { ActivityIndicator, I18nManager, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 
+import { TextLink } from "@/components/auth/form-bits";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
+import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScreen } from "@/components/tabs/tab-screen";
-import { useAccount } from "@/lib/account";
+import { useApi } from "@/lib/api";
+import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
+import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
 import { LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 
 const THUMB = 104;
+const PRODUCT = 48;
+// The newest simulation wears a "New" badge for this long after it was saved.
+const NEW_FOR_MS = 48 * 60 * 60 * 1000;
 
-/** History tab: the saved free simulation, or an empty state. */
+/** History tab: saved simulations, newest first, each reopening its timeline; or an empty state. */
 export default function History() {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
-  const { savedSimulationAt } = useAccount();
+  const api = useApi();
+  const widths = useImageWidths();
+  const tabBarSpace = useTabBarSpace();
+  // `loadedAt`: when the list was read (each time the tab opens), for the "New" badge.
+  const [state, setState] = useState<
+    { status: "loading" } | { status: "error" } | { status: "ready"; simulations: SimulationDto[]; loadedAt: number }
+  >({
+    status: "loading",
+  });
+
+  const load = useCallback(async () => {
+    try {
+      const simulations = await listSimulations(api, "saved", widths);
+      setState({ status: "ready", simulations, loadedAt: Date.now() });
+    } catch (err) {
+      console.warn("Loading history failed:", err);
+      setState((current) => (current.status === "ready" ? current : { status: "error" }));
+    }
+  }, [api, widths.full, widths.thumb]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   return (
-    <TabScreen title={t("history.title")} subtitle={t("history.subtitle")}>
-      <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(150).duration(450)} className="mt-8">
-        {savedSimulationAt !== null ? <LatestSimulation /> : <EmptyState />}
-      </Animated.View>
+    <TabScreen title={t("history.title")} subtitle={t("history.subtitle")} scrollsUnderTabBar>
+      <ScrollView
+        className="-mx-6 mt-6 flex-1"
+        // Runs behind the floating tab bar; the last card still scrolls clear of it.
+        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 2, paddingBottom: tabBarSpace + 16 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(150).duration(450)} className="gap-4">
+          {state.status === "loading" && <ActivityIndicator className="mt-6" />}
+          {state.status === "error" && (
+            <View className="items-center gap-3 py-8">
+              <Text className="text-center font-sans text-[15px] text-foreground-muted">{t("simulationFlow.errors.loadFailed")}</Text>
+              <TextLink label={t("chooseModel.retry")} onPress={() => void load()} />
+            </View>
+          )}
+          {state.status === "ready" &&
+            (state.simulations.length === 0 ? (
+              <EmptyState />
+            ) : (
+              state.simulations.map((simulation, i) => (
+                <SavedSimulation key={simulation.id} simulation={simulation} latest={i === 0} now={state.loadedAt} />
+              ))
+            ))}
+        </Animated.View>
+      </ScrollView>
     </TabScreen>
   );
 }
 
-/** The saved simulation: Day 0 → Day 90 side by side. */
-function LatestSimulation() {
-  const { t } = useTranslation();
+/**
+ * One saved simulation: when it was saved (the newest one also says "New" for a while), Day 0 →
+ * Day 90 side by side, then the product with its photo. Opens its timeline.
+ */
+function SavedSimulation({ simulation, latest, now }: { simulation: SimulationDto; latest: boolean; now: number }) {
+  const { t, i18n } = useTranslation();
   const colors = useThemeColors();
+  const sources = frameSources(simulation, "thumb", THUMB / 0.72);
+  const geometry = simulationGeometry(simulation);
+  const savedAt = simulation.savedAt ? new Date(simulation.savedAt) : null;
+  const { name, brand, imageUrl } = simulation.product;
+  const title = name ?? brand ?? t("history.latestName");
+  const isNew = latest && savedAt !== null && now - savedAt.getTime() < NEW_FOR_MS;
+  const savedOn = savedAt?.toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <GlassSurface radius={26} className="px-5 pb-5 pt-[18px]">
-      <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[14px] text-foreground-muted">
-        {t("history.latestTitle")}
-      </Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[isNew ? t("history.newBadge") : null, t("history.openLabel", { product: title }), savedOn].filter(Boolean).join(", ")}
+      onPress={() => router.push({ pathname: "/simulate/simulation", params: { simulationId: simulation.id } })}
+    >
+      {({ pressed }) => (
+        <GlassSurface radius={26} className="px-5 pb-4 pt-4" style={{ opacity: pressed ? 0.85 : 1 }}>
+          <View className="flex-row items-center justify-between gap-3">
+            <View className="flex-row items-center gap-1.5">
+              <SymbolView name={{ ios: "calendar", android: "calendar_today" }} size={14} tintColor={colors.foregroundMuted} />
+              <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-foreground-muted">
+                {savedOn ? t("history.savedOn", { date: savedOn }) : t("history.savedJustNow")}
+              </Text>
+            </View>
+            {isNew && (
+              <View
+                className="h-6 justify-center rounded-full px-2.5"
+                style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+              >
+                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[11px] uppercase tracking-[0.6px]" style={{ color: colors.onBrand }}>
+                  {t("history.newBadge")}
+                </Text>
+              </View>
+            )}
+          </View>
 
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={t("history.latestLabel")}
-        className="mt-4 flex-row items-center justify-center gap-4"
-      >
-        <DayFace frame={0} label={t("simulation.day", { day: 0 })} />
-        <View className={`h-9 w-9 items-center justify-center rounded-full ${GLASS_LITE}`}>
-          <SymbolView
-            name={{ ios: "arrow.right", android: "arrow_forward" }}
-            size={15}
-            weight="semibold"
-            tintColor={colors.mark}
-            style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
-          />
-        </View>
-        <DayFace frame={LAST_FRAME} label={t("simulation.day", { day: 90 })} />
-      </View>
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={t("history.latestLabel")}
+            className="mt-4 flex-row items-center justify-center gap-4"
+          >
+            <DayFace source={sources[0]} geometry={geometry} label={t("simulation.day", { day: 0 })} />
+            <View className={`h-9 w-9 items-center justify-center rounded-full ${GLASS_LITE}`}>
+              <SymbolView
+                name={{ ios: "arrow.right", android: "arrow_forward" }}
+                size={15}
+                weight="semibold"
+                tintColor={colors.mark}
+                style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+              />
+            </View>
+            <DayFace source={sources[LAST_FRAME]} geometry={geometry} label={t("simulation.day", { day: 90 })} />
+          </View>
 
-      <View className="mt-5 flex-row items-center justify-between">
-        <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[20px] leading-[26px] text-heading">
-          {t("history.latestName")}
-        </Text>
-        <View className="flex-row items-center gap-1.5">
-          <SymbolView name={{ ios: "checkmark.circle.fill", android: "check_circle" }} size={15} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-mark">
-            {t("history.savedJustNow")}
-          </Text>
-        </View>
-      </View>
-    </GlassSurface>
+          {/* The product: its photo, name and brand. */}
+          <View className="mx-1 mt-4 h-px bg-accent/30 dark:bg-glass-edge/40" />
+          <View className="mt-3.5 flex-row items-center gap-3">
+            <View className={`overflow-hidden rounded-[14px] ${GLASS_LITE}`} style={{ width: PRODUCT, height: PRODUCT }}>
+              <Image
+                // Signed URL that changes daily: cached under its stable file path.
+                source={{ uri: imageUrl, cacheKey: imageUrl.split("?")[0] }}
+                style={{ width: PRODUCT, height: PRODUCT }}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={200}
+              />
+            </View>
+            <View className="flex-1">
+              <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+                {title}
+              </Text>
+              {brand && name && (
+                <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="mt-0.5 text-left font-sans text-[13px] text-foreground-muted">
+                  {brand}
+                </Text>
+              )}
+            </View>
+            <SymbolView
+              name={{ ios: "chevron.right", android: "chevron_right" }}
+              size={14}
+              weight="semibold"
+              tintColor={colors.foregroundMuted}
+              style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+            />
+          </View>
+        </GlassSurface>
+      )}
+    </Pressable>
   );
 }
 
-function DayFace({ frame, label }: { frame: number; label: string }) {
+function DayFace({
+  source,
+  geometry,
+  label,
+}: {
+  source: Parameters<typeof FaceThumb>[0]["source"] | undefined;
+  geometry: ReturnType<typeof simulationGeometry>;
+  label: string;
+}) {
   return (
     <View className="items-center">
-      <FaceThumb frame={frame} size={THUMB} radius={22} />
+      <FaceThumb source={source ?? null} geometry={geometry} size={THUMB} radius={22} />
       <Text maxFontSizeMultiplier={1.3} className="mt-2 font-sans-medium text-[14px] text-heading">
         {label}
       </Text>

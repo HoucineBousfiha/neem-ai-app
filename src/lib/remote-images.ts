@@ -24,6 +24,8 @@ export const remoteImages = {
   // Requested at their largest possible size (90% of the screen) so the URLs don't depend on layout.
   welcomeFaceDay0: (w: Window) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width: w.width * 0.9 }),
   welcomeFaceDay90: (w: Window) => imageKitUrl("neem/onboarding/face-day90-v1.png", { width: w.width * 0.9 }),
+  // The same two welcome faces, as the paywall's Day 0 → Day 90 picture (an illustration, not a user's simulation).
+  paywallFace: (day: 0 | 90, width: number) => imageKitUrl(`neem/onboarding/face-day${day}-v1.png`, { width }),
   authBackdrop: (w: Window) => imageKitUrl("neem/auth/auth-bg.png", { width: authBackdropSize(w).width }),
   // Tiny pre-blurred copy for the full-bleed fill; scaling it up only adds softness.
   authBackdropBlur: () => imageKitUrl("neem/auth/auth-bg.png", { width: 32, blur: 6 }),
@@ -35,10 +37,6 @@ export const remoteImages = {
   describeSkinBackdrop: (w: Window) => imageKitUrl("neem/free-simulation/describe-skin-bg-v1.png", { width: w.width }),
   // Leaves in the bottom-left and top-right corners, transparent elsewhere; drawn inside the scan sheet.
   scanProductLeaves: (width: number) => imageKitUrl("neem/free-simulation/scan-product-bg-v1.png", { width }),
-  // Simulation timeline frames. Placeholders until generated frames exist: the welcome faces,
-  // requested at the size the viewer draws them (wider than the screen, so the face fills it).
-  simulationDay0: (width: number) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width }),
-  simulationDay90: (width: number) => imageKitUrl("neem/onboarding/face-day90-v1.png", { width }),
   // Sunlit leaves and their shadows on a cream wall: the header of the routine setup screen.
   routineHeader: (width: number) => imageKitUrl("neem/routine/edit-routine-bg-v1.png", { width }),
   // Product photos; the path comes from the products table (or a routine's copy of it).
@@ -50,6 +48,10 @@ export const remoteImages = {
   // Launch animation (1080×1920, 2.55 s, ~460 KB): a drop falls from a neem sprig and becomes the
   // logo. Light (cream) and dark (forest) versions; frame 0 is the plain splash background.
   splashVideo: (scheme: "light" | "dark") => imageKitVideoUrl(`neem/splash/neem-splash-${scheme}-v3.mp4`),
+  // Product analysis illustrations (1080×1080, 4 s, ~250 KB): a label being scanned (looped while the
+  // photo is read), then its ingredients connecting and a check (once, when it's read).
+  analysisVideo: (kind: "loading" | "success", scheme: "light" | "dark") =>
+    imageKitVideoUrl(`neem/product-analysis/analysis-${kind}-${scheme}-v1.mp4`),
 };
 
 function screen(): Window {

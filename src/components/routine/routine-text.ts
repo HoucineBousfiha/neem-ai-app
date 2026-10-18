@@ -27,6 +27,7 @@ export function routineProduct(routine: Routine) {
     category: routine.productCategory,
     label: routine.label,
     imagePath: routineImagePath(routine),
+    photoUrl: routine.productPhotoUrl,
     // Saved without a catalog product: it came from the sample that stands in for analysis.
     sample: routine.productId === null,
   };

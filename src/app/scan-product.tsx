@@ -1,9 +1,17 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert } from "react-native";
 
+import { alertFlowError } from "@/components/simulation-flow/flow-errors";
+import { PreScanSheet } from "@/components/scan/pre-scan-sheet";
 import { ProductScanner } from "@/components/scan/product-scanner";
+import { useAccount } from "@/lib/account";
+import { useApi } from "@/lib/api";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
+import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
+import { latestSkinProfile, useCurrentSkinProfile } from "@/lib/simulation-client";
 
 // Opened from a link or after a reload there is nothing under it: land on Home instead.
 const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
@@ -11,16 +19,65 @@ const close = () => (router.canGoBack() ? router.back() : router.replace("/home"
 /**
  * The Scan tab's camera, slid up over the app once the free simulation is done. Anyone can take
  * or pick a photo; using it starts a new simulation, so it needs Neem Plus. Without Plus the paywall
- * opens on top, and "Maybe later" comes back here with the photo still in place.
+ * opens on top, and "Maybe later" comes back here with the photo still in place. With Plus the
+ * photo goes on to product analysis with the latest confirmed skin profile (or, if there is none
+ * yet, to describing the skin first). Over the camera, a "Ready to scan" sheet first shows the face
+ * and skin profile the simulation will use, each changeable (skipped when there is no profile yet,
+ * or once the user ticked "Don't show this again").
  */
 export default function ScanProduct() {
+  const { t } = useTranslation();
+  const api = useApi();
   const isPro = usePlus();
+  const { state: account } = useAccount();
   const [photo, setPhoto] = useState<ProductPhoto | null>(null);
+  const profile = useCurrentSkinProfile();
+  // "Ready to scan" shows over the camera until OK, unless the user chose not to see it again.
+  const [sheetDone, setSheetDone] = useState(() => readPreferences().skipPreScan === true);
 
-  function continueWithPhoto() {
-    if (!isPro) return router.push("/paywall");
-    // Plus: hand the photo to product analysis once the simulation pipeline exists (PLAN.md M3/M4).
+  // Accounts that skipped the free simulation have no face yet: a simulation needs one.
+  function needsFace() {
+    if (account.status !== "ready" || account.account.faceModelId) return false;
+    Alert.alert(t("simulationFlow.chooseFaceTitle"), t("simulationFlow.chooseFaceBody"), [
+      { text: t("simulation.cancel"), style: "cancel" },
+      { text: t("simulationFlow.chooseFace"), onPress: () => router.push("/face-model") },
+    ]);
+    return true;
   }
 
-  return <ProductScanner photo={photo} onPhotoChange={setPhoto} onClose={close} onUsePhoto={continueWithPhoto} />;
+  async function continueWithPhoto() {
+    if (!isPro) return router.push("/paywall");
+    if (!photo) return;
+    if (needsFace()) return;
+    const photoParams = {
+      photoUri: photo.uri,
+      photoWidth: String(photo.width),
+      photoHeight: String(photo.height),
+      photoSource: photo.source,
+    };
+    try {
+      const profile = await latestSkinProfile(api);
+      router.replace(
+        profile
+          ? { pathname: "/simulate/product-analysis", params: { ...photoParams, profileId: profile.id } }
+          : { pathname: "/simulate/describe-skin", params: photoParams },
+      );
+    } catch (err) {
+      alertFlowError(t, err, "scan-tab");
+    }
+  }
+
+  // No profile yet: no sheet (describing the skin comes after the photo).
+  const noProfile = profile.status === "ready" && profile.profile === null;
+  const finishSheet = (skipNextTime: boolean) => {
+    if (skipNextTime) writePreferences({ skipPreScan: true });
+    setSheetDone(true);
+  };
+
+  return (
+    <>
+      <ProductScanner photo={photo} onPhotoChange={setPhoto} onClose={close} onUsePhoto={() => void continueWithPhoto()} />
+      {!sheetDone && !noProfile && <PreScanSheet profile={profile} onDone={finishSheet} />}
+    </>
+  );
 }

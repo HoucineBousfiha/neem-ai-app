@@ -1,41 +1,46 @@
-import { Image } from "expo-image";
+import { Image, type ImageSource } from "expo-image";
+import { SymbolView } from "expo-symbols";
 import { View } from "react-native";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
-import { remoteImages } from "@/lib/remote-images";
-import { LAST_FRAME } from "@/lib/simulation-timeline";
+import { LOCKED_BLUR } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 
-import { FACE_ASPECT } from "./compare-viewer";
+import type { FaceGeometry } from "./compare-viewer";
 
-// Square crop around the head: the face spans this fraction of the image width, centered on
-// this point of the image height (between the hair and the chin).
-const HEAD_WIDTH = 0.7;
-const HEAD_CENTER_Y = 0.43;
+// Square crop around the head: the face spans this fraction of the image width, centered between
+// the top of the hair and the chin.
+const HEAD_WIDTH = 0.72;
 
 /**
- * Rounded thumbnail of the simulated face on one frame (0…3). Days 30 and 60 are blends of the
- * Day 0 and Day 90 faces until generated frames exist, as in the viewer.
+ * Rounded thumbnail of one frame of a simulation (Day 0 is the face model's own photo). Shows the
+ * photo's studio background, and nothing else, while a frame isn't generated yet. `locked` (a
+ * Neem Plus day) blurs the source and sets a small lock on it.
  */
 export function FaceThumb({
-  frame,
+  source,
+  geometry,
   size,
   radius = 18,
   label,
+  locked = false,
 }: {
-  frame: number;
+  source: ImageSource | null;
+  geometry: FaceGeometry;
   size: number;
   radius?: number;
   label?: string;
+  locked?: boolean;
 }) {
   const colors = useThemeColors();
   const imageWidth = size / HEAD_WIDTH;
-  const imageHeight = imageWidth * FACE_ASPECT;
+  const imageHeight = imageWidth * geometry.aspect;
+  const centerY = (geometry.top + geometry.chin) / 2;
   const style = {
     position: "absolute",
     width: imageWidth,
     height: imageHeight,
-    top: size / 2 - imageHeight * HEAD_CENTER_Y,
+    top: size / 2 - imageHeight * centerY,
     // Symmetric offset: the same in LTR and RTL.
     left: (size - imageWidth) / 2,
   } as const;
@@ -46,26 +51,24 @@ export function FaceThumb({
       accessibilityRole={label ? "image" : undefined}
       accessibilityLabel={label}
       className={`overflow-hidden ${GLASS_LITE}`}
-      style={{ width: size, height: size, borderRadius: radius }}
+      style={{ width: size, height: size, borderRadius: radius, backgroundColor: geometry.background }}
     >
-      {/* Same warm studio as the viewer, so the transparent faces sit on it in both modes. */}
-      <View
-        className="absolute inset-0"
-        style={{ backgroundColor: colors.studio }}
-      />
-      <Image
-        source={remoteImages.simulationDay0(imageWidth)}
-        style={style}
-        contentFit="contain"
-        cachePolicy="memory-disk"
-      />
-      {frame > 0 && (
+      {source && (
         <Image
-          source={remoteImages.simulationDay90(imageWidth)}
-          style={[style, { opacity: frame / LAST_FRAME }]}
+          source={source}
+          style={style}
           contentFit="contain"
+          transition={200}
           cachePolicy="memory-disk"
+          blurRadius={locked ? LOCKED_BLUR.thumb : undefined}
         />
+      )}
+      {locked && (
+        <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+          <View className={`h-8 w-8 items-center justify-center rounded-full ${GLASS_LITE}`}>
+            <SymbolView name={{ ios: "lock.fill", android: "lock" }} size={14} tintColor={colors.mark} />
+          </View>
+        </View>
       )}
     </View>
   );

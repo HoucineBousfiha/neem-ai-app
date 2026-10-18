@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { TextLink } from "@/components/auth/form-bits";
 import { FaceModelCard } from "@/components/free-simulation/face-model-card";
+import { FacePreview } from "@/components/free-simulation/face-preview";
 import { SegmentedControl } from "@/components/segmented-control";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
-import { useFaceModels } from "@/lib/face-models";
+import { FACE_GRID_GAP_X, faceCardWidth, saveFaceModel, useFaceModels } from "@/lib/face-models";
 
-const GAP_X = 10;
+const GAP_X = FACE_GRID_GAP_X;
 const GAP_Y = 12;
 // Portrait tiles, slightly taller than wide, as in design/choose-model-ui-screen.png.
 const CARD_ASPECT = 117 / 110;
@@ -18,19 +19,18 @@ type Gender = "female" | "male";
 
 /**
  * The face model choice: the catalogue, the selection (starting from the account's saved face)
- * and the Women/Men tab. `save` stores the selection on the account; it resolves true once the
- * selection is saved, or already was.
+ * and the Women/Men tab. `save` puts the selection on the account at once and sends it to the
+ * server in the background (the steps that need it wait for it: see faceModelSaved), so the screen
+ * can move on without a round trip.
  */
 export function useFaceModelChoice() {
-  const { t } = useTranslation();
   const api = useApi();
-  const { state: account, refresh } = useAccount();
+  const { state: account, patch } = useAccount();
   const { state: faces, reload } = useFaceModels();
 
   const savedId = account.status === "ready" ? account.account.faceModelId : null;
   const [selectedId, setSelectedId] = useState<string | null>(savedId);
   const [chosenGender, setGender] = useState<Gender | null>(null);
-  const [saving, setSaving] = useState(false);
 
   const models = faces.status === "ready" ? faces.models : [];
   // A saved face that was since retired from the catalogue no longer counts as a choice.
@@ -38,24 +38,16 @@ export function useFaceModelChoice() {
   // Open on the tab of the saved face until the user picks a tab.
   const gender = chosenGender ?? models.find((m) => m.id === savedId)?.gender ?? "female";
 
-  const save = async () => {
-    if (!selection || saving) return false;
-    if (selection === savedId) return true;
-    setSaving(true);
-    try {
-      await api("/api/me/face-model", { method: "PUT", json: { faceModelId: selection } });
-      await refresh();
-      return true;
-    } catch (err) {
-      console.error("Saving the face model failed:", err);
-      Alert.alert(t("chooseModel.saveError"));
-      return false;
-    } finally {
-      setSaving(false);
+  const save = () => {
+    if (!selection) return false;
+    if (selection !== savedId) {
+      patch({ faceModelId: selection });
+      void saveFaceModel(api, selection);
     }
+    return true;
   };
 
-  return { faces, reload, models, savedId, selection, select: setSelectedId, gender, setGender, saving, save };
+  return { faces, reload, models, savedId, selection, select: setSelectedId, gender, setGender, save };
 }
 
 export type FaceModelChoice = ReturnType<typeof useFaceModelChoice>;
@@ -65,8 +57,10 @@ export function FaceModelPicker({ choice, width }: { choice: FaceModelChoice; wi
   const { t } = useTranslation();
   const { faces, reload, models, selection, select, gender, setGender } = choice;
   const visible = models.filter((m) => m.gender === gender);
+  const [preview, setPreview] = useState<{ imagePath: string; label: string } | null>(null);
 
-  const cardWidth = Math.floor((width - GAP_X * 2) / 3);
+  // On the choose-model screen, the size the sign-in preload downloaded (preloadFaceModels).
+  const cardWidth = faceCardWidth(width);
   const cardHeight = Math.round(cardWidth * CARD_ASPECT);
 
   return (
@@ -107,11 +101,14 @@ export function FaceModelPicker({ choice, width }: { choice: FaceModelChoice; wi
                 selected={model.id === selection}
                 label={t("chooseModel.modelLabel", { number: i + 1 })}
                 onPress={() => select(model.id)}
+                onPreview={() => setPreview({ imagePath: model.imagePath, label: t("chooseModel.modelLabel", { number: i + 1 }) })}
               />
             ))}
           </View>
         )}
       </View>
+
+      <FacePreview imagePath={preview?.imagePath ?? null} label={preview?.label ?? ""} onClose={() => setPreview(null)} />
     </View>
   );
 }

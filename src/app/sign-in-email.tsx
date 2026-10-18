@@ -1,4 +1,4 @@
-import { useSignIn } from "@clerk/expo";
+import { useAuth, useSignIn } from "@clerk/expo";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,7 +31,9 @@ export default function EmailSignIn() {
   const [message, setMessage] = useState<FormMessage | null>(
     params.notice ? { text: t(`emailAuth.${params.notice}`), tone: "info" } : null,
   );
-  const busy = fetchStatus === "fetching";
+  // Signed in: the button keeps spinning until the app moves on to the user's first screen.
+  const { isSignedIn } = useAuth();
+  const busy = fetchStatus === "fetching" || !!isSignedIn;
 
   const fail = (error: unknown) =>
     setMessage({ text: t(authErrorMessageKey(error), { min: PASSWORD_MIN_LENGTH }), tone: "error" });

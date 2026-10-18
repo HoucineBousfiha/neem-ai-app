@@ -9,6 +9,7 @@ import { type useApi } from "@/lib/api";
 
 import { firebaseMessaging } from "./firebase";
 import { configureReminderNotifications, handleReminderAction, presentReminder } from "./reminders";
+import { configureSimulationReadyChannel, presentSimulationReady } from "./simulation-ready";
 
 type Api = ReturnType<typeof useApi>;
 
@@ -46,10 +47,11 @@ async function registerDevice(api: Api) {
 }
 
 /**
- * Asks for notification permission when the user turns a reminder on (the system prompt shows
- * only once), then registers the device. Resolves with whether notifications are allowed.
+ * Asks for notification permission when the user turns on something that notifies them (a routine
+ * reminder, "notify me when it's ready"; the system prompt shows only once), then registers the
+ * device. Resolves with whether notifications are allowed.
  */
-export async function enableReminders(api: Api) {
+export async function enableNotifications(api: Api) {
   let { status, canAskAgain } = await Notifications.getPermissionsAsync();
   if (status !== "granted" && canAskAgain) ({ status } = await Notifications.requestPermissionsAsync());
   if (status !== "granted") return false;
@@ -80,7 +82,7 @@ export function useReminderNotifications(api: Api, enabled: boolean) {
   // `t` changes with the language: the buttons and the server's copy of the language follow it.
   useEffect(() => {
     if (!enabled || Platform.OS === "web") return;
-    void configureReminderNotifications(t)
+    void Promise.all([configureReminderNotifications(t), configureSimulationReadyChannel(t)])
       .then(() => registerDevice(api))
       .catch((err) => console.warn("Setting up reminders failed:", err));
   }, [enabled, api, t]);
@@ -97,11 +99,14 @@ export function useReminderNotifications(api: Api, enabled: boolean) {
     const unsubscribeToken = onTokenRefresh(messaging, () => {
       void registerDevice(api).catch((err) => console.warn("Registering for reminders failed:", err));
     });
-    // iOS shows reminders from the APNs alert; Android reminders are data and shown by the app.
+    // iOS shows pushes from the APNs alert; on Android they are data and shown by the app.
     const unsubscribeMessages =
       Platform.OS === "android"
         ? onMessage(messaging, (message) => {
-            if (message.data) void presentReminder(message.data);
+            if (!message.data) return;
+            void presentSimulationReady(message.data).then((shown) => {
+              if (!shown) return presentReminder(message.data!);
+            });
           })
         : () => {};
     return () => {

@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image, type ImageSource } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { View } from "react-native";
 
@@ -8,21 +8,24 @@ import { useThemeColors } from "@/theme/colors";
 
 /**
  * Square product picture: the photo just taken on this device (the product the user is setting up),
- * else the stored ImageKit photo, else a drop glyph.
+ * else the stored ImageKit photo (or a ready `source`, e.g. the user's own signed photo), else a
+ * drop glyph.
  */
 export function ProductThumb({
   imagePath,
   photoUri,
+  source: given,
   size,
   radius = 16,
 }: {
   imagePath: string | null;
   photoUri?: string | null;
+  source?: ImageSource | null;
   size: number;
   radius?: number;
 }) {
   const colors = useThemeColors();
-  const source = photoUri ? { uri: photoUri } : imagePath ? remoteImages.product(imagePath, size) : null;
+  const source = photoUri ? { uri: photoUri } : imagePath ? remoteImages.product(imagePath, size) : (given ?? null);
 
   return (
     <View

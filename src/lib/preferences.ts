@@ -1,10 +1,12 @@
 import { File, Paths } from "expo-file-system";
 
-// Small synchronous key/value store for app preferences (language, appearance).
+// Small synchronous key/value store for app preferences (language, appearance, dismissed hints).
 // Read synchronously at startup so the first frame already uses the saved values.
 type Preferences = {
   language?: string;
   appearance?: string;
+  /** "Don't show this again" on the Scan tab's "Ready to scan" sheet. */
+  skipPreScan?: boolean;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

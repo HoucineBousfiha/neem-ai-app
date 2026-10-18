@@ -1,0 +1,212 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { Fragment, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { TextLink } from "@/components/auth/form-bits";
+import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
+import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
+import { GlassSurface } from "@/components/glass/glass-surface";
+import { PrimaryButton } from "@/components/welcome/primary-button";
+import { currentLanguage } from "@/i18n";
+import { ApiError, useApi } from "@/lib/api";
+import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
+import type { ConcernRelevance } from "@/lib/product-analysis";
+import {
+  listSimulations,
+  loadScan,
+  newRequestId,
+  type ProductScanDto,
+  scanRelevance,
+  startSimulation,
+  useImageWidths,
+} from "@/lib/simulation-client";
+import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { useThemeColors } from "@/theme/colors";
+
+import { alertFlowError } from "./flow-errors";
+import { matchLabel } from "./product-analysis-screen";
+import { ProductCard, SectionTitle, StatusPill } from "./parts";
+
+/**
+ * Product & skin relevance: how the product lines up with each concern of the profile (a match
+ * that only the label's ingredients or claims can earn), labelled as AI-based and not medical
+ * advice. Continue starts the simulation; repeated taps reuse one request, so only one is made.
+ */
+export function RelevanceScreen({ flow }: { flow: Flow }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const api = useApi();
+  const widths = useImageWidths();
+  const draft = useFreeSimulationDraft();
+  const { scanId, profileId } = useLocalSearchParams<{ scanId: string; profileId: string }>();
+  const [scan, setScan] = useState<ProductScanDto | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [starting, setStarting] = useState(false);
+  // One request per scan and profile: a second tap (or a retry after a lost answer) is the same request.
+  const [requestId] = useState(newRequestId);
+
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace(flowPath(flow, "analysis")));
+
+  useEffect(() => {
+    if (!scanId || !profileId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        let loaded = await loadScan(api, scanId, widths.thumb);
+        if (!loaded.relevance || loaded.relevanceProfileId !== profileId || loaded.relevance.locale !== currentLanguage()) {
+          loaded = await scanRelevance(api, scanId, profileId, widths.thumb);
+        }
+        if (!cancelled) setScan(loaded);
+      } catch (err) {
+        console.warn("Loading relevance failed:", err);
+        if (!cancelled) setFailed(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, scanId, profileId, widths.thumb, attempt]);
+
+  const start = async () => {
+    if (!scan || !profileId || starting) return;
+    setStarting(true);
+    try {
+      const simulation = await startSimulation(api, { requestId, skinProfileId: profileId, productScanId: scan.id }, widths);
+      router.push({ pathname: flowPath(flow, "preparing"), params: { simulationId: simulation.id } });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "plus_required") {
+        router.push("/paywall");
+      } else if (err instanceof ApiError && err.code === "simulation_in_progress") {
+        // One simulation at a time: take the user to the one already running.
+        const [open] = await listSimulations(api, "open", widths).catch(() => []);
+        if (open) router.push({ pathname: flowPath(flow, "preparing"), params: { simulationId: open.id } });
+        else alertFlowError(t, err, "start-simulation");
+      } else {
+        alertFlowError(t, err, "start-simulation");
+      }
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const relevance = scan?.relevance ?? null;
+  const ranked = relevance ? [...relevance.concerns].sort((a, b) => b.match - a.match) : [];
+
+  return (
+    <View className="flex-1 bg-canvas">
+      <LeafBackdrop />
+
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <StepHeader title={t("relevance.title")} subtitle={t("relevance.subtitle")} onBack={flow === "plus" ? goBack : undefined} />
+
+        <View className="mt-5" style={{ paddingHorizontal: STEP_PADDING_X }}>
+          <ProductCard
+            photoUri={draft.productPhoto?.uri ?? scan?.imageUrl ?? null}
+            product={scan?.product ?? null}
+            badge={
+              relevance ? (
+                <StatusPill tone={relevance.score >= 5 ? "good" : "muted"} label={t(`relevance.level.${matchLabel(relevance.score)}`)} />
+              ) : undefined
+            }
+          />
+
+          {!relevance && !failed && (
+            <View className="mt-10 items-center">
+              <ActivityIndicator color={colors.mark} />
+            </View>
+          )}
+          {failed && !relevance && (
+            <View className="mt-8 items-center gap-3">
+              <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">{t("simulationFlow.errors.loadFailed")}</Text>
+              <TextLink
+                label={t("chooseModel.retry")}
+                onPress={() => {
+                  setFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+              />
+            </View>
+          )}
+
+          {relevance && (
+            <>
+              <SectionTitle>{t("relevance.mostRelevant")}</SectionTitle>
+              <GlassSurface radius={22} className="mt-3 px-4 py-2">
+                {ranked.map((item, i) => (
+                  <Fragment key={item.concern}>
+                    {i > 0 && <View className="h-px bg-accent/30 dark:bg-glass-edge/60" />}
+                    <MatchRow item={item} index={i} />
+                  </Fragment>
+                ))}
+              </GlassSurface>
+
+              {relevance.summary !== "" && (
+                <GlassSurface radius={22} className="mt-5 flex-row items-center gap-3.5 px-5 py-4">
+                  {/* Sage wash: the note reads as guidance. */}
+                  <View pointerEvents="none" className="absolute inset-0 rounded-[22px] bg-accent/25 dark:bg-highlight/50" />
+                  <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={22} tintColor={colors.mark} />
+                  <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[14px] leading-[20px] text-foreground">
+                    {relevance.summary}
+                  </Text>
+                </GlassSurface>
+              )}
+              <Text maxFontSizeMultiplier={1.3} className="mt-3 text-left font-sans text-[12px] leading-[17px] text-foreground-muted">
+                {t("relevance.disclaimer")}
+              </Text>
+            </>
+          )}
+        </View>
+      </ScrollView>
+
+      <View style={{ paddingHorizontal: STEP_PADDING_X, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
+        <PrimaryButton label={t("relevance.continue")} onPress={() => void start()} loading={starting} disabled={!relevance} />
+      </View>
+    </View>
+  );
+}
+
+/** One concern: name, match % and a bar that fills when the list appears. */
+function MatchRow({ item, index }: { item: ConcernRelevance; index: number }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const reduceMotion = useReducedMotion();
+  const fill = useSharedValue(reduceMotion ? item.match : 0);
+  useEffect(() => {
+    fill.value = reduceMotion
+      ? item.match
+      : withDelay(200 + index * 110, withTiming(item.match, { duration: 850, easing: Easing.out(Easing.cubic) }));
+  }, [fill, item.match, index, reduceMotion]);
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value}%` }));
+  const name = t(`skinConcerns.${item.concern}`);
+
+  return (
+    <View accessible accessibilityLabel={t("relevance.rowLabel", { concern: name, match: item.match, note: item.note })} className="py-3">
+      <View className="flex-row items-center">
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans-medium text-[15px] text-heading">
+          {name}
+        </Text>
+        <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-foreground-muted" style={{ fontVariant: ["tabular-nums"] }}>
+          {item.match}%
+        </Text>
+      </View>
+      <View className="mt-2 h-[5px] overflow-hidden rounded-full bg-accent/25 dark:bg-surface-muted">
+        <Animated.View className="h-full rounded-full" style={[{ backgroundColor: colors.mark }, fillStyle]} />
+      </View>
+      {item.note !== "" && (
+        <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-left font-sans text-[12px] leading-[17px] text-foreground-muted">
+          {item.note}
+        </Text>
+      )}
+    </View>
+  );
+}
