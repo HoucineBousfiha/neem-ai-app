@@ -29,6 +29,16 @@ export function NeemMark({ size = 36, reversed = false }: { size?: number; rever
 }
 
 /** Mark, "Neem" wordmark and the tagline, as in the app's BrandLockup. */
+/** The leaf glyph alone: the Neem mark's heart, the Neem Assistant's sign (as in the app). */
+export function NeemLeaf({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="30 33 54 54" aria-hidden="true">
+      <path d={LEAF} fill="var(--logo-front)" />
+      <path d={VEIN} fill="none" stroke="var(--canvas)" strokeWidth={2.6} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function BrandLockup({ size = "md", reversed = false }: { size?: "sm" | "md"; reversed?: boolean }) {
   const sm = size === "sm";
   return (

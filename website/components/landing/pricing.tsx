@@ -16,6 +16,7 @@ const PLUS = [
   "Full timeline: Day 0, 30, 60 & 90",
   "New skin profile anytime",
   "Every simulation saved",
+  "Neem AI skincare assistant",
 ];
 
 export function Pricing() {

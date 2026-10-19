@@ -6,12 +6,12 @@ import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { TextLink } from "@/components/auth/form-bits";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { ErrorState } from "@/components/states/error-state";
 import { useApi } from "@/lib/api";
 import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
 import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
@@ -74,10 +74,7 @@ export default function History() {
             </SkeletonGroup>
           )}
           {state.status === "error" && (
-            <View className="items-center gap-3 py-8">
-              <Text className="text-center font-sans text-[15px] text-foreground-muted">{t("simulationFlow.errors.loadFailed")}</Text>
-              <TextLink label={t("chooseModel.retry")} onPress={() => void load()} />
-            </View>
+            <ErrorState onRetry={() => void load()} />
           )}
           {state.status === "ready" &&
             (state.simulations.length === 0 ? (

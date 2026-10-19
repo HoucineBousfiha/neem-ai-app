@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { I18nManager, useWindowDimensions } from "react-native";
 
 import { MenuPanel } from "@/components/menu/menu-panel";
+import { useInboxRefresh } from "@/lib/notifications/inbox";
 import { useThemeColors } from "@/theme/colors";
 
 /**
@@ -13,6 +14,9 @@ export default function MainLayout() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { width } = useWindowDimensions();
+  // The notification inbox's unread count, fresh while the app runs: the menu button's red light
+  // and the menu's badge read it.
+  useInboxRefresh();
 
   return (
     <Drawer

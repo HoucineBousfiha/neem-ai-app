@@ -117,14 +117,45 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "assistant",
+    title: "Neem AI assistant",
+    content: (
+      <>
+        <h3>What can the assistant do?</h3>
+        <p>
+          Open the <strong>Neem AI</strong> tab (Neem Plus). Ask about your skin, a product you scanned, your routine, today’s tasks or a past
+          simulation: the assistant already knows them, so you don’t need to explain. It can also offer to start a simulation, pause or resume
+          a routine, or tick off a task. Nothing happens until you tap <strong>Confirm</strong> on its card.
+        </p>
+        <h3>It asks me to scan a product</h3>
+        <p>
+          The assistant can only use products you have scanned and whose label could be read. Tap <strong>Scan a product</strong>, then ask
+          again.
+        </p>
+        <h3>How do I save or clear a conversation?</h3>
+        <p>
+          Tap <strong>⋯</strong> at the top of the assistant. <strong>Save conversation</strong> keeps it in{" "}
+          <strong>Saved conversations</strong>, which appears in the same menu once you have saved one. <strong>Clear conversation</strong>{" "}
+          deletes a conversation you haven’t saved; a saved one stays in your saved list until you remove it.
+        </p>
+        <h3>It won’t answer my question</h3>
+        <p>
+          The assistant only answers questions about skincare and your Neem data. Its answers are general information, not medical advice: for
+          a skin condition or a reaction to a product, see a dermatologist. There is also a daily message limit; if you reach it, try again the
+          next day.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "plus",
     title: "Neem Plus and billing",
     content: (
       <>
         <h3>What does Neem Plus include?</h3>
         <p>
-          More simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, a new skin profile anytime, and all your simulations
-          saved. You can choose a monthly or yearly plan.
+          More simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, a new skin profile anytime, all your simulations
+          saved, and the Neem AI assistant. You can choose a monthly or yearly plan.
         </p>
         <h3>How do I cancel?</h3>
         <p>
@@ -162,8 +193,8 @@ const sections: LegalSection[] = [
         </p>
         <h3>How do I delete my account?</h3>
         <p>
-          Go to <strong>Profile → Delete account</strong>. Your account, skin profiles, scans, simulations, routines and images are permanently
-          deleted. Remember to cancel any subscription in your store account. See our <Link href="/privacy#retention">Privacy Policy</Link> for
+          Go to <strong>Profile → Delete account</strong>. Your account, skin profiles, scans, simulations, routines, assistant conversations
+          and images are permanently deleted. Remember to cancel any subscription in your store account. See our <Link href="/privacy#retention">Privacy Policy</Link> for
           details.
         </p>
       </>

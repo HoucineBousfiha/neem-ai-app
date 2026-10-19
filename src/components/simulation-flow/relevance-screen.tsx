@@ -6,12 +6,12 @@ import { ScrollView, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TextLink } from "@/components/auth/form-bits";
 import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { ErrorState } from "@/components/states/error-state";
 import { currentLanguage } from "@/i18n";
 import { ApiError, useApi } from "@/lib/api";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
@@ -149,11 +149,9 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
             </SkeletonGroup>
           )}
           {failed && !relevance && (
-            <View className="mt-8 items-center gap-3">
-              <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">{t("simulationFlow.errors.loadFailed")}</Text>
-              <TextLink
-                label={t("chooseModel.retry")}
-                onPress={() => {
+            <View className="mt-6">
+              <ErrorState
+                onRetry={() => {
                   setFailed(false);
                   setAttempt((n) => n + 1);
                 }}

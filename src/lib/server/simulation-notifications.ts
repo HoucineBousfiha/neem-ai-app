@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { productScans, pushDevices, simulations } from "@/db/schema";
 import { fcmConfigured, sendFcm } from "@/lib/server/fcm";
+import { recordNotification } from "@/lib/server/notifications";
 import { forgetDevice } from "@/lib/server/reminders";
 import { simulationReadyMessage } from "@/lib/server/simulation-message";
 
@@ -39,6 +40,9 @@ export async function notifySimulationReady(simulationId: string) {
     const [scan] = await db.select({ extraction: productScans.extraction }).from(productScans).where(eq(productScans.id, sim.scanId));
     productName = scan?.extraction.name ?? scan?.extraction.brand ?? null;
   }
+
+  // In the app's notification inbox too (once, even if a step is retried).
+  await recordNotification(sim.userId, `simulation:${sim.id}`, { kind: "simulation_ready", simulationId: sim.id, productName });
 
   const devices = await db.select().from(pushDevices).where(eq(pushDevices.userId, sim.userId));
   let sent = 0;

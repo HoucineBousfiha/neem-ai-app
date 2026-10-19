@@ -8,6 +8,7 @@ import { reminderMessage, reminderText } from "./reminder-message.ts";
 import type { DueReminder } from "./reminders.ts";
 
 const reminder: DueReminder = {
+  userId: "user_test",
   routineId: "6f1c2b0e-8a4d-4c4e-9a51-3f0d7e2a9b11",
   deviceId: "0d2f7c1e-1111-4c4e-9a51-3f0d7e2a9b11",
   date: "2026-10-14",

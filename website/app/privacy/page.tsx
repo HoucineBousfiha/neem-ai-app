@@ -87,10 +87,19 @@ const sections: LegalSection[] = [
               </td>
             </tr>
             <tr>
+              <td>Assistant conversations</td>
+              <td>
+                If you use the Neem Assistant (Neem Plus): the messages you send it, its replies, the actions it offers (such as starting a
+                simulation or pausing a routine) and whether you confirmed them, and whether you saved a conversation. A saved conversation is
+                named after your first message in it.
+              </td>
+            </tr>
+            <tr>
               <td>Device and notifications</td>
               <td>
                 If you allow notifications: a push notification token, your device platform (iOS or Android), app language and time zone,
-                so reminders arrive at the right local time and in your language.
+                so reminders arrive at the right local time and in your language. The app also keeps a list of the notifications we sent you
+                (which reminder or result, and whether you read it), shown in the app’s Notifications screen.
               </td>
             </tr>
             <tr>
@@ -103,8 +112,9 @@ const sections: LegalSection[] = [
             <tr>
               <td>Diagnostics</td>
               <td>
-                Crash reports, error logs, performance traces and, for a sample of sessions, a privacy-masked replay of app screens (see
-                “Diagnostics” below). These are linked to your account identifier only, not to your name or email.
+                Crash reports, error logs, performance traces, the usage and cost of each AI request, counts of the Neem Assistant’s lookups and
+                actions (never the content of your messages) and, for a sample of sessions, a privacy-masked replay of app screens. These are
+                linked to your account identifier only, not to your name or email.
               </td>
             </tr>
           </tbody>
@@ -159,6 +169,9 @@ const sections: LegalSection[] = [
           <li>build your skin profile, analyse the products you scan and work out how relevant they are to your concerns;</li>
           <li>generate, store and show your simulations and their timeline summaries, in the language you choose;</li>
           <li>save your routines and send the reminders and “your simulation is ready” notifications you ask for;</li>
+          <li>
+            answer your questions in the Neem Assistant using your own Neem data, and carry out the actions you confirm there (Neem Plus);
+          </li>
           <li>provide Neem Plus, verify your subscription status and restore purchases;</li>
           <li>
             apply the Service’s rules fairly, for example granting one free simulation per person and enforcing fair-use limits on
@@ -186,17 +199,39 @@ const sections: LegalSection[] = [
         <ul>
           <li>your skin description and selected concerns, to build your skin profile;</li>
           <li>your product photos, to identify the product and read its label;</li>
-          <li>the face model image and your skin concerns, to generate and check your personalized Day 0 and later frames.</li>
+          <li>the face model image and your skin concerns, to generate and check your personalized Day 0 and later frames;</li>
+          <li>
+            for the Neem Assistant: your message, the last few messages of the conversation, your first name, the app language and date, a
+            short summary of your account (for example how many products you have scanned), and only the parts of your Neem data a question
+            needs (see below).
+          </li>
         </ul>
         <p>
-          We do not send OpenAI your name or email address. For text and image analysis, we instruct OpenAI not to store the request on its
-          platform. Under OpenAI’s API terms, data sent through its API is not used to train OpenAI’s models, and may be retained by OpenAI for a
+          We never send OpenAI your email address, and we send your first name only to the Neem Assistant, so it can address you. For text
+          and image analysis and for the Neem Assistant, we instruct OpenAI not to store the request on its platform. Under OpenAI’s API terms, data sent through its API is not used to train OpenAI’s models, and may be retained by OpenAI for a
           limited period for abuse monitoring. We do not use your photos, descriptions or results to train AI models of our own.
         </p>
         <p>
           When a product is identified with high confidence, its brand, name and category are added to a shared product catalog that helps
           recognize the same product for other users. Your photo and your identity are never added to it.
         </p>
+        <h3>The Neem Assistant</h3>
+        <ul>
+          <li>
+            <strong>Only what a question needs.</strong> To answer, the assistant looks up the relevant parts of your own data: your skin
+            profile, the products you scanned and what was read from their labels, your routines and today’s tasks, and your simulations.
+            It cannot see anyone else’s data, and it reads your data fresh each time rather than relying on old messages.
+          </li>
+          <li>
+            <strong>Nothing happens without you.</strong> The assistant can offer to start a simulation, pause or resume a routine, or tick
+            off a task. Nothing is done until you tap Confirm on its card, and then the same rules apply as anywhere else in the app (Neem
+            Plus, fair-use limits). It never changes your skin profile or your saved simulations.
+          </li>
+          <li>
+            <strong>Skincare only.</strong> The assistant answers questions about skincare and your Neem data, and declines other topics. Its
+            answers are general information, not medical advice.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -216,14 +251,15 @@ const sections: LegalSection[] = [
           <tbody>
             <tr>
               <td>Performance of a contract</td>
-              <td>Your account, skin profile, product analysis, simulations, routines, reminders and Neem Plus.</td>
+              <td>Your account, skin profile, product analysis, simulations, routines, reminders, the Neem Assistant and Neem Plus.</td>
             </tr>
             <tr>
               <td>Consent</td>
               <td>
                 Push notifications and camera or photo access (given through your device’s permission prompts, and withdrawable at any time in
-                your device settings). Where your skin description could be considered health information, we process it on the basis of your
-                explicit consent, which you give by entering it, and you can withdraw it by editing your profile or deleting your account.
+                your device settings). Where your skin description, or anything you tell the Neem Assistant about
+                your skin, could be considered health information, we process it on the basis of your explicit consent, which you give by
+                entering it, and you can withdraw it by editing your profile, clearing the conversation or deleting your account.
               </td>
             </tr>
             <tr>
@@ -285,7 +321,7 @@ const sections: LegalSection[] = [
             </tr>
             <tr>
               <td>OpenAI</td>
-              <td>AI analysis and image generation, as described above.</td>
+              <td>AI analysis, image generation and the Neem Assistant’s replies, as described above.</td>
             </tr>
             <tr>
               <td>RevenueCat</td>
@@ -321,6 +357,11 @@ const sections: LegalSection[] = [
           We keep your information for as long as your account is open. Your saved simulations stay available to you until you delete them with
           your account.
         </p>
+        <p>
+          <strong>Assistant conversations.</strong> Your current conversation is kept until you clear it. Clearing a conversation you haven’t
+          saved deletes it, with its messages and action records. A saved conversation is kept until you remove it from your saved
+          conversations or delete your account. Simulations the assistant started for you stay in your history like any other.
+        </p>
         <h3>Deleting your account</h3>
         <p>
           You can delete your account at any time in the app (Profile → Delete account). When you do, we:
@@ -329,7 +370,8 @@ const sections: LegalSection[] = [
           <li>delete your account from our sign-in provider, which also signs you out on every device;</li>
           <li>
             delete, in a single operation, your account record, skin profiles, product scans, simulations, personalized faces, routines,
-            completed tasks, notification devices and subscription record from our database;
+            completed tasks, Neem Assistant conversations (with their messages and action records), notification history, notification
+            devices and subscription record from our database;
           </li>
           <li>delete your customer record and purchase history from RevenueCat;</li>
           <li>delete the folder holding your product photos and generated images from ImageKit, a few minutes later, once any task already running has finished.</li>
@@ -380,7 +422,11 @@ const sections: LegalSection[] = [
             <strong>Edit</strong> your skin profile at any time; simulations already made keep the profile they were built from.
           </li>
           <li>
-            <strong>Notifications</strong>: turn reminders off for any routine, or disable notifications in your device settings.
+            <strong>Assistant conversations</strong>: clear the current conversation, or remove a saved one, from the assistant’s menu.
+          </li>
+          <li>
+            <strong>Notifications</strong>: turn reminders off for any routine, or disable notifications in your device settings; delete
+            any notification, or clear them all, in the app’s Notifications screen.
           </li>
           <li>
             <strong>Camera and photos</strong>: change access in your device settings.

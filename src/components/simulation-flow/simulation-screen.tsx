@@ -24,6 +24,7 @@ import { DaySlider, SNAP_SPRING } from "@/components/simulation/day-slider";
 import { AboutSheet } from "@/components/simulation/about-sheet";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { ErrorState } from "@/components/states/error-state";
 import { useApi } from "@/lib/api";
 import { isActive, retrySimulation, useImageWidths, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
@@ -55,7 +56,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
   const viewport = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const { simulationId, from } = useLocalSearchParams<{ simulationId: string; from?: string }>();
-  const { simulation, error, replace } = useSimulation(simulationId);
+  const { simulation, error, replace, reload } = useSimulation(simulationId);
   // Back from the paywall with Neem Plus: the locked days are generated now.
   useUnlockWithPlus(simulation, replace);
 
@@ -136,9 +137,13 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
       ) : (
         <View className="flex-1 items-center justify-center gap-3 px-10">
           {error ? (
-            <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-              {t(error === "not_found" ? "simulationFlow.errors.notFound" : "simulationFlow.errors.loadFailed")}
-            </Text>
+            <View className="self-stretch">
+              <ErrorState
+                reason={error === "not_found" ? "notFound" : "auto"}
+                body={error === "not_found" ? t("simulationFlow.errors.notFound") : undefined}
+                onRetry={() => void reload()}
+              />
+            </View>
           ) : (
             // The face on its way: a portrait-shaped block where it will appear.
             <SkeletonGroup label={t("simulationFlow.loading")}>

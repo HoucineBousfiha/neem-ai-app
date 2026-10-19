@@ -195,6 +195,10 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
               <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
               <Stack.Screen name="profile" />
+              {/* From the menu: the notification inbox (reminders, simulation results). */}
+              <Stack.Screen name="notifications" />
+              {/* From the assistant's "⋯" menu: saved conversations with the Neem Assistant. */}
+              <Stack.Screen name="assistant-saved" />
               {/* From the profile: photo and name. From the menu or the profile: what Neem keeps and the user's choices. */}
               <Stack.Screen name="edit-profile" />
               <Stack.Screen name="privacy-center" />

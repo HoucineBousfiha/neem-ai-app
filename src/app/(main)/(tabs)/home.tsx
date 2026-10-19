@@ -17,6 +17,7 @@ import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useSplashDone } from "@/components/splash/animated-splash";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
 import { clearTaskReminders } from "@/lib/notifications/reminders";
 import {
@@ -276,14 +277,5 @@ function EmptySchedule() {
 
 function LoadError({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
-  return (
-    <GlassSurface radius={26} className="items-center px-6 py-7">
-      <Text maxFontSizeMultiplier={1.3} className="text-center font-sans text-[15px] leading-[22px] text-foreground">
-        {t("schedule.loadFailed")}
-      </Text>
-      <View className="mt-4">
-        <PrimaryButton compact label={t("schedule.retry")} onPress={onRetry} />
-      </View>
-    </GlassSurface>
-  );
+  return <ErrorState body={t("schedule.loadFailed")} onRetry={onRetry} />;
 }

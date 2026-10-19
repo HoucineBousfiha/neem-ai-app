@@ -380,6 +380,16 @@ export function usePurchases() {
  * Neem Plus for the UI: the server's mirror, or the store right after a purchase (before the
  * server has heard of it). The server still checks on its own before any paid action.
  */
+/**
+ * Known to be on Neem Free: the account has loaded and there is no Plus (false while loading, so
+ * nothing is locked before it's certain).
+ */
+export function useIsFree() {
+  const { state } = useAccount();
+  const plus = usePlus();
+  return state.status === "ready" && !plus;
+}
+
 export function usePlus() {
   const { state } = useAccount();
   const { storePlus } = usePurchases();

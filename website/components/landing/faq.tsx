@@ -27,7 +27,11 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "What happens after my free simulation?",
-    a: "Your free simulation stays saved, with Day 0 and Day 90. Neem Plus unlocks Day 30 and 60, unlimited simulations (fair use) and a new skin profile anytime.",
+    a: "Your free simulation stays saved, with Day 0 and Day 90. Neem Plus unlocks Day 30 and 60, unlimited simulations (fair use), a new skin profile anytime and the Neem AI assistant.",
+  },
+  {
+    q: "What is the Neem AI assistant?",
+    a: "A skincare assistant included with Neem Plus. Ask about your skin, a product you scanned, your routine or a past simulation, and it answers from your own Neem data. It can start a simulation or update a routine, but only after you tap Confirm. It gives general information, not medical advice.",
   },
   {
     q: "How do I cancel my subscription?",

@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 
+import { NeemLeaf } from "@/components/brand";
 import { CheckIcon } from "@/components/icons";
 import { CountUp, EASE_OUT, Reveal, TiltCard } from "@/components/motion";
 
@@ -97,7 +98,87 @@ export function Features() {
             </article>
           </TiltCard>
         </Reveal>
+
+        {/* Neem AI assistant (Neem Plus) */}
+        <Reveal delay={0.2} className="lg:col-span-2">
+          <TiltCard max={3}>
+            <article className="glass glass-sheen grid h-full gap-8 overflow-hidden rounded-[28px] p-7 sm:p-9 md:grid-cols-[1fr_1.1fr] md:items-center">
+              <div>
+                <span className="glass-lite inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-mark">
+                  <NeemLeaf size={13} /> Neem Plus
+                </span>
+                <h3 className="mt-4 font-display text-[26px] font-semibold text-heading">Neem AI, your skincare assistant</h3>
+                <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">
+                  Ask about your skin, a product you scanned, today’s routine or a past simulation. Neem already knows them, answers in a few
+                  words, and can start a simulation or update a routine once you confirm.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-[14px] text-foreground">
+                  {["Answers from your own skin profile and products", "Acts only when you tap Confirm", "Save the conversations you want to keep"].map(
+                    (item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <CheckIcon size={16} className="mt-0.5 shrink-0 text-mark" />
+                        {item}
+                      </li>
+                    ),
+                  )}
+                </ul>
+                <p className="mt-6 text-[10.5px] text-foreground-subtle">General skincare information, not medical advice.</p>
+              </div>
+
+              {/* A conversation in miniature: inner panels, never glass on glass. */}
+              <motion.div
+                className="reveal border-line flex flex-col gap-3 rounded-[22px] border bg-surface/60 p-5 dark:bg-surface/50"
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                variants={{ show: { transition: { staggerChildren: 0.35, delayChildren: 0.3 } } }}
+              >
+                <ChatLine side="end">Can I simulate the serum I scanned?</ChatLine>
+                <ChatLine side="start">Yes. It targets your dark spots. Want me to start a 90-day simulation?</ChatLine>
+                <motion.div
+                  variants={CHAT_ITEM}
+                  className="ms-9 rounded-[18px] border-line border bg-surface/90 p-4 shadow-[0_12px_28px_-20px_var(--glass-shadow)]"
+                >
+                  <p className="font-display text-[15px] font-semibold text-heading">Start a simulation</p>
+                  <p className="mt-0.5 text-[12px] text-foreground-muted">On your current skin profile. Ready in about a minute.</p>
+                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-brand to-[#125A35] px-4 py-1.5 text-[12.5px] font-semibold text-[#F7F2E8]">
+                    Confirm <CheckIcon size={13} />
+                  </span>
+                </motion.div>
+              </motion.div>
+            </article>
+          </TiltCard>
+        </Reveal>
       </div>
     </section>
+  );
+}
+
+const CHAT_ITEM = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT } },
+};
+
+/** One message in the assistant mock-up: the user's in forest at the end, Neem's in a light bubble with its leaf. */
+function ChatLine({ side, children }: { side: "start" | "end"; children: React.ReactNode }) {
+  if (side === "end") {
+    return (
+      <motion.p
+        variants={CHAT_ITEM}
+        className="max-w-[80%] self-end rounded-[18px] rounded-ee-[6px] bg-gradient-to-b from-brand to-[#125A35] px-4 py-2.5 text-[13.5px] text-[#F7F2E8]"
+      >
+        {children}
+      </motion.p>
+    );
+  }
+  return (
+    <motion.div variants={CHAT_ITEM} className="flex max-w-[92%] items-end gap-2">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-line border bg-surface">
+        <NeemLeaf size={15} />
+      </span>
+      <p className="rounded-[18px] rounded-es-[6px] border-line border bg-surface/90 px-4 py-2.5 text-[13.5px] text-foreground">
+        {children}
+      </p>
+    </motion.div>
   );
 }

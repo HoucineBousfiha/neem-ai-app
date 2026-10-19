@@ -9,7 +9,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 - **Promise:** "See what your skincare journey could look like before you start."
 - **Core loop:** Choose face → Describe skin → Scan product → Simulate → Explore Day 0/30/60/90 → Try another product.
 - **User:** skincare-curious consumers deciding whether a product is worth trying. No face upload in v1.
-- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, chatbot, treatment plans, web app. (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
+- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, treatment plans, web app. (A Neem Plus **assistant** was added later: see M9.) (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
 - **Platforms:** iOS + Android (dev builds via EAS; Expo Go not sufficient).
 - **Languages:** English, French, Arabic (full RTL). Picked on the welcome screen **before auth**; AI-generated text is produced in the selected language (brand/product names as printed, ingredients in INCI).
 
@@ -86,19 +86,22 @@ As built (`src/db/schema.ts`, migrations in `drizzle/`):
 | `routine_completions` | routine_id + date + slot, user_id, completed_at |
 | `push_devices` | id, user_id, token, platform, locale, time_zone |
 | `reminder_deliveries` | routine_id + device_id + date + minutes, claimed_at, sent_at (each reminder sent once) |
+| `assistant_conversations` | id, user_id, archived_at (the Neem Assistant's conversations; "New conversation" archives the open one) |
+| `assistant_messages` | id, conversation_id, user_id, role, content, request_id (user messages, idempotent), reply_to (one reply each), attachments jsonb (references to actions, simulations, products, a scan button) |
+| `assistant_actions` | id, user_id, conversation_id, message_id, kind (start_simulation/pause_routine/resume_routine/complete_task), input jsonb, status (proposed/running/completed/failed/cancelled/expired), result (simulationId), error_code |
 
 Planned, not built yet: `events` (id, user_id, name, props jsonb, created_at) for funnel metrics, and `app_config` (caps, prompt versions, feature flags; the caps are constants in `src/lib/server/simulations.ts` for now).
 
 Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, uneven_tone, redness, dryness, uneven_texture, large_pores} (the chips), plus {flaking, dullness} read only from the description; severity ∈ {mild, moderate, high}.
 
 ## Progress checklist
-Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests (138) pass.
+Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests (152) pass.
 
 **M0 — Foundations**
 - [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
 - [x] Project setup: design tokens (`global.css`, `tailwind.config.js`, `src/theme/colors.ts`, light + dark), fonts (Playfair Display / Inter), base UI components, luxury glass primitives (`src/components/glass/`)
 - [x] i18n (EN/FR/AR) + RTL handling + language picker on welcome (also in the side menu)
-- [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0019`)
+- [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0022`)
 - [x] Local backend: Expo API routes + Inngest Dev Server wiring
 - [x] Sentry (client + API routes), org `imhcndev`: the app reports to `neem-app` (`src/app/_layout.tsx`); API routes and Inngest functions report to `neem-server` (`src/lib/server/sentry.ts`, runtime-neutral `@sentry/core`, works in Node and on EAS Hosting). Still needed: an `imhcndev` org token as `SENTRY_AUTH_TOKEN` for source maps
 
@@ -146,6 +149,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Routine setup and edit: morning/evening, "Follow product recommendations" or my own days, pause and resume
 - [x] Home: today's tasks card, week strip, tasks per time of day with check-off, product shelf
 - [x] Routine reminders: push notifications (Firebase Cloud Messaging) at the chosen times, with snooze; sent by `send-routine-reminders`
+- [x] Notification inbox (`notifications` table, `/api/notifications`, `src/app/notifications.tsx`): every reminder and "simulation ready" push is kept once per user (facts only, written in the app's language); "Notifications" in the menu with an unread badge; read all, clear all, and per notification open (marks read), mark read or delete
 
 **M7 — Settings & compliance**
 - [x] Profile/settings: language and appearance (Light/Dark/System) in the side menu; subscription details, manage and restore on the profile; delete account (data + ImageKit images, `delete-user`)
@@ -155,6 +159,14 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Menu: Support (Help & Support, Report a problem, Rate Neem, Share Neem), Privacy & legal, app version. "Rate Neem" opens the store's review page (hidden on iOS until `EXPO_PUBLIC_APP_STORE_ID` is set)
 - [x] Privacy center: what Neem keeps, notifications, name and photo, request a copy of the data (email), legal documents, delete account (`privacy-center`)
 - [x] Report a problem: topic, description and optional screenshot sent as Sentry user feedback, with an email fallback (`report-problem`)
+
+**M9 — Neem Assistant (Neem Plus)** (not in the original spec)
+- [x] Tab bar: Home · Assistant · History in the native iOS bar; Scan as a round glass button floating above the bar's end (`scan-button.tsx`); Android's glass bar has Scan as a separate round button at its end
+- [x] Neem Assistant tab (`(tabs)/assistant.tsx`, edge to edge above the native tab bar; Back leads to Home; the message field narrows on a spring to sit beside the floating Scan button): the Neem leaf as the assistant's sign (`leaf-badge.tsx`, `brand/neem-leaf.tsx`; also its tab icon, labelled "Neem AI"), the routine photo as backdrop (night version in dark mode), a glass top bar (Back, Neem with its state, "⋯" options), conversation with suggestions, thinking state, failed-message retry (same request id), action cards (confirm, working, done, failed, cancelled, expired), simulation/product/scan cards, new conversation; for Neem Free the tab opens the paywall directly (no in-between screen; reached another way, it goes to Home with the paywall over it)
+- [x] Server (`src/lib/server/assistant*.ts`, `/api/assistant`, `/messages`, `/actions/[id]`): Plus checked on every request; OpenAI tool calling (`toolTurn`) over user-scoped reads (skin profile, scans, routines and tasks, simulations) and proposals; conversation memory kept apart from the data (always re-read through the tools); 80 messages/day; at most 4 model turns and 10 tool calls per message; cost per call in Sentry (task `assistant`)
+- [x] Actions run the existing code paths once confirmed, with the action id as request id: `createSimulation` + `simulation/requested` (same pipeline, Plus image tier, fair-use caps, one run at a time; results land in History), `routine/update.requested` (pause/resume), `setTaskCompleted`. Duplicate offers are reused; re-simulating the same product on the same profile needs the user's explicit OK; offers lapse after 24 h
+- [x] Account deletion removes the assistant's conversations, messages and actions
+- [ ] Visual QA of the full-screen assistant in Light, Dark and Arabic (needs the dev server)
 
 **M8 — Release readiness**
 - [ ] Decide hosting (revisit R2) + preview environment
@@ -172,7 +184,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **Observability** (not in the original spec)
 - [x] Sentry user feedback from Report a problem (topic tag, screenshot, replay when one was recorded)
 - [x] Billing trail: purchase and restore outcomes (app) and Plus refreshes / RevenueCat webhooks (server) as Sentry logs; billing errors as issues, tagged `area:billing`
-- [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
+- [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, `assistant`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
 
 **Website** (`website/`, not in the original spec)
 - [x] Next.js static site on Cloudflare Workers (`neem-website.neemai.workers.dev`, `npm run deploy`): landing page with liquid-glass navbar, app splash intro, animated hero leaves, scroll motion; EN only, light/dark/system; images from ImageKit

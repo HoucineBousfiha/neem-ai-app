@@ -29,12 +29,27 @@ Audited against the repository on 19 October 2026 (commit `bd08865`). Paths are 
 | Signed delivery URLs that expire (about a day for display, 15 min for server reads) | `src/lib/server/imagekit.ts:34-56` |
 | OpenAI Responses API called with `store: false` | `src/lib/server/openai.ts:204-205` |
 | OpenAI image edits for Day 0 and frames (no `store` param on that endpoint) | `src/lib/server/openai.ts:253-278`, `src/lib/server/personalized-faces.ts:156` |
-| No user name or email in AI prompts | grep of `simulation-prompts.ts`, `openai.ts`, `skin-profiles.ts`, `product-scans.ts`, `personalized-faces.ts`, `simulations.ts`: no `firstName`/`email` |
+| No user name or email in AI prompts, except the first name in the Neem Assistant's instructions (disclosed) | grep of `simulation-prompts.ts`, `openai.ts`, `skin-profiles.ts`, `product-scans.ts`, `personalized-faces.ts`, `simulations.ts`: no `firstName`/`email`; `assistant-prompts.ts` uses `firstName` |
 | Shared product catalog: brand, name, category only, never the user's photo | `src/lib/server/product-scans.ts:93-112` |
 | AI output localized (EN/FR/AR) | `src/db/schema.ts:273, 374`; `src/app/api/me+api.ts:5` |
 | In-app disclaimers: "not medical advice", "not a medical diagnosis" | `src/i18n/locales/en.ts:325, 371, 380, 442-443, 649` |
 | Dictation is not live (mic icon only), and microphone permission is disabled | `src/components/simulation-flow/describe-skin-screen.tsx:131`; `app.json` `microphonePermission: false`, `recordAudioAndroid: false` |
 | Camera/photos used only for product photos (permission strings) | `app.json` `expo-camera`, `expo-image-picker` config |
+
+### Neem Assistant (Neem Plus)
+| Finding | Evidence |
+|---|---|
+| Plus checked on the server for every assistant request (conversation, messages, actions, saved conversations) | `src/app/api/assistant+api.ts`, `src/app/api/assistant/messages+api.ts`, `src/app/api/assistant/actions/[id]+api.ts`, `src/app/api/assistant/conversations+api.ts` (`hasPlus`) |
+| Stored: conversations (saved flag, title from the first message), messages, offered actions with status and outcome | `src/db/schema.ts` (`assistant_conversations`, `assistant_messages`, `assistant_actions`); `drizzle/0020_assistant.sql`, `drizzle/0021_assistant_saved.sql` |
+| Sent to OpenAI: the message, the last 12 messages, first name, language, date, an account summary (counts), and only the data a question's tool calls return | `src/lib/server/assistant.ts` (`replyTo`, `accountSummary`), `src/lib/server/assistant-prompts.ts` (`HISTORY_MESSAGES`, `assistantInstructions`), `src/lib/server/assistant-tools.ts` |
+| Responses API called with `store: false` for the assistant too | `src/lib/server/openai.ts` (`toolTurn`) |
+| Tools read only the signed-in user's rows | `src/lib/server/assistant-tools.ts` (every query filtered by `userId`; `findScan`, `findSimulation`, `findRoutine`) |
+| Actions run only after the user confirms; same code paths and limits as the app (Plus, fair use, one run at a time); offers expire after 24 h; never edits the skin profile or saved simulations | `src/lib/server/assistant.ts` (`decideAction`, `execute`), `src/lib/server/assistant-tools.ts` (`ACTION_TTL_MS`) |
+| Skincare-only scope, general information, not medical advice | `src/lib/server/assistant-prompts.ts` (`assistantInstructions`: Scope, Safety) |
+| Fair use: 80 messages per rolling day; at most 4 model turns and 10 lookups per message | `src/lib/server/assistant-prompts.ts` (`DAILY_MESSAGE_CAP`, `MAX_TOOL_ROUNDS`, `MAX_TOOL_CALLS`) |
+| Clear: an unsaved conversation is deleted with its messages and actions; a saved one is archived; saved ones can be removed | `src/lib/server/assistant.ts` (`clearConversation`, `deleteSavedConversation`) |
+| Account deletion removes assistant conversations, messages and actions | `src/lib/server/account-deletion.ts` |
+| Sentry: AI usage and cost per call; assistant logs carry counts and outcomes, never message content | `src/lib/server/sentry.ts` (`aiSpan`), `src/lib/server/assistant.ts` (`serverLog`) |
 
 ### Monetization and limits
 | Finding | Evidence |
@@ -52,6 +67,7 @@ Audited against the repository on 19 October 2026 (commit `bd08865`). Paths are 
 | Finding | Evidence |
 |---|---|
 | FCM token, platform, locale, time zone stored for reminders; removed on sign-out | `src/db/schema.ts:210-230`; `src/lib/notifications/push.ts:30-45`; `src/app/api/push-devices+api.ts:22` |
+| Notification inbox: one row per sent reminder or "simulation ready" (facts only, read flag); the user can read, delete or clear them; deleted with the account | `src/db/schema.ts` (`notifications`), `src/lib/server/notifications.ts`, `src/app/api/notifications+api.ts`, `src/lib/server/account-deletion.ts` |
 | Reminders and "simulation ready" pushes, OS permission prompt | `src/lib/notifications/push.ts:56`; `src/db/schema.ts:377` |
 | Sentry: `sendDefaultPii: false`, user tagged by Clerk ID only, 10% session replay (100% on error) with all text/images masked | `src/app/_layout.tsx:44-66, 123-125` |
 | No analytics or advertising SDKs (Firebase app + messaging only) | `package.json` dependencies |
@@ -90,7 +106,7 @@ Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or 
 
 ## 3. Assumptions to confirm
 
-- **Health data.** Skin descriptions (acne, redness…) may count as health data under GDPR Art. 9. The policy relies on explicit consent given by entering the description. A lawyer should decide whether a separate consent screen is needed for EU users.
+- **Health data.** Skin descriptions (acne, redness…) may count as health data under GDPR Art. 9. The policy relies on explicit consent given by entering the description. A lawyer should decide whether a separate consent screen is needed for EU users. The same applies to what users tell the Neem Assistant about their skin; the policy covers it under the same consent, withdrawn by clearing the conversation.
 - **OpenAI retention.** The policy says API data isn't used for training and may be kept for a limited time for abuse monitoring, which reflects OpenAI's published API policy. Check it against your OpenAI agreement, and consider Zero Data Retention.
 - **Data processing agreements.** The policy says providers act under contracts that limit their use of the data. Make sure DPAs are in place with every listed provider, and SCCs where data leaves the EEA.
 - **Website.** Assumed hosted without cookies or analytics. Update "This website" in the policy if analytics are added.
@@ -102,5 +118,6 @@ Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or 
 
 Re-check both documents whenever any of these change: data collected (`src/db/schema.ts`), a new
 third-party SDK or API, fair-use limits, the free-credit rules, deletion behavior, or new features
-(e.g. own-face upload, dictation, compare). Own-face upload in particular would bring in biometric
+(e.g. own-face upload, dictation, compare), or a change to what the Neem Assistant can read or do
+(`src/lib/server/assistant-tools.ts`, `assistant-prompts.ts`). Own-face upload in particular would bring in biometric
 law (BIPA, GDPR Art. 9) and needs a substantial rewrite.

@@ -42,7 +42,8 @@ const sections: LegalSection[] = [
           Neem is an AI skincare simulator. It lets you choose a synthetic AI face model, describe your skin, scan a skincare product, and see an
           AI-generated preview of how the skin of that face model could look after using the product for 0, 30, 60 and 90 days. The Service also
           provides a skin profile, an analysis of the product and its relevance to your concerns, short timeline summaries, routines with
-          optional reminders, and a history of your saved simulations.
+          optional reminders, a history of your saved simulations and, with Neem Plus, the Neem Assistant, an AI assistant that answers
+          skincare questions using your Neem data and can carry out some actions for you once you confirm them.
         </p>
         <p>
           Neem does not use or accept photos of your own face. It does not sell products, and it is not affiliated with the brands whose
@@ -60,8 +61,8 @@ const sections: LegalSection[] = [
           <strong>
             Neem is not a medical device and does not provide medical advice, diagnosis or treatment.
           </strong>{" "}
-          Simulations, skin profiles, product analyses, relevance scores, routines and all other content are cosmetic, illustrative and for
-          general information only. They are not a prediction or promise of the results you will get: real results depend on many factors and
+          Simulations, skin profiles, product analyses, relevance scores, routines, the Neem Assistant’s answers and all other content are
+          cosmetic, illustrative and for general information only. They are not a prediction or promise of the results you will get: real results depend on many factors and
           vary from person to person.
         </p>
         <p>
@@ -117,8 +118,8 @@ const sections: LegalSection[] = [
         <h3>Neem Plus subscriptions</h3>
         <p>
           Neem Plus is an optional paid subscription, offered on a monthly or yearly basis. It includes the full Day 0, 30, 60 and 90 timeline,
-          additional simulations subject to the fair-use limits below, the ability to create a new skin profile at any time, and the saving of all
-          your simulations. The features included may change over time; we will not materially reduce the core features of a subscription
+          additional simulations subject to the fair-use limits below, the ability to create a new skin profile at any time, the saving of all
+          your simulations, and the Neem Assistant. The features included may change over time; we will not materially reduce the core features of a subscription
           period you have already paid for.
         </p>
         <ul>
@@ -154,7 +155,8 @@ const sections: LegalSection[] = [
         <h3 id="fair-use">Fair use</h3>
         <p>
           To keep the Service available and sustainable for everyone, simulations are subject to reasonable usage limits, including a maximum
-          number of simulations and image generations per day and per month, and one simulation in progress at a time. “Unlimited” in our offers
+          number of simulations and image generations per day and per month, one simulation in progress at a time, and a maximum number of
+          messages to the Neem Assistant per day. “Unlimited” in our offers
           means unlimited within these limits for normal personal use. We may adjust the limits to protect the Service, and we will not set them
           in a way that prevents normal personal use of Neem Plus.
         </p>
@@ -178,6 +180,10 @@ const sections: LegalSection[] = [
             brand, including in advertising;
           </li>
           <li>create multiple accounts or use other means to obtain more than one free simulation, or to bypass usage limits or payments;</li>
+          <li>
+            try to make the Neem Assistant ignore its rules or limits, reveal its instructions, or produce content unrelated to skincare and
+            your use of Neem;
+          </li>
           <li>
             access the Service through automated means (bots, scrapers, scripts) or through any interface other than the app, or interfere
             with, overload or disrupt the Service or its infrastructure;
@@ -203,8 +209,8 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          “<strong>Your Content</strong>” means the skin descriptions, concern selections, product photos and routine information you submit to
-          the Service. You retain all rights you hold in Your Content.
+          “<strong>Your Content</strong>” means the skin descriptions, concern selections, product photos, routine information and messages to
+          the Neem Assistant you submit to the Service. You retain all rights you hold in Your Content.
         </p>
         <p>
           You grant Neem a worldwide, non-exclusive, royalty-free license to host, store, reproduce, process, adapt and display Your Content, and
@@ -252,6 +258,40 @@ const sections: LegalSection[] = [
           Subject to these Terms, you may use Output generated for you for your own personal, non-commercial purposes. You are responsible for
           how you use Output, and you should independently evaluate it before relying on it.
         </p>
+      </>
+    ),
+  },
+  {
+    id: "neem-assistant",
+    title: "The Neem Assistant",
+    content: (
+      <>
+        <p>
+          The Neem Assistant is part of Neem Plus. It answers questions about skincare and about your use of Neem, using the information in your
+          account, and declines unrelated topics. In addition to the section above on AI-generated output:
+        </p>
+        <ul>
+          <li>
+            <strong>General information only.</strong> The assistant does not diagnose, prescribe or replace a dermatologist or other
+            healthcare professional, and it is not for emergencies. Its answers can be incomplete or wrong; check important information
+            against the product’s label and with a professional.
+          </li>
+          <li>
+            <strong>Actions you confirm.</strong> The assistant can offer to start a simulation, pause or resume a routine, or mark a task as
+            done. Nothing happens until you confirm it on its card, and you are responsible for checking an action before confirming it. A
+            simulation started this way follows the same rules as any other, including Neem Plus and the fair-use limits, and appears in your
+            history. Offers you don’t confirm expire.
+          </li>
+          <li>
+            <strong>Your conversations.</strong> You can save a conversation, view your saved conversations, and clear or remove them at any
+            time from the assistant’s menu. How we keep and delete them is described in our{" "}
+            <Link href="/privacy#retention">Privacy Policy</Link>.
+          </li>
+          <li>
+            <strong>Availability.</strong> The assistant relies on third-party AI services and may occasionally be slow or unavailable. It is
+            subject to the fair-use limits above, and we may change how it works as we improve it.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -358,7 +398,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           <strong>By you.</strong> You may stop using the Service at any time and delete your account from the app (Profile → Delete account).
-          Deletion is permanent: your account, skin profiles, scans, simulations, routines and images are deleted as described in our{" "}
+          Deletion is permanent: your account, skin profiles, scans, simulations, routines, assistant conversations and images are deleted as described in our{" "}
           <Link href="/privacy#retention">Privacy Policy</Link> and cannot be recovered. Remember to cancel any subscription in your Store account
           separately.
         </p>

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Fragment, type ReactNode, useState } from "react";
 import { useColorScheme } from "nativewind";
@@ -646,7 +647,7 @@ function ProductCard({
 }
 
 /** The product's plan in a line: "3 days a week · Evening" (days, then the times it names). */
-export function labelSummary(label: LabelDirections, t: ReturnType<typeof useTranslation>["t"]) {
+export function labelSummary(label: LabelDirections, t: TFunction) {
   const days = labelAllowsDaily(label)
     ? t("routineSetup.planDaily")
     : label.timesPerWeek <= 1
