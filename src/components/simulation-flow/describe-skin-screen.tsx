@@ -9,6 +9,7 @@ import { ConcernChip } from "@/components/free-simulation/concern-chip";
 import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
 import { profileInputKey, useFreeSimulationDraft } from "@/lib/free-simulation-draft";
@@ -33,6 +34,9 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
   const { purpose, returnTo } = useLocalSearchParams<{ purpose?: string; returnTo?: string }>();
   const editing = flow === "plus" && purpose === "edit";
   const savedInput = useRef<string | null>(null);
+  // The saved description on its way: a skeleton in the field, and the field and chips wait for it
+  // (so nothing typed or picked meanwhile is overwritten when it arrives).
+  const [loadingSaved, setLoadingSaved] = useState(editing);
   useEffect(() => {
     if (!editing) return;
     let cancelled = false;
@@ -42,14 +46,15 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
         savedInput.current = profileInputKey(saved.description, new Set(saved.selectedConcerns));
         fillInput(saved.description, saved.selectedConcerns);
       })
-      .catch((err) => console.warn("Loading the saved skin profile failed:", err));
+      .catch((err) => console.warn("Loading the saved skin profile failed:", err))
+      .finally(() => !cancelled && setLoadingSaved(false));
     return () => {
       cancelled = true;
     };
     // Once, when the editor opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
-  const canContinue = description.trim().length > 0 || concerns.size > 0;
+  const canContinue = !loadingSaved && (description.trim().length > 0 || concerns.size > 0);
 
   // Opened from a link or after a reload there is no history: go to the flow's start instead.
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(flow === "free" ? "/free-simulation" : "/home"));
@@ -97,7 +102,14 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
                   className="absolute inset-0 rounded-[20px] border-[1.5px] border-brand dark:border-mark"
                 />
               )}
+              {loadingSaved && (
+                <SkeletonGroup label={t("simulationFlow.loading")} className="absolute inset-x-4 top-[22px]">
+                  <SkeletonText lines={3} lineHeight={13} gap={11} lastWidth="45%" />
+                </SkeletonGroup>
+              )}
               <TextInput
+                editable={!loadingSaved}
+                style={{ opacity: loadingSaved ? 0 : 1 }}
                 accessibilityLabel={t("describeSkin.inputLabel")}
                 value={description}
                 onChangeText={setDescription}
@@ -135,7 +147,11 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
               {t("describeSkin.commonConcerns")}
             </Text>
 
-            <View className="mt-4 flex-row flex-wrap gap-x-2 gap-y-[11px]">
+            <View
+              pointerEvents={loadingSaved ? "none" : "auto"}
+              className="mt-4 flex-row flex-wrap gap-x-2 gap-y-[11px]"
+              style={{ opacity: loadingSaved ? 0.55 : 1 }}
+            >
               {SKIN_CONCERNS.map((concern) => (
                 <ConcernChip
                   key={concern}

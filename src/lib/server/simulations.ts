@@ -7,7 +7,6 @@ import {
   personalizedFaces,
   productScans,
   referenceInventories,
-  routines,
   simulationFrames,
   simulations,
   skinProfiles,
@@ -19,11 +18,11 @@ import { type FaceFraming, parseFaceFraming } from "@/lib/face-framing";
 import { WIDTH_BUCKETS } from "@/lib/image-widths";
 import { cropOf, parseInventory, type ReferenceInventory } from "@/lib/reference-inventory";
 import { type Relevance, unverifiedFields } from "@/lib/product-analysis";
-import { isUuid } from "@/lib/routine-schedule";
+import { isUuid, type LabelDirections } from "@/lib/routine-schedule";
 import { buildSimulationPlan, type GeneratedDay, GENERATED_DAYS, type SimulationPlan } from "@/lib/simulation-plan";
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { hasPlus } from "@/lib/server/entitlements";
-import { deleteFolder, downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
+import { downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import {
   EDIT_INPUT,
   editImage,
@@ -138,6 +137,8 @@ export type SimulationDto = {
     verified: boolean;
     unverified: string[];
     imageUrl: string;
+    /** The AI's usage plan for the product (its routine's "Follow product recommendations"); null on older scans. */
+    usage: LabelDirections | null;
   };
   relevance: Pick<Relevance, "score" | "targeted"> | null;
   /** Day 0 is settled: the face model with the user's skin profile applied (or its own photo). */
@@ -237,6 +238,7 @@ export function simulationDto(loaded: Loaded, widths: Widths): SimulationDto {
       verified: product.verified,
       unverified: product.unverified,
       imageUrl: signedImageUrl(product.imagePath, widths.thumb),
+      usage: scan.extraction.usage ?? null,
     },
     relevance: relevance ? { score: relevance.score, targeted: relevance.targeted } : null,
     dayZeroReady: sim.dayZeroImagePath !== null || sim.plan !== null,
@@ -542,6 +544,15 @@ const hasFinalDay = (frames: Pick<SimulationFrame, "day" | "status">[]) => frame
 export async function findSavableSimulation(userId: string, id: unknown) {
   const sim = await findSimulation(userId, id);
   return sim && (await isSavable(sim.id)) ? sim : null;
+}
+
+/** The usage plan product analysis worked out for a simulation's product; null when it has none. */
+export async function simulationUsagePlan(sim: Pick<Simulation, "productScanId">) {
+  const [scan] = await db
+    .select({ extraction: productScans.extraction })
+    .from(productScans)
+    .where(eq(productScans.id, sim.productScanId));
+  return scan?.extraction.usage ?? null;
 }
 
 async function isSavable(simulationId: string) {
@@ -962,16 +973,4 @@ export async function failSimulation(simulationId: string, errorCode: string) {
     .update(simulations)
     .set({ status: "failed", errorCode, ...(final && { savedAt: savedNow }), updatedAt: new Date() })
     .where(and(eq(simulations.id, simulationId), ne(simulations.status, "completed")));
-}
-
-// ---- Account deletion ---------------------------------------------------------------------------------------
-
-/** Deletes the user's profiles, scans, simulations and every image of theirs in ImageKit. */
-export async function deleteSimulationData(userId: string) {
-  await deleteFolder(userFolder(userId));
-  await db.update(routines).set({ simulationId: null }).where(eq(routines.userId, userId));
-  await db.delete(simulations).where(eq(simulations.userId, userId));
-  await db.delete(productScans).where(eq(productScans.userId, userId));
-  await db.delete(skinProfiles).where(eq(skinProfiles.userId, userId));
-  await db.delete(personalizedFaces).where(eq(personalizedFaces.userId, userId));
 }

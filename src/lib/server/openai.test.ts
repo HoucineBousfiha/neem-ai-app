@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { editImage, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, IMAGE_TIERS, imageEditForm, ProviderError, providerErrorFrom, responseText, structuredResponse } from "./openai.ts";
+import { CONNECT_RETRY_DELAYS_MS, editImage, failedToConnect, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, IMAGE_TIERS, imageEditForm, ProviderError, providerErrorFrom, responseText, structuredResponse } from "./openai.ts";
 
 const realFetch = globalThis.fetch;
 const reference = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
@@ -85,6 +85,53 @@ describe("provider errors", () => {
   it("fails clearly without an API key", async () => {
     delete process.env.OPENAI_API_KEY;
     await assert.rejects(editImage({ image: reference, prompt: "p" }), (err: ProviderError) => err.code === "not_configured");
+  });
+});
+
+describe("connection failures", () => {
+  // What Node's fetch throws when no address of the host could be connected to in time.
+  const connectFailure = () =>
+    Object.assign(new TypeError("fetch failed"), {
+      cause: { code: "ETIMEDOUT", errors: [{ code: "ETIMEDOUT", syscall: "connect" }, { code: "ENETUNREACH", syscall: "connect" }] },
+    });
+  const answer = () => Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: '{"ok":true}' }] }] });
+  const ask = () => structuredResponse({ name: "t", instructions: "i", content: [{ type: "input_text", text: "x" }], schema: {} });
+
+  it("tells a connection never opened from a request that may have reached OpenAI", () => {
+    assert.equal(failedToConnect(connectFailure()), true);
+    assert.equal(failedToConnect(Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND", syscall: "getaddrinfo" } })), true);
+    // The connection was open: the request may have been read (and an image edit billed).
+    assert.equal(failedToConnect(Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } })), false);
+    assert.equal(failedToConnect(new TypeError("fetch failed")), false);
+  });
+
+  it("sends again when the connection couldn't be opened, then succeeds", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls++;
+      if (calls === 1) throw connectFailure();
+      return answer();
+    }) as typeof fetch;
+    assert.deepEqual((await ask()).json, { ok: true });
+    assert.equal(calls, 2);
+  });
+
+  it("gives up after its retries with the reason in the message, and never resends after a reset", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls++;
+      throw connectFailure();
+    }) as typeof fetch;
+    await assert.rejects(ask(), (err: ProviderError) => err.code === "unavailable" && err.retryable && /fetch failed \(ETIMEDOUT\)/.test(err.message));
+    assert.equal(calls, 1 + CONNECT_RETRY_DELAYS_MS.length);
+
+    calls = 0;
+    globalThis.fetch = (async () => {
+      calls++;
+      throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } });
+    }) as typeof fetch;
+    await assert.rejects(ask(), (err: ProviderError) => /ECONNRESET/.test(err.message));
+    assert.equal(calls, 1);
   });
 });
 

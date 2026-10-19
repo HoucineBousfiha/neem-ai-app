@@ -5,9 +5,15 @@
 export const SLOTS = ["morning", "evening"] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** "label" follows verified product-label directions; "daily" is every day; "custom" is chosen weekdays. */
+/**
+ * "label" follows the product's usage plan (see LabelDirections); "custom" is chosen weekdays;
+ * "daily" is every day, kept only for routines saved before it left the setup screen.
+ */
 export const FREQUENCIES = ["label", "daily", "custom"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
+
+/** The choices the setup screen offers: the product's plan, or the user's own days. */
+export const CHOOSABLE_FREQUENCIES = ["label", "custom"] as const satisfies readonly Frequency[];
 
 export type RoutineStatus = "active" | "paused";
 
@@ -19,14 +25,17 @@ export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
 /**
- * Usage directions read from a product's label by product analysis, stored only when verified.
- * Null means the label isn't known: nothing may then be scheduled "as the label says".
+ * The product's usage plan, worked out by product analysis: the label's directions when they are
+ * printed and legible (basis "label"), else what the AI recommends for the product's type and
+ * actives (basis "product"). Products analyzed before plans existed fall back to their category.
  */
 export type LabelDirections = {
-  /** How many days a week the label says to use the product (7 is every day). */
+  /** How many days a week to use the product (7 is every day). */
   timesPerWeek: number;
-  /** Times of day the label names, when it names any. */
+  /** Times of day the plan names, when it names any. */
   times?: Slot[];
+  /** Where the plan comes from; absent on older plans. */
+  basis?: "label" | "product";
 };
 
 export type RoutineConfig = {
@@ -129,6 +138,54 @@ export function labelWeekdays(label: LabelDirections): number[] {
   return Array.from({ length: times }, (_, i) => (1 + Math.floor((i * 7) / times)) % 7).sort((a, b) => a - b);
 }
 
+/** Reads a usage plan from the AI's answer or a stored row; null when its shape is wrong. */
+export function parseUsagePlan(input: unknown): LabelDirections | null {
+  if (typeof input !== "object" || input === null) return null;
+  const raw = input as Record<string, unknown>;
+  if (typeof raw.timesPerWeek !== "number" || !Number.isFinite(raw.timesPerWeek)) return null;
+  const times = Array.isArray(raw.times) ? SLOTS.filter((slot) => (raw.times as unknown[]).includes(slot)) : [];
+  return {
+    timesPerWeek: Math.max(1, Math.min(7, Math.round(raw.timesPerWeek))),
+    times,
+    basis: raw.basis === "label" ? "label" : "product",
+  };
+}
+
+/**
+ * A plan from the product category alone, for products analyzed before plans existed (or named
+ * without a photo): common practice for each type of product.
+ */
+export function categoryUsagePlan(category: string | null): LabelDirections {
+  const plan = (timesPerWeek: number, times: Slot[]): LabelDirections => ({ timesPerWeek, times, basis: "product" });
+  switch (category) {
+    case "sunscreen":
+      return plan(7, ["morning"]);
+    case "cleanser":
+      return plan(7, ["morning", "evening"]);
+    case "exfoliant":
+      return plan(2, ["evening"]);
+    case "mask":
+      return plan(2, ["evening"]);
+    case "spot_treatment":
+    case "face_oil":
+      return plan(7, ["evening"]);
+    default:
+      return plan(7, []);
+  }
+}
+
+/**
+ * The plan a routine's "label" frequency schedules: the one saved with it (the AI's), else the
+ * catalog product's directions, else what suits its category, so following the product always works.
+ */
+export function routinePlan(
+  usagePlan: LabelDirections | null,
+  productDirections: LabelDirections | null,
+  category: string | null,
+): LabelDirections {
+  return usagePlan ?? productDirections ?? categoryUsagePlan(category);
+}
+
 // ---- Validation --------------------------------------------------------------------------------
 
 export type RoutineConfigError =
@@ -136,24 +193,14 @@ export type RoutineConfigError =
   | "no_time"
   /** "I'll choose my schedule" without any day. */
   | "no_weekdays"
-  /** "Follow the label" for a product whose directions aren't verified. */
-  | "label_unverified"
-  /** "Every day" for a product whose verified label says fewer days. */
-  | "label_not_daily"
   /** A reminder for a time of day the routine doesn't use. */
   | "reminder_unused_time";
 
-/**
- * Checks a configuration against the product's label. Product-label directions win: without
- * verified directions nothing is scheduled "as the label says", and a label that names fewer
- * days rules out "every day".
- */
-export function validateRoutineConfig(config: RoutineConfig, label: LabelDirections | null): RoutineConfigError[] {
+/** Checks a configuration: at least one time of day, a day for a custom schedule, reminders on used times. */
+export function validateRoutineConfig(config: RoutineConfig): RoutineConfigError[] {
   const errors: RoutineConfigError[] = [];
   if (!config.morning && !config.evening) errors.push("no_time");
   if (config.frequency === "custom" && config.weekdays.length === 0) errors.push("no_weekdays");
-  if (config.frequency === "label" && label === null) errors.push("label_unverified");
-  if (config.frequency === "daily" && label !== null && !labelAllowsDaily(label)) errors.push("label_not_daily");
   if (SLOTS.some((slot) => reminderOf(config, slot) !== null && !config[slot])) errors.push("reminder_unused_time");
   return errors;
 }
@@ -192,7 +239,7 @@ export function parseRoutineConfig(input: unknown): RoutineConfig | null {
 
 // ---- Schedule ----------------------------------------------------------------------------------
 
-/** The weekdays a routine's frequency uses (empty when it follows a label that isn't known). */
+/** The weekdays a routine's frequency uses (empty when it follows a plan that isn't known). */
 export function routineWeekdays(routine: Pick<ScheduledRoutine, "frequency" | "weekdays" | "label">): number[] {
   switch (routine.frequency) {
     case "daily":

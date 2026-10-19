@@ -6,6 +6,7 @@ import { Alert } from "react-native";
 import { alertFlowError } from "@/components/simulation-flow/flow-errors";
 import { PreScanSheet } from "@/components/scan/pre-scan-sheet";
 import { ProductScanner } from "@/components/scan/product-scanner";
+import { SkinProfileStrip } from "@/components/scan/skin-profile-strip";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
@@ -23,7 +24,8 @@ const close = () => (router.canGoBack() ? router.back() : router.replace("/home"
  * photo goes on to product analysis with the latest confirmed skin profile (or, if there is none
  * yet, to describing the skin first). Over the camera, a "Ready to scan" sheet first shows the face
  * and skin profile the simulation will use, each changeable (skipped when there is no profile yet,
- * or once the user ticked "Don't show this again").
+ * or once the user ticked "Don't show this again"). A card floating above the camera controls keeps
+ * that face and skin in view, with "Update" to describe the skin again.
  */
 export default function ScanProduct() {
   const { t } = useTranslation();
@@ -76,7 +78,14 @@ export default function ScanProduct() {
 
   return (
     <>
-      <ProductScanner photo={photo} onPhotoChange={setPhoto} onClose={close} onUsePhoto={() => void continueWithPhoto()} />
+      <ProductScanner
+        photo={photo}
+        onPhotoChange={setPhoto}
+        onClose={close}
+        onUsePhoto={() => void continueWithPhoto()}
+        // Above the controls: the face and skin this scan will be simulated on, with "Update".
+        accessory={noProfile ? undefined : <SkinProfileStrip profile={profile} />}
+      />
       {!sheetDone && !noProfile && <PreScanSheet profile={profile} onDone={finishSheet} />}
     </>
   );

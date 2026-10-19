@@ -3,12 +3,14 @@ import { useAuth } from "@clerk/expo";
 import { type Href, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { NeemMark } from "@/components/brand/neem-mark";
 import { FaceLockSheet } from "@/components/free-simulation/face-lock-sheet";
 import { FaceModelPicker, useFaceModelChoice } from "@/components/free-simulation/face-model-picker";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
+import { PulseDots } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
 import { faceCardWidth } from "@/lib/face-models";
@@ -103,7 +105,11 @@ export default function ChooseModel() {
           contentFit="cover"
           cachePolicy="memory-disk"
         />
-        <ActivityIndicator color={colors.mark} accessibilityLabel={t("freeSimulation.resuming")} />
+        {/* Only deciding which step to reopen (a moment): the mark breathes, no spinner. */}
+        <View accessible accessibilityLabel={t("freeSimulation.resuming")} className="items-center gap-5">
+          <NeemMark size={56} />
+          <PulseDots />
+        </View>
       </View>
     );
   }

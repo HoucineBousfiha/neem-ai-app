@@ -212,6 +212,8 @@ export async function enterManually(
     claims: [],
     confidence: "low",
     source: "manual",
+    // The AI's plan for this kind of product (no label was read), or its category's.
+    usage: parsed?.usage ?? null,
   };
   const [row] = await db
     .update(productScans)

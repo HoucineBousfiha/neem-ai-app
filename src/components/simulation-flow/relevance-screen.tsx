@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,6 +11,7 @@ import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { currentLanguage } from "@/i18n";
 import { ApiError, useApi } from "@/lib/api";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
@@ -121,9 +122,29 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
           />
 
           {!relevance && !failed && (
-            <View className="mt-10 items-center">
-              <ActivityIndicator color={colors.mark} />
-            </View>
+            // The match on its way: the section and its rows (concern, %, bar, note) in their places.
+            <SkeletonGroup label={t("simulationFlow.loading")}>
+              <View className="mt-6">
+                <Skeleton width={150} height={18} radius={9} />
+              </View>
+              <GlassSurface radius={22} className="mt-3 px-4 py-2">
+                {[0, 1, 2].map((i) => (
+                  <View key={i}>
+                    {i > 0 && <View className="h-px bg-accent/30 dark:bg-glass-edge/60" />}
+                    <View className="py-3">
+                      <View className="flex-row items-center justify-between">
+                        <Skeleton width="45%" height={14} radius={7} />
+                        <Skeleton width={34} height={12} radius={6} />
+                      </View>
+                      <Skeleton height={5} radius={3} className="mt-2.5" />
+                      <View className="mt-2">
+                        <Skeleton width="80%" height={11} radius={6} />
+                      </View>
+                    </View>
+                  </View>
+                ))}
+              </GlassSurface>
+            </SkeletonGroup>
           )}
           {failed && !relevance && (
             <View className="mt-8 items-center gap-3">

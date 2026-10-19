@@ -160,6 +160,9 @@ export const routines = pgTable(
     frequency: routineFrequency("frequency").notNull(),
     // Date.getDay() numbers for the custom frequency.
     weekdays: smallint("weekdays").array().notNull().default(sql`'{}'::smallint[]`),
+    // The product's usage plan when the routine was set up (the AI's, from the product analysis):
+    // what the "label" frequency schedules. Null on routines saved before plans existed.
+    usagePlan: jsonb("usage_plan").$type<LabelDirections>(),
     // Push reminder times for the morning and the evening task (minutes after local midnight, in
     // each device's time zone), or null for none. Sent by the send-routine-reminders Inngest function.
     morningReminder: smallint("morning_reminder_minutes"),

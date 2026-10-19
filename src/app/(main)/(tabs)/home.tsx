@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -10,8 +10,10 @@ import { FIRST_WEEKDAY } from "@/components/routine/routine-text";
 import { DaySummaryCard } from "@/components/schedule/day-summary-card";
 import { ProductShelf } from "@/components/schedule/product-shelf";
 import { RoutineSlots } from "@/components/schedule/routine-slots";
+import { ScheduleSkeleton, SlotsSkeleton } from "@/components/schedule/schedule-skeleton";
 import { WeekStrip } from "@/components/schedule/week-strip";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
+import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
@@ -21,6 +23,8 @@ import {
   completionKey,
   completionSummary,
   dueTasks,
+  type DateKey,
+  type Slot,
   type Task,
   toDateKey,
   weekOf,
@@ -49,52 +53,85 @@ export default function Home() {
   const [selected, setSelected] = useState(today);
   const week = weekOf(selected, FIRST_WEEKDAY);
   const range = { from: week[0], to: week[6] };
-  const { state, reload, replace } = useRoutines(range);
+  const { state, reload, patchCompletion } = useRoutines(range);
   const { setTask } = useRoutineActions();
-  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  // Ticks shown before the server has them: the user's latest choice per task (instant buttons).
+  const [intents, setIntents] = useState<ReadonlyMap<string, boolean>>(new Map());
+  // The latest choice per task for the saving loop, and the tasks whose loop is running.
+  const wanted = useRef(new Map<string, { routineId: string; date: DateKey; slot: Slot; completed: boolean }>());
+  const saving = useRef(new Set<string>());
 
   // Completions are only known for the week that was loaded; another week waits for its own.
   const loaded = state.status === "ready" && state.range.from === range.from ? state.data : null;
   const routines = state.status === "ready" ? state.data.routines : [];
-  const completed = useMemo(
-    () => new Set(loaded?.completions.map((c) => completionKey(c.routineId, c.date, c.slot)) ?? []),
-    [loaded],
-  );
+  const completed = useMemo(() => {
+    const set = new Set(loaded?.completions.map((c) => completionKey(c.routineId, c.date, c.slot)) ?? []);
+    for (const [key, done] of intents) {
+      if (done) set.add(key);
+      else set.delete(key);
+    }
+    return set;
+  }, [loaded, intents]);
 
   // The selected day's tasks, once its week's ticks are loaded.
   const selectedTasks = loaded ? dueTasks(routines, selected) : null;
   // Until the first load answers, assume there are routines, so the card doesn't flash "set one up".
   const hasRoutines = state.status !== "ready" || routines.length > 0;
 
-  const toggle = async (task: Task, done: boolean) => {
-    const key = completionKey(task.routineId, selected, task.slot);
-    if (pending.has(key)) return; // one request per task at a time
-    setPending((current) => new Set(current).add(key));
+  const setIntent = (key: string, done: boolean | null) =>
+    setIntents((current) => {
+      const next = new Map(current);
+      if (done === null) next.delete(key);
+      else next.set(key, done);
+      return next;
+    });
+
+  /**
+   * Sends one task's latest choice until the server has it: one request at a time per task, so
+   * quick taps (done, undone, done) end on the last one. Once saved, the tick joins the loaded week
+   * and stops being an intent. If it can't be saved, the row goes back to what the server has.
+   */
+  const save = async (key: string) => {
+    if (saving.current.has(key)) return; // the running loop picks up the new choice
+    saving.current.add(key);
+    let saved: boolean | null = null;
+    let sent: { routineId: string; date: DateKey; slot: Slot; completed: boolean } | null = null;
     try {
-      // Updates the screen only once the server has the change.
-      replace(await setTask(task.routineId, selected, task.slot, !done, range), range);
-      // Done: no snoozed reminder for it later, and its reminder leaves the notification list.
-      if (!done)
-        void clearTaskReminders({
-          routineId: task.routineId,
-          date: selected,
-          slot: task.slot,
-        });
+      for (;;) {
+        const want = wanted.current.get(key);
+        if (!want || want.completed === saved) break;
+        sent = want;
+        await setTask(want.routineId, want.date, want.slot, want.completed);
+        saved = want.completed;
+        // Done: no snoozed reminder for it later, and its reminder leaves the notification list.
+        if (saved) void clearTaskReminders({ routineId: want.routineId, date: want.date, slot: want.slot });
+      }
+      if (sent && saved !== null) patchCompletion(sent.routineId, sent.date, sent.slot, saved);
+      wanted.current.delete(key);
+      setIntent(key, null);
     } catch (err) {
       console.warn("Saving the task failed:", err);
+      // What the server has now: the last choice saved, else what was loaded.
+      if (sent && saved !== null) patchCompletion(sent.routineId, sent.date, sent.slot, saved);
+      wanted.current.delete(key);
+      setIntent(key, null);
       Alert.alert(t("schedule.taskFailedTitle"), t("schedule.taskFailed"), [{ text: t("schedule.ok") }]);
     } finally {
-      setPending((current) => {
-        const next = new Set(current);
-        next.delete(key);
-        return next;
-      });
+      saving.current.delete(key);
     }
+  };
+
+  // The row changes at once; the server catches up behind it.
+  const toggle = (task: Task, done: boolean) => {
+    const key = completionKey(task.routineId, selected, task.slot);
+    wanted.current.set(key, { routineId: task.routineId, date: selected, slot: task.slot, completed: !done });
+    setIntent(key, !done);
+    void save(key);
   };
 
   let content;
   if (state.status === "loading") {
-    content = <ActivityIndicator className="mt-10" />;
+    content = <ScheduleSkeleton />;
   } else if (state.status === "error") {
     content = <LoadError onRetry={() => void reload()} />;
   } else if (routines.length === 0) {
@@ -115,7 +152,10 @@ export default function Home() {
         </Animated.View>
         {/* A day without tasks needs no list: the card above already says it's a rest day. */}
         {selectedTasks === null ? (
-          <ActivityIndicator className="mt-6" />
+          // Another week's ticks on their way: the task card's shape, not a spinner.
+          <SkeletonGroup label={t("simulationFlow.loading")}>
+            <SlotsSkeleton />
+          </SkeletonGroup>
         ) : selectedTasks.length > 0 ? (
           <Animated.View entering={rise(200)}>
             {/* Another day: its tasks fade in, rather than swapping in place. */}
@@ -126,8 +166,7 @@ export default function Home() {
                 tasks={selectedTasks}
                 routines={routines}
                 completed={completed}
-                pending={pending}
-                onToggle={(task, done) => void toggle(task, done)}
+                onToggle={toggle}
               />
             </Animated.View>
           </Animated.View>

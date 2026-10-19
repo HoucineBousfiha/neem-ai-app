@@ -127,6 +127,20 @@
       "when": 1792350811641,
       "tag": "0017_auto_save_simulations",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792354480937,
+      "tag": "0018_purge_soft_deleted_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792359643623,
+      "tag": "0019_routine_usage_plan",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, I18nManager, Pressable, ScrollView, Text, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 
 import { TextLink } from "@/components/auth/form-bits";
@@ -11,6 +11,7 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScreen } from "@/components/tabs/tab-screen";
+import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useApi } from "@/lib/api";
 import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
 import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
@@ -61,7 +62,12 @@ export default function History() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(150).duration(450)} className="gap-4">
-          {state.status === "loading" && <ActivityIndicator className="mt-6" />}
+          {state.status === "loading" && (
+            <SkeletonGroup label={t("simulationFlow.loading")} className="gap-4">
+              <SavedSimulationSkeleton />
+              <SavedSimulationSkeleton />
+            </SkeletonGroup>
+          )}
           {state.status === "error" && (
             <View className="items-center gap-3 py-8">
               <Text className="text-center font-sans text-[15px] text-foreground-muted">{t("simulationFlow.errors.loadFailed")}</Text>
@@ -101,7 +107,8 @@ function SavedSimulation({ simulation, latest, now }: { simulation: SimulationDt
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[isNew ? t("history.newBadge") : null, t("history.openLabel", { product: title }), savedOn].filter(Boolean).join(", ")}
-      onPress={() => router.push({ pathname: "/simulate/simulation", params: { simulationId: simulation.id } })}
+      // From History the result is only looked at: no routine step at the end of it.
+      onPress={() => router.push({ pathname: "/simulate/simulation", params: { simulationId: simulation.id, from: "history" } })}
     >
       {({ pressed }) => (
         <GlassSurface radius={26} className="px-5 pb-4 pt-4" style={{ opacity: pressed ? 0.85 : 1 }}>
@@ -196,6 +203,34 @@ function DayFace({
         {label}
       </Text>
     </View>
+  );
+}
+
+/** A saved simulation on its way: the card's own shape (date, Day 0 → Day 90, product). */
+function SavedSimulationSkeleton() {
+  return (
+    <GlassSurface radius={26} className="px-5 pb-4 pt-4">
+      <Skeleton width={128} height={13} radius={7} />
+      <View className="mt-4 flex-row items-center justify-center gap-4">
+        <View className="items-center gap-2">
+          <Skeleton width={THUMB} height={THUMB} radius={22} />
+          <Skeleton width={46} height={12} radius={6} />
+        </View>
+        <Skeleton width={36} height={36} radius={18} />
+        <View className="items-center gap-2">
+          <Skeleton width={THUMB} height={THUMB} radius={22} />
+          <Skeleton width={46} height={12} radius={6} />
+        </View>
+      </View>
+      <View className="mx-1 mt-4 h-px bg-accent/30 dark:bg-glass-edge/40" />
+      <View className="mt-3.5 flex-row items-center gap-3">
+        <Skeleton width={PRODUCT} height={PRODUCT} radius={14} />
+        <View className="flex-1 gap-2">
+          <Skeleton width="70%" height={15} radius={8} />
+          <Skeleton width="40%" height={11} radius={6} />
+        </View>
+      </View>
+    </GlassSurface>
   );
 }
 

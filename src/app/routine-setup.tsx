@@ -1,15 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
-import { RoutineSetupScreen, TextButton } from "@/components/routine/routine-setup-screen";
+import { RoutineSetupScreen, RoutineSetupSkeleton, TextButton } from "@/components/routine/routine-setup-screen";
 import { FIRST_WEEKDAY, routineProduct } from "@/components/routine/routine-text";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf } from "@/lib/routine-schedule";
+import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf, WEEKDAYS } from "@/lib/routine-schedule";
 import { routineForProduct, RoutineSaveTimeout, simulatedProduct, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
 import { useSimulation } from "@/lib/simulation-client";
-import { useThemeColors } from "@/theme/colors";
 
 // Opened from a link or after a reload there is nothing under it: land on My Schedule instead.
 const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
@@ -30,7 +29,6 @@ function currentWeek() {
  */
 export default function RoutineSetup() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const { routineId, simulationId } = useLocalSearchParams<{ routineId?: string; simulationId?: string }>();
   const { simulation } = useSimulation(simulationId);
   const [{ today, range }] = useState(currentWeek);
@@ -39,20 +37,15 @@ export default function RoutineSetup() {
   const [pausing, setPausing] = useState(false);
   const sample = simulationId && simulation ? simulationProduct(simulation) : simulatedProduct();
 
-  if (state.status !== "ready" || (simulationId && !simulation)) {
+  if (state.status === "loading" || (state.status === "ready" && simulationId && !simulation)) {
+    return <RoutineSetupSkeleton />;
+  }
+  if (state.status !== "ready") {
     return (
       <View className="flex-1 items-center justify-center bg-canvas px-8">
-        {state.status === "loading" || state.status === "ready" ? (
-          <ActivityIndicator color={colors.mark} />
-        ) : (
-          <>
-            <Text className="mb-5 text-center font-sans text-[16px] text-foreground">
-              {t("routineSetup.loadFailed")}
-            </Text>
-            <PrimaryButton compact label={t("routineSetup.retry")} onPress={() => void reload()} />
-            <TextButton label={t("routineSetup.back")} onPress={close} />
-          </>
-        )}
+        <Text className="mb-5 text-center font-sans text-[16px] text-foreground">{t("routineSetup.loadFailed")}</Text>
+        <PrimaryButton compact label={t("routineSetup.retry")} onPress={() => void reload()} />
+        <TextButton label={t("routineSetup.back")} onPress={close} />
       </View>
     );
   }
@@ -89,8 +82,9 @@ export default function RoutineSetup() {
   const initialConfig: RoutineConfig = {
     morning: routine.morning,
     evening: routine.evening,
-    frequency: routine.frequency,
-    weekdays: routine.weekdays,
+    // "Every day" is no longer offered: an older daily routine opens as my schedule, every day selected.
+    frequency: routine.frequency === "daily" ? "custom" : routine.frequency,
+    weekdays: routine.frequency === "daily" ? [...WEEKDAYS] : routine.weekdays,
     morningReminder: routine.morningReminder,
     eveningReminder: routine.eveningReminder,
   };

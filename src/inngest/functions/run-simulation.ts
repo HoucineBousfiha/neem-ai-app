@@ -20,7 +20,7 @@ import {
   writeSummaries,
 } from "@/lib/server/simulations";
 
-import { inngest, simulationRequested } from "../client";
+import { cancelOnUserDeletion, inngest, simulationRequested } from "../client";
 
 /** Checks for the personalized Day 0 (2 s apart, so a ready face is picked up quickly): about 4 minutes before going on without it. */
 const DAY_ZERO_POLLS = 120;
@@ -50,6 +50,7 @@ export const runSimulation = inngest.createFunction(
   {
     id: "run-simulation",
     triggers: [simulationRequested],
+    cancelOn: cancelOnUserDeletion,
     retries: 2,
     concurrency: [
       // One user's three frames run side by side (one simulation per user is enforced by the database)…

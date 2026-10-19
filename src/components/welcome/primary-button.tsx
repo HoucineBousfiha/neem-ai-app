@@ -1,7 +1,8 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { ActivityIndicator, I18nManager, Pressable, Text, View } from "react-native";
+import { I18nManager, Pressable, Text, View } from "react-native";
 
 import { useThemeColors } from "@/theme/colors";
+import { PulseDots } from "@/components/skeleton/skeleton";
 
 /** Large brand call-to-action: deep green gradient capsule with a forward arrow (or another trailing icon). */
 export function PrimaryButton({
@@ -52,7 +53,7 @@ export function PrimaryButton({
         >
           <Text className={`font-display-medium text-on-brand ${compact ? "text-[16px]" : "text-[19px]"}`}>{label}</Text>
           {loading ? (
-            <ActivityIndicator size="small" color={colors.onBrand} />
+            <PulseDots color={colors.onBrand} size={7} />
           ) : icon ? (
             <SymbolView
               name={icon}

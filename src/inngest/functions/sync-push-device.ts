@@ -1,12 +1,13 @@
 import { registerDevice, unregisterDevice } from "@/lib/server/reminders";
 
-import { inngest, pushDeviceRegisterRequested, pushDeviceUnregisterRequested } from "../client";
+import { cancelOnUserDeletion, inngest, pushDeviceRegisterRequested, pushDeviceUnregisterRequested } from "../client";
 
 /** Saves or removes a device's FCM token, the way /api/push-devices asked. */
 export const syncPushDevice = inngest.createFunction(
   {
     id: "sync-push-device",
     triggers: [pushDeviceRegisterRequested, pushDeviceUnregisterRequested],
+    cancelOn: cancelOnUserDeletion,
     // Sign-out right after a registration must land last: one write per token at a time.
     concurrency: { key: "event.data.token", limit: 1 },
   },

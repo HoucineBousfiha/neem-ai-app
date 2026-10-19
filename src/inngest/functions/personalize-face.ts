@@ -13,7 +13,7 @@ import {
   settlePersonalizedFace,
 } from "@/lib/server/personalized-faces";
 
-import { inngest, personalizedFaceRequested } from "../client";
+import { cancelOnUserDeletion, inngest, personalizedFaceRequested } from "../client";
 
 /**
  * Shows a skin profile on the face model: the face photo edited with the profile's concerns,
@@ -25,6 +25,7 @@ export const personalizeFace = inngest.createFunction(
   {
     id: "personalize-face",
     triggers: [personalizedFaceRequested],
+    cancelOn: cancelOnUserDeletion,
     retries: 2,
     concurrency: [{ key: "event.data.userId", limit: 1 }],
     onFailure: async ({ event, step }) => {

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,13 +12,16 @@ import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
+import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { useHasRoutineFor } from "@/lib/routines";
 import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { frameSources, lockedFrames, simulationGeometry, summaryFor } from "@/lib/simulation-frames";
 import { DAY_SUMMARY, DAYS, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 
+import { SecondaryButton } from "./parts";
 
 // Thumbnails are this size when the screen has room, and shrink (down to MIN_THUMB) on short
 // screens so the whole summary fits without scrolling.
@@ -36,7 +39,8 @@ const routineSetup = (flow: Flow, simulationId: string) =>
 
 /**
  * Simulation result, step 2: the four days at a glance (no slider), each with its face and the
- * simulation's own note for that day, then "Set up my routine". There is nothing to save: every
+ * simulation's own note for that day, then "Set up my routine" ("Done" when the product is on the
+ * schedule already; nothing when reopened from History, which is view-only). There is nothing to save: every
  * simulation is kept in History as soon as its result exists (the server does it). Fits one screen: the timeline takes the space between the header and
  * the note, rows spread evenly. Days locked behind Neem Plus (the free simulation's Day 30 and
  * 60) show blurred and lead to the paywall.
@@ -46,8 +50,12 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
+  const { simulationId, from } = useLocalSearchParams<{ simulationId: string; from?: string }>();
   const { simulation, replace } = useSimulation(simulationId);
+  // A past simulation reopened from History is only looked at: no routine step.
+  const fromHistory = flow === "plus" && from === "history";
+  // A later simulation of a product already on the schedule ends here, without setting it up twice.
+  const hasRoutine = useHasRoutineFor(simulation, flow === "plus" && !fromHistory);
   useUnlockWithPlus(simulation, replace);
   const generating = !!simulation && isActive(simulation.status);
   const [timelineHeight, setTimelineHeight] = useState(0);
@@ -78,10 +86,24 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
 
       <View className="mt-6 flex-1" style={{ paddingHorizontal: STEP_PADDING_X }}>
         <View className="flex-1 justify-between" onLayout={(e) => setTimelineHeight(e.nativeEvent.layout.height)}>
-          {!simulation && (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator color={colors.mark} />
-            </View>
+          {!simulation && timelineHeight > 0 && (
+            // The four days on their way: the rail, dots, labels, faces and notes in their places.
+            <SkeletonGroup label={t("simulationFlow.loading")} className="flex-1 justify-between">
+              {DAYS.map((day) => (
+                <View key={day} className="flex-row items-center" style={{ height: thumb }}>
+                  <View className="items-center" style={{ width: RAIL_COLUMN }}>
+                    <View className="rounded-full border-2 bg-canvas" style={{ width: DOT, height: DOT, borderColor: colors.mark }} />
+                  </View>
+                  <View className="ms-2.5 w-[74px]">
+                    <Skeleton width={52} height={15} radius={8} />
+                  </View>
+                  <Skeleton width={thumb} height={thumb} radius={18} />
+                  <View className="ms-3.5 flex-1">
+                    <SkeletonText lines={3} lineHeight={11} gap={7} />
+                  </View>
+                </View>
+              ))}
+            </SkeletonGroup>
           )}
           {timelineHeight > 0 && simulation && geometry && (
             <>
@@ -126,8 +148,8 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
                       />
                       {generating && !locked[i] && !sources[i] && (
                         // A day still being made (the full timeline after subscribing).
-                        <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-                          <ActivityIndicator size="small" color={colors.mark} />
+                        <View pointerEvents="none" className="absolute inset-0">
+                          <Skeleton height="100%" radius={18} />
                         </View>
                       )}
                       {!locked[i] && fullSources[i] && (
@@ -181,12 +203,21 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
         </Animated.View>
 
         <View className="mt-4">
-          {/* The routine links to this simulation, so it waits for the result (Day 90) to exist. */}
-          <PrimaryButton
-            label={t("timelineSummary.setUpRoutine")}
-            onPress={() => simulation && router.push(routineSetup(flow, simulation.id))}
-            disabled={!simulation?.canSave}
-          />
+          {fromHistory ? (
+            <SecondaryButton label={t("timelineSummary.backToHistory")} onPress={() => router.dismissTo("/history")} />
+          ) : flow === "plus" && hasRoutine === null ? (
+            // Checking the schedule (a moment): the right button appears, never the wrong one first.
+            <View style={{ height: 50 }} />
+          ) : hasRoutine ? (
+            <PrimaryButton label={t("timelineSummary.done")} onPress={() => router.dismissTo("/home")} />
+          ) : (
+            // The routine links to this simulation, so it waits for the result (Day 90) to exist.
+            <PrimaryButton
+              label={t("timelineSummary.setUpRoutine")}
+              onPress={() => simulation && router.push(routineSetup(flow, simulation.id))}
+              disabled={!simulation?.canSave}
+            />
+          )}
         </View>
       </View>
 

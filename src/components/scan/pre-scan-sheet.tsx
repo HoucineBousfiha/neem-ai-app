@@ -8,11 +8,9 @@ import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown, useReduce
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { useScanFace } from "@/components/scan/skin-profile-strip";
 import { SkinProfileCard, useEditSkinProfile } from "@/components/skin-profile/skin-profile-card";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { useAccount } from "@/lib/account";
-import { useFaceModels } from "@/lib/face-models";
-import { remoteImages } from "@/lib/remote-images";
 import type { useCurrentSkinProfile } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
 
@@ -37,8 +35,7 @@ export function PreScanSheet({
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const { state: account } = useAccount();
-  const { state: faces } = useFaceModels();
+  const { source, personalized } = useScanFace(profile, FACE);
   const editSkinProfile = useEditSkinProfile("/scan-product");
   const [skip, setSkip] = useState(false);
 
@@ -50,17 +47,6 @@ export function PreScanSheet({
     });
     return () => sub.remove();
   }, [onDone, skip]);
-
-  const faceModelId = account.status === "ready" ? account.account.faceModelId : null;
-  const model = faces.status === "ready" ? faces.models.find((m) => m.id === faceModelId) : undefined;
-  // The face with the user's skin when it's ready (signed: cached under its path), else the model.
-  const current = profile.status === "ready" ? profile.profile : null;
-  const personalized = current?.face?.status === "ready" && current.face.url ? current.face.url : null;
-  const source = personalized
-    ? { uri: personalized, cacheKey: personalized.split("?")[0] }
-    : model
-      ? { uri: remoteImages.faceModel(model.imagePath, FACE * 1.6) }
-      : null;
 
   return (
     <View style={{ position: "absolute", inset: 0, zIndex: 50 }} accessibilityViewIsModal>

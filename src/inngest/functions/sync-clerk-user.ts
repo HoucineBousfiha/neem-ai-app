@@ -1,7 +1,7 @@
 import { decideFreeCredit } from "@/lib/server/free-credit";
 import { readClerkUser, upsertUser } from "@/lib/server/user-sync";
 
-import { inngest, userSyncRequested } from "../client";
+import { cancelOnUserDeletion, inngest, userSyncRequested } from "../client";
 
 /**
  * Clerk → Neon in the background: from the Clerk webhook, and as the fallback when the app's
@@ -11,6 +11,7 @@ export const syncClerkUser = inngest.createFunction(
   {
     id: "sync-clerk-user",
     triggers: [userSyncRequested],
+    cancelOn: cancelOnUserDeletion,
     // Sign-in and the webhook often fire together; one run per user at a time keeps writes ordered.
     concurrency: { key: "event.data.userId", limit: 1 },
   },

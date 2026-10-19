@@ -98,14 +98,55 @@ export async function providerErrorFrom(response: Response): Promise<ProviderErr
   return new ProviderError(message, "rejected", false);
 }
 
+/**
+ * Node tries each of the host's addresses (IPv4 and IPv6) for only 250 ms by default before giving
+ * up on it; on a slow network every attempt misses that, and fetch fails with ETIMEDOUT in about a
+ * second without ever reaching OpenAI. Give each address a fair chance to connect. (Only where
+ * Node's net module exists: elsewhere this does nothing.)
+ */
+const CONNECT_ATTEMPT_MS = 1500;
+type NetModule = { setDefaultAutoSelectFamilyAttemptTimeout?: (ms: number) => void };
+const getBuiltin = (process as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
+(getBuiltin?.("node:net") as NetModule | undefined)?.setDefaultAutoSelectFamilyAttemptTimeout?.(CONNECT_ATTEMPT_MS);
+
+/** Retries when the connection couldn't be opened, and how long to wait before each. */
+export const CONNECT_RETRY_DELAYS_MS = [400, 1200];
+
+type Cause = { code?: string; syscall?: string; errors?: Cause[] };
+
+/**
+ * The connection to OpenAI was never opened (name lookup or connect failed): the request didn't
+ * leave this machine, so sending it again can't do, or bill, anything twice.
+ */
+export function failedToConnect(err: unknown) {
+  const cause = (err as { cause?: Cause } | null)?.cause;
+  if (!cause) return false;
+  const opening = (c: Cause) => c.syscall === "connect" || c.syscall === "getaddrinfo" || c.code === "UND_ERR_CONNECT_TIMEOUT";
+  return opening(cause) || (Array.isArray(cause.errors) && cause.errors.length > 0 && cause.errors.every(opening));
+}
+
+/** "fetch failed (ETIMEDOUT)": the message alone can be empty, the code says what happened. */
+function describe(err: unknown) {
+  const message = err instanceof Error && err.message ? err.message : "network error";
+  const code = (err as { cause?: Cause } | null)?.cause?.code;
+  return code ? `${message} (${code})` : message;
+}
+
 async function send(url: string, init: RequestInit, timeoutMs: number) {
-  try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
-  } catch (err) {
-    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
-      throw new ProviderError("OpenAI request timed out", "timeout", true);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+    } catch (err) {
+      if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+        throw new ProviderError("OpenAI request timed out", "timeout", true);
+      }
+      const delay = CONNECT_RETRY_DELAYS_MS[attempt];
+      if (delay !== undefined && failedToConnect(err)) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        continue;
+      }
+      throw new ProviderError(`OpenAI request failed: ${describe(err)}`, "unavailable", true);
     }
-    throw new ProviderError(`OpenAI request failed: ${err instanceof Error ? err.message : "network error"}`, "unavailable", true);
   }
 }
 

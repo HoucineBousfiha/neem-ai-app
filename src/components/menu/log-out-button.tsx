@@ -2,9 +2,10 @@ import { useClerk } from "@clerk/expo";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
+import { PulseDots } from "@/components/skeleton/skeleton";
 import { useApi } from "@/lib/api";
 import { unregisterDevice } from "@/lib/notifications/push";
 import { useThemeColors } from "@/theme/colors";
@@ -42,7 +43,7 @@ export function LogOutButton({ disabled = false, className }: { disabled?: boole
           style={{ opacity: pressed ? 0.8 : 1 }}
         >
           {busy ? (
-            <ActivityIndicator size="small" color={colors.heading} />
+            <PulseDots color={colors.heading} />
           ) : (
             <>
               <SymbolView

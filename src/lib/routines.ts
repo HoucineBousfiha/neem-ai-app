@@ -1,19 +1,21 @@
 import { randomUUID } from "expo-crypto";
 import type { ImageSource } from "expo-image";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { RoutineDto, RoutinesResponse } from "@/lib/server/routines";
 import type { SimulationDto } from "@/lib/simulation-client";
 import { ApiError, useApi } from "@/lib/api";
 import { remoteImages } from "@/lib/remote-images";
 import {
+  categoryUsagePlan,
   completionKey,
   type DateKey,
   type LabelDirections,
   type RoutineConfig,
   type RoutineStatus,
   type Slot,
+  toDateKey,
 } from "@/lib/routine-schedule";
 
 export type Routine = RoutineDto;
@@ -27,8 +29,8 @@ export type RoutineProductInput = {
   brand: string | null;
   /** Category code (e.g. "serum"), shown translated. */
   category: string | null;
-  /** Verified label directions; null when nobody verified them. */
-  label: LabelDirections | null;
+  /** The product's usage plan: what "Follow product recommendations" schedules. */
+  label: LabelDirections;
   /** ImageKit path, once the product photo is stored there. */
   imagePath: string | null;
   /** The user's own photo of the product (signed URL), when there is no public image. */
@@ -39,7 +41,7 @@ export type RoutineProductInput = {
 
 /**
  * The product of a simulation, for setting up its routine: the catalog product when the label was
- * verified, else the name as read (or typed). No label directions are claimed for it.
+ * verified, else the name as read (or typed), with the AI's usage plan (or its category's).
  */
 export function simulationProduct(simulation: SimulationDto): RoutineProductInput {
   const { product } = simulation;
@@ -48,7 +50,7 @@ export function simulationProduct(simulation: SimulationDto): RoutineProductInpu
     name: product.name ?? product.brand ?? "",
     brand: product.name ? product.brand : null,
     category: product.category,
-    label: null,
+    label: product.usage ?? categoryUsagePlan(product.category),
     imagePath: null,
     sample: false,
   };
@@ -68,7 +70,7 @@ export function simulatedProduct(): RoutineProductInput {
     name: "Niacinamide Serum",
     brand: null,
     category: "serum",
-    label: null,
+    label: categoryUsagePlan("serum"),
     imagePath: SAMPLE_PRODUCT_IMAGE,
     sample: true,
   };
@@ -105,12 +107,41 @@ export function routineForProduct(routines: Routine[], product: RoutineProductIn
   );
 }
 
+/**
+ * Whether the simulation's product is on the user's schedule already: null while that is being
+ * checked (or when `enabled` is false), so the screen can offer "Done" instead of setting it up again.
+ */
+export function useHasRoutineFor(simulation: SimulationDto | null, enabled: boolean) {
+  const api = useApi();
+  const [found, setFound] = useState<{ id: string; has: boolean } | null>(null);
+  const simulationId = enabled && simulation ? simulation.id : null;
+
+  useEffect(() => {
+    if (!simulationId || !simulation) return;
+    let cancelled = false;
+    const today = toDateKey(new Date());
+    api(routinesPath({ from: today, to: today }), { headers: { "Cache-Control": "no-cache" } })
+      .then((r) => r.json() as Promise<RoutinesResponse>)
+      .then((data) => !cancelled && setFound({ id: simulationId, has: !!routineForProduct(data.routines, simulationProduct(simulation)) }))
+      // Unknown: the screen offers routine setup, which edits an existing routine anyway.
+      .catch(() => !cancelled && setFound({ id: simulationId, has: false }));
+    return () => {
+      cancelled = true;
+    };
+  }, [api, simulationId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return found && found.id === simulationId ? found.has : null;
+}
+
 export function routinesPath({ from, to }: RoutineRange): `/api/${string}` {
   return `/api/routines?from=${from}&to=${to}`;
 }
 
 /** Saving took longer than polling waits: it may still land, so the user is asked to try again. */
 export class RoutineSaveTimeout extends Error {}
+
+/** A tick that failed to send is sent once more after this. */
+const TASK_RETRY_MS = 600;
 
 // Inngest usually writes within a second, but a busy queue can take much longer. Poll quickly,
 // then back off, for ~30 seconds before reporting the save as slow (it may still land).
@@ -157,14 +188,30 @@ export function useRoutines(range: RoutineRange) {
     setState({ status: "ready", data, range: dataRange });
   }, []);
 
-  return { state, reload: load, replace };
+  /**
+   * Records a tick the server confirmed in the loaded week (no reload needed). A load already on
+   * its way may predate it, so it is superseded.
+   */
+  const patchCompletion = useCallback((routineId: string, date: DateKey, slot: Slot, completed: boolean) => {
+    latest.current++;
+    setState((current) => {
+      if (current.status !== "ready" || date < current.range.from || date > current.range.to) return current;
+      const key = completionKey(routineId, date, slot);
+      const others = current.data.completions.filter((c) => completionKey(c.routineId, c.date, c.slot) !== key);
+      const completions = completed ? [...others, { routineId, date, slot }] : others;
+      return { ...current, data: { ...current.data, completions } };
+    });
+  }, []);
+
+  return { state, reload: load, replace, patchCompletion };
 }
 
 /**
- * Routine actions. Each one is sent to an API route, which queues it in Inngest, then confirmed by
- * polling until the database shows it; only then does the promise resolve, with fresh data for
- * `range`. Every attempt has its own request id: repeats are harmless on the server (one routine
- * per product, one record per completed task), and a failed attempt never blocks the next one.
+ * Routine actions. Creating and editing a routine is sent to an API route, which queues it in
+ * Inngest, then confirmed by polling until the database shows it; only then does the promise
+ * resolve, with fresh data for `range`. Every attempt has its own request id: repeats are harmless
+ * on the server (one routine per product), and a failed attempt never blocks the next one.
+ * Ticking a task is written at once by its route (setTask): the screen shows it before it lands.
  */
 export function useRoutineActions() {
   const api = useApi();
@@ -222,17 +269,25 @@ export function useRoutineActions() {
     [api, confirm],
   );
 
+  /**
+   * Ticks or unticks one task; resolves once it is in the database (a single small write, usually
+   * a few hundred milliseconds). A passing network error is tried once more; repeating is harmless
+   * (one record per ticked task).
+   */
   const setTask = useCallback(
-    async (routineId: string, date: DateKey, slot: Slot, completed: boolean, range: RoutineRange) => {
-      const requestId = randomUUID();
-      await api(`/api/routines/${routineId}/tasks`, { method: "PUT", json: { requestId, date, slot, completed } });
-      const key = completionKey(routineId, date, slot);
-      return confirm(
-        range,
-        (data) => data.completions.some((c) => completionKey(c.routineId, c.date, c.slot) === key) === completed,
-      );
+    async (routineId: string, date: DateKey, slot: Slot, completed: boolean) => {
+      const send = () =>
+        api(`/api/routines/${routineId}/tasks`, { method: "PUT", json: { requestId: randomUUID(), date, slot, completed } });
+      try {
+        await send();
+      } catch (err) {
+        // The session is gone, or the server said no (not due, not found): asking again won't help.
+        if (err instanceof ApiError && err.status < 500) throw err;
+        await new Promise((resolve) => setTimeout(resolve, TASK_RETRY_MS));
+        await send();
+      }
     },
-    [api, confirm],
+    [api],
   );
 
   return { createRoutine, updateRoutine, setTask };

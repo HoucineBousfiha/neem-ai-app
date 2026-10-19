@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   addDays,
   canCompleteTask,
+  categoryUsagePlan,
   completionKey,
   completionSummary,
   DEFAULT_ROUTINE_CONFIG,
@@ -21,6 +22,7 @@ import {
   parseDeviceRequest,
   parseNamedProduct,
   parseRoutineConfig,
+  parseUsagePlan,
   parseTaskRequest,
   type RoutineConfig,
   type ScheduledRoutine,
@@ -84,49 +86,37 @@ describe("dates", () => {
 
 describe("routine configuration", () => {
   it("accepts morning only, evening only, and both", () => {
-    assert.deepEqual(validateRoutineConfig(config({ morning: true, evening: false }), null), []);
-    assert.deepEqual(validateRoutineConfig(config({ morning: false, evening: true, morningReminder: null, eveningReminder: 1200 }), null), []);
-    assert.deepEqual(validateRoutineConfig(config({ morning: true, evening: true }), null), []);
+    assert.deepEqual(validateRoutineConfig(config({ morning: true, evening: false })), []);
+    assert.deepEqual(validateRoutineConfig(config({ morning: false, evening: true, morningReminder: null, eveningReminder: 1200 })), []);
+    assert.deepEqual(validateRoutineConfig(config({ morning: true, evening: true })), []);
   });
 
   it("requires a time of day", () => {
-    assert.ok(validateRoutineConfig(config({ morning: false, evening: false, morningReminder: null }), null).includes("no_time"));
+    assert.ok(validateRoutineConfig(config({ morning: false, evening: false, morningReminder: null })).includes("no_time"));
   });
 
   it("requires at least one day for a custom schedule", () => {
-    assert.ok(validateRoutineConfig(config({ frequency: "custom", weekdays: [] }), null).includes("no_weekdays"));
-    assert.deepEqual(validateRoutineConfig(config({ frequency: "custom", weekdays: [1, 4] }), null), []);
+    assert.ok(validateRoutineConfig(config({ frequency: "custom", weekdays: [] })).includes("no_weekdays"));
+    assert.deepEqual(validateRoutineConfig(config({ frequency: "custom", weekdays: [1, 4] })), []);
   });
 
-  it("never schedules from a label that isn't verified", () => {
-    assert.deepEqual(validateRoutineConfig(config({ frequency: "label" }), null), ["label_unverified"]);
-    assert.deepEqual(validateRoutineConfig(config({ frequency: "label" }), { timesPerWeek: 3 }), []);
-  });
-
-  it("starts the sample product on the label option, which can't be confirmed without directions", () => {
+  it("starts new routines on the product's plan, mornings, with a morning reminder", () => {
     assert.deepEqual(
       { morning: DEFAULT_ROUTINE_CONFIG.morning, evening: DEFAULT_ROUTINE_CONFIG.evening, frequency: DEFAULT_ROUTINE_CONFIG.frequency, morningReminder: DEFAULT_ROUTINE_CONFIG.morningReminder, eveningReminder: DEFAULT_ROUTINE_CONFIG.eveningReminder },
       { morning: true, evening: false, frequency: "label", morningReminder: 480, eveningReminder: null },
     );
-    assert.deepEqual(validateRoutineConfig(DEFAULT_ROUTINE_CONFIG, null), ["label_unverified"]);
-  });
-
-  it("lets the label rule out every day", () => {
-    assert.deepEqual(validateRoutineConfig(config({ frequency: "daily" }), { timesPerWeek: 2 }), ["label_not_daily"]);
-    assert.deepEqual(validateRoutineConfig(config({ frequency: "daily" }), { timesPerWeek: 7 }), []);
-    // Unknown label: every day stays the user's own choice (the screen warns), not a verified one.
-    assert.deepEqual(validateRoutineConfig(config({ frequency: "daily" }), null), []);
+    assert.deepEqual(validateRoutineConfig(DEFAULT_ROUTINE_CONFIG), []);
   });
 
   it("checks each reminder against its time of day", () => {
-    assert.deepEqual(validateRoutineConfig(config({ morning: true, morningReminder: 480 }), null), []);
-    assert.deepEqual(validateRoutineConfig(config({ morning: true, morningReminder: null }), null), []);
-    assert.deepEqual(validateRoutineConfig(config({ morning: true, evening: false, eveningReminder: 1200 }), null), [
+    assert.deepEqual(validateRoutineConfig(config({ morning: true, morningReminder: 480 })), []);
+    assert.deepEqual(validateRoutineConfig(config({ morning: true, morningReminder: null })), []);
+    assert.deepEqual(validateRoutineConfig(config({ morning: true, evening: false, eveningReminder: 1200 })), [
       "reminder_unused_time",
     ]);
     // Both times, both reminders.
     assert.deepEqual(
-      validateRoutineConfig(config({ morning: true, evening: true, morningReminder: 480, eveningReminder: 1200 }), null),
+      validateRoutineConfig(config({ morning: true, evening: true, morningReminder: 480, eveningReminder: 1200 })),
       [],
     );
   });
@@ -141,6 +131,25 @@ describe("routine configuration", () => {
     assert.deepEqual(parseRoutineConfig({ ...config({ frequency: "custom" }), weekdays: [5, 1, 5] })?.weekdays, [1, 5]);
     // Days only belong to custom schedules.
     assert.deepEqual(parseRoutineConfig({ ...config({ frequency: "daily" }), weekdays: [1] })?.weekdays, []);
+  });
+});
+
+describe("usage plans", () => {
+  it("reads the AI's plan strictly, clamping days and dropping unknown times", () => {
+    assert.equal(parseUsagePlan(null), null);
+    assert.equal(parseUsagePlan({ timesPerWeek: "3" }), null);
+    assert.deepEqual(parseUsagePlan({ timesPerWeek: 3, times: ["evening", "noon"], basis: "label" }), {
+      timesPerWeek: 3,
+      times: ["evening"],
+      basis: "label",
+    });
+    assert.deepEqual(parseUsagePlan({ timesPerWeek: 12, times: [] }), { timesPerWeek: 7, times: [], basis: "product" });
+  });
+
+  it("falls back to the product category", () => {
+    assert.deepEqual(categoryUsagePlan("sunscreen"), { timesPerWeek: 7, times: ["morning"], basis: "product" });
+    assert.equal(categoryUsagePlan("exfoliant").timesPerWeek, 2);
+    assert.deepEqual(categoryUsagePlan(null), { timesPerWeek: 7, times: [], basis: "product" });
   });
 });
 

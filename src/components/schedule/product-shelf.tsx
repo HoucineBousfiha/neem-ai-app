@@ -144,6 +144,8 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
         .join(". ")}
       accessibilityHint={t("schedule.editLabel", { product: routine.productName })}
       onPress={() => router.push({ pathname: "/routine-setup", params: { routineId: routine.id } })}
+      // Every card stretches to the shelf's tallest, so they all share one width and height.
+      style={{ flex: 1 }}
     >
       {({ pressed }) => (
         <GlassSurface
@@ -151,6 +153,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
           elevated={false}
           style={{
             width,
+            flex: 1,
             transform: [{ scale: pressed ? 0.98 : 1 }],
             opacity: paused ? 0.8 : 1,
             // A tighter, softer lift than the default glass shadow, so it fits the shelf's room.
@@ -190,7 +193,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
             </View>
           </View>
 
-          <View className="px-4 pb-4 pt-1.5">
+          <View className="flex-1 px-4 pb-4 pt-1.5">
             <Text
               maxFontSizeMultiplier={1.2}
               numberOfLines={2}
@@ -208,8 +211,8 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
               </Text>
             )}
 
-            {/* When it's used: a chip per time of day. */}
-            <View className="mt-3 flex-row flex-wrap gap-1.5">
+            {/* When it's used: a chip per time of day, pinned to the bottom so every card's rows line up. */}
+            <View className="mt-auto flex-row flex-wrap gap-1.5 pt-3">
               {times.map((slot) => (
                 <View
                   key={slot}

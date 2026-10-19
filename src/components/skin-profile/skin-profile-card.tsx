@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { TextLink } from "@/components/auth/form-bits";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { usePlus } from "@/lib/purchases";
 import type { SkinProfileDto } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
@@ -64,10 +65,14 @@ export function SkinProfileCard({
       </View>
 
       {state.status === "loading" ? (
-        <View className="mt-3 gap-2">
-          <View className="h-[12px] w-4/5 rounded-full bg-surface-muted" />
-          <View className="h-[12px] w-3/5 rounded-full bg-surface-muted" />
-        </View>
+        <SkeletonGroup label={t("simulationFlow.loading")} className="mt-3 gap-3">
+          <View className="flex-row gap-1.5">
+            <Skeleton width={86} height={32} radius={16} />
+            <Skeleton width={104} height={32} radius={16} />
+            <Skeleton width={72} height={32} radius={16} />
+          </View>
+          <SkeletonText lines={2} lineHeight={11} />
+        </SkeletonGroup>
       ) : state.status === "error" ? (
         <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
           {t("simulationFlow.errors.loadFailed")}

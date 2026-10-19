@@ -6,6 +6,7 @@ import { TextLink } from "@/components/auth/form-bits";
 import { FaceModelCard } from "@/components/free-simulation/face-model-card";
 import { FacePreview } from "@/components/free-simulation/face-preview";
 import { SegmentedControl } from "@/components/segmented-control";
+import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import { FACE_GRID_GAP_X, faceCardWidth, saveFaceModel, useFaceModels } from "@/lib/face-models";
@@ -76,11 +77,11 @@ export function FaceModelPicker({ choice, width }: { choice: FaceModelChoice; wi
 
       <View className="mt-[13px]">
         {faces.status === "loading" && (
-          <View className="flex-row flex-wrap" style={{ columnGap: GAP_X, rowGap: GAP_Y }}>
+          <SkeletonGroup label={t("simulationFlow.loading")} className="flex-row flex-wrap" style={{ columnGap: GAP_X, rowGap: GAP_Y }}>
             {Array.from({ length: 9 }, (_, i) => (
-              <View key={i} className="rounded-[15px] bg-surface-muted" style={{ width: cardWidth, height: cardHeight }} />
+              <Skeleton key={i} width={cardWidth} height={cardHeight} radius={15} />
             ))}
-          </View>
+          </SkeletonGroup>
         )}
 
         {faces.status === "error" && (

@@ -2,7 +2,7 @@ import { useClerk, useUser } from "@clerk/expo";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { NeemMark } from "@/components/brand/neem-mark";
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -10,8 +10,10 @@ import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
 import { Subpage } from "@/components/menu/subpage";
 import { UserAvatar } from "@/components/profile/user-avatar";
+import { PulseDots } from "@/components/skeleton/skeleton";
 import { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
+import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
 import { usePlus, usePurchases } from "@/lib/purchases";
 import { displayFullName } from "@/lib/user-name";
 import { useThemeColors } from "@/theme/colors";
@@ -38,7 +40,9 @@ export default function Profile() {
     setDeleting(true);
     try {
       await api("/api/me", { method: "DELETE" });
-      // Inngest deletes the user from Neon and Clerk; end the session here right away.
+      // Inngest deletes the user everywhere (Clerk, Neon, RevenueCat, ImageKit); on this device,
+      // the free simulation's saved place goes too. Then end the session right away.
+      if (user) clearCheckpoint(user.id);
       await signOut();
     } catch (err) {
       console.error("Account deletion failed:", err);
@@ -158,7 +162,7 @@ export default function Profile() {
         className="mt-2 h-11 items-center justify-center"
       >
         {deleting ? (
-          <ActivityIndicator size="small" color={colors.danger} />
+          <PulseDots color={colors.danger} />
         ) : (
           <View>
             <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-error">
