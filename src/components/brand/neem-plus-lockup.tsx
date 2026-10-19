@@ -7,8 +7,10 @@ import { NeemMark } from "./neem-mark";
  * and in honey (logo system, Neem Plus). A brand name, so it reads the same in every language and
  * never mirrors.
  */
-export function NeemPlusLockup({ size = "md" }: { size?: "md" | "sm" }) {
+export function NeemPlusLockup({ size = "md", tone = "auto" }: { size?: "md" | "sm"; tone?: "auto" | "onPhoto" }) {
   const text = size === "sm" ? "text-[24px] leading-[30px]" : "text-[30px] leading-[36px]";
+  // Over a dark photo (every appearance): the reversed symbol, cream "Neem", light honey "Plus".
+  const onPhoto = tone === "onPhoto";
 
   return (
     <View
@@ -18,12 +20,12 @@ export function NeemPlusLockup({ size = "md" }: { size?: "md" | "sm" }) {
       className="flex-row items-center gap-2.5"
       style={{ direction: "ltr" }}
     >
-      <NeemMark size={size === "sm" ? 34 : 42} plus />
+      <NeemMark size={size === "sm" ? 34 : 42} plus tone={onPhoto ? "reversed" : "auto"} />
       <View className="flex-row items-baseline gap-1.5">
-        <Text maxFontSizeMultiplier={1} className={`font-display ${text} text-wordmark`}>
+        <Text maxFontSizeMultiplier={1} className={`font-display ${text} ${onPhoto ? "text-on-photo" : "text-wordmark"}`}>
           Neem
         </Text>
-        <Text maxFontSizeMultiplier={1} className={`font-display-italic ${text} text-plus-text`}>
+        <Text maxFontSizeMultiplier={1} className={`font-display-italic ${text} ${onPhoto ? "text-plus-light" : "text-plus-text"}`}>
           Plus
         </Text>
       </View>

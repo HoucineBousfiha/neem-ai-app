@@ -4,7 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, KeyboardAvoidingView, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
@@ -24,6 +24,7 @@ import {
 } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 import { AnalysisLoader } from "./analysis-loader";
 import { alertFlowError, flowErrorMessage } from "./flow-errors";
@@ -47,7 +48,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
+  const motion = useMotion();
   const api = useApi();
   const { thumb } = useImageWidths();
   const draft = useFreeSimulationDraft();
@@ -139,7 +140,8 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
 
   const usable = scan && (scan.status === "identified" || scan.status === "partial") && !!(scan.product.name || scan.product.brand);
   const photoUri = photo?.uri ?? scan?.imageUrl ?? null;
-  const enter = reduceMotion ? undefined : FadeIn.duration(260);
+  // Results rise in as they arrive; the ingredient chips pop in one by one after them.
+  const enter = motion.rise(40, 18);
   // A reading that can't be used has nothing to celebrate: it shows at once.
   const resultsShown = showResults || (!!scan && !usable);
   const loadingStep = !resultsShown && failure === null;
@@ -219,12 +221,12 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
                 {scan.product.actives.length > 0 || scan.product.ingredients.length > 0 ? (
                   <View className="mt-3 flex-row flex-wrap gap-2">
                     {(scan.product.actives.length > 0 ? scan.product.actives.map((a) => (a.strength ? `${a.name} ${a.strength}` : a.name)) : scan.product.ingredients.slice(0, 6)).map(
-                      (name) => (
-                        <View key={name} className={`rounded-full px-3 py-1.5 ${GLASS_LITE}`}>
+                      (name, i) => (
+                        <Animated.View key={name} entering={motion.pop(160 + i * 50)} className={`rounded-full px-3 py-1.5 ${GLASS_LITE}`}>
                           <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-heading">
                             {name}
                           </Text>
-                        </View>
+                        </Animated.View>
                       ),
                     )}
                   </View>

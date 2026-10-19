@@ -2,17 +2,20 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
+import { Cascade } from "@/components/motion/cascade";
 import { useAccount } from "@/lib/account";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 /**
  * Frame for pages pushed from the menu or the avatar: the leaf backdrop, a glass back button, a
  * Playfair title with an optional subtitle, scrolling content and an optional fixed footer
- * (e.g. the Save button).
+ * (e.g. the Save button). The title rises in and the page's blocks cascade in after it.
  */
 export function Subpage({
   title,
@@ -31,6 +34,7 @@ export function Subpage({
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const { state: account } = useAccount();
+  const motion = useMotion();
 
   // Restored as the only screen (after a restart, or from a link) there is nothing to go back to:
   // go to where this account belongs instead.
@@ -64,25 +68,31 @@ export function Subpage({
         contentContainerStyle={{ paddingBottom: footer ? 24 : insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
       >
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={1.2}
-          className="mt-6 px-2 text-left font-display text-[34px] leading-[42px] text-heading"
-        >
-          {title}
-        </Text>
-        {subtitle && (
-          <Text maxFontSizeMultiplier={1.3} className="mt-2 px-2 text-left font-sans text-body-lg text-foreground-muted">
-            {subtitle}
+        <Animated.View entering={motion.rise(40, 18)}>
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.2}
+            className="mt-6 px-2 text-left font-display text-[34px] leading-[42px] text-heading"
+          >
+            {title}
           </Text>
+        </Animated.View>
+        {subtitle && (
+          <Animated.View entering={motion.rise(110)}>
+            <Text maxFontSizeMultiplier={1.3} className="mt-2 px-2 text-left font-sans text-body-lg text-foreground-muted">
+              {subtitle}
+            </Text>
+          </Animated.View>
         )}
-        {children}
+        <Cascade delay={180} step={80}>
+          {children}
+        </Cascade>
       </ScrollView>
 
       {footer && (
-        <View className="px-6 pt-2" style={{ paddingBottom: insets.bottom + 12 }}>
+        <Animated.View entering={motion.rise(320)} className="px-6 pt-2" style={{ paddingBottom: insets.bottom + 12 }}>
           {footer}
-        </View>
+        </Animated.View>
       )}
     </View>
   );

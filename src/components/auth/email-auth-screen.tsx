@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
@@ -10,6 +11,7 @@ import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 type Props = {
   title: string;
@@ -30,6 +32,7 @@ export function EmailAuthScreen({ title, subtitle, onBack = leave, children, foo
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
+  const motion = useMotion();
 
   return (
     <View className="flex-1 bg-canvas">
@@ -55,19 +58,28 @@ export function EmailAuthScreen({ title, subtitle, onBack = leave, children, foo
           </View>
 
           <View className="flex-1 px-8">
-            <View className="mt-2 self-center">
+            <Animated.View entering={motion.rise(40)} className="mt-2 self-center">
               <BrandLockup />
-            </View>
+            </Animated.View>
 
-            <Text className="mt-8 text-center font-display text-[30px] leading-[36px] text-heading">{title}</Text>
-            <Text className="mt-2 text-center font-sans text-body-lg text-foreground-muted">{subtitle}</Text>
+            {/* Re-keyed by the step's title, so the next step (e.g. the email code) rises in too. */}
+            <Animated.View key={title} entering={motion.rise(120)}>
+              <Text className="mt-8 text-center font-display text-[30px] leading-[36px] text-heading">{title}</Text>
+              <Text className="mt-2 text-center font-sans text-body-lg text-foreground-muted">{subtitle}</Text>
+            </Animated.View>
 
             {/* The form floats on a glass card over the leaves. */}
-            <GlassSurface radius={28} className="mt-8 gap-5 p-5">
-              {children}
-            </GlassSurface>
+            <Animated.View entering={motion.rise(220, 24)} layout={motion.layout}>
+              <GlassSurface radius={28} className="mt-8 gap-5 p-5">
+                {children}
+              </GlassSurface>
+            </Animated.View>
 
-            {footer && <View className="mt-auto items-center pt-8">{footer}</View>}
+            {footer && (
+              <Animated.View entering={motion.fadeIn} className="mt-auto items-center pt-8">
+                {footer}
+              </Animated.View>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

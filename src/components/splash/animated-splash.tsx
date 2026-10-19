@@ -3,7 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useColorScheme } from "nativewind";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -21,6 +21,25 @@ const FIRST_FRAME_BUDGET_MS = 1200;
 // Ceiling on playback (the video is 2.6 s), in case it stalls on a slow network.
 const PLAYBACK_LIMIT_MS = 4000;
 const FADE_MS = 320;
+
+// "The splash is lifting": screens rendered underneath it start their entrance on this, so it plays
+// where the user can see it instead of behind the splash (useSplashDone).
+let splashDone = false;
+const splashListeners = new Set<() => void>();
+function markSplashDone() {
+  if (splashDone) return;
+  splashDone = true;
+  splashListeners.forEach((listener) => listener());
+}
+function subscribeSplash(listener: () => void) {
+  splashListeners.add(listener);
+  return () => splashListeners.delete(listener);
+}
+
+/** True once the launch splash has started to fade (and for the rest of the app's life). */
+export function useSplashDone() {
+  return useSyncExternalStore(subscribeSplash, () => splashDone);
+}
 
 /**
  * Launch animation over the app: plays the Neem splash video once, then fades into the app as soon
@@ -95,6 +114,7 @@ function SplashOverlay({ ready, onFinish }: { ready: boolean; onFinish: () => vo
   // (the full logo) holds, which reads as intentional.
   useEffect(() => {
     if (!videoDone || !ready) return;
+    markSplashDone();
     opacity.value = withTiming(0, { duration: FADE_MS }, (finished) => {
       if (finished) scheduleOnRN(onFinish);
     });

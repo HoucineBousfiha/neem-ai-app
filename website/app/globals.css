@@ -1,0 +1,471 @@
+@import "tailwindcss";
+
+/* Dark mode follows the `dark` class on <html>, set before paint by the theme script in layout.tsx
+   (Light, Dark or System, like the app's Appearance setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Neem tokens, the same palette as the app (global.css + src/theme/colors.ts), light then dark. */
+:root {
+  --canvas: #f7f2e8;
+  --background: #fafaf6;
+  --surface: #ffffff;
+  --surface-muted: #f5f3ec;
+  --heading: #0b3a24;
+  --foreground: #1f2937;
+  --foreground-muted: #475569;
+  --foreground-subtle: #94a3b8;
+  --line: rgb(15 81 50 / 0.09);
+  --primary: #0f5132;
+  --brand: #1f6b40;
+  --brand-deep: #125230;
+  --on-brand: #f7f2e8;
+  --mark: #1c683e;
+  --accent: #a7c4a0;
+  --highlight: #d4e7d8;
+  --wordmark: #1f4a33;
+  --tagline: #3d6b47;
+  --logo-front: #1f4a33;
+  --logo-back: #a9c29a;
+  --logo-leaf: #3d6b47;
+  --logo-vein: #f1ede2;
+  --backdrop-opacity: 1;
+
+  /* Luxury glass: warm cream tint, bright rim, top sheen, soft forest shadow. */
+  --glass-top: rgb(255 253 248 / 0.62);
+  --glass-bottom: rgb(250 246 236 / 0.38);
+  --glass-solid: #fcf9f2;
+  --glass-rim: rgb(255 255 255 / 0.85);
+  --glass-rim-soft: rgb(255 255 255 / 0.25);
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-shadow: rgb(15 81 50 / 0.14);
+  --glass-caustic: rgb(255 255 255 / 0.7);
+}
+
+.dark {
+  --canvas: #0b110e;
+  --background: #0e1411;
+  --surface: #171f1b;
+  --surface-muted: #202a25;
+  --heading: #f1ece0;
+  --foreground: #f5f3ec;
+  --foreground-muted: #a7b0aa;
+  --foreground-subtle: #78847d;
+  --line: rgb(255 255 255 / 0.08);
+  --primary: #a7c4a0;
+  --brand: #2c744e;
+  --brand-deep: #164c30;
+  --on-brand: #f7f2e8;
+  --mark: #8fb898;
+  --accent: #2e6b4f;
+  --highlight: #1e3a2a;
+  --wordmark: #f5eedc;
+  --tagline: #b9cc9f;
+  --logo-front: #f5eedc;
+  --logo-back: #b9cc9f;
+  --logo-leaf: #3d6b47;
+  --logo-vein: #f5eedc;
+  --backdrop-opacity: 0.22;
+
+  --glass-top: rgb(30 42 36 / 0.62);
+  --glass-bottom: rgb(16 24 20 / 0.5);
+  --glass-solid: #18221d;
+  --glass-rim: rgb(255 255 255 / 0.16);
+  --glass-rim-soft: rgb(255 255 255 / 0.04);
+  --glass-sheen: rgb(255 255 255 / 0.09);
+  --glass-shadow: rgb(0 0 0 / 0.5);
+  --glass-caustic: rgb(255 255 255 / 0.12);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-heading: var(--heading);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-foreground-subtle: var(--foreground-subtle);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-on-brand: var(--on-brand);
+  --color-mark: var(--mark);
+  --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
+  --color-wordmark: var(--wordmark);
+  --color-tagline: var(--tagline);
+  --color-glass-solid: var(--glass-solid);
+  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color-scheme: light;
+    scroll-behavior: smooth;
+    /* No rubber-band past the page edges: the browser would fill the gap with the plain canvas,
+       which shows as a dark strip above the lighter hero in dark mode. */
+    overscroll-behavior-y: none;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--highlight);
+    color: var(--heading);
+  }
+  :focus-visible {
+    outline: 2px solid var(--mark);
+    outline-offset: 3px;
+  }
+}
+
+/* Glass: a finish, not a fill. Cards and controls over the leaf backdrops and photos. */
+@utility glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--glass-rim);
+  box-shadow:
+    inset 0 1px 0 var(--glass-sheen),
+    0 24px 60px -28px var(--glass-shadow),
+    0 2px 10px -4px var(--glass-shadow);
+}
+
+/* Small repeated elements (chips, pills): no shadow stack, lighter blur. */
+@utility glass-lite {
+  background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-sheen);
+}
+
+/* Top-edge sheen, like light catching cut glass. Add to a glass element with rounded corners. */
+@utility glass-sheen {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 42%);
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+/* The primary call to action stays the solid forest gradient (never glass). */
+@utility btn-primary {
+  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-deep) 100%);
+  color: var(--on-brand);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 10px 24px -12px rgb(15 81 50 / 0.55);
+}
+
+/* Returning visits (and Reduce Motion) skip the intro before the first paint. */
+html[data-intro="skip"] #intro {
+  display: none;
+}
+
+/* Reduce Transparency: solid surfaces instead of blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-lite,
+  .liquid-glass {
+    background: var(--glass-solid) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@layer components {
+/* ---------- Liquid glass navbar ---------- */
+
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  /* Pointer position, set by the navbar for the moving caustic highlight. */
+  --mx: 50%;
+  --my: 0%;
+  background:
+    radial-gradient(120% 140% at 50% -40%, var(--glass-sheen), transparent 55%),
+    linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  -webkit-backdrop-filter: blur(26px) saturate(160%) brightness(1.04);
+  backdrop-filter: blur(26px) saturate(160%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 1px var(--glass-sheen),
+    inset 0 -10px 22px -18px var(--glass-sheen),
+    inset 0 0 0 1px var(--glass-rim-soft),
+    0 30px 60px -30px var(--glass-shadow),
+    0 8px 24px -14px var(--glass-shadow);
+  transition:
+    background-color 400ms ease,
+    box-shadow 400ms ease,
+    padding 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Specular rim: bright where light hits (top left, bottom right), fading along the sides. */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    120deg,
+    var(--glass-rim) 0%,
+    var(--glass-rim-soft) 28%,
+    transparent 50%,
+    var(--glass-rim-soft) 72%,
+    var(--glass-rim) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Caustic: a soft pool of light that follows the pointer across the glass. */
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(220px 120px at var(--mx) var(--my), var(--glass-caustic), transparent 70%);
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  z-index: -1;
+}
+.liquid-glass:hover::after {
+  opacity: 1;
+}
+
+/* The glass droplet under the hovered or active nav link: it slides between links like liquid. */
+.nav-droplet {
+  position: absolute;
+  top: 50%;
+  height: 38px;
+  border-radius: 999px;
+  translate: 0 -50%;
+  background: linear-gradient(180deg, var(--glass-top), transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-sheen),
+    inset 0 0 0 1px var(--glass-rim-soft),
+    0 6px 16px -10px var(--glass-shadow);
+  transition:
+    left 520ms cubic-bezier(0.34, 1.4, 0.5, 1),
+    width 520ms cubic-bezier(0.34, 1.4, 0.5, 1),
+    opacity 300ms ease;
+  pointer-events: none;
+}
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  /* Reduce Motion: nothing waits for an entrance; content is simply there. */
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .nav-droplet,
+  .liquid-glass {
+    transition: none;
+  }
+}
+
+/* Hero leaves (components/landing/hero-leaves.tsx): transforms are set every frame by JS, so no
+   CSS transition here. The idle sway starts once the intro has finished. */
+.hero-leaf,
+.hero-leaf__sway,
+.hero-water {
+  will-change: transform, opacity;
+}
+.hero-leaves.is-swaying .hero-leaf__sway {
+  animation: hero-leaf-sway var(--sway-dur, 9s) ease-in-out infinite alternate;
+}
+@keyframes hero-leaf-sway {
+  from {
+    transform: rotate(calc(var(--sway-deg, 0.8deg) * -1)) translate3d(0, 0, 0);
+  }
+  to {
+    transform: rotate(var(--sway-deg, 0.8deg)) translate3d(0.3%, 0.4%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-leaves.is-swaying .hero-leaf__sway {
+    animation: none;
+  }
+}
+
+/* Gentle entrance and float, used sparingly. */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@utility animate-float {
+  animation: float 7s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@layer components {
+/* Range input styled as the app's day slider. */
+.day-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  height: 28px;
+  cursor: pointer;
+}
+.day-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--fill-color) var(--fill), var(--track-color) var(--fill));
+}
+.day-range::-moz-range-track {
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--fill-color) var(--fill), var(--track-color) var(--fill));
+}
+.day-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7.5px;
+  border-radius: 99px;
+  background: var(--thumb-color);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+.day-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  background: var(--thumb-color);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+/* Legal documents: calm, readable long-form text on a solid surface (never glass). */
+.legal-prose h2 {
+  font-family: var(--font-display);
+  color: var(--heading);
+  font-size: 1.6rem;
+  line-height: 1.25;
+  font-weight: 600;
+  margin-top: 3.25rem;
+  margin-bottom: 1rem;
+  letter-spacing: -0.01em;
+}
+.legal-prose section:first-child h2 {
+  margin-top: 0;
+}
+.legal-prose h3 {
+  color: var(--heading);
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+.legal-prose p,
+.legal-prose li {
+  color: var(--foreground-muted);
+  font-size: 0.97rem;
+  line-height: 1.75;
+}
+.legal-prose p + p {
+  margin-top: 0.9rem;
+}
+.legal-prose ul,
+.legal-prose ol {
+  margin: 0.75rem 0 0.75rem 1.25rem;
+}
+.legal-prose ul {
+  list-style: disc;
+}
+.legal-prose ol {
+  list-style: lower-alpha;
+}
+.legal-prose li + li {
+  margin-top: 0.4rem;
+}
+.legal-prose li::marker {
+  color: var(--accent);
+}
+.legal-prose strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.legal-prose a {
+  color: var(--mark);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--mark) 35%, transparent);
+  text-underline-offset: 3px;
+}
+.legal-prose a:hover {
+  text-decoration-color: var(--mark);
+}
+.legal-prose .caps {
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-size: 0.9rem;
+}
+.legal-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.9rem;
+}
+.legal-prose th {
+  text-align: left;
+  color: var(--heading);
+  font-weight: 600;
+  padding: 0.7rem 0.9rem;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--line);
+}
+.legal-prose td {
+  vertical-align: top;
+  color: var(--foreground-muted);
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.6;
+}
+.legal-prose td:first-child {
+  color: var(--foreground);
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .legal-prose td:first-child {
+    white-space: normal;
+  }
+}
+}

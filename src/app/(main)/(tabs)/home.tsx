@@ -1,9 +1,9 @@
-import { router } from "expo-router";
+import { router, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, Text, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { FIRST_WEEKDAY } from "@/components/routine/routine-text";
@@ -14,6 +14,7 @@ import { ScheduleSkeleton, SlotsSkeleton } from "@/components/schedule/schedule-
 import { WeekStrip } from "@/components/schedule/week-strip";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { SkeletonGroup } from "@/components/skeleton/skeleton";
+import { useSplashDone } from "@/components/splash/animated-splash";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
@@ -24,13 +25,19 @@ import {
   completionSummary,
   dueTasks,
   type DateKey,
+  overdueTasks,
   type Slot,
   type Task,
   toDateKey,
   weekOf,
 } from "@/lib/routine-schedule";
 import { useRoutineActions, useRoutines } from "@/lib/routines";
+import { useMinuteClock } from "@/lib/use-minute-clock";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
+
+/** How long a tapped row stays in its section before moving: its fill animation, then a beat. */
+const PIN_MS = 900;
 
 /**
  * Home is My Schedule: the user's whole skincare routine across products. One card heads the
@@ -40,16 +47,15 @@ import { useThemeColors } from "@/theme/colors";
  */
 export default function Home() {
   const { t } = useTranslation();
-  const reduceMotion = useReducedMotion();
   const tabBarSpace = useTabBarSpace();
-  // Opening the screen: blocks rise into place one after another, gently (none with Reduce Motion).
-  const rise = (delay: number) =>
-    reduceMotion
-      ? undefined
-      : FadeInDown.delay(delay)
-          .duration(420)
-          .withInitialValues({ opacity: 0, transform: [{ translateY: 12 }] });
-  const today = toDateKey(new Date());
+  // Opening the screen: blocks rise into place one after another (none with Reduce Motion).
+  const motion = useMotion();
+  const rise = (delay: number) => motion.rise(delay);
+  // A returning user's Home renders under the launch splash: its entrance waits for the splash to lift.
+  const revealed = useSplashDone();
+  // Ticks each minute: today's tasks become overdue a minute after their reminder time.
+  const now = useMinuteClock();
+  const today = toDateKey(now);
   const [selected, setSelected] = useState(today);
   const week = weekOf(selected, FIRST_WEEKDAY);
   const range = { from: week[0], to: week[6] };
@@ -60,6 +66,11 @@ export default function Home() {
   // The latest choice per task for the saving loop, and the tasks whose loop is running.
   const wanted = useRef(new Map<string, { routineId: string; date: DateKey; slot: Slot; completed: boolean }>());
   const saving = useRef(new Set<string>());
+  // A ticked or unticked row stays where it is while its fill plays, then moves (to or from Overdue).
+  const [pinned, setPinned] = useState<ReadonlyMap<string, boolean>>(new Map());
+  // Tapping Home in the tab bar while already on Home glides back to the top.
+  const scrollRef = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
 
   // Completions are only known for the week that was loaded; another week waits for its own.
   const loaded = state.status === "ready" && state.range.from === range.from ? state.data : null;
@@ -75,6 +86,18 @@ export default function Home() {
 
   // The selected day's tasks, once its week's ticks are loaded.
   const selectedTasks = loaded ? dueTasks(routines, selected) : null;
+  // Today's tasks left unticked past their reminder time, shown in their own section on top.
+  const overdue = new Set(
+    selectedTasks
+      ? overdueTasks(routines, selectedTasks, selected, today, now.getHours() * 60 + now.getMinutes(), completed).map((task) =>
+          completionKey(task.routineId, selected, task.slot),
+        )
+      : [],
+  );
+  for (const [key, inOverdue] of pinned) {
+    if (inOverdue) overdue.add(key);
+    else overdue.delete(key);
+  }
   // Until the first load answers, assume there are routines, so the card doesn't flash "set one up".
   const hasRoutines = state.status !== "ready" || routines.length > 0;
 
@@ -124,6 +147,17 @@ export default function Home() {
   // The row changes at once; the server catches up behind it.
   const toggle = (task: Task, done: boolean) => {
     const key = completionKey(task.routineId, selected, task.slot);
+    const inOverdue = overdue.has(key);
+    setPinned((current) => new Map(current).set(key, inOverdue));
+    setTimeout(
+      () =>
+        setPinned((current) => {
+          const next = new Map(current);
+          next.delete(key);
+          return next;
+        }),
+      PIN_MS,
+    );
     wanted.current.set(key, { routineId: task.routineId, date: selected, slot: task.slot, completed: !done });
     setIntent(key, !done);
     void save(key);
@@ -159,13 +193,14 @@ export default function Home() {
         ) : selectedTasks.length > 0 ? (
           <Animated.View entering={rise(200)}>
             {/* Another day: its tasks fade in, rather than swapping in place. */}
-            <Animated.View key={selected} entering={reduceMotion ? undefined : FadeIn.duration(240)}>
+            <Animated.View key={selected} entering={motion.fadeIn}>
               <RoutineSlots
                 date={selected}
                 today={today}
                 tasks={selectedTasks}
                 routines={routines}
                 completed={completed}
+                overdue={overdue}
                 onToggle={toggle}
               />
             </Animated.View>
@@ -180,24 +215,28 @@ export default function Home() {
 
   return (
     <TabScreen scrollsUnderTabBar>
-      <ScrollView
-        className="-mx-6 mt-5 flex-1"
-        // Runs behind the floating tab bar; the last card still scrolls clear of it.
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 4, paddingBottom: tabBarSpace + 16 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View entering={rise(60)} className="mb-6">
-          <DaySummaryCard
-            date={selected}
-            today={today}
-            tasks={selectedTasks}
-            routines={routines}
-            completed={completed}
-            hasRoutines={hasRoutines}
-          />
-        </Animated.View>
-        {content}
-      </ScrollView>
+      {revealed && (
+        <ScrollView
+          ref={scrollRef}
+          className="-mx-6 mt-5 flex-1"
+          // Runs behind the floating tab bar; the last card still scrolls clear of it.
+          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 4, paddingBottom: tabBarSpace + 16 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <Animated.View entering={rise(60)} className="mb-6">
+            <DaySummaryCard
+              date={selected}
+              today={today}
+              tasks={selectedTasks}
+              routines={routines}
+              completed={completed}
+              overdueCount={[...overdue].filter((key) => !completed.has(key)).length}
+              hasRoutines={hasRoutines}
+            />
+          </Animated.View>
+          {content}
+        </ScrollView>
+      )}
     </TabScreen>
   );
 }

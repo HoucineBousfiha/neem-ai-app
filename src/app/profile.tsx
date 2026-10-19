@@ -1,55 +1,42 @@
-import { useClerk, useUser } from "@clerk/expo";
+import { useUser } from "@clerk/expo";
 import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, Text, View } from "react-native";
 
 import { NeemMark } from "@/components/brand/neem-mark";
-import { GlassSurface } from "@/components/glass/glass-surface";
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
 import { Subpage } from "@/components/menu/subpage";
-import { UserAvatar } from "@/components/profile/user-avatar";
+import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { currentLanguage } from "@/i18n";
-import { useApi } from "@/lib/api";
-import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
+import { usePendingProfile } from "@/lib/profile-edits";
 import { usePlus, usePurchases } from "@/lib/purchases";
+import { useDeleteAccount } from "@/lib/use-delete-account";
 import { displayFullName } from "@/lib/user-name";
 import { useThemeColors } from "@/theme/colors";
 
 /**
- * Profile page, opened from the avatar or the menu: who is signed in, the subscription, log out
- * and account deletion.
+ * Profile page, opened from the avatar or the menu: who is signed in (photo and name, editable),
+ * the subscription, privacy, log out and account deletion.
  */
 export default function Profile() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { user } = useUser();
-  const { signOut } = useClerk();
-  const api = useApi();
-  const [deleting, setDeleting] = useState(false);
+  const { confirm: confirmDelete, deleting } = useDeleteAccount();
+  const pending = usePendingProfile();
   const isPro = usePlus();
   const { plusDetails, restore, manage } = usePurchases();
   const [restoring, setRestoring] = useState(false);
 
-  const name = displayFullName(user);
+  // A name being saved shows at once (profile-edits).
+  const pendingName = pending.name ? [pending.name.firstName, pending.name.lastName].filter(Boolean).join(" ") : null;
+  const name = pendingName || displayFullName(user);
   const email = user?.primaryEmailAddress?.emailAddress;
-
-  const deleteAccount = async () => {
-    setDeleting(true);
-    try {
-      await api("/api/me", { method: "DELETE" });
-      // Inngest deletes the user everywhere (Clerk, Neon, RevenueCat, ImageKit); on this device,
-      // the free simulation's saved place goes too. Then end the session right away.
-      if (user) clearCheckpoint(user.id);
-      await signOut();
-    } catch (err) {
-      console.error("Account deletion failed:", err);
-      Alert.alert(t("profile.deleteFailed"));
-      setDeleting(false);
-    }
-  };
 
   const restorePurchases = async () => {
     if (restoring) return;
@@ -83,18 +70,10 @@ export default function Profile() {
       ? t(plusDetails?.willRenew ? "profile.renewsOn" : "profile.endsOn", { date: planDate })
       : t("profile.planHint");
 
-  const confirmDelete = () =>
-    Alert.alert(t("profile.deleteConfirmTitle"), t("profile.deleteConfirmMessage"), [
-      { text: t("profile.cancel"), style: "cancel" },
-      { text: t("profile.deleteConfirm"), style: "destructive", onPress: deleteAccount },
-    ]);
-
   return (
     <Subpage title={t("profile.title")} backLabel={t("profile.back")}>
       <GlassSurface radius={26} className="mt-7 items-center px-6 py-7">
-        <GlassSurface radius={45} elevated={false} style={{ padding: 3 }}>
-          <UserAvatar size={84} />
-        </GlassSurface>
+        <AvatarEditor size={84} />
         {name && (
           <Text numberOfLines={1} className="mt-4 text-center font-display text-[22px] leading-[28px] text-heading">
             {name}
@@ -105,6 +84,20 @@ export default function Profile() {
             {email}
           </Text>
         )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/edit-profile")}
+          className="mt-5"
+        >
+          {({ pressed }) => (
+            <View className={`h-10 flex-row items-center gap-2 rounded-full px-5 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
+              <SymbolView name={{ ios: "pencil", android: "edit" }} size={14} tintColor={colors.mark} />
+              <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-heading">
+                {t("profile.editProfile")}
+              </Text>
+            </View>
+          )}
+        </Pressable>
       </GlassSurface>
 
       <ListGroup title={t("profile.subscription")}>
@@ -149,6 +142,15 @@ export default function Profile() {
           label={t("profile.restore")}
           hint={restoring ? t("profile.restoring") : undefined}
           onPress={() => void restorePurchases()}
+        />
+      </ListGroup>
+
+      <ListGroup title={t("profile.privacy")}>
+        <ListRow
+          icon={{ ios: "hand.raised", android: "privacy_tip" }}
+          label={t("menu.privacyCenter")}
+          hint={t("menu.privacyCenterHint")}
+          onPress={() => router.push("/privacy-center")}
         />
       </ListGroup>
 

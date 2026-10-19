@@ -3,7 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TextLink } from "@/components/auth/form-bits";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { useThemeColors } from "@/theme/colors";
+import { EASE_OUT, useCountUp, useMotion } from "@/theme/motion";
 
 import { alertFlowError } from "./flow-errors";
 import { matchLabel } from "./product-analysis-screen";
@@ -40,6 +41,7 @@ import { ProductCard, SectionTitle, StatusPill } from "./parts";
 export function RelevanceScreen({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const motion = useMotion();
   const insets = useSafeAreaInsets();
   const api = useApi();
   const widths = useImageWidths();
@@ -161,25 +163,31 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
 
           {relevance && (
             <>
-              <SectionTitle>{t("relevance.mostRelevant")}</SectionTitle>
-              <GlassSurface radius={22} className="mt-3 px-4 py-2">
-                {ranked.map((item, i) => (
-                  <Fragment key={item.concern}>
-                    {i > 0 && <View className="h-px bg-accent/30 dark:bg-glass-edge/60" />}
-                    <MatchRow item={item} index={i} />
-                  </Fragment>
-                ))}
-              </GlassSurface>
+              <Animated.View entering={motion.rise(0)}>
+                <SectionTitle>{t("relevance.mostRelevant")}</SectionTitle>
+              </Animated.View>
+              <Animated.View entering={motion.rise(80, 20)}>
+                <GlassSurface radius={22} className="mt-3 px-4 py-2">
+                  {ranked.map((item, i) => (
+                    <Fragment key={item.concern}>
+                      {i > 0 && <View className="h-px bg-accent/30 dark:bg-glass-edge/60" />}
+                      <MatchRow item={item} index={i} />
+                    </Fragment>
+                  ))}
+                </GlassSurface>
+              </Animated.View>
 
               {relevance.summary !== "" && (
-                <GlassSurface radius={22} className="mt-5 flex-row items-center gap-3.5 px-5 py-4">
-                  {/* Sage wash: the note reads as guidance. */}
-                  <View pointerEvents="none" className="absolute inset-0 rounded-[22px] bg-accent/25 dark:bg-highlight/50" />
-                  <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={22} tintColor={colors.mark} />
-                  <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[14px] leading-[20px] text-foreground">
-                    {relevance.summary}
-                  </Text>
-                </GlassSurface>
+                <Animated.View entering={motion.rise(BAR_DELAY + ranked.length * BAR_STEP + 200)}>
+                  <GlassSurface radius={22} className="mt-5 flex-row items-center gap-3.5 px-5 py-4">
+                    {/* Sage wash: the note reads as guidance. */}
+                    <View pointerEvents="none" className="absolute inset-0 rounded-[22px] bg-accent/25 dark:bg-highlight/50" />
+                    <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={22} tintColor={colors.mark} />
+                    <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[14px] leading-[20px] text-foreground">
+                      {relevance.summary}
+                    </Text>
+                  </GlassSurface>
+                </Animated.View>
               )}
               <Text maxFontSizeMultiplier={1.3} className="mt-3 text-left font-sans text-[12px] leading-[17px] text-foreground-muted">
                 {t("relevance.disclaimer")}
@@ -196,6 +204,11 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
   );
 }
 
+// The match bars fill one after another; each percentage counts up with its bar.
+const BAR_DELAY = 260;
+const BAR_STEP = 120;
+const BAR_MS = 950;
+
 /** One concern: name, match % and a bar that fills when the list appears. */
 function MatchRow({ item, index }: { item: ConcernRelevance; index: number }) {
   const { t } = useTranslation();
@@ -205,9 +218,11 @@ function MatchRow({ item, index }: { item: ConcernRelevance; index: number }) {
   useEffect(() => {
     fill.value = reduceMotion
       ? item.match
-      : withDelay(200 + index * 110, withTiming(item.match, { duration: 850, easing: Easing.out(Easing.cubic) }));
+      : withDelay(BAR_DELAY + index * BAR_STEP, withTiming(item.match, { duration: BAR_MS, easing: EASE_OUT }));
   }, [fill, item.match, index, reduceMotion]);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value}%` }));
+  // The percentage counts up with its bar.
+  const shown = useCountUp(item.match, { duration: BAR_MS, delay: BAR_DELAY + index * BAR_STEP });
   const name = t(`skinConcerns.${item.concern}`);
 
   return (
@@ -217,7 +232,7 @@ function MatchRow({ item, index }: { item: ConcernRelevance; index: number }) {
           {name}
         </Text>
         <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-foreground-muted" style={{ fontVariant: ["tabular-nums"] }}>
-          {item.match}%
+          {Math.round(shown)}%
         </Text>
       </View>
       <View className="mt-2 h-[5px] overflow-hidden rounded-full bg-accent/25 dark:bg-surface-muted">

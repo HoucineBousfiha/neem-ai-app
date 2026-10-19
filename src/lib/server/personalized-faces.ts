@@ -153,7 +153,7 @@ export async function generatePersonalizedAttempt(faceId: string, attempt: numbe
   if (face.concerns.length === 0) return { ok: false, code: "no_concerns" };
   const original = await downloadImage(publicImageUrl(face.referenceImagePath, EDIT_INPUT));
   try {
-    const result = await editImage({ image: original, prompt: dayZeroPrompt(face.concerns, correction), model: IMAGE_MODEL, quality: IMAGE_QUALITY, size: IMAGE_SIZE });
+    const result = await editImage({ task: "day0", image: original, prompt: dayZeroPrompt(face.concerns, correction), model: IMAGE_MODEL, quality: IMAGE_QUALITY, size: IMAGE_SIZE });
     const path = await uploadPrivateFile(`${userFolder(face.userId)}/faces/${face.id}-${attempt}.png`, result.image);
     return { ok: true, imagePath: path, usage: result.usage };
   } catch (err) {

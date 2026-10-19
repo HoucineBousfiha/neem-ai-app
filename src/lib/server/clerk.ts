@@ -2,6 +2,9 @@
 import { createClerkClient, verifyToken } from "@clerk/backend";
 import { isClerkAPIResponseError } from "@clerk/backend/errors";
 
+// Sentry for every server bundle that loads this module (each API route is bundled on its own).
+import "@/lib/server/sentry";
+
 const secretKey = process.env.CLERK_SECRET_KEY;
 if (!secretKey) throw new Error("CLERK_SECRET_KEY is not set");
 

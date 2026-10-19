@@ -31,6 +31,20 @@ function deviceTimeZone() {
 }
 
 /**
+ * This device's FCM token. iOS gives one only once the app is registered for remote messages
+ * (APNs); register first when that hasn't happened yet, instead of failing with
+ * "messaging/unregistered".
+ */
+async function deviceToken() {
+  const { getMessaging, getToken, isDeviceRegisteredForRemoteMessages, registerDeviceForRemoteMessages } = firebaseMessaging!;
+  const messaging = getMessaging();
+  if (Platform.OS === "ios" && !isDeviceRegisteredForRemoteMessages(messaging)) {
+    await registerDeviceForRemoteMessages(messaging);
+  }
+  return getToken(messaging);
+}
+
+/**
  * Sends this device's FCM token to the server, with the app language and time zone, if the user
  * allowed notifications. Never prompts. Safe to repeat: the server keeps one row per token.
  */
@@ -38,8 +52,7 @@ async function registerDevice(api: Api) {
   if (!firebaseMessaging) return;
   const { status } = await Notifications.getPermissionsAsync();
   if (status !== "granted") return;
-  const { getMessaging, getToken } = firebaseMessaging;
-  const token = await getToken(getMessaging());
+  const token = await deviceToken();
   await api("/api/push-devices", {
     method: "POST",
     json: { token, platform: Platform.OS, locale: currentLanguage(), timeZone: deviceTimeZone() },
@@ -62,9 +75,11 @@ export async function enableNotifications(api: Api) {
 /** Signing out: the server stops sending this user's reminders to this device. */
 export async function unregisterDevice(api: Api) {
   if (!firebaseMessaging) return;
+  const { getMessaging, isDeviceRegisteredForRemoteMessages } = firebaseMessaging;
+  // Never registered (e.g. notifications were never allowed): the server has no token to remove.
+  if (Platform.OS === "ios" && !isDeviceRegisteredForRemoteMessages(getMessaging())) return;
   try {
-    const { getMessaging, getToken } = firebaseMessaging;
-    const token = await getToken(getMessaging());
+    const token = await deviceToken();
     await api("/api/push-devices", { method: "DELETE", json: { token } });
   } catch (err) {
     console.warn("Unregistering from reminders failed:", err);

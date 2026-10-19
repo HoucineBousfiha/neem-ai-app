@@ -1,0 +1,106 @@
+# Legal review notes: Terms of Service and Privacy Policy
+
+Internal document, not published. It backs the drafts in `app/terms/page.tsx` and
+`app/privacy/page.tsx` with evidence from the app's code, lists what code can't tell us, and flags
+assumptions. **Both drafts must be reviewed by a qualified attorney before publication.**
+
+Audited against the repository on 19 October 2026 (commit `bd08865`). Paths are relative to the repo root.
+
+---
+
+## 1. Evidence inventory
+
+### Service and accounts
+| Finding | Evidence |
+|---|---|
+| Sign-in with email (verified code), Apple, Google via Clerk | `src/i18n/locales/en.ts:5-40`, `app.json` (`usesAppleSignIn`, `@clerk/expo`) |
+| Server verifies the Clerk session on every API request | `src/lib/server/clerk.ts` (`authenticate`), e.g. `src/app/api/me+api.ts:21-24` |
+| Account record holds email, first/last name, profile image URL, locale | `src/db/schema.ts:53-73`, `src/lib/server/user-sync.ts:18-35, 63-77` |
+| Consent line at sign-up links Terms and Privacy | `src/i18n/locales/en.ts:11` |
+| No age gate or date-of-birth collection anywhere | (absence: no DOB field in schema or sign-up) |
+| Users never upload their own face; synthetic face models only | `src/db/schema.ts:28-45`, `PLAN.md` §1 "No face upload in v1" |
+
+### Content users submit and AI processing
+| Finding | Evidence |
+|---|---|
+| Skin profile: free text, chips, AI-derived concerns (severity, areas) | `src/db/schema.ts:262-283` |
+| Product photos (front + optional label), private ImageKit files in the user's folder | `src/lib/server/imagekit.ts:19-31`, `src/lib/simulation-client.ts:213`, `src/db/schema.ts:300-302` |
+| Generated images: personalized Day 0 and Day 30/60/90 frames, private | `src/db/schema.ts:341-429, 452-472` |
+| Signed delivery URLs that expire (about a day for display, 15 min for server reads) | `src/lib/server/imagekit.ts:34-56` |
+| OpenAI Responses API called with `store: false` | `src/lib/server/openai.ts:204-205` |
+| OpenAI image edits for Day 0 and frames (no `store` param on that endpoint) | `src/lib/server/openai.ts:253-278`, `src/lib/server/personalized-faces.ts:156` |
+| No user name or email in AI prompts | grep of `simulation-prompts.ts`, `openai.ts`, `skin-profiles.ts`, `product-scans.ts`, `personalized-faces.ts`, `simulations.ts`: no `firstName`/`email` |
+| Shared product catalog: brand, name, category only, never the user's photo | `src/lib/server/product-scans.ts:93-112` |
+| AI output localized (EN/FR/AR) | `src/db/schema.ts:273, 374`; `src/app/api/me+api.ts:5` |
+| In-app disclaimers: "not medical advice", "not a medical diagnosis" | `src/i18n/locales/en.ts:325, 371, 380, 442-443, 649` |
+| Dictation is not live (mic icon only), and microphone permission is disabled | `src/components/simulation-flow/describe-skin-screen.tsx:131`; `app.json` `microphonePermission: false`, `recordAudioAndroid: false` |
+| Camera/photos used only for product photos (permission strings) | `app.json` `expo-camera`, `expo-image-picker` config |
+
+### Monetization and limits
+| Finding | Evidence |
+|---|---|
+| One free credit per person, decided by hashes of verified emails; claims survive deletion | `src/lib/server/free-credit.ts:7-27, 36-121`; `src/db/schema.ts:75-85` |
+| Free simulation = Day 0 + Day 90; Day 30/60 locked until Plus | `src/db/schema.ts:399-403`; `PLAN.md` §3 |
+| Credit consumed when the free simulation is saved (not on failure) | `src/lib/server/free-credit.ts:136-158`; `PLAN.md` §3 |
+| Neem Plus monthly/yearly via App Store / Google Play through RevenueCat | `src/lib/purchases.tsx:142-149`; `src/db/schema.ts:96-111`; `src/app/api/webhooks/revenuecat+api.ts:29` |
+| Auto-renewal and 24-hour cancellation copy shown at purchase | `src/i18n/locales/en.ts:128-132` |
+| Restore purchases; manage/cancel in the store | `src/i18n/locales/en.ts:130, 145-150, 167-170` |
+| Prices not in code (from store offerings) | `src/lib/pro-plans.ts`, `src/lib/purchases.tsx` |
+| Fair use: 10 simulations/day, 100/month, one active per user; 30 personalized faces/day | `src/lib/server/simulations.ts:65-66, 394-395`; `src/db/schema.ts:392-395`; `src/lib/server/personalized-faces.ts:30, 77` |
+
+### Notifications, diagnostics, device storage
+| Finding | Evidence |
+|---|---|
+| FCM token, platform, locale, time zone stored for reminders; removed on sign-out | `src/db/schema.ts:210-230`; `src/lib/notifications/push.ts:30-45`; `src/app/api/push-devices+api.ts:22` |
+| Reminders and "simulation ready" pushes, OS permission prompt | `src/lib/notifications/push.ts:56`; `src/db/schema.ts:377` |
+| Sentry: `sendDefaultPii: false`, user tagged by Clerk ID only, 10% session replay (100% on error) with all text/images masked | `src/app/_layout.tsx:44-66, 123-125` |
+| No analytics or advertising SDKs (Firebase app + messaging only) | `package.json` dependencies |
+| Session token in secure storage; preferences file on device (language, appearance, hint) | `src/app/_layout.tsx` (`tokenCache`), `src/lib/preferences.ts:1-32` |
+
+### Deletion
+| Finding | Evidence |
+|---|---|
+| In-app "Delete account" with confirmation | `src/i18n/locales/en.ts:173-178`; `src/app/api/me+api.ts:51-59` |
+| Deletes Clerk user (revokes sessions), all DB rows in one transaction, RevenueCat customer, ImageKit folder after a 4-minute grace period | `src/inngest/functions/delete-user.ts:19-58`; `src/lib/server/account-deletion.ts:32-56` |
+| Only the email-hash free-credit claim is kept | `src/lib/server/account-deletion.ts:20-22` |
+| Deletion does not cancel store subscriptions | `src/inngest/functions/delete-user.ts:47-48` |
+| No in-app data export (handled by email request in the policy) | (absence) |
+
+### Third parties receiving data
+Clerk, Apple/Google (sign-in, store), Neon, Expo EAS Hosting, Inngest, ImageKit, OpenAI, RevenueCat,
+Google Firebase Cloud Messaging, Sentry. Plan: `PLAN.md` §4. Resend appears in `.env` but no code
+path sends user email through it at this commit; **confirm before launch** and add it if used.
+
+---
+
+## 2. Open questions
+
+Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or inline in brackets:
+
+1. **Legal entity name and registered address**: `legal.entityName`, `legal.entityAddress`.
+2. **Contact emails**: `legal.supportEmail`, `legal.privacyEmail`.
+3. **Minimum age**: drafted as **[16]** (the GDPR default for consent without a parent; also clears COPPA). Confirm, and decide whether to add an age prompt at sign-up.
+4. **Governing law and venue**: `legal.governingLaw`, `legal.venue`. The consumer-protection carve-outs stay whatever you choose.
+5. **Hosting region**: Neon and EAS regions (`legal.dataHostingRegion`).
+6. **Retention**: Sentry retention **[90 days]** and backup window **[35 days]** (Neon point-in-time restore) in `app/privacy/page.tsx`. Check against your actual plans.
+7. **Liability cap floor**: **[USD 50]** in Terms §17.
+8. **Notice period for material changes**: **[30 days]** in Terms §20.
+9. **Effective date**: `legal.effectiveDate`.
+10. **Store URLs and site domain**: env vars in `README.md`; `site.url` defaults to `https://neem.app`.
+
+## 3. Assumptions to confirm
+
+- **Health data.** Skin descriptions (acne, redness…) may count as health data under GDPR Art. 9. The policy relies on explicit consent given by entering the description. A lawyer should decide whether a separate consent screen is needed for EU users.
+- **OpenAI retention.** The policy says API data isn't used for training and may be kept for a limited time for abuse monitoring, which reflects OpenAI's published API policy. Check it against your OpenAI agreement, and consider Zero Data Retention.
+- **Data processing agreements.** The policy says providers act under contracts that limit their use of the data. Make sure DPAs are in place with every listed provider, and SCCs where data leaves the EEA.
+- **Website.** Assumed hosted without cookies or analytics. Update "This website" in the policy if analytics are added.
+- **Refunds and withdrawal.** Left to the store policies, with statutory rights preserved. EU 14-day withdrawal for digital content needs express consent and acknowledgment at purchase (the stores handle this, but confirm).
+- **Apple's minimum EULA terms** are included in Terms §14, so the app can use these Terms instead of Apple's standard EULA.
+- The privacy policy discloses the **Sentry session replay**. Make sure App Store privacy labels and the Google Play Data safety form match ("Diagnostics", "User content: photos", "Identifiers: user ID", no tracking).
+
+## 4. Keeping the documents accurate
+
+Re-check both documents whenever any of these change: data collected (`src/db/schema.ts`), a new
+third-party SDK or API, fair-use limits, the free-credit rules, deletion behavior, or new features
+(e.g. own-face upload, dictation, compare). Own-face upload in particular would bring in biometric
+law (BIPA, GDPR Art. 9) and needs a substantial rewrite.

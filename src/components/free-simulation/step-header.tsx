@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { ProfileButton } from "@/components/profile/profile-button";
+import { useMotion } from "@/theme/motion";
 
 export const STEP_PADDING_X = 22;
 
@@ -14,6 +16,7 @@ export const STEP_PADDING_X = 22;
  */
 export function StepHeader({ title, subtitle, onBack, end }: { title: string; subtitle: string; onBack?: () => void; end?: ReactNode }) {
   const { t } = useTranslation();
+  const motion = useMotion();
 
   return (
     <View>
@@ -35,19 +38,23 @@ export function StepHeader({ title, subtitle, onBack, end }: { title: string; su
       </View>
 
       <View style={{ paddingHorizontal: STEP_PADDING_X }}>
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={1.2}
-          className="mt-4 text-left font-sans-semibold text-[31px] leading-[38px] tracking-[-0.6px] text-heading"
-        >
-          {title}
-        </Text>
-        <Text
-          maxFontSizeMultiplier={1.3}
-          className="mt-2 text-left font-sans text-[17px] leading-[24px] tracking-[-0.2px] text-foreground-muted"
-        >
-          {subtitle}
-        </Text>
+        <Animated.View entering={motion.rise(40, 18)}>
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.2}
+            className="mt-4 text-left font-sans-semibold text-[31px] leading-[38px] tracking-[-0.6px] text-heading"
+          >
+            {title}
+          </Text>
+        </Animated.View>
+        <Animated.View entering={motion.rise(120)}>
+          <Text
+            maxFontSizeMultiplier={1.3}
+            className="mt-2 text-left font-sans text-[17px] leading-[24px] tracking-[-0.2px] text-foreground-muted"
+          >
+            {subtitle}
+          </Text>
+        </Animated.View>
       </View>
     </View>
   );

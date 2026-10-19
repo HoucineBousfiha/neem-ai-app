@@ -22,6 +22,7 @@ import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { useThemeColors } from "@/theme/colors";
 
 import { alertFlowError } from "./flow-errors";
+import { NotifyReady } from "./notify-ready";
 import { SecondaryButton } from "./parts";
 
 const PORTRAIT = 168;
@@ -210,9 +211,14 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
               </Text>
             </GlassSurface>
           )}
-          <Text maxFontSizeMultiplier={1.3} className="text-center font-sans text-[12px] leading-[17px] text-foreground-muted">
-            {t("preparing.leaveHint")}
-          </Text>
+          {/* While it runs: a push when it's done, so the user can leave the app. */}
+          {simulation && running ? (
+            <NotifyReady simulationId={simulation.id} initiallyOn={simulation.notifyWhenReady} />
+          ) : (
+            <Text maxFontSizeMultiplier={1.3} className="text-center font-sans text-[12px] leading-[17px] text-foreground-muted">
+              {t("preparing.leaveHint")}
+            </Text>
+          )}
         </View>
       </View>
     </View>

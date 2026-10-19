@@ -1,0 +1,111 @@
+import Image from "next/image";
+import Link from "next/link";
+
+import { AppleLogo, ArrowRightIcon, GooglePlayLogo } from "@/components/icons";
+import { Reveal, WordReveal } from "@/components/motion";
+import { site } from "@/lib/site";
+
+/** App Store and Google Play badges, drawn in the store style (black capsule, white type). */
+export function StoreBadges({ className = "", onDark = false }: { className?: string; onDark?: boolean }) {
+  const badge = `group flex h-[52px] items-center gap-2.5 rounded-[14px] ps-3.5 pe-5 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 active:scale-[0.98]`;
+  return (
+    <div className={`flex flex-wrap items-center gap-3 ${className}`}>
+      <a
+        href={site.appStoreUrl}
+        className={`${badge} bg-[#0B1A12] text-white shadow-[0_12px_28px_-14px_rgba(11,58,36,0.8)] ring-1 ring-white/10 dark:bg-white dark:text-[#0B1A12]`}>
+        <AppleLogo size={26} />
+        <span className="flex flex-col leading-none">
+          <span className="text-[9.5px] font-medium opacity-80">Download on the</span>
+          <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">App Store</span>
+        </span>
+      </a>
+      <a
+        href={site.playStoreUrl}
+        className={`${badge} ${
+          onDark
+            ? "border border-white/30 bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] backdrop-blur-xl"
+            : "glass text-heading"
+        }`}>
+        <GooglePlayLogo size={24} />
+        <span className="flex flex-col leading-none">
+          <span className="text-[9.5px] font-medium tracking-[0.06em] uppercase opacity-75">Get it on</span>
+          <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">Google Play</span>
+        </span>
+      </a>
+    </div>
+  );
+}
+
+/**
+ * A full-bleed photo backdrop from ImageKit. Bright cream photos fade back in dark mode (only a
+ * hint of the leaves stays over the dark canvas), so text keeps its contrast.
+ */
+export function Backdrop({
+  src,
+  className = "",
+  imageClassName = "object-cover",
+  dim = true,
+  preload = false,
+}: {
+  src: string;
+  className?: string;
+  imageClassName?: string;
+  /** Fade back in dark mode (for bright photos). */
+  dim?: boolean;
+  preload?: boolean;
+}) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
+      <Image
+        src={src}
+        alt=""
+        fill
+        sizes="100vw"
+        preload={preload}
+        className={`${imageClassName} ${dim ? "dark:opacity-[0.16] dark:saturate-[0.85]" : ""}`}
+      />
+    </div>
+  );
+}
+
+export function SectionHeading({ title, subtitle, className = "" }: { title: string; subtitle?: string; className?: string }) {
+  return (
+    <div className={`mx-auto max-w-2xl text-center ${className}`}>
+      <h2 className="font-display text-[34px] leading-[1.1] font-semibold tracking-[-0.015em] text-heading sm:text-[44px]">
+        <WordReveal text={title} />
+      </h2>
+      {subtitle && (
+        <Reveal delay={0.3} y={16}>
+          <p className="mt-3 text-[15px] leading-relaxed text-foreground-muted sm:text-[16px]">{subtitle}</p>
+        </Reveal>
+      )}
+    </div>
+  );
+}
+
+/** Secondary action: a glass capsule (the primary one stays the solid forest gradient). */
+export function GlassLink({ href, children, onPhoto = false }: { href: string; children: React.ReactNode; onPhoto?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`group inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold transition-transform duration-300 active:scale-[0.98] ${
+        onPhoto
+          ? "border border-white/35 bg-white/12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-xl hover:bg-white/20"
+          : "glass text-heading"
+      }`}>
+      {children}
+      <ArrowRightIcon size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+export function PrimaryLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="btn-primary group inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold transition-[filter,transform] duration-300 hover:brightness-110 active:scale-[0.98]">
+      {children}
+      <ArrowRightIcon size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}

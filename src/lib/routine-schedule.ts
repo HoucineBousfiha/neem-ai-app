@@ -285,6 +285,31 @@ export function completionSummary(tasks: Task[], date: DateKey, completed: Reado
   return { done, total, percent: total === 0 ? null : Math.round((done / total) * 100) };
 }
 
+/** A task left unticked this many minutes after its reminder time is overdue. */
+export const OVERDUE_AFTER_MINUTES = 1;
+
+/**
+ * Today's tasks that are overdue at `nowMinutes` (minutes since local midnight): a reminder time
+ * passed by OVERDUE_AFTER_MINUTES and the task still not ticked. Tasks without a reminder have no
+ * time to be late for, and other days have none (past days are simply missed, future ones upcoming).
+ */
+export function overdueTasks(
+  routines: (Pick<RoutineConfig, "morningReminder" | "eveningReminder"> & { id: string })[],
+  tasks: Task[],
+  date: DateKey,
+  today: DateKey,
+  nowMinutes: number,
+  completed: ReadonlySet<string>,
+): Task[] {
+  if (date !== today) return [];
+  return tasks.filter((task) => {
+    if (completed.has(completionKey(task.routineId, date, task.slot))) return false;
+    const routine = routines.find((r) => r.id === task.routineId);
+    const at = routine ? reminderOf(routine, task.slot) : null;
+    return at !== null && nowMinutes >= at + OVERDUE_AFTER_MINUTES;
+  });
+}
+
 // ---- Reminders ---------------------------------------------------------------------------------
 
 /** The local calendar day and minute of the day at `now` in an IANA time zone. */

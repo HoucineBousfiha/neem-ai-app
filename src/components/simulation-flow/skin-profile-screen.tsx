@@ -41,6 +41,7 @@ import {
 } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import type { ProfileConcern, ProfileEdit } from "@/lib/skin-profile";
+import { useMotion } from "@/theme/motion";
 
 import { alertFlowError, flowErrorMessage } from "./flow-errors";
 
@@ -54,6 +55,7 @@ import { alertFlowError, flowErrorMessage } from "./flow-errors";
  */
 export function SkinProfileScreen({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const api = useApi();
@@ -145,7 +147,7 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
         />
 
         <View style={{ paddingHorizontal: STEP_PADDING_X }}>
-          <View className="mt-4">
+          <Animated.View entering={motion.rise(180, 24)} className="mt-4">
             <FaceFrame
               imagePath={face?.imagePath}
               face={profile?.face}
@@ -153,9 +155,9 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
               width={faceWidth}
               label={t("skinProfile.faceLabel")}
             />
-          </View>
+          </Animated.View>
 
-          <View className="mt-5 flex-row items-center justify-between">
+          <Animated.View entering={motion.rise(280)} className="mt-5 flex-row items-center justify-between">
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={1.3}
@@ -186,60 +188,62 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
                 )}
               </Pressable>
             )}
-          </View>
+          </Animated.View>
 
-          <GlassSurface
-            radius={22}
-            className="mt-3 py-1.5"
-            style={{ opacity: busy ? 0.7 : 1 }}
-          >
-            {profile ? (
-              profile.concerns.map((item, i) => (
-                <Fragment key={item.concern}>
-                  {i > 0 && (
-                    <View className="mx-4 h-px bg-accent/30 dark:bg-glass-edge/60" />
-                  )}
-                  {!editable ? (
-                    <ConcernRow item={item} index={i} />
-                  ) : (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityHint={t("skinProfile.editConcernHint")}
-                      disabled={busy || profile.locked}
-                      onPress={() => chooseSeverity(item)}
-                    >
-                      {({ pressed }) => (
-                        <View style={{ opacity: pressed ? 0.6 : 1 }}>
-                          <ConcernRow item={item} index={i} />
-                        </View>
-                      )}
-                    </Pressable>
-                  )}
-                </Fragment>
-              ))
-            ) : reading?.status === "failed" ? (
-              // Reading the description failed: try again, or (when nothing was found) change it.
-              <View accessibilityLiveRegion="polite" className="items-center gap-3 px-6 py-8">
-                <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-                  {t(flowErrorMessage(reading.error))}
-                </Text>
-                <View className="flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
-                  {!isNoConcerns(reading.error) && <TextLink label={t("chooseModel.retry")} onPress={draft.readProfile} />}
-                  <TextLink label={t("skinProfile.editDescription")} onPress={editDescription} />
+          <Animated.View entering={motion.rise(340, 20)} layout={motion.layout}>
+            <GlassSurface
+              radius={22}
+              className="mt-3 py-1.5"
+              style={{ opacity: busy ? 0.7 : 1 }}
+            >
+              {profile ? (
+                profile.concerns.map((item, i) => (
+                  <Fragment key={item.concern}>
+                    {i > 0 && (
+                      <View className="mx-4 h-px bg-accent/30 dark:bg-glass-edge/60" />
+                    )}
+                    {!editable ? (
+                      <ConcernRow item={item} index={i} />
+                    ) : (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityHint={t("skinProfile.editConcernHint")}
+                        disabled={busy || profile.locked}
+                        onPress={() => chooseSeverity(item)}
+                      >
+                        {({ pressed }) => (
+                          <View style={{ opacity: pressed ? 0.6 : 1 }}>
+                            <ConcernRow item={item} index={i} />
+                          </View>
+                        )}
+                      </Pressable>
+                    )}
+                  </Fragment>
+                ))
+              ) : reading?.status === "failed" ? (
+                // Reading the description failed: try again, or (when nothing was found) change it.
+                <View accessibilityLiveRegion="polite" className="items-center gap-3 px-6 py-8">
+                  <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
+                    {t(flowErrorMessage(reading.error))}
+                  </Text>
+                  <View className="flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
+                    {!isNoConcerns(reading.error) && <TextLink label={t("chooseModel.retry")} onPress={draft.readProfile} />}
+                    <TextLink label={t("skinProfile.editDescription")} onPress={editDescription} />
+                  </View>
                 </View>
-              </View>
-            ) : error ? (
-              <View className="items-center gap-3 px-6 py-8">
-                <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-                  {t("simulationFlow.errors.loadFailed")}
-                </Text>
-                <TextLink label={t("chooseModel.retry")} onPress={reload} />
-              </View>
-            ) : (
-              // Placeholder rows while the description is read or the profile loads.
-              <PlaceholderRows />
-            )}
-          </GlassSurface>
+              ) : error ? (
+                <View className="items-center gap-3 px-6 py-8">
+                  <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
+                    {t("simulationFlow.errors.loadFailed")}
+                  </Text>
+                  <TextLink label={t("chooseModel.retry")} onPress={reload} />
+                </View>
+              ) : (
+                // Placeholder rows while the description is read or the profile loads.
+                <PlaceholderRows />
+              )}
+            </GlassSurface>
+          </Animated.View>
 
           <Text
             maxFontSizeMultiplier={1.3}

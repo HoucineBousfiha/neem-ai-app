@@ -1,0 +1,210 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { type LegalSection, LegalPage } from "@/components/legal/legal-page";
+import { legal } from "@/lib/site";
+
+// Answers follow what the app does today; button and menu names match its English text
+// (src/i18n/locales/en.ts). Opened from the app's menu: About Neem → Help & Support.
+
+export const metadata: Metadata = {
+  title: "Help & Support",
+  description: "Answers to common questions about Neem, and how to reach us.",
+};
+
+const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+
+const sections: LegalSection[] = [
+  {
+    id: "getting-started",
+    title: "Getting started",
+    content: (
+      <>
+        <h3>How does a simulation work?</h3>
+        <p>
+          Choose a face model, describe your skin in your own words or pick concern chips, then scan a skincare product. Neem reads the
+          product’s label, shows how relevant it is to your concerns, and generates a preview of how the skin of the face model could look on
+          Day 0, 30, 60 and 90.
+        </p>
+        <h3>Do I need to upload a selfie?</h3>
+        <p>
+          No. Neem never asks for a photo of you. Simulations are shown on realistic AI face models. You can change your face model anytime
+          from the menu: <strong>Menu → Your face model</strong>.
+        </p>
+        <h3>Is this medical advice?</h3>
+        <p>
+          No. Simulations, skin profiles and routines are AI-generated previews and guidance, not a diagnosis or treatment. Real results vary.
+          For a skin condition or a reaction to a product, please see a dermatologist.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "scanning",
+    title: "Scanning a product",
+    content: (
+      <>
+        <h3>Tips for a good scan</h3>
+        <ul>
+          <li>Photograph the front of the product in good light, with the name and brand in focus.</li>
+          <li>If Neem asks for it, add a photo of the ingredient list or the back label.</li>
+          <li>Photograph the product alone, without people or documents in the frame.</li>
+        </ul>
+        <h3>“We couldn’t read this label”</h3>
+        <p>
+          Try a sharper, well-lit photo of the front, add a photo of the ingredient list, or tap <strong>Type the name</strong> to enter the
+          product yourself.
+        </p>
+        <h3>“This doesn’t look like skincare”</h3>
+        <p>
+          Neem simulates face skincare products, such as cleansers, serums, moisturizers and sunscreens. Scanning something else doesn’t use your
+          free simulation.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "simulations",
+    title: "Simulations and history",
+    content: (
+      <>
+        <h3>My simulation didn’t finish</h3>
+        <p>
+          Check your connection and tap <strong>Try again</strong>. Days that were already generated are kept, and only the missing ones are
+          made again. Your free simulation is only used once a simulation completes.
+        </p>
+        <h3>Can I close the app while it’s preparing?</h3>
+        <p>
+          Yes. The simulation keeps going on our servers. Open Neem again later and pick up where you left off; your finished simulation is
+          also saved in <strong>History</strong>.
+        </p>
+        <h3>Where are my past simulations?</h3>
+        <p>
+          In the <strong>History</strong> tab. Every simulation is saved automatically once it’s ready, and you can reopen it anytime.
+        </p>
+        <h3>Why are Day 30 and Day 60 locked?</h3>
+        <p>
+          The free simulation includes Day 0 and Day 90. Neem Plus unlocks the full timeline, including for your free simulation.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "routines",
+    title: "Routines and reminders",
+    content: (
+      <>
+        <h3>How do I set up a routine?</h3>
+        <p>
+          After a simulation, tap <strong>Set up my routine</strong>. Choose morning, evening or both, and follow the product’s
+          recommendations or pick your own days. Your steps then appear on <strong>Home</strong>, where you can check them off.
+        </p>
+        <h3>I’m not getting reminders</h3>
+        <ul>
+          <li>Make sure a reminder time is set for that routine (the bell on the routine screen).</li>
+          <li>
+            Check that notifications are on for Neem: <strong>Menu → Notifications</strong> opens your phone’s settings.
+          </li>
+          <li>Reminders only arrive on the days you use the product, and not while a routine is paused.</li>
+        </ul>
+        <p>From a reminder you can snooze for 15 minutes or an hour.</p>
+        <h3>Can I change or pause a routine?</h3>
+        <p>
+          Yes. Open the product on Home to edit its days, times and reminders, or pause it. Changes apply from today, and your past check-ins
+          are kept.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "plus",
+    title: "Neem Plus and billing",
+    content: (
+      <>
+        <h3>What does Neem Plus include?</h3>
+        <p>
+          More simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, a new skin profile anytime, and all your simulations
+          saved. You can choose a monthly or yearly plan.
+        </p>
+        <h3>How do I cancel?</h3>
+        <p>
+          Neem Plus is billed through the App Store or Google Play. Cancel in your store account settings at least 24 hours before it renews. In
+          the app, <strong>Profile → Manage subscription</strong> takes you there. Deleting the app or your Neem account doesn’t cancel the
+          subscription.
+        </p>
+        <h3>I paid but don’t have Plus</h3>
+        <p>
+          Open <strong>Profile → Restore purchases</strong> while signed in with the same Apple ID or Google account you used to pay. If it
+          still doesn’t work, contact us with the date of purchase.
+        </p>
+        <h3>Refunds</h3>
+        <p>
+          Payments are handled by Apple or Google, so refunds are requested from them: through{" "}
+          <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a> for the App Store, or your Google Play order history.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "account",
+    title: "Account and privacy",
+    content: (
+      <>
+        <h3>I can’t sign in</h3>
+        <p>
+          Use the same option you signed up with (email, Apple or Google). With email, tap <strong>Forgot password?</strong> on the sign-in
+          screen to reset it.
+        </p>
+        <h3>How do I change the language or the appearance?</h3>
+        <p>
+          Open the menu: <strong>Language</strong> switches between English, French and Arabic, and <strong>Appearance</strong> between
+          Light, Dark and System.
+        </p>
+        <h3>How do I delete my account?</h3>
+        <p>
+          Go to <strong>Profile → Delete account</strong>. Your account, skin profiles, scans, simulations, routines and images are permanently
+          deleted. Remember to cancel any subscription in your store account. See our <Link href="/privacy#retention">Privacy Policy</Link> for
+          details.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "contact",
+    title: "Contact us",
+    content: (
+      <>
+        <p>
+          Couldn’t find your answer? <Link href="/contact">Write to us on the contact page</Link>, or email {mail(legal.supportEmail)}{" "}
+          directly. To help us help you faster, include:
+        </p>
+        <ul>
+          <li>the email address of your Neem account;</li>
+          <li>your phone model and the app version (shown under <strong>About Neem</strong> in the menu);</li>
+          <li>what happened, and a screenshot if you can.</li>
+        </ul>
+        <p>
+          For privacy requests, write to {mail(legal.privacyEmail)}. We usually reply within {"[2 business days]"}.
+        </p>
+      </>
+    ),
+  },
+];
+
+export default function SupportPage() {
+  return (
+    <LegalPage
+      eyebrow="Help · Support"
+      effectiveDate={false}
+      title="Help & Support"
+      intro={<p>Answers to the questions we hear most, and how to reach us when you need a hand.</p>}
+      highlights={[
+        { title: "Scanning", body: "Tips for a clear photo, and what to do when a label can’t be read." },
+        { title: "Simulations", body: "What to do if one doesn’t finish, and where to find your history." },
+        { title: "Neem Plus", body: "Restore a purchase, cancel or ask for a refund." },
+        { title: "Contact", body: "Still stuck? Email us from the contact page and we’ll help." },
+      ]}
+      sections={sections}
+    />
+  );
+}

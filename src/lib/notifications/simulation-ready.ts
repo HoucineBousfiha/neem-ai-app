@@ -6,6 +6,8 @@ import { Platform } from "react-native";
 
 import { isSimulationReadyData, SIMULATION_READY_CHANNEL } from "@/lib/push-shared";
 
+import { isReminderData } from "./reminders";
+
 /** Android: the channel "your simulation is ready" notices arrive on (Settings lists it apart from reminders). */
 export async function configureSimulationReadyChannel(t: TFunction) {
   if (Platform.OS !== "android") return;
@@ -44,12 +46,13 @@ function dataOf(response: Notifications.NotificationResponse): unknown {
 }
 
 /**
- * Tapping "your simulation is ready" opens that simulation, whether the app was open, in the
- * background or closed (the tap that launched it). Waits until the app's screens are mounted and the
- * account is ready (`enabled`):
- * the free simulation opens in its flow, later ones in the Plus flow. Each tap is handled once.
+ * Tapping a notification opens what it's about, whether the app was open, in the background or
+ * closed (the tap that launched it): "your simulation is ready" opens that simulation (the free
+ * simulation in its flow, later ones in the Plus flow), a routine reminder opens Home, where today's
+ * tasks are. Waits until the app's screens are mounted and the account is ready (`enabled`). Each
+ * tap is handled once; snooze buttons are not taps (they're handled where the reminder is).
  */
-export function useSimulationReadyTaps(enabled: boolean, freeSimulation: boolean) {
+export function useNotificationTaps(enabled: boolean, freeSimulation: boolean) {
   const handled = useRef(new Set<string>());
   const free = useRef(freeSimulation);
   useEffect(() => {
@@ -61,9 +64,16 @@ export function useSimulationReadyTaps(enabled: boolean, freeSimulation: boolean
     const open = (response: Notifications.NotificationResponse | null) => {
       if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
       const data = dataOf(response);
-      if (!isSimulationReadyData(data)) return;
       const key = response.notification.request.identifier;
       if (handled.current.has(key)) return;
+      if (isReminderData(data)) {
+        handled.current.add(key);
+        Notifications.clearLastNotificationResponse();
+        // Today's tasks; during the free simulation there is no schedule yet, the app just opens.
+        if (!free.current) router.navigate("/home");
+        return;
+      }
+      if (!isSimulationReadyData(data)) return;
       handled.current.add(key);
       Notifications.clearLastNotificationResponse();
       // navigate, not push: if that simulation is already open (e.g. Preparing moved on to it), go there.

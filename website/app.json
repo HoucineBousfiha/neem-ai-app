@@ -1,0 +1,8 @@
+{
+  "android": {
+    "package": "com.houcineexpo.website"
+  },
+  "ios": {
+    "bundleIdentifier": "com.houcineexpo.website"
+  }
+}

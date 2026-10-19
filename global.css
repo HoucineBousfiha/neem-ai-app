@@ -37,6 +37,7 @@
   --color-plus-deep: 22 58 39; /* Neem Plus badge background, Deep Forest #163A27 */
   --color-plus-light: 227 201 138; /* Neem Plus words and glyphs on Deep Forest, Light Honey #E3C98A */
   --color-on-cta-light: 6 46 26; /* Deep forest text on cream sign-in buttons #062E1A */
+  --color-on-photo-cta: 11 42 27; /* Deep forest text on the cream paywall button #0B2A1B */
   --color-severity-mild: 46 107 79; /* Sage Green #2E6B4F */
   --color-severity-moderate: 245 158 11; /* Warning #F59E0B */
   --color-severity-high: 139 90 43; /* Earth brown #8B5A2B */
@@ -78,6 +79,7 @@
   --color-plus-deep: 22 58 39;
   --color-plus-light: 227 201 138;
   --color-on-cta-light: 241 236 224;
+  --color-on-photo-cta: 11 42 27;
   --color-severity-mild: 127 176 141;
   --color-severity-moderate: 251 191 36;
   --color-severity-high: 196 141 92;

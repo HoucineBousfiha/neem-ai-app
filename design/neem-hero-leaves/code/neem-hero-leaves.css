@@ -1,0 +1,63 @@
+/* Neem hero — animated leaves */
+
+/* The hero keeps the clean cream plate as its static background. */
+.neem-hero {
+  position: relative;
+  overflow: hidden;
+  background: #fbf6e6 url('../layers/base.webp') center center / cover no-repeat;
+}
+
+/* Leaves container sits between the background and the hero content. */
+.neem-leaves {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Everything above the leaves (headline, buttons, phone mockup) */
+.neem-hero > :not(.neem-leaves) {
+  position: relative;
+  z-index: 1;
+}
+
+.neem-leaf,
+.neem-leaf__sway {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+.neem-leaf img,
+.neem-water img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;          /* identical crop to the base background => perfect alignment */
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* drop + ripple; fades and settles together with the leaves */
+.neem-water {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 65% 85%;
+  will-change: transform, opacity;
+}
+
+/* gentle idle sway, only after the intro has finished */
+.neem-leaves.is-swaying .neem-leaf__sway {
+  animation: neem-leaf-sway var(--sway-dur, 9s) ease-in-out infinite alternate;
+}
+
+@keyframes neem-leaf-sway {
+  from { transform: rotate(calc(var(--sway-deg, 0.8deg) * -1)) translate3d(0, 0, 0); }
+  to   { transform: rotate(var(--sway-deg, 0.8deg)) translate3d(0.3%, 0.4%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neem-leaves.is-swaying .neem-leaf__sway { animation: none; }
+}

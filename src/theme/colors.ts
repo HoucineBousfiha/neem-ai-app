@@ -58,6 +58,32 @@ const light = {
   // Glass over the dark auth photo: cream enough for deep-forest text.
   glassPhotoTint: "rgba(245, 245, 238, 0.72)",
   glassPhotoFallback: "rgba(245, 245, 238, 0.86)",
+  // Glass over the dark paywall photo (dark in every appearance): smoky forest glass, cream rim.
+  glassNightTint: "rgba(22, 38, 29, 0.30)",
+  glassNightFallback: "rgba(24, 40, 31, 0.66)",
+  glassNightSolid: "#1A2A21",
+  glassNightRim: "rgba(255, 255, 255, 0.24)",
+  glassNightSheen: "rgba(255, 255, 255, 0.16)",
+  glassNightShadow: "rgba(0, 0, 0, 0.40)",
+  // Darkens the paywall photo at the top and bottom, behind the headline and the actions.
+  paywallScrim: "rgba(3, 18, 10, 0.55)",
+  // Over the sunlit plans photo: a soft forest shade that tames its glare for cream text, deepest at the
+  // bottom behind the actions and the legal text.
+  plansScrimTop: "rgba(10, 26, 17, 0.46)",
+  plansScrimMiddle: "rgba(10, 26, 17, 0.40)",
+  plansScrimBottom: "rgba(10, 26, 17, 0.72)",
+  // The Plus column of the paywall table: sunlit sage glass with a honey rim.
+  plusColumnTop: "rgba(190, 206, 150, 0.30)",
+  plusColumnBottom: "rgba(128, 156, 100, 0.16)",
+  plusColumnRim: "rgba(227, 201, 138, 0.62)",
+  plusColumnGlow: "rgba(227, 201, 138, 0.22)",
+  // "Most popular" pill on the Plus column: honey gradient, top to bottom.
+  plusBadgeTop: "#F0DCA4",
+  plusBadgeBottom: "#CFAE62",
+  // Cream call to action over the paywall photo.
+  photoCta: "#F4F0E4",
+  photoCtaDeep: "#DCD6C5",
+  onPhotoCta: "#0B2A1B",
   // Neem logo (assets/Neem-Logo-Assets): forest + sage forms, leaf with its vein knocked out.
   logoFront: "#1F4A33",
   logoBack: "#A9C29A",
@@ -70,6 +96,24 @@ const light = {
   // Neem Plus (logo system): honey marks Plus only, never the free experience.
   plusHoney: "#C8A45A",
   plusText: "#8E6E26",
+  // Welcome illustration on Account loading (design/neem-welcome-illustration.svg).
+  artInk: "#1F4A33",
+  artMid: "#3D6B47",
+  artSage: "#A9C29A",
+  artSoft: "#E3EBD6",
+  artHalo: "rgba(169, 194, 154, 0.22)",
+  artBand: "#1F4A33",
+  artShirt: "#A9C29A",
+  artCard: "#FFFFFF",
+  artCardLine: "#E4DECF",
+  artOff: "#E4DECF",
+  artKnob: "#FFFFFF",
+  artPot: "#1F4A33",
+  artSpark: "#3D6B47",
+  // Same in both appearances: the face's features, blush and the skin tones it cycles through.
+  artFeature: "#3A2418",
+  artBlush: "#E58A76",
+  artSkinTones: ["#F1CFB4", "#E0AD88", "#B97A52", "#8D5A3B", "#CC9268"],
 };
 
 export type ThemeColors = typeof light;
@@ -119,6 +163,26 @@ const dark: ThemeColors = {
   glassShadow: "rgba(0, 0, 0, 0.45)",
   glassPhotoTint: "rgba(24, 36, 30, 0.45)",
   glassPhotoFallback: "rgba(30, 42, 36, 0.80)",
+  glassNightTint: "rgba(12, 22, 17, 0.38)",
+  glassNightFallback: "rgba(16, 28, 22, 0.74)",
+  glassNightSolid: "#141F19",
+  glassNightRim: "rgba(255, 255, 255, 0.18)",
+  glassNightSheen: "rgba(255, 255, 255, 0.11)",
+  glassNightShadow: "rgba(0, 0, 0, 0.55)",
+  paywallScrim: "rgba(1, 10, 5, 0.68)",
+  // The photo is bright, so dark mode dims it to a deep forest night.
+  plansScrimTop: "rgba(6, 14, 10, 0.70)",
+  plansScrimMiddle: "rgba(6, 14, 10, 0.62)",
+  plansScrimBottom: "rgba(6, 14, 10, 0.84)",
+  plusColumnTop: "rgba(176, 194, 136, 0.24)",
+  plusColumnBottom: "rgba(110, 138, 86, 0.12)",
+  plusColumnRim: "rgba(227, 201, 138, 0.48)",
+  plusColumnGlow: "rgba(227, 201, 138, 0.14)",
+  plusBadgeTop: "#E8D39A",
+  plusBadgeBottom: "#C2A257",
+  photoCta: "#E9E4D6",
+  photoCtaDeep: "#CBC4B2",
+  onPhotoCta: "#0B2A1B",
   // Reversed logo: cream + sage forms, leaf with a cream vein.
   logoFront: "#F5EEDC",
   logoBack: "#B9CC9F",
@@ -128,6 +192,22 @@ const dark: ThemeColors = {
   analysisStage: "#111A15",
   plusHoney: "#E3C98A",
   plusText: "#E3C98A",
+  artInk: "#F5EEDC",
+  artMid: "#8FB08A",
+  artSage: "#B9CC9F",
+  artSoft: "rgba(185, 204, 159, 0.22)",
+  artHalo: "rgba(185, 204, 159, 0.12)",
+  artBand: "#B9CC9F",
+  artShirt: "#3D6B47",
+  artCard: "#1C2E23",
+  artCardLine: "rgba(185, 204, 159, 0.22)",
+  artOff: "rgba(245, 238, 220, 0.18)",
+  artKnob: "#F5EEDC",
+  artPot: "#3D6B47",
+  artSpark: "#B9CC9F",
+  artFeature: "#3A2418",
+  artBlush: "#E58A76",
+  artSkinTones: ["#F1CFB4", "#E0AD88", "#B97A52", "#8D5A3B", "#CC9268"],
 };
 
 export const palette = { light, dark };

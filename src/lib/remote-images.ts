@@ -24,8 +24,11 @@ export const remoteImages = {
   // Requested at their largest possible size (90% of the screen) so the URLs don't depend on layout.
   welcomeFaceDay0: (w: Window) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width: w.width * 0.9 }),
   welcomeFaceDay90: (w: Window) => imageKitUrl("neem/onboarding/face-day90-v1.png", { width: w.width * 0.9 }),
-  // The same two welcome faces, as the paywall's Day 0 → Day 90 picture (an illustration, not a user's simulation).
-  paywallFace: (day: 0 | 90, width: number) => imageKitUrl(`neem/onboarding/face-day${day}-v1.png`, { width }),
+  // Dark leaves with a water drop at the top end (design/paywall-ui/screen1-bg.png, 1024×1536): the paywall backdrop.
+  paywallBackdrop: (w: Window) => imageKitUrl("neem/paywall/paywall-bg-v1.png", { width: w.width }),
+  // Sunlit leaves top left, golden haze and glassy leaves below (design/paywall-ui/screen2-bg.png, 941×1672): the plans.
+  // Softly blurred on the server so the bokeh stays a backdrop behind the cards.
+  paywallPlansBackdrop: (w: Window) => imageKitUrl("neem/paywall/paywall-plans-bg-v1.png", { width: w.width, blur: 4 }),
   authBackdrop: (w: Window) => imageKitUrl("neem/auth/auth-bg.png", { width: authBackdropSize(w).width }),
   // Tiny pre-blurred copy for the full-bleed fill; scaling it up only adds softness.
   authBackdropBlur: () => imageKitUrl("neem/auth/auth-bg.png", { width: 32, blur: 6 }),

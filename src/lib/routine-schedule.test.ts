@@ -18,6 +18,7 @@ import {
   isRoutineDue,
   isTimeZone,
   labelWeekdays,
+  overdueTasks,
   localClock,
   parseDeviceRequest,
   parseNamedProduct,
@@ -335,5 +336,32 @@ describe("reminders", () => {
     assert.equal(parseDeviceRequest({ ...valid, platform: "web" }), null);
     assert.equal(parseDeviceRequest({ ...valid, locale: "de" }), null);
     assert.equal(parseDeviceRequest({ ...valid, timeZone: "Nowhere/Land" }), null);
+  });
+});
+
+describe("overdueTasks", () => {
+  const routines = [
+    { id: "a", morningReminder: 8 * 60, eveningReminder: null },
+    { id: "b", morningReminder: null, eveningReminder: 20 * 60 },
+  ];
+  const tasks = [
+    { routineId: "a", slot: "morning" as const },
+    { routineId: "b", slot: "morning" as const },
+    { routineId: "b", slot: "evening" as const },
+  ];
+  const day = "2026-10-19";
+
+  it("is overdue one minute after the reminder, not at it", () => {
+    assert.deepEqual(overdueTasks(routines, tasks, day, day, 8 * 60, new Set()), []);
+    assert.deepEqual(overdueTasks(routines, tasks, day, day, 8 * 60 + 1, new Set()), [tasks[0]]);
+  });
+
+  it("skips ticked tasks and tasks without a reminder", () => {
+    const done = new Set([completionKey("a", day, "morning")]);
+    assert.deepEqual(overdueTasks(routines, tasks, day, day, 21 * 60, done), [tasks[2]]);
+  });
+
+  it("only applies to today", () => {
+    assert.deepEqual(overdueTasks(routines, tasks, "2026-10-18", day, 23 * 60, new Set()), []);
   });
 });

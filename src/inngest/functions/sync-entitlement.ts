@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { purchasePeriod, refreshEntitlement } from "@/lib/server/entitlements";
 import { revenueCatConfigured } from "@/lib/server/revenuecat";
+import { reportServerError, serverLog } from "@/lib/server/sentry";
 
 import { billingSyncRequested, inngest, revenueCatEventReceived } from "../client";
 
@@ -22,11 +23,21 @@ export const syncEntitlement = inngest.createFunction(
     // The app's request (billing/sync.requested): only the signed-in user, no purchase details.
     if ("reason" in event.data) {
       const [userId] = event.data.appUserIds;
+      const { reason } = event.data;
       if (!revenueCatConfigured) {
         logger.warn("Billing sync requested but REVENUECAT_SECRET_API_KEY / REVENUECAT_PROJECT_ID are not set");
         return { skipped: "not configured" };
       }
-      const isPro = await step.run("refresh", async () => (await refreshEntitlement(userId))?.isPro ?? null);
+      const isPro = await step.run("refresh", async () => {
+        try {
+          return (await refreshEntitlement(userId))?.isPro ?? null;
+        } catch (err) {
+          await reportServerError(err, { area: "billing", userId, extra: { reason } });
+          throw err;
+        }
+      });
+      // Billing trail in Sentry Logs: each purchase, restore and repair, and what RevenueCat said.
+      serverLog("info", "Plus refreshed after an app request", { area: "billing", userId, reason, isPro: isPro ?? undefined });
       return { reason: event.data.reason, results: { [userId]: isPro } };
     }
 
@@ -54,9 +65,15 @@ export const syncEntitlement = inngest.createFunction(
     const results: Record<string, boolean | null> = {};
     for (const userId of userIds) {
       results[userId] = await step.run(`refresh-${userId}`, async () => {
-        const status = await refreshEntitlement(userId, details);
-        return status?.isPro ?? null;
+        try {
+          const status = await refreshEntitlement(userId, details);
+          return status?.isPro ?? null;
+        } catch (err) {
+          await reportServerError(err, { area: "billing", userId, extra: { type, productId, store, environment } });
+          throw err;
+        }
       });
+      serverLog("info", `RevenueCat ${type}`, { area: "billing", userId, type, productId, store, environment, isPro: results[userId] ?? undefined });
     }
     return { type, results };
   },

@@ -57,6 +57,7 @@ module.exports = {
           light: token("plus-light"),
         },
         "on-cta-light": token("on-cta-light"),
+        "on-photo-cta": token("on-photo-cta"),
         severity: {
           mild: token("severity-mild"),
           moderate: token("severity-moderate"),

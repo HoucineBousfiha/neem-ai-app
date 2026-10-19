@@ -4,7 +4,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInRight, useReducedMotion } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryName, WEEK_ORDER } from "@/components/routine/routine-text";
@@ -13,6 +13,7 @@ import { useApi } from "@/lib/api";
 import { type Routine, routineForProduct, routineImagePath, routineImageSource, simulationProduct } from "@/lib/routines";
 import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 import { formatTime } from "./format";
 
@@ -36,7 +37,7 @@ const EDGE = 24;
 export function ProductShelf({ routines }: { routines: Routine[] }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
+  const motion = useMotion();
   const latest = useLatestSavedSimulation();
 
   const cardWidth = Math.round(Math.min(280, Math.max(210, width * 0.6)));
@@ -70,7 +71,7 @@ export function ProductShelf({ routines }: { routines: Routine[] }) {
         }}
       >
         {routines.map((routine, i) => (
-          <Animated.View key={routine.id} entering={reduceMotion ? undefined : FadeInRight.delay(80 * i).duration(380)}>
+          <Animated.View key={routine.id} entering={motion.stagger(i, 0, 80)}>
             <ProductCard routine={routine} width={cardWidth} />
           </Animated.View>
         ))}

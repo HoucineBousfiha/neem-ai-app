@@ -26,6 +26,7 @@ export function DaySummaryCard({
   tasks,
   routines,
   completed,
+  overdueCount,
   hasRoutines,
 }: {
   date: DateKey;
@@ -34,6 +35,8 @@ export function DaySummaryCard({
   tasks: Task[] | null;
   routines: Routine[];
   completed: ReadonlySet<string>;
+  /** Today's tasks left unticked past their reminder time. */
+  overdueCount: number;
   hasRoutines: boolean;
 }) {
   const { t } = useTranslation();
@@ -75,6 +78,7 @@ export function DaySummaryCard({
   else if (total === 0) status = t("schedule.statusRest");
   else if (future) status = t("schedule.statusPlanned", { total });
   else if (done === total) status = t("schedule.statusAllDone");
+  else if (overdueCount > 0) status = t("schedule.statusOverdue", { count: overdueCount });
   else if (nextRoutine && next)
     status = t("schedule.statusNext", { product: nextRoutine.productName, slot: t(`schedule.${next.slot}`) });
 

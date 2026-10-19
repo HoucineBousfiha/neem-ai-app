@@ -18,8 +18,11 @@ type Props = ViewProps & {
   className?: string;
   /** Corner radius; 999 for capsules and circles. */
   radius?: number;
-  /** `photo` is the cream glass that sits over the dark auth photo. */
-  tone?: "canvas" | "photo";
+  /**
+   * `photo` is the cream glass that sits over the dark auth photo; `night` is smoky forest glass
+   * over the dark paywall photo, for cream text (dark in every appearance, like the photo).
+   */
+  tone?: "canvas" | "photo" | "night";
   /** Soft lift under floating panels; off for glass that sits inside another surface. */
   elevated?: boolean;
 };
@@ -44,6 +47,7 @@ export function GlassSurface({ radius = 24, tone = "canvas", elevated = true, st
   const { colorScheme } = useColorScheme();
   const reduceTransparency = useReduceTransparency();
   const photo = tone === "photo";
+  const night = tone === "night";
   const fill = { position: "absolute", inset: 0, borderRadius: radius } as const;
 
   return (
@@ -51,7 +55,7 @@ export function GlassSurface({ radius = 24, tone = "canvas", elevated = true, st
       style={[
         { borderRadius: radius },
         elevated && {
-          boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 28, spreadDistance: -10, color: colors.glassShadow }],
+          boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 28, spreadDistance: -10, color: night ? colors.glassNightShadow : colors.glassShadow }],
         },
         style,
       ]}
@@ -61,8 +65,8 @@ export function GlassSurface({ radius = 24, tone = "canvas", elevated = true, st
         <GlassView
           pointerEvents="none"
           glassEffectStyle="regular"
-          colorScheme={colorScheme === "dark" ? "dark" : "light"}
-          tintColor={photo ? colors.glassPhotoTint : colors.glassTint}
+          colorScheme={night || colorScheme === "dark" ? "dark" : "light"}
+          tintColor={night ? colors.glassNightTint : photo ? colors.glassPhotoTint : colors.glassTint}
           style={fill}
         />
       ) : (
@@ -72,8 +76,12 @@ export function GlassSurface({ radius = 24, tone = "canvas", elevated = true, st
             fill,
             {
               backgroundColor: reduceTransparency
-                ? colors.glassSolid
-                : photo
+                ? night
+                  ? colors.glassNightSolid
+                  : colors.glassSolid
+                : night
+                  ? colors.glassNightFallback
+                  : photo
                   ? colors.glassPhotoFallback
                   : colors.glassFallback,
             },
@@ -87,8 +95,8 @@ export function GlassSurface({ radius = 24, tone = "canvas", elevated = true, st
           fill,
           {
             borderWidth: StyleSheet.hairlineWidth * 2,
-            borderColor: colors.glassRim,
-            experimental_backgroundImage: `linear-gradient(to bottom, ${colors.glassSheen} 0%, rgba(255, 255, 255, 0) 38%)`,
+            borderColor: night ? colors.glassNightRim : colors.glassRim,
+            experimental_backgroundImage: `linear-gradient(to bottom, ${night ? colors.glassNightSheen : colors.glassSheen} 0%, rgba(255, 255, 255, 0) 38%)`,
           },
         ]}
       />

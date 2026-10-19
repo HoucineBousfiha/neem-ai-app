@@ -1,6 +1,9 @@
 // Server-only. Dev mode comes from INNGEST_DEV=1 in .env, so no event or signing keys are needed.
 import { eventType, Inngest, staticSchema } from "inngest";
 
+// Sentry for every server bundle that loads this module (each API route is bundled on its own).
+import "@/lib/server/sentry";
+
 import type { DateKey, LabelDirections, RoutineConfig, RoutineStatus } from "@/lib/routine-schedule";
 
 export const inngest = new Inngest({ id: "neem-ai-app" });

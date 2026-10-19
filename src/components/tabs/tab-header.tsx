@@ -1,7 +1,17 @@
 import { useUser } from "@clerk/expo";
 import { useNavigation } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { ProfileButton } from "@/components/profile/profile-button";
@@ -29,9 +39,7 @@ export function TabHeader() {
         >
           {name ? t("home.greeting", { name }) : t("home.greetingNoName")}
         </Text>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted">
-          {t("home.subtitle")}
-        </Text>
+        <RotatingMessage />
       </View>
       <GlassIconButton
         icon={{ ios: "line.3.horizontal", android: "menu" }}
@@ -42,4 +50,93 @@ export function TabHeader() {
       />
     </View>
   );
+}
+
+const MESSAGES = ["m1", "m2", "m3", "m4", "m5", "m6"] as const;
+const HOLD_MS = 6000;
+const TYPE_MS = 45;
+const ERASE_MS = 18;
+const PAUSE_MS = 350;
+
+/**
+ * The line under the greeting: an assistant-style typewriter. It types a short, friendly message,
+ * holds it, erases it and types the next one, with a blinking caret at the end of the line.
+ */
+function RotatingMessage() {
+  const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
+  const messages = MESSAGES.map((key) => t(`home.messages.${key}`));
+  // Split by code point so accented letters and Arabic characters are typed whole.
+  const [index, setIndex] = useState(0);
+  const [shown, setShown] = useState(0);
+  const [phase, setPhase] = useState<"typing" | "holding" | "erasing">("typing");
+
+  const chars = Array.from(messages[index]);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      const id = setTimeout(() => setIndex((i) => (i + 1) % MESSAGES.length), HOLD_MS);
+      return () => clearTimeout(id);
+    }
+    let delay: number;
+    let step: () => void;
+    if (phase === "typing") {
+      if (shown < chars.length) {
+        // A little jitter makes the rhythm feel typed rather than mechanical.
+        delay = TYPE_MS + Math.random() * 40;
+        step = () => setShown((n) => n + 1);
+      } else {
+        delay = 0;
+        step = () => setPhase("holding");
+      }
+    } else if (phase === "holding") {
+      delay = HOLD_MS;
+      step = () => setPhase("erasing");
+    } else if (shown > 0) {
+      delay = ERASE_MS;
+      step = () => setShown((n) => n - 1);
+    } else {
+      delay = PAUSE_MS;
+      step = () => {
+        setIndex((i) => (i + 1) % MESSAGES.length);
+        setPhase("typing");
+      };
+    }
+    const id = setTimeout(step, delay);
+    return () => clearTimeout(id);
+  }, [phase, shown, chars.length, reduceMotion, index]);
+
+  const text = reduceMotion ? messages[index] : chars.slice(0, shown).join("");
+
+  return (
+    <View className="flex-row items-center">
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
+        accessibilityLabel={messages[index]}
+        className="shrink text-left font-sans text-[13px] text-foreground-muted"
+      >
+        {/* A zero-width space keeps the line height while the text is empty. */}
+        {text || "\u200B"}
+      </Text>
+      {reduceMotion ? null : <Caret />}
+    </View>
+  );
+}
+
+/** Thin blinking caret after the typed text; it follows the layout direction, so Arabic puts it on the left. */
+function Caret() {
+  const opacity = useSharedValue(1);
+
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withSequence(withTiming(0, { duration: 450 }), withTiming(1, { duration: 450 })),
+      -1,
+    );
+    return () => cancelAnimation(opacity);
+  }, [opacity]);
+
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  return <Animated.View style={style} className="ms-0.5 h-[14px] w-[1.5px] rounded-full bg-foreground-muted" />;
 }

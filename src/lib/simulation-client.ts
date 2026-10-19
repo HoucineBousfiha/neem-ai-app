@@ -297,6 +297,15 @@ export async function retrySimulation(api: Api, id: string, widths: { full: numb
   return remember((await response.json()) as SimulationDto);
 }
 
+/**
+ * "Notify me when it's ready": a push goes to the user's devices when this simulation completes.
+ * Resolves false when there is nothing left to wait for (it already finished).
+ */
+export async function requestReadyNotification(api: Api, id: string) {
+  const response = await api(`/api/simulations/${id}/notify`, { method: "POST" });
+  return ((await response.json()) as { pending: boolean }).pending;
+}
+
 /** Neem Plus: generates the free simulation's locked days (Day 30 and 60). */
 export async function unlockSimulation(api: Api, id: string, widths: { full: number; thumb: number }) {
   const response = await api(`/api/simulations/${id}/unlock?${widthQuery(widths)}`, { method: "POST" });
