@@ -9,7 +9,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 - **Promise:** "See what your skincare journey could look like before you start."
 - **Core loop:** Choose face → Describe skin → Scan product → Simulate → Explore Day 0/30/60/90 → Try another product.
 - **User:** skincare-curious consumers deciding whether a product is worth trying. No face upload in v1.
-- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, chatbot, treatment plans, web app, push notifications (deferred to v1.1).
+- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, chatbot, treatment plans, web app. (Push notifications were brought into v1: routine reminders and "your result is ready".)
 - **Platforms:** iOS + Android (dev builds via EAS; Expo Go not sufficient).
 - **Languages:** English, French, Arabic (full RTL). Picked on the welcome screen **before auth**; AI-generated text is produced in the selected language (brand/product names as printed, ingredients in INCI).
 
@@ -25,7 +25,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 9. **Preparing simulation**: real step status from the server, polling every ~2s; frames appear as they finish.
 10. **Simulation viewer**: 4 frames. Dragging the slider crossfades between neighbouring frames and snaps to 0/30/60/90. Before/after split-line compare against Day 0. Disclaimer chip.
 11. **Timeline summary**: a short text line for each day.
-12. **Save result** → History. "Explore another product" → paywall if the user has no credits and no Plus.
+12. **Saved automatically** to History once Day 90 exists. Then "Set up my routine" (or "Done" when the product is already on the schedule). A new simulation → paywall if the user has no credits and no Plus.
 13. **History / Compare** (Plus): list of saved simulations; side-by-side compare of 2 simulations on the same face and profile (same cached Day 0).
 14. **Profile/Settings**: language, subscription management, restore purchases, **delete account** (App Store requirement).
 
@@ -62,82 +62,105 @@ Expo app (src/app, Expo Router)
 - **Funnel metrics:** no analytics vendor. Write an `events` table on the server, plus RevenueCat charts and Sentry.
 
 ## 5. Data model (Neon)
+As built (`src/db/schema.ts`, migrations in `drizzle/`):
+
 | Table | Key fields |
 |---|---|
-| `users` | id (Clerk user id) PK, email, locale, free_credits (default 1), created_at, deleted_at |
-| `entitlements` | user_id PK, is_pro, product_id, period, expires_at, updated_at (RevenueCat mirror) |
-| `face_models` | id, slug unique, gender, skin_tone, base_image_path (ImageKit), sort_order, active |
-| `skin_profiles` | id, user_id, face_model_id, raw_description, locale, concerns jsonb `[{concern, severity, areas[]}]`, profile_hash, created_at |
-| `day0_renders` | id, face_model_id, profile_hash, image_path, status, **unique(face_model_id, profile_hash)** |
-| `products` | id, normalized_key unique, brand, name, category, ingredients text[], actives jsonb, target_concerns jsonb, i18n jsonb (benefit text per locale), confidence, verified, image_path |
-| `product_scans` | id, user_id, product_id null, front_path, back_path, status, extracted jsonb, user_corrections jsonb, error_code |
-| `simulations` | id, user_id, skin_profile_id, product_id, day0_render_id, status (queued/analyzing/day0/day30/day60/day90/completed/failed), relevance jsonb, product_snapshot jsonb, used_free_credit, saved_at, error_code, created_at. Each simulation keeps its own face photo path, its (then locked) skin profile, its product snapshot and the relevance its plan used, so later profile or scan changes never alter it. |
-| `simulation_frames` | simulation_id + day (0/30/60/90) PK, image_path, summary i18n jsonb |
-| `events` | id, user_id, name, props jsonb, created_at |
-| `app_config` | key PK, value jsonb (caps, prompt versions, feature flags) |
+| `users` | id (Clerk user id) PK, email, names, image_url, locale, free_credits, free_credit_status (pending/granted/ineligible), free_simulation_completed_at, face_model_id, created_at, deleted_at |
+| `free_credit_claims` | email_hash PK, user_id, claimed_at (one free credit per person, across re-sign-ups) |
+| `entitlements` | user_id PK, is_pro, product_id, period, expires_at, store, environment, updated_at (RevenueCat mirror) |
+| `face_models` | id, slug unique, gender, skin_tone, base_image_path (ImageKit), framing, sort_order, active |
+| `skin_profiles` | id, user_id, face_model_id, raw_description, selected_concerns, locale, concerns jsonb `[{concern, severity, areas[]}]`, source, model, confirmed_at |
+| `personalized_faces` | id, user_id, key (face + concerns), reference_image_path, concerns, status, image_path, check (the personalized Day 0; replaces the planned `day0_renders`) |
+| `reference_inventories` | image_path PK, inventory (what a Day 0 photo shows, area by area; read once by the flagship vision model) |
+| `products` | id, normalized_key unique, brand, name, category, image_path, usage_directions (shared cache, high-confidence products only) |
+| `product_scans` | id, user_id, request_id, front_image_path, label_image_path, status (identified/partial/unreadable/not_skincare), extraction jsonb (incl. the AI usage plan), verified, product_id, relevance jsonb + relevance_profile_id |
+| `simulations` | id, user_id, request_id, face_model_id, reference_image_path, day_zero_image_path, skin_profile_id, product_scan_id, status (queued/planning/generating/completed/failed), product_snapshot, relevance, plan, summaries, locale, used_free_credit, notify_when_ready, image model/quality/size, text_model, saved_at, completed_at. Each simulation keeps its own face photo, its (then locked) skin profile, its product snapshot and the relevance its plan used, so later profile or scan changes never alter it. |
+| `simulation_frames` | simulation_id + day (30/60/90) PK, status (pending/generating/completed/failed/locked), image_path, attempts, check, usage |
+| `routines` | id, user_id, product (id/key/name/brand/category/image), simulation_id, morning, evening, frequency (label/custom), weekdays, usage_plan, morning/evening reminder, status (active/paused), starts_on, paused_on |
+| `routine_completions` | routine_id + date + slot, user_id, completed_at |
+| `push_devices` | id, user_id, token, platform, locale, time_zone |
+| `reminder_deliveries` | routine_id + device_id + date + minutes, claimed_at, sent_at (each reminder sent once) |
 
-Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, hyperpigmentation, uneven_tone, uneven_texture, dryness, redness, dullness}; severity ∈ {mild, moderate, high}.
+Planned, not built yet: `events` (id, user_id, name, props jsonb, created_at) for funnel metrics, and `app_config` (caps, prompt versions, feature flags; the caps are constants in `src/lib/server/simulations.ts` for now).
+
+Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, uneven_tone, redness, dryness, uneven_texture, large_pores} (the chips), plus {flaking, dullness} read only from the description; severity ∈ {mild, moderate, high}.
 
 ## Progress checklist
-Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so.
+Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests pass.
 
 **M0 — Foundations**
 - [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
-- [ ] Project setup: design tokens, fonts (Playfair Display / Inter), base UI components
-- [ ] i18n (EN/FR/AR) + RTL handling + language picker on welcome
-- [ ] Neon + Drizzle schema & migrations
-- [ ] Local backend: Expo API routes + Inngest Dev Server wiring
-- [ ] Sentry (client + API routes)
+- [x] Project setup: design tokens (`global.css`, `tailwind.config.js`, `src/theme/colors.ts`, light + dark), fonts (Playfair Display / Inter), base UI components, luxury glass primitives (`src/components/glass/`)
+- [x] i18n (EN/FR/AR) + RTL handling + language picker on welcome (also in the side menu)
+- [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0019`)
+- [x] Local backend: Expo API routes + Inngest Dev Server wiring
+- [ ] Sentry (client + API routes): the app reports to Sentry (`src/app/_layout.tsx`); API routes and Inngest functions don't yet
 
 **M1 — Auth & users**
-- [ ] Clerk: Apple, Google, email (verified)
-- [ ] Clerk webhook → `users` row with 1 free credit
-- [ ] Welcome / sign-in / sign-up screens
+- [x] Clerk: Apple, Google, email (verified), with password reset
+- [x] Clerk webhook → `users` row; the 1 free credit is granted once per person (`free_credit_claims`)
+- [x] Welcome / sign-in / sign-up screens
 
 **M2 — Face & skin**
-- [ ] Generate + curate ~12 synthetic face models, upload to ImageKit, seed `face_models` (V1 ships the 2 faces in ImageKit, seeded by `npm run db:seed`)
+- [x] Face models seeded from ImageKit into `face_models` (`npm run db:seed`). V1 ships 2 faces (1 woman, 1 man); the ~12 curated faces are still to come
 - [x] Choose model screen (Women/Men tabs)
 - [x] Describe skin (text + chips) → OpenAI structured parse
 - [x] Skin profile review + edit
+- [x] Personalized Day 0: the face edited to show the user's skin, made in the background as soon as the profile exists (`personalize-face`), cached per face + concerns (`personalized_faces`), with an original-vs-yours compare
 
 **M3 — Product**
 - [x] Camera/gallery scan + signed ImageKit upload
 - [x] Product analysis (vision) + shared product cache + guided recovery
 - [x] Product analysis screen + relevance screen
+- [x] AI usage plan per product (times of day, how often), used by "Follow product recommendations" in routines
+- [x] Brand logos next to product names (`src/lib/brand-logos.ts`)
 
 **M4 — Simulation**
 - [x] Inngest `simulation/requested` pipeline (free-credit/Plus checks, personalized Day 0 from the immutable face photo, independent Day 30/60/90 edits, retry of missing frames)
 - [x] Fair-use cap + 1 concurrent generation per user
-- [x] Preparing-simulation screen (polling, progressive frames)
+- [x] Preparing-simulation screen (polling, progressive frames). Neem Plus moves on to the result as soon as Day 90 exists (about 35 s); Day 30 and 60 fill in on the viewer
 - [x] Simulation viewer (crossfade slider + split compare, RTL-safe)
 - [x] Timeline summary + disclaimers
 
 **M5 — Save, history, compare**
-- [x] Save result + History list
-- [ ] Compare two simulations (Plus)
-- [ ] Detailed timeline insights (Plus)
-- [ ] Free simulation = Day 0 + Day 90 only; Day 30/60 locked and blurred, unlocked by Plus from the paywall's Free vs Plus table (code done, lint + typecheck + tests pass; waiting on simulator QA in Light/Dark/Arabic)
+- [x] Save result + History list (every simulation is saved automatically once Day 90 exists)
+- [x] History is view-only: a reopened simulation shows the viewer and the timeline summary, with no routine step
+- [ ] Compare two simulations (Plus): only listed in the paywall's Free vs Plus table, not built
+- [ ] Detailed timeline insights (Plus): only listed in the paywall's Free vs Plus table, not built
+- [x] Free simulation = Day 0 + Day 90 only; Day 30/60 locked and blurred, unlocked by Plus from the paywall's Free vs Plus table
 
 **M6 — Monetization**
-- [ ] RevenueCat setup (annual + monthly offerings)
-- [ ] Custom paywall + gating rules + restore purchases (Free vs Plus comparison table on step 1: code done, waiting on simulator QA)
-- [ ] Plus flow: routine setup after a simulation returns to Home (code done, waiting on simulator QA)
-- [ ] Skin profile management: Skin Profile card on the face-model page; "Ready to scan" summary (face + profile, Edit, Continue to scan) before the Scan tab camera; editor returns where it was opened; simulation snapshots (code done, waiting on simulator QA)
-- [ ] RevenueCat webhook → `entitlements` mirror + REST fallback
+- [ ] RevenueCat setup (annual + monthly offerings): SDK and offerings code done (`src/lib/purchases.tsx`); development runs on mock purchases (`ENABLE_MOCK_PURCHASES`). Still needed: products in App Store Connect / Play Console and the offering in RevenueCat, tested in sandbox
+- [x] Custom paywall + gating rules + restore purchases (Free vs Plus comparison table on step 1)
+- [x] Plus flow: routine setup after a simulation returns to Home; "Done" instead of "Set up my routine" when the product is already on the schedule
+- [x] Skin profile management: Skin Profile card on the face-model page; "Ready to scan" summary before the Scan tab camera; a floating card over the camera (face, skin description, full-screen face preview, "Update"); editor returns where it was opened; simulation snapshots
+- [x] RevenueCat webhook → `entitlements` mirror (`sync-entitlement`) + REST fallback
+
+**M6b — My Schedule (routines)** (not in the original spec)
+- [x] Routine setup and edit: morning/evening, "Follow product recommendations" or my own days, pause and resume
+- [x] Home: today's tasks card, week strip, tasks per time of day with check-off, product shelf
+- [x] Routine reminders: push notifications (Firebase Cloud Messaging) at the chosen times, with snooze; sent by `send-routine-reminders`
 
 **M7 — Settings & compliance**
-- [ ] Profile/settings: language, subscription, delete account (data + images)
-- [ ] `events` funnel logging
-- [ ] Privacy/disclaimer copy, store metadata
+- [x] Profile/settings: language and appearance (Light/Dark/System) in the side menu; subscription details, manage and restore on the profile; delete account (data + ImageKit images, `delete-user`)
+- [ ] `events` funnel logging: no `events` table yet
+- [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done and legal links wired (`src/lib/legal.ts`), but the terms/privacy/support pages aren't hosted yet (`EXPO_PUBLIC_*_URL` unset; designs in `design/legal/`); store metadata not started
 
 **M8 — Release readiness**
 - [ ] Decide hosting (revisit R2) + preview environment
-- [ ] EAS Build profiles + device QA (iOS/Android × EN/FR/AR)
-- [ ] GitHub + CodeRabbit + CI (lint, typecheck, tests)
+- [ ] EAS Build profiles + device QA (iOS/Android × EN/FR/AR): no `eas.json` yet
+- [ ] GitHub + CodeRabbit + CI (lint, typecheck, tests): GitHub repo and pull requests in use; no CI workflow yet (`.github/workflows/`)
 - [ ] Store submission
 
+**App-wide UX**
+- [x] Instant buttons: no spinner on buttons; the wait shows on the next screen (exceptions: sign-in codes, purchases)
+- [x] No spinners anywhere: content loads show skeletons in the shape of the content; short in-place waits show pulsing dots (`src/components/skeleton/`)
+- [x] Edit routine header photo: night version in dark mode (`edit-routine-dark.png`), sunlit version in light mode
+
 **v1.1**
-- [ ] Push notification "your result is ready"
+- [x] Push notification "your result is ready" (opt-in on the Preparing screen; brought forward into v1)
+- [ ] Android tab navigation (design pending; iOS uses native tabs)
 
 ## 6. Delivery
 - **Environments:** **start local-only**: Expo dev server serving the API routes, the Inngest Dev Server, a Neon dev branch and a Clerk dev instance, with nothing deployed. Added later: preview (Neon branch, EAS Hosting preview), production. EAS Build profiles development/preview/production. EAS Update channels per environment.
@@ -152,14 +175,14 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 2. Drizzle ORM + `@neondatabase/serverless` for DB access and migrations.
 3. i18n via `expo-localization` + i18next. Switching to or from Arabic triggers an app reload to apply RTL.
 4. ~12 synthetic faces (6 women / 6 men, diverse skin tones), generated and curated offline before launch.
-5. The Day 0 cache is **shared across users** (it isn't personal data, just face + concerns).
+5. The personalized Day 0 is cached **per user**, by face + concerns (`personalized_faces`); the reference inventory of a photo is cached by image path.
 6. Severity scale is mild/moderate/high (matches the mockup).
 7. Skin parsing and product analysis run synchronously. Only the simulation runs in Inngest.
 8. Only high-confidence products are written to the shared `products` cache. User corrections stay on that user's scan.
 9. Raw product photos are deleted after 30 days. Extracted data and the product thumbnail are kept.
 10. Fair-use cap defaults: 10/day, 100/month. Example prices: $49.99/yr and $9.99/mo (final prices are set in the stores).
 11. Custom paywall UI rather than RevenueCat's prebuilt paywall.
-12. Push notifications are deferred to v1.1. Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights).
+12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights).
 13. A "not medical advice" disclaimer appears on relevance, the simulation and the save screen, plus a one-time acknowledgement before the first simulation.
 
 ## OPEN RISKS
