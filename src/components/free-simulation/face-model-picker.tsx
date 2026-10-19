@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { TextLink } from "@/components/auth/form-bits";
 import { FaceModelCard } from "@/components/free-simulation/face-model-card";
@@ -10,6 +11,7 @@ import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import { FACE_GRID_GAP_X, faceCardWidth, saveFaceModel, useFaceModels } from "@/lib/face-models";
+import { useMotion } from "@/theme/motion";
 
 const GAP_X = FACE_GRID_GAP_X;
 const GAP_Y = 12;
@@ -56,6 +58,7 @@ export type FaceModelChoice = ReturnType<typeof useFaceModelChoice>;
 /** Women/Men tabs over a three-column grid of faces, with loading and error states. */
 export function FaceModelPicker({ choice, width }: { choice: FaceModelChoice; width: number }) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const { faces, reload, models, selection, select, gender, setGender } = choice;
   const visible = models.filter((m) => m.gender === gender);
   const [preview, setPreview] = useState<{ imagePath: string; label: string } | null>(null);
@@ -94,16 +97,17 @@ export function FaceModelPicker({ choice, width }: { choice: FaceModelChoice; wi
         {faces.status === "ready" && (
           <View accessibilityRole="radiogroup" className="flex-row flex-wrap" style={{ columnGap: GAP_X, rowGap: GAP_Y }}>
             {visible.map((model, i) => (
-              <FaceModelCard
-                key={model.id}
-                imagePath={model.imagePath}
-                width={cardWidth}
-                height={cardHeight}
-                selected={model.id === selection}
-                label={t("chooseModel.modelLabel", { number: i + 1 })}
-                onPress={() => select(model.id)}
-                onPreview={() => setPreview({ imagePath: model.imagePath, label: t("chooseModel.modelLabel", { number: i + 1 }) })}
-              />
+              <Animated.View key={model.id} entering={motion.stagger(i, 160, 45)}>
+                <FaceModelCard
+                  imagePath={model.imagePath}
+                  width={cardWidth}
+                  height={cardHeight}
+                  selected={model.id === selection}
+                  label={t("chooseModel.modelLabel", { number: i + 1 })}
+                  onPress={() => select(model.id)}
+                  onPreview={() => setPreview({ imagePath: model.imagePath, label: t("chooseModel.modelLabel", { number: i + 1 }) })}
+                />
+              </Animated.View>
             ))}
           </View>
         )}

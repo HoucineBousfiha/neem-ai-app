@@ -1,10 +1,9 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { Fragment, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   Easing,
-  FadeIn,
   interpolate,
   interpolateColor,
   type SharedValue,
@@ -22,6 +21,7 @@ import { productDetails } from "@/components/routine/routine-text";
 import { completionKey, type DateKey, reminderOf, type Slot, SLOTS, type Task } from "@/lib/routine-schedule";
 import { type Routine, routineImageSource } from "@/lib/routines";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 import { formatTime } from "./format";
 import { WaterFill } from "./water-fill";
@@ -46,7 +46,9 @@ const SLOT_ICON: Record<Slot, SymbolViewProps["name"]> = {
  * summary card above already gives the day, the count and the progress, so sections show only
  * what is specific to them: a "Done" mark once every task in them is ticked. Each row shows the
  * product and when its reminder goes off; the whole row ticks (at once: the save follows behind),
- * filling with forest like a glass of water, and future days can't be ticked.
+ * filling with forest like a glass of water, and future days can't be ticked. Today's tasks left
+ * unticked past their reminder (`overdue`) leave their section for an Overdue one on top, and go
+ * back once ticked.
  */
 export function RoutineSlots({
   date,
@@ -54,6 +56,7 @@ export function RoutineSlots({
   tasks,
   routines,
   completed,
+  overdue,
   onToggle,
 }: {
   date: DateKey;
@@ -61,21 +64,69 @@ export function RoutineSlots({
   tasks: Task[];
   routines: Routine[];
   completed: ReadonlySet<string>;
+  /** Keys (completionKey) of the tasks shown in the Overdue section. */
+  overdue: ReadonlySet<string>;
   onToggle: (task: Task, done: boolean) => void;
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const reduceMotion = useReducedMotion();
+  const motion = useMotion();
   const upcoming = date > today;
+  const isOverdue = (task: Task) => overdue.has(completionKey(task.routineId, date, task.slot));
+  const overdueTasks = tasks.filter(isOverdue);
+
+  const rows = (list: Task[], late: boolean) =>
+    list.map((task, i) => {
+      const routine = routines.find((r) => r.id === task.routineId);
+      if (!routine) return null;
+      const key = completionKey(task.routineId, date, task.slot);
+      return (
+        <Animated.View key={key} entering={motion.fadeIn} exiting={motion.fadeOut} layout={motion.layout}>
+          {/* Dividers are Views: border-s/e don't flip in Arabic. */}
+          {i > 0 && <View className="mx-5 my-0.5 h-px bg-accent/25 dark:bg-glass-edge/50" />}
+          <TaskRow
+            routine={routine}
+            slot={task.slot}
+            done={completed.has(key)}
+            upcoming={upcoming}
+            overdue={late}
+            onToggle={(isDone) => onToggle(task, isDone)}
+          />
+        </Animated.View>
+      );
+    });
 
   return (
     <View className="gap-5">
+      {overdueTasks.length > 0 && (
+        <Animated.View key="overdue" entering={motion.fadeIn} exiting={motion.fadeOut} layout={motion.layout}>
+          <View className="mb-2.5 flex-row items-center gap-2 px-1">
+            <SymbolView name={{ ios: "clock.badge.exclamationmark", android: "schedule" }} size={18} tintColor={colors.warning} />
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={1.2}
+              className="flex-1 text-left font-display text-[21px] leading-[27px] text-heading"
+            >
+              {t("schedule.overdue")}
+            </Text>
+            <View className="min-w-[24px] items-center rounded-full bg-warning/15 px-2 py-0.5">
+              <Text maxFontSizeMultiplier={1.3} className="font-sans-semibold text-[13px] text-warning">
+                {overdueTasks.length}
+              </Text>
+            </View>
+          </View>
+          <GlassSurface radius={24} className="py-1.5">
+            {rows(overdueTasks, true)}
+          </GlassSurface>
+        </Animated.View>
+      )}
       {SLOTS.map((slot) => {
-        const slotTasks = tasks.filter((task) => task.slot === slot);
+        const allSlotTasks = tasks.filter((task) => task.slot === slot);
+        const slotTasks = allSlotTasks.filter((task) => !isOverdue(task));
         if (slotTasks.length === 0) return null;
-        const allDone = slotTasks.every((task) => completed.has(completionKey(task.routineId, date, slot)));
+        const allDone = allSlotTasks.every((task) => completed.has(completionKey(task.routineId, date, slot)));
         return (
-          <View key={slot}>
+          <Animated.View key={slot} layout={motion.layout}>
             <View className="mb-2.5 flex-row items-center gap-2 px-1">
               <SymbolView name={SLOT_ICON[slot]} size={18} tintColor={colors.mark} />
               <Text
@@ -87,7 +138,7 @@ export function RoutineSlots({
               </Text>
               {allDone && !upcoming && (
                 <Animated.View
-                  entering={reduceMotion ? undefined : FadeIn.duration(240)}
+                  entering={motion.pop()}
                   className="flex-row items-center gap-1"
                 >
                   <SymbolView
@@ -102,26 +153,9 @@ export function RoutineSlots({
               )}
             </View>
             <GlassSurface radius={24} className="py-1.5">
-              {slotTasks.map((task, i) => {
-                const routine = routines.find((r) => r.id === task.routineId);
-                if (!routine) return null;
-                const key = completionKey(task.routineId, date, slot);
-                return (
-                  <Fragment key={key}>
-                    {/* Dividers are Views: border-s/e don't flip in Arabic. */}
-                    {i > 0 && <View className="mx-5 my-0.5 h-px bg-accent/25 dark:bg-glass-edge/50" />}
-                    <TaskRow
-                      routine={routine}
-                      slot={slot}
-                      done={completed.has(key)}
-                      upcoming={upcoming}
-                      onToggle={(isDone) => onToggle(task, isDone)}
-                    />
-                  </Fragment>
-                );
-              })}
+              {rows(slotTasks, false)}
             </GlassSurface>
-          </View>
+          </Animated.View>
         );
       })}
     </View>
@@ -133,12 +167,14 @@ function TaskRow({
   slot,
   done,
   upcoming,
+  overdue,
   onToggle,
 }: {
   routine: Routine;
   slot: Slot;
   done: boolean;
   upcoming: boolean;
+  overdue: boolean;
   onToggle: (done: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -146,11 +182,19 @@ function TaskRow({
   const reduceMotion = useReducedMotion();
   const slotName = t(`schedule.${slot}`);
   // What the row adds to its section: when this product's reminder goes off, else what it is.
-  const detail =
-    reminderOf(routine, slot) !== null
+  // Overdue: the time of day and when it was due, since it no longer sits under its section.
+  const detail = overdue
+    ? t("schedule.overdueSince", { slot: slotName, time: formatTime(reminderOf(routine, slot) ?? 0) })
+    : reminderOf(routine, slot) !== null
       ? t("schedule.reminderOn", { time: formatTime(reminderOf(routine, slot)!) })
       : productDetails({ brand: routine.productBrand, category: routine.productCategory }, t);
-  const status = upcoming ? t("schedule.upcoming") : done ? t("schedule.statusDone") : t("schedule.statusPending");
+  const status = upcoming
+    ? t("schedule.upcoming")
+    : done
+      ? t("schedule.statusDone")
+      : overdue
+        ? t("schedule.overdue")
+        : t("schedule.statusPending");
 
   // 0 empty, 1 full: drives the water, the text and the check together. Animated only on change.
   const progress = useSharedValue(done ? 1 : 0);
@@ -169,7 +213,7 @@ function TaskRow({
     color: interpolateColor(progress.value, TEXT_TURN, [colors.heading, colors.onBrand]),
   }));
   const detailStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(progress.value, TEXT_TURN, [colors.foregroundMuted, `${colors.onBrand}C7`]),
+    color: interpolateColor(progress.value, TEXT_TURN, [overdue ? colors.warning : colors.foregroundMuted, `${colors.onBrand}C7`]),
   }));
   const pressedScale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressedScale.value }] }));

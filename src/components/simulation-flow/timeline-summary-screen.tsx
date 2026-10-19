@@ -4,7 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FacePreview, PreviewEyeButton } from "@/components/free-simulation/face-preview";
@@ -20,6 +20,7 @@ import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { frameSources, lockedFrames, simulationGeometry, summaryFor } from "@/lib/simulation-frames";
 import { DAY_SUMMARY, DAYS, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 import { SecondaryButton } from "./parts";
 
@@ -49,7 +50,7 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
+  const motion = useMotion();
   const { simulationId, from } = useLocalSearchParams<{ simulationId: string; from?: string }>();
   const { simulation, replace } = useSimulation(simulationId);
   // A past simulation reopened from History is only looked at: no routine step.
@@ -70,7 +71,7 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
   const thumb = Math.max(MIN_THUMB, Math.min(MAX_THUMB, (timelineHeight - MIN_ROW_GAP * (DAYS.length - 1)) / DAYS.length));
 
   // Rows settle in one after another, top to bottom, like the days they stand for.
-  const rowEntering = (i: number) => (reduceMotion ? undefined : FadeInDown.delay(120 + i * 90).duration(420));
+  const rowEntering = (i: number) => motion.stagger(i, 160, 110);
 
   const sources = simulation ? frameSources(simulation, "thumb", MAX_THUMB / 0.72) : [];
   const geometry = simulation ? simulationGeometry(simulation) : null;

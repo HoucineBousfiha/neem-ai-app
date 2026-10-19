@@ -2,6 +2,8 @@
 // Plain fetch against OpenAI's REST API (no SDK): structured text/vision answers through the
 // Responses API, and image edits through the Images API.
 
+import { type AiUsage, aiSpan } from "./sentry.ts";
+
 /**
  * Image model for the timeline edits. GPT Image 2.5 ships as two models: Sunburst (positioned for
  * editing precision) and Flare (fast everyday generation). Identity-preserving skin edits need the
@@ -135,7 +137,11 @@ function describe(err: unknown) {
 async function send(url: string, init: RequestInit, timeoutMs: number) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      // `connectTimeout`: in development, `expo start` replaces fetch with fetch-nodeshim, which
+      // otherwise gives up after 30 s without response headers. An image edit sends nothing back
+      // for a minute or more, so it always "timed out" there. Other fetches ignore the option.
+      const options = { ...init, signal: AbortSignal.timeout(timeoutMs), connectTimeout: timeoutMs } as RequestInit;
+      return await fetch(url, options);
     } catch (err) {
       if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
         throw new ProviderError("OpenAI request timed out", "timeout", true);
@@ -191,32 +197,39 @@ export async function structuredResponse({
   /** Reasoning effort: "low" for routine reads, higher for the careful one-off ones. */
   effort?: "none" | "low" | "medium" | "high";
 }): Promise<{ json: unknown; usage: Usage; model: string }> {
-  const response = await send(
-    "https://api.openai.com/v1/responses",
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        instructions,
-        input: [{ role: "user", content }],
-        reasoning: { effort },
-        // Nothing to keep on OpenAI's side: every request carries its own context.
-        store: false,
-        text: { format: { type: "json_schema", name, strict: true, schema } },
-      }),
-    },
-    TEXT_TIMEOUT_MS,
-  );
-  if (!response.ok) throw await providerErrorFrom(response);
-  const body = await response.json();
-  const text = responseText(body);
-  if (!text) throw new ProviderError("OpenAI returned no text", "bad_output", true);
-  try {
-    return { json: JSON.parse(text), usage: (body as { usage?: Usage }).usage ?? null, model };
-  } catch {
-    throw new ProviderError("OpenAI returned invalid JSON", "bad_output", true);
-  }
+  // Traced for Sentry's AI monitoring: model, tokens and cost per task (`name` is the task).
+  return aiSpan({ operation: "chat", model, task: name }, async () => {
+    const response = await send(
+      "https://api.openai.com/v1/responses",
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          instructions,
+          input: [{ role: "user", content }],
+          reasoning: { effort },
+          // Nothing to keep on OpenAI's side: every request carries its own context.
+          store: false,
+          text: { format: { type: "json_schema", name, strict: true, schema } },
+        }),
+      },
+      TEXT_TIMEOUT_MS,
+    );
+    if (!response.ok) throw await providerErrorFrom(response);
+    const body = await response.json();
+    const text = responseText(body);
+    if (!text) throw new ProviderError("OpenAI returned no text", "bad_output", true);
+    const usage = (body as { usage?: AiUsage }).usage ?? null;
+    const responseModel = (body as { model?: string }).model;
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new ProviderError("OpenAI returned invalid JSON", "bad_output", true);
+    }
+    return { result: { json, usage: usage as Usage, model }, usage, responseModel };
+  });
 }
 
 /**
@@ -225,6 +238,8 @@ export async function structuredResponse({
  * mask kept the person, pose, hair, lighting and background intact. The prompt names the areas.
  */
 export type ImageEditRequest = {
+  /** What the edit is for, shown in Sentry's AI monitoring (e.g. "day0", "frame"). */
+  task?: string;
   /** The untouched reference photo (PNG): the image that is edited. */
   image: Uint8Array;
   /** Further images the prompt refers to ("image 2"…), e.g. the timeline's Day 90; never edited. */
@@ -266,14 +281,19 @@ export function imageEditForm({ image, guides = [], prompt, model = IMAGE_MODEL,
 
 /** Edits the reference photo once and returns the new image's bytes. */
 export async function editImage(request: ImageEditRequest): Promise<{ image: Uint8Array; usage: Usage; model: string }> {
-  const response = await send(
-    "https://api.openai.com/v1/images/edits",
-    { method: "POST", headers: { Authorization: `Bearer ${apiKey()}` }, body: imageEditForm(request) },
-    IMAGE_TIMEOUT_MS,
-  );
-  if (!response.ok) throw await providerErrorFrom(response);
-  const body = (await response.json()) as { data?: { b64_json?: string }[]; usage?: Usage };
-  const b64 = body.data?.[0]?.b64_json;
-  if (!b64) throw new ProviderError("OpenAI returned no image", "bad_output", true);
-  return { image: Uint8Array.from(Buffer.from(b64, "base64")), usage: body.usage ?? null, model: request.model ?? IMAGE_MODEL };
+  const model = request.model ?? IMAGE_MODEL;
+  // Traced for Sentry's AI monitoring; images are priced by us (Sentry doesn't price them).
+  return aiSpan({ operation: "generate_content", model, task: request.task ?? "image_edit" }, async () => {
+    const response = await send(
+      "https://api.openai.com/v1/images/edits",
+      { method: "POST", headers: { Authorization: `Bearer ${apiKey()}` }, body: imageEditForm(request) },
+      IMAGE_TIMEOUT_MS,
+    );
+    if (!response.ok) throw await providerErrorFrom(response);
+    const body = (await response.json()) as { data?: { b64_json?: string }[]; usage?: Usage };
+    const b64 = body.data?.[0]?.b64_json;
+    if (!b64) throw new ProviderError("OpenAI returned no image", "bad_output", true);
+    const usage = (body.usage ?? null) as AiUsage;
+    return { result: { image: Uint8Array.from(Buffer.from(b64, "base64")), usage: body.usage ?? null, model }, usage };
+  });
 }

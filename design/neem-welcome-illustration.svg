@@ -1,0 +1,161 @@
+<svg class="nwi" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated illustration of a smiling person while their personal space is being set up">
+<style>
+.nwi{--nwi-ink:#1F4A33;--nwi-mid:#3D6B47;--nwi-sage:#A9C29A;--nwi-soft:#E3EBD6;--nwi-halo:rgba(169,194,154,0.22);--nwi-band:#1F4A33;--nwi-shirt:#A9C29A;--nwi-card:#FFFFFF;--nwi-card-line:#E4DECF;--nwi-off:#E4DECF;--nwi-knob:#FFFFFF;--nwi-feature:#3A2418;--nwi-spark:#3D6B47;--nwi-pot:#1F4A33}
+@media (prefers-color-scheme: dark){.nwi:not([data-theme="light"]){--nwi-ink:#F5EEDC;--nwi-mid:#8FB08A;--nwi-sage:#B9CC9F;--nwi-soft:rgba(185,204,159,0.22);--nwi-halo:rgba(185,204,159,0.12);--nwi-band:#B9CC9F;--nwi-shirt:#3D6B47;--nwi-card:#1C2E23;--nwi-card-line:rgba(185,204,159,0.22);--nwi-off:rgba(245,238,220,0.18);--nwi-knob:#F5EEDC;--nwi-spark:#B9CC9F;--nwi-pot:#3D6B47}}
+.nwi[data-theme="dark"]{--nwi-ink:#F5EEDC;--nwi-mid:#8FB08A;--nwi-sage:#B9CC9F;--nwi-soft:rgba(185,204,159,0.22);--nwi-halo:rgba(185,204,159,0.12);--nwi-band:#B9CC9F;--nwi-shirt:#3D6B47;--nwi-card:#1C2E23;--nwi-card-line:rgba(185,204,159,0.22);--nwi-off:rgba(245,238,220,0.18);--nwi-knob:#F5EEDC;--nwi-spark:#B9CC9F;--nwi-pot:#3D6B47}
+.nwi .halo{fill:var(--nwi-halo)}
+.nwi .orbit{fill:none;stroke:var(--nwi-sage);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 11}
+.nwi .orbit-dot{fill:var(--nwi-mid)}
+.nwi .skin{fill:#F1CFB4;animation:nwi-tone 24s ease-in-out infinite}
+.nwi .shade{fill:#000;opacity:.13}
+.nwi .blush{fill:#E58A76;opacity:.28}
+.nwi .eye{fill:var(--nwi-feature);transform-box:fill-box;transform-origin:center;animation:nwi-blink 5s ease-in-out infinite}
+.nwi .feature{fill:none;stroke:var(--nwi-feature);stroke-width:3.2;stroke-linecap:round;opacity:.8}
+.nwi .feature-soft{fill:none;stroke:var(--nwi-feature);stroke-width:2.6;stroke-linecap:round;opacity:.4}
+.nwi .band{fill:var(--nwi-band)}
+.nwi .band-line{fill:none;stroke:var(--nwi-sage);stroke-width:2;opacity:.7}
+.nwi .shirt{fill:var(--nwi-shirt)}
+.nwi .card{fill:var(--nwi-card);stroke:var(--nwi-card-line);stroke-width:1.5}
+.nwi .bar{fill:var(--nwi-ink);opacity:.8}
+.nwi .bar-soft{fill:var(--nwi-sage);opacity:.7}
+.nwi .avatar{fill:var(--nwi-soft)}
+.nwi .avatar-glyph{fill:var(--nwi-mid)}
+.nwi .track{fill:var(--nwi-off)}
+.nwi .knob{fill:var(--nwi-knob)}
+.nwi .ring-bg{fill:none;stroke:var(--nwi-soft);stroke-width:4}
+.nwi .ring{fill:none;stroke:var(--nwi-mid);stroke-width:4;stroke-linecap:round;stroke-dasharray:88;stroke-dashoffset:88}
+.nwi .check{fill:none;stroke:var(--nwi-mid);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
+.nwi .gear{fill:var(--nwi-sage)}
+.nwi .gear-hole{fill:var(--nwi-card)}
+.nwi .pot{fill:var(--nwi-pot)}
+.nwi .stem{fill:none;stroke:var(--nwi-mid);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:40;stroke-dashoffset:40}
+.nwi .sprout-leaf{fill:var(--nwi-mid)}
+.nwi .sprout-leaf2{fill:var(--nwi-sage)}
+.nwi .spark{fill:var(--nwi-spark)}
+.nwi .mote{fill:var(--nwi-sage)}
+.nwi .spin{transform-origin:200px 200px;animation:nwi-spin 60s linear infinite}
+.nwi .spin-rev{transform-origin:200px 200px;animation:nwi-spin 38s linear infinite reverse}
+.nwi .breathe{transform-origin:200px 200px;animation:nwi-breathe 6s ease-in-out infinite}
+.nwi .person{animation:nwi-bob 6s ease-in-out infinite}
+.nwi .pop{transform-box:fill-box;transform-origin:center;animation:nwi-card 6s cubic-bezier(.34,1.4,.64,1) infinite both}
+.nwi .p2{animation-delay:.45s}.nwi .p3{animation-delay:.9s}
+.nwi .fill-x{transform-box:fill-box;transform-origin:left center;animation:nwi-bar 6s ease-out infinite both}
+.nwi .fx2{animation-delay:.25s}
+.nwi .knob-a{animation:nwi-knob 6s cubic-bezier(.5,0,.3,1.3) infinite both}
+.nwi .track-a{animation:nwi-track 6s ease infinite both}
+.nwi .k2{animation-delay:.5s}
+.nwi .ring{animation:nwi-ring 6s ease-in-out infinite both}
+.nwi .check{animation:nwi-check 6s ease-out infinite both}
+.nwi .gear-spin{transform-box:fill-box;transform-origin:center;animation:nwi-spin 4s linear infinite}
+.nwi .stem{animation:nwi-stem 6s ease-out infinite both}
+.nwi .grow{transform-box:fill-box;animation:nwi-grow 6s cubic-bezier(.34,1.5,.64,1) infinite both}
+.nwi .grow-l{transform-origin:right bottom}
+.nwi .grow-r{transform-origin:left bottom;animation-delay:.35s}
+.nwi .twinkle{transform-box:fill-box;transform-origin:center;animation:nwi-twinkle 3s ease-in-out infinite}
+.nwi .t2{animation-delay:-1s}.nwi .t3{animation-delay:-2s}
+.nwi .drift{animation:nwi-drift 9s ease-in-out infinite}
+.nwi .drift2{animation:nwi-drift 11s ease-in-out -4s infinite}
+@keyframes nwi-tone{0%,100%{fill:#F1CFB4}20%{fill:#E0AD88}40%{fill:#B97A52}60%{fill:#8D5A3B}80%{fill:#CC9268}}
+@keyframes nwi-spin{to{transform:rotate(360deg)}}
+@keyframes nwi-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes nwi-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes nwi-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes nwi-card{0%{transform:translateY(10px) scale(.85);opacity:0}10%,88%{transform:translateY(0) scale(1);opacity:1}97%,100%{transform:translateY(-6px) scale(.96);opacity:0}}
+@keyframes nwi-bar{0%,12%{transform:scaleX(0)}32%,100%{transform:scaleX(1)}}
+@keyframes nwi-knob{0%,26%{transform:translateX(0)}34%,100%{transform:translateX(14px)}}
+@keyframes nwi-track{0%,26%{fill:var(--nwi-off)}34%,100%{fill:var(--nwi-mid)}}
+@keyframes nwi-ring{0%,24%{stroke-dashoffset:88}58%,100%{stroke-dashoffset:0}}
+@keyframes nwi-check{0%,60%{stroke-dashoffset:24}70%,100%{stroke-dashoffset:0}}
+@keyframes nwi-stem{0%,6%{stroke-dashoffset:40;opacity:1}28%,88%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes nwi-grow{0%,22%{transform:scale(0);opacity:0}38%,88%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes nwi-twinkle{0%,100%{transform:scale(.4);opacity:.2}50%{transform:scale(1);opacity:1}}
+@keyframes nwi-drift{0%,100%{transform:translate(0,0);opacity:.35}50%{transform:translate(6px,-14px);opacity:.9}}
+@media (prefers-reduced-motion: reduce){.nwi *{animation:none !important}.nwi .pop,.nwi .grow{opacity:1;transform:none}.nwi .ring,.nwi .check,.nwi .stem{stroke-dashoffset:0}.nwi .knob-a{transform:translateX(14px)}.nwi .track-a{fill:var(--nwi-mid)}}
+</style>
+<defs>
+<clipPath id="nwi-portrait"><circle cx="200" cy="200" r="150"></circle></clipPath>
+<clipPath id="nwi-face"><ellipse cx="200" cy="178" rx="60" ry="72"></ellipse></clipPath>
+</defs>
+
+<!-- halo + orbits -->
+<g class="breathe"><circle class="halo" cx="200" cy="200" r="150"></circle></g>
+<g class="spin"><circle class="orbit" cx="200" cy="200" r="172"></circle><circle class="orbit-dot" cx="200" cy="28" r="5"></circle></g>
+<g class="spin-rev"><circle class="orbit-dot" cx="358" cy="268" r="3.5" opacity=".6"></circle></g>
+
+<!-- person -->
+<g clip-path="url(#nwi-portrait)">
+<g class="person">
+<rect class="skin" x="178" y="232" width="44" height="80" rx="18"></rect>
+<path class="shade" d="M178 236Q200 266 222 236V262Q200 274 178 262Z"></path>
+<path class="shirt" d="M72 376C80 318 136 294 200 294C264 294 320 318 328 376Z"></path>
+<path class="skin" d="M176 293Q200 322 224 293Z"></path>
+<ellipse class="skin" cx="140" cy="186" rx="9" ry="15"></ellipse>
+<ellipse class="skin" cx="260" cy="186" rx="9" ry="15"></ellipse>
+<ellipse class="skin" cx="200" cy="178" rx="60" ry="72"></ellipse>
+<g clip-path="url(#nwi-face)">
+<path class="band" d="M128 90H272V138C246 126 154 126 128 138Z"></path>
+<path class="band-line" d="M134 128C160 118 240 118 266 128"></path>
+</g>
+<circle class="blush" cx="164" cy="210" r="10"></circle>
+<circle class="blush" cx="236" cy="210" r="10"></circle>
+<path class="feature-soft" d="M166 166Q178 160 190 165"></path>
+<path class="feature-soft" d="M210 165Q222 160 234 166"></path>
+<ellipse class="eye" cx="178" cy="186" rx="4.6" ry="5.8"></ellipse>
+<ellipse class="eye" cx="222" cy="186" rx="4.6" ry="5.8"></ellipse>
+<path class="feature-soft" d="M201 196Q195 210 203 214"></path>
+<path class="feature" d="M185 225Q200 239 215 225"></path>
+</g>
+</g>
+
+<!-- card 1 · profile filling in -->
+<g class="pop">
+<rect class="card" x="20" y="94" width="112" height="58" rx="16"></rect>
+<circle class="avatar" cx="46" cy="123" r="14"></circle>
+<circle class="avatar-glyph" cx="46" cy="119" r="4.6"></circle>
+<path class="avatar-glyph" d="M37 131C38.5 126 42 124 46 124C50 124 53.5 126 55 131Z"></path>
+<rect class="bar fill-x" x="68" y="112" width="50" height="7" rx="3.5"></rect>
+<rect class="bar-soft fill-x fx2" x="68" y="127" width="34" height="6" rx="3"></rect>
+</g>
+
+<!-- card 2 · preferences switching on -->
+<g class="pop p2">
+<rect class="card" x="270" y="112" width="112" height="76" rx="16"></rect>
+<rect class="bar-soft" x="284" y="133" width="38" height="6" rx="3"></rect>
+<rect class="track track-a" x="336" y="128" width="32" height="16" rx="8"></rect>
+<circle class="knob knob-a" cx="344" cy="136" r="6"></circle>
+<rect class="bar-soft" x="284" y="161" width="30" height="6" rx="3"></rect>
+<rect class="track track-a k2" x="336" y="156" width="32" height="16" rx="8"></rect>
+<circle class="knob knob-a k2" cx="344" cy="164" r="6"></circle>
+<g transform="translate(272 110)"><g class="gear-spin">
+<path class="gear" d="M-2.2-11H2.2L3-7.6 6-6.3 9-8.2 12.2-5 10.3-2 11.6 1 15 1.8V6.2L11.6 7 10.3 10 12.2 13 9 16.2 6 14.3 3 15.6 2.2 19H-2.2L-3 15.6-6 14.3-9 16.2-12.2 13-10.3 10-11.6 7-15 6.2V1.8L-11.6 1-10.3-2-12.2-5-9-8.2-6-6.3-3-7.6Z" transform="translate(0 -4) scale(.62)"></path>
+<circle class="gear-hole" cx="0" cy="-1.5" r="2.6"></circle>
+</g></g>
+</g>
+
+<!-- card 3 · progress completes -->
+<g class="pop p3">
+<rect class="card" x="262" y="244" width="100" height="64" rx="16"></rect>
+<circle class="ring-bg" cx="292" cy="276" r="14"></circle>
+<circle class="ring" cx="292" cy="276" r="14" transform="rotate(-90 292 276)"></circle>
+<path class="check" d="M285.5 276.5L290 281L298.5 271.5"></path>
+<rect class="bar fill-x" x="316" y="266" width="32" height="7" rx="3.5"></rect>
+<rect class="bar-soft fill-x fx2" x="316" y="281" width="20" height="6" rx="3"></rect>
+</g>
+
+<!-- neem sprout growing -->
+<g transform="translate(78 322)">
+<path class="stem" d="M0 0C0-12-2-22 2-34"></path>
+<path class="sprout-leaf grow grow-l" d="M1-22C-12-22-21-31-20-42C-8-41 0-34 1-22Z"></path>
+<path class="sprout-leaf2 grow grow-r" d="M2-31C14-33 24-43 23-55C10-53 2-44 2-31Z"></path>
+<path class="pot" d="M-18 0H18L14 24C13.6 26.4 12 28 9.5 28H-9.5C-12 28-13.6 26.4-14 24Z"></path>
+</g>
+
+<!-- sparkles -->
+<path class="spark twinkle" transform="translate(92 66)" d="M0-11C1.2-3.5 3.5-1.2 11 0C3.5 1.2 1.2 3.5 0 11C-1.2 3.5-3.5 1.2-11 0C-3.5-1.2-1.2-3.5 0-11Z"></path>
+<path class="spark twinkle t2" transform="translate(330 224)" d="M0-8C.9-2.6 2.6-.9 8 0C2.6.9.9 2.6 0 8C-.9 2.6-2.6.9-8 0C-2.6-.9-.9-2.6 0-8Z"></path>
+<path class="spark twinkle t3" transform="translate(140 358)" d="M0-8C.9-2.6 2.6-.9 8 0C2.6.9.9 2.6 0 8C-.9 2.6-2.6.9-8 0C-2.6-.9-.9-2.6 0-8Z"></path>
+<path class="spark twinkle t2" transform="translate(262 52)" d="M0-7C.8-2.2 2.2-.8 7 0C2.2.8.8 2.2 0 7C-.8 2.2-2.2.8-7 0C-2.2-.8-.8-2.2 0-7Z"></path>
+<circle class="mote drift" cx="56" cy="214" r="3"></circle>
+<circle class="mote drift2" cx="318" cy="340" r="2.5"></circle>
+<circle class="mote drift2" cx="160" cy="54" r="2"></circle>
+</svg>

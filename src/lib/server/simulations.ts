@@ -795,7 +795,7 @@ export async function generateFrameAttempt(
       guides: final ? [final] : [],
       prompt: editPrompt(plan.days[day], plan.conservative, correction, final !== null),
     };
-    const result = await editImage({ ...request, model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize }).catch((err) => {
+    const result = await editImage({ ...request, task: "timeline_frame", model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize }).catch((err) => {
       // A Plus model that turns the request down (a parameter it doesn't take, a renamed model)
       // must not fail the frame: the free settings are known to work, at the same size.
       const fallback = IMAGE_TIERS.free;

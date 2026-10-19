@@ -7,6 +7,7 @@ import { SymbolView } from "expo-symbols";
 import { Trans, useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Alert, Platform, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthBackdrop } from "@/components/auth/auth-backdrop";
@@ -17,6 +18,7 @@ import { authErrorMessageKey } from "@/lib/auth-errors";
 import { openLegalPage } from "@/lib/legal";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 type Strategy = "oauth_google" | "oauth_apple";
 
@@ -24,6 +26,7 @@ export default function SignIn() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const motion = useMotion();
 
   const { startSSOFlow } = useSSO();
   const { startAppleAuthenticationFlow } = useSignInWithApple();
@@ -87,75 +90,85 @@ export default function SignIn() {
             directional
           />
         </View>
-        <View className="ps-[25px]">
+        <Animated.View entering={motion.rise(40)} className="ps-[25px]">
           <BrandLockup tone="onPhoto" />
-        </View>
+        </Animated.View>
 
         <View className="flex-1 justify-center px-[26px] pt-[14px]">
-          <Text
-            numberOfLines={3}
-            adjustsFontSizeToFit
-            maxFontSizeMultiplier={1}
-            className="max-w-[222px] text-left font-display-medium text-[39px] leading-[41px] tracking-[-0.8px] text-on-photo"
-          >
-            {t("auth.headline")}
-          </Text>
-          <Text maxFontSizeMultiplier={1.3} className="mt-5 max-w-[200px] text-left font-sans text-[16px] leading-[22px] text-on-photo">
-            {t("auth.subtitle")}
-          </Text>
+          <Animated.View entering={motion.rise(120, 22)}>
+            <Text
+              numberOfLines={3}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1}
+              className="max-w-[222px] text-left font-display-medium text-[39px] leading-[41px] tracking-[-0.8px] text-on-photo"
+            >
+              {t("auth.headline")}
+            </Text>
+          </Animated.View>
+          <Animated.View entering={motion.rise(220)}>
+            <Text maxFontSizeMultiplier={1.3} className="mt-5 max-w-[200px] text-left font-sans text-[16px] leading-[22px] text-on-photo">
+              {t("auth.subtitle")}
+            </Text>
+          </Animated.View>
         </View>
 
         <View className="gap-[13px] px-[34px]">
-          <AuthButton
-            variant="brand"
-            label={t("auth.continueEmail")}
-            disabled={pending !== null}
-            onPress={() => router.push("/sign-in-email")}
-            icon={
-              <Image
-                source={remoteImages.envelopeIcon()}
-                style={{ width: 31, height: 23 }}
-                tintColor={colors.onPhoto}
-                contentFit="contain"
-                cachePolicy="memory-disk"
-              />
-            }
-          />
-          <AuthButton
-            variant="light"
-            label={t("auth.continueGoogle")}
-            loading={pending === "oauth_google"}
-            disabled={pending !== null}
-            onPress={() => continueWith("oauth_google")}
-            icon={
-              <Image
-                source={remoteImages.googleIcon()}
-                style={{ width: 34, height: 34 }}
-                contentFit="contain"
-                cachePolicy="memory-disk"
-              />
-            }
-          />
-          <AuthButton
-            variant="light"
-            label={t("auth.continueApple")}
-            loading={pending === "oauth_apple"}
-            disabled={pending !== null}
-            onPress={() => continueWith("oauth_apple")}
-            icon={
-              Platform.OS === "ios" ? (
-                <SymbolView name="apple.logo" size={38} tintColor={colors.ctaLogo} />
-              ) : (
+          <Animated.View entering={motion.stagger(0, 320, 90)}>
+            <AuthButton
+              variant="brand"
+              label={t("auth.continueEmail")}
+              disabled={pending !== null}
+              onPress={() => router.push("/sign-in-email")}
+              icon={
                 <Image
-                  source={remoteImages.appleIcon()}
-                  style={{ width: 30, height: 30 }}
-                  tintColor={colors.ctaLogo}
+                  source={remoteImages.envelopeIcon()}
+                  style={{ width: 31, height: 23 }}
+                  tintColor={colors.onPhoto}
                   contentFit="contain"
                   cachePolicy="memory-disk"
                 />
-              )
-            }
-          />
+              }
+            />
+          </Animated.View>
+          <Animated.View entering={motion.stagger(1, 320, 90)}>
+            <AuthButton
+              variant="light"
+              label={t("auth.continueGoogle")}
+              loading={pending === "oauth_google"}
+              disabled={pending !== null}
+              onPress={() => continueWith("oauth_google")}
+              icon={
+                <Image
+                  source={remoteImages.googleIcon()}
+                  style={{ width: 34, height: 34 }}
+                  contentFit="contain"
+                  cachePolicy="memory-disk"
+                />
+              }
+            />
+          </Animated.View>
+          <Animated.View entering={motion.stagger(2, 320, 90)}>
+            <AuthButton
+              variant="light"
+              label={t("auth.continueApple")}
+              loading={pending === "oauth_apple"}
+              disabled={pending !== null}
+              onPress={() => continueWith("oauth_apple")}
+              icon={
+                Platform.OS === "ios" ? (
+                  <SymbolView name="apple.logo" size={38} tintColor={colors.ctaLogo} />
+                ) : (
+                  <Image
+                    source={remoteImages.appleIcon()}
+                    style={{ width: 30, height: 30 }}
+                    tintColor={colors.ctaLogo}
+                    contentFit="contain"
+                    cachePolicy="memory-disk"
+                  />
+                )
+              }
+            />
+          </Animated.View>
         </View>
 
         <LegalNotice />

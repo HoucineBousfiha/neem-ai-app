@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConcernChip } from "@/components/free-simulation/concern-chip";
@@ -17,6 +18,7 @@ import { latestSkinProfile } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { SKIN_CONCERNS } from "@/lib/skin-concerns";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 /**
  * Describe the skin in free text and/or pick concern chips. Continue opens the profile at once and
@@ -26,6 +28,7 @@ import { useThemeColors } from "@/theme/colors";
 export function DescribeSkinScreen({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const motion = useMotion();
   const insets = useSafeAreaInsets();
   const api = useApi();
   const { description, setDescription, concerns, toggleConcern, fillInput, profile, readProfile } = useFreeSimulationDraft();
@@ -94,71 +97,76 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
           <StepHeader title={t("describeSkin.title")} subtitle={t("describeSkin.subtitle")} onBack={flow === "plus" ? goBack : undefined} />
 
           <View style={{ paddingHorizontal: STEP_PADDING_X }}>
-            <GlassSurface radius={20} className="mt-6 h-[150px]">
-              {/* Forest ring while typing, drawn over the glass rim. */}
-              {focused && (
+            <Animated.View entering={motion.rise(200, 20)}>
+              <GlassSurface radius={20} className="mt-6 h-[150px]">
+                {/* Forest ring while typing, drawn over the glass rim. */}
+                {focused && (
+                  <View
+                    pointerEvents="none"
+                    className="absolute inset-0 rounded-[20px] border-[1.5px] border-brand dark:border-mark"
+                  />
+                )}
+                {loadingSaved && (
+                  <SkeletonGroup label={t("simulationFlow.loading")} className="absolute inset-x-4 top-[22px]">
+                    <SkeletonText lines={3} lineHeight={13} gap={11} lastWidth="45%" />
+                  </SkeletonGroup>
+                )}
+                <TextInput
+                  editable={!loadingSaved}
+                  style={{ opacity: loadingSaved ? 0 : 1 }}
+                  accessibilityLabel={t("describeSkin.inputLabel")}
+                  value={description}
+                  onChangeText={setDescription}
+                  placeholder={t("describeSkin.placeholder")}
+                  placeholderTextColor={colors.foregroundMuted}
+                  multiline
+                  maxLength={1000}
+                  // One paragraph is enough: Return closes the keyboard instead of adding lines.
+                  returnKeyType="done"
+                  submitBehavior="blurAndSubmit"
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  selectionColor={colors.mark}
+                  cursorColor={colors.mark}
+                  textAlignVertical="top"
+                  maxFontSizeMultiplier={1.3}
+                  className="flex-1 pb-10 pe-4 ps-4 pt-4 text-left font-sans text-[16px] leading-[24px] text-foreground"
+                />
+                {/* Dictation is coming; the mic shows where it will live. */}
                 <View
                   pointerEvents="none"
-                  className="absolute inset-0 rounded-[20px] border-[1.5px] border-brand dark:border-mark"
-                />
-              )}
-              {loadingSaved && (
-                <SkeletonGroup label={t("simulationFlow.loading")} className="absolute inset-x-4 top-[22px]">
-                  <SkeletonText lines={3} lineHeight={13} gap={11} lastWidth="45%" />
-                </SkeletonGroup>
-              )}
-              <TextInput
-                editable={!loadingSaved}
-                style={{ opacity: loadingSaved ? 0 : 1 }}
-                accessibilityLabel={t("describeSkin.inputLabel")}
-                value={description}
-                onChangeText={setDescription}
-                placeholder={t("describeSkin.placeholder")}
-                placeholderTextColor={colors.foregroundMuted}
-                multiline
-                maxLength={1000}
-                // One paragraph is enough: Return closes the keyboard instead of adding lines.
-                returnKeyType="done"
-                submitBehavior="blurAndSubmit"
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                selectionColor={colors.mark}
-                cursorColor={colors.mark}
-                textAlignVertical="top"
-                maxFontSizeMultiplier={1.3}
-                className="flex-1 pb-10 pe-4 ps-4 pt-4 text-left font-sans text-[16px] leading-[24px] text-foreground"
-              />
-              {/* Dictation is coming; the mic shows where it will live. */}
-              <View
-                pointerEvents="none"
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                className="absolute bottom-3 end-3 h-9 w-9 items-center justify-center"
-              >
-                <SymbolView name={{ ios: "mic.fill", android: "mic" }} size={24} tintColor={colors.heading} />
-              </View>
-            </GlassSurface>
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  className="absolute bottom-3 end-3 h-9 w-9 items-center justify-center"
+                >
+                  <SymbolView name={{ ios: "mic.fill", android: "mic" }} size={24} tintColor={colors.heading} />
+                </View>
+              </GlassSurface>
+            </Animated.View>
 
-            <Text
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.3}
-              className="mt-7 text-left font-sans-semibold text-[21px] leading-[28px] text-heading"
-            >
-              {t("describeSkin.commonConcerns")}
-            </Text>
+            <Animated.View entering={motion.rise(280)}>
+              <Text
+                accessibilityRole="header"
+                maxFontSizeMultiplier={1.3}
+                className="mt-7 text-left font-sans-semibold text-[21px] leading-[28px] text-heading"
+              >
+                {t("describeSkin.commonConcerns")}
+              </Text>
+            </Animated.View>
 
             <View
               pointerEvents={loadingSaved ? "none" : "auto"}
               className="mt-4 flex-row flex-wrap gap-x-2 gap-y-[11px]"
               style={{ opacity: loadingSaved ? 0.55 : 1 }}
             >
-              {SKIN_CONCERNS.map((concern) => (
-                <ConcernChip
-                  key={concern}
-                  label={t(`describeSkin.concerns.${concern}`)}
-                  selected={concerns.has(concern)}
-                  onPress={() => toggleConcern(concern)}
-                />
+              {SKIN_CONCERNS.map((concern, i) => (
+                <Animated.View key={concern} entering={motion.stagger(i, 340, 40)} className="max-w-full grow">
+                  <ConcernChip
+                    label={t(`describeSkin.concerns.${concern}`)}
+                    selected={concerns.has(concern)}
+                    onPress={() => toggleConcern(concern)}
+                  />
+                </Animated.View>
               ))}
             </View>
           </View>

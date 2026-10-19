@@ -24,7 +24,7 @@ import { AccountProvider, useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import { preloadFaceModels } from "@/lib/face-models";
 import { useReminderNotifications } from "@/lib/notifications/push";
-import { useSimulationReadyTaps } from "@/lib/notifications/simulation-ready";
+import { useNotificationTaps } from "@/lib/notifications/simulation-ready";
 import { PurchasesProvider } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
 import { SCREEN_TRANSITIONS } from "@/theme/transitions";
@@ -166,8 +166,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   // New accounts whose email earned the free credit start with the free simulation, and stay in
   // it until the credit is used. Everyone else lands on Home.
   const freeSimulation = accountReady && account.account.freeSimulation;
-  // "Your simulation is ready": a tap opens it (once the account knows which flow it belongs to).
-  useSimulationReadyTaps(!!isSignedIn && accountReady && ready, freeSimulation);
+  // A notification tap opens what it's about: the ready simulation, or Home for a routine reminder.
+  useNotificationTaps(!!isSignedIn && accountReady && ready, freeSimulation);
 
   // The launch animation hides the native splash and covers the app until both are done.
   return (
@@ -195,6 +195,11 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
               <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
               <Stack.Screen name="profile" />
+              {/* From the profile: photo and name. From the menu or the profile: what Neem keeps and the user's choices. */}
+              <Stack.Screen name="edit-profile" />
+              <Stack.Screen name="privacy-center" />
+              {/* From the menu: a problem report sent to Sentry as user feedback. */}
+              <Stack.Screen name="report-problem" />
               {/* Simulations after the free one (from the Scan tab), and saved ones reopened from History. */}
               <Stack.Screen name="simulate" />
               {/* Set up a routine later, or edit one, from My Schedule. */}

@@ -131,6 +131,22 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   // The user RevenueCat is currently identified as; listener updates for anyone else are dropped.
   const activeUser = useRef<string | null>(null);
 
+  // Signed out (log out, or the session ended after "Delete account"): stop acting as that customer.
+  // Otherwise the SDK keeps syncing data for them, which fails with "subscriber not found" once
+  // the account deletion has removed them from RevenueCat, and the next person on this phone would
+  // start out as the previous account until they sign in.
+  useEffect(() => {
+    if (!API_KEY || userId || !configured || !activeUser.current) return;
+    activeUser.current = null;
+    void (async () => {
+      try {
+        if (!(await Purchases.isAnonymous())) await Purchases.logOut();
+      } catch (err) {
+        console.warn("RevenueCat log out failed:", err);
+      }
+    })();
+  }, [userId]);
+
   // Identify the customer, then load their entitlements and the plans.
   useEffect(() => {
     if (!API_KEY || !userId) return;
@@ -270,18 +286,32 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
 
   const purchase = useCallback(
     async (plan: Plan): Promise<PurchaseResult> => {
+      // The billing trail in Sentry Logs: every attempt and how it ended (errors also become issues).
+      const log = (outcome: string) => Sentry.logger.info(`Purchase ${outcome}`, { area: "billing", plan: plan.id, product: plan.package.product.identifier });
       try {
+        log("started");
         const { customerInfo } = await Purchases.purchasePackage(plan.package);
         if (activeUser.current) setCustomer({ userId: activeUser.current, info: customerInfo });
-        if (!plusOf(customerInfo)) return "pending";
+        if (!plusOf(customerInfo)) {
+          log("pending");
+          return "pending";
+        }
+        log("completed");
         void syncServer("purchase", true);
         return "purchased";
       } catch (err) {
         if (isPurchasesError(err)) {
-          if (err.code === Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return "cancelled";
+          if (err.code === Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) {
+            log("cancelled");
+            return "cancelled";
+          }
           // Ask to Buy, or a payment the bank still has to approve: Plus arrives with the webhook.
-          if (err.code === Purchases.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) return "pending";
+          if (err.code === Purchases.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) {
+            log("pending");
+            return "pending";
+          }
         }
+        log("failed");
         Sentry.captureException(err, { tags: { area: "billing", action: "purchase" }, extra: { plan: plan.id } });
         throw err;
       }
@@ -294,6 +324,7 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
       const restored = await Purchases.restorePurchases();
       if (activeUser.current) setCustomer({ userId: activeUser.current, info: restored });
       const active = plusOf(restored) !== null;
+      Sentry.logger.info(active ? "Restore found Neem Plus" : "Restore found nothing", { area: "billing" });
       void syncServer("restore", active);
       return active;
     } catch (err) {

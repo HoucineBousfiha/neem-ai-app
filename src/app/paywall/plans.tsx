@@ -1,17 +1,19 @@
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, I18nManager, Platform, Pressable, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-frame";
-import { ProBadge } from "@/components/paywall/pro-badge";
+import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { openLegalPage } from "@/lib/legal";
 import { formatPrice, type PlanId, yearlySaving } from "@/lib/pro-plans";
 import { type Plan, usePurchases } from "@/lib/purchases";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion, usePressScale } from "@/theme/motion";
 
 /**
  * Paywall, step 2: yearly (recommended) or monthly, then subscribe. Plans and prices come from the
@@ -19,6 +21,7 @@ import { useThemeColors } from "@/theme/colors";
  */
 export default function PaywallPlans() {
   const { t } = useTranslation();
+  const motion = useMotion();
   const colors = useThemeColors();
   const close = useClosePaywall();
   const { offer, reloadOffer, purchase, restore } = usePurchases();
@@ -65,14 +68,16 @@ export default function PaywallPlans() {
     }
   };
 
-  const link = "font-sans-medium text-foreground-muted underline";
+  const link = "font-sans-medium text-on-photo/85 underline";
 
   return (
     <PaywallFrame
       showBack
+      backdrop="sunlit"
       footer={
         <>
           <PrimaryButton
+            // "Continue to payment": the purchase is still reviewed and confirmed in the store, so the tap feels safe.
             label={t("paywall.subscribe")}
             onPress={() => void subscribe()}
             loading={busy === "purchase"}
@@ -91,7 +96,7 @@ export default function PaywallPlans() {
               ) : (
                 <Text
                   maxFontSizeMultiplier={1.3}
-                  className="font-sans-medium text-[15px] text-brand dark:text-mark"
+                  className="font-sans-medium text-[15px] text-on-photo"
                   style={{ opacity: pressed ? 0.5 : 1 }}
                 >
                   {t("paywall.restore")}
@@ -99,7 +104,7 @@ export default function PaywallPlans() {
               )
             }
           </Pressable>
-          <Text maxFontSizeMultiplier={1.3} className="px-2 text-center font-sans text-[11px] leading-[16px] text-foreground-muted">
+          <Text maxFontSizeMultiplier={1.3} className="px-2 text-center font-sans text-[11px] leading-[16px] text-on-photo/70">
             {selected &&
               `${selected.id === "yearly" ? t("paywall.renewYearly", { price: price(selected) }) : t("paywall.renewMonthly", { price: price(selected) })} `}
             <Trans
@@ -113,23 +118,26 @@ export default function PaywallPlans() {
         </>
       }
     >
-      <View className="mt-5 items-center">
-        <ProBadge />
+      {/* The free height is split between this spacer and the band around "Cancel anytime" below. */}
+      <View className="flex-1" />
+      <View className="items-center">
+        <NeemPlusLockup size="sm" tone="onPhoto" />
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={1.2}
-          className="mt-3 text-center font-display text-[30px] leading-[37px] text-heading"
+          className="mt-3 text-center font-display text-[30px] leading-[37px] text-on-photo"
         >
           {t("paywall.plansTitle")}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} className="mt-2 px-2 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-          {t("paywall.plansSubtitle")}
-        </Text>
       </View>
+
+      <Animated.View entering={motion.rise(80, 20)}>
+        <HowItWorks />
+      </Animated.View>
 
       {offer.status === "loading" ? (
         // The two plans on their way, as cards in their places.
-        <SkeletonGroup label={t("paywall.loadingPlans")} className="mt-8 gap-4">
+        <SkeletonGroup label={t("paywall.loadingPlans")} className="mt-6 gap-4">
           {[0, 1].map((i) => (
             <View key={i} className="rounded-[28px] border-2 border-transparent p-[3px]">
               <GlassSurface radius={24} className="flex-row items-center gap-3.5 px-[18px] py-[18px]">
@@ -144,7 +152,7 @@ export default function PaywallPlans() {
           ))}
         </SkeletonGroup>
       ) : offer.status === "error" ? (
-        <GlassSurface radius={24} className="mt-8 items-center px-6 py-7">
+        <GlassSurface radius={24} className="mt-6 items-center px-6 py-7">
           <SymbolView name={{ ios: "wifi.exclamationmark", android: "wifi_off" }} size={22} tintColor={colors.mark} />
           <Text maxFontSizeMultiplier={1.3} className="mt-3 text-center font-sans-semibold text-[16px] text-heading">
             {t("paywall.loadFailedTitle")}
@@ -165,38 +173,98 @@ export default function PaywallPlans() {
           </Pressable>
         </GlassSurface>
       ) : (
-        <View accessibilityRole="radiogroup" className="mt-8 gap-4">
+        <View accessibilityRole="radiogroup" className="mt-6 gap-4">
           {yearly && (
-            <PlanCard
-              selected={selected?.id === "yearly"}
-              onPress={() => setChoice("yearly")}
-              name={t("paywall.yearly")}
-              hint={t("paywall.yearlyHint", { price: formatPrice(yearly.price / yearly.months, yearly.currency) })}
-              price={price(yearly)}
-              period={t("paywall.perYear")}
-              badge={saving > 0 ? t("paywall.bestValue", { percent: saving }) : undefined}
-            />
+            <Animated.View entering={motion.rise(120, 20)}>
+              <PlanCard
+                selected={selected?.id === "yearly"}
+                onPress={() => setChoice("yearly")}
+                name={t("paywall.yearly")}
+                hint={t("paywall.yearlyHint", { price: formatPrice(yearly.price / yearly.months, yearly.currency) })}
+                price={price(yearly)}
+                period={t("paywall.perYear")}
+                badge={saving > 0 ? t("paywall.bestValue", { percent: saving }) : undefined}
+              />
+            </Animated.View>
           )}
           {monthly && (
-            <PlanCard
-              selected={selected?.id === "monthly"}
-              onPress={() => setChoice("monthly")}
-              name={t("paywall.monthly")}
-              hint={t("paywall.monthlyHint")}
-              price={price(monthly)}
-              period={t("paywall.perMonth")}
-            />
+            <Animated.View entering={motion.rise(200, 20)}>
+              <PlanCard
+                selected={selected?.id === "monthly"}
+                onPress={() => setChoice("monthly")}
+                name={t("paywall.monthly")}
+                hint={t("paywall.monthlyHint")}
+                price={price(monthly)}
+                period={t("paywall.perMonth")}
+              />
+            </Animated.View>
           )}
         </View>
       )}
 
-      <View className="mt-5 flex-row items-center justify-center gap-2">
-        <SymbolView name={{ ios: "checkmark.shield", android: "verified_user" }} size={15} tintColor={colors.mark} />
-        <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-foreground-muted">
+      {/* Centered in the gap between the plans and Subscribe. */}
+      <View className="min-h-[60px] flex-1 flex-row items-center justify-center gap-2">
+        <SymbolView name={{ ios: "checkmark.shield", android: "verified_user" }} size={15} tintColor={colors.onPhoto} />
+        <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-on-photo/85">
           {t("paywall.cancelAnytime")}
         </Text>
       </View>
     </PaywallFrame>
+  );
+}
+
+// The payment flow, step by step: what happens between choosing a plan and having Plus.
+const STEPS: { key: "choose" | "pay" | "unlock"; icon: SymbolViewProps["name"] }[] = [
+  { key: "choose", icon: { ios: "hand.tap", android: "touch_app" } },
+  { key: "pay", icon: { ios: "lock.shield", android: "verified_user" } },
+  { key: "unlock", icon: { ios: "sparkles", android: "auto_awesome" } },
+];
+// The purchase goes through the platform's store (no trial: PLAN.md).
+const STORE = Platform.OS === "ios" ? "App Store" : "Google Play";
+const STEP_ICON = 30;
+
+/** "How it works": a small vertical list at the start, one icon and one line per step, straight on the photo. */
+function HowItWorks() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  // Letter spacing breaks the joins between Arabic letters, so the label is only tracked in LTR.
+  const tracked = I18nManager.isRTL ? "" : "uppercase tracking-[1.6px]";
+
+  return (
+    <View className="mt-6 px-1">
+      <Text
+        accessibilityRole="header"
+        maxFontSizeMultiplier={1.2}
+        className={`text-left font-sans-semibold text-[11px] text-on-photo/75 ${tracked}`}
+      >
+        {t("paywall.howItWorks.title")}
+      </Text>
+      <View className="mt-2.5 gap-2.5">
+        {STEPS.map(({ key, icon }) => (
+          <View
+            key={key}
+            accessible
+            accessibilityLabel={`${t(`paywall.howItWorks.steps.${key}.title`, { store: STORE })}. ${t(`paywall.howItWorks.steps.${key}.body`, { store: STORE })}`}
+            className="flex-row items-center gap-3"
+          >
+            <View
+              className="items-center justify-center rounded-full border border-on-photo/30 bg-on-photo/10"
+              style={{ width: STEP_ICON, height: STEP_ICON }}
+            >
+              <SymbolView name={icon} size={14} tintColor={colors.onPhoto} />
+            </View>
+            <View className="flex-1">
+              <Text maxFontSizeMultiplier={1.25} className="text-left font-sans-semibold text-[14px] leading-[18px] text-on-photo">
+                {t(`paywall.howItWorks.steps.${key}.title`, { store: STORE })}
+              </Text>
+              <Text maxFontSizeMultiplier={1.25} className="text-left font-sans text-[12px] leading-[16px] text-on-photo/75">
+                {t(`paywall.howItWorks.steps.${key}.body`, { store: STORE })}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -219,6 +287,7 @@ function PlanCard({
   badge?: string;
 }) {
   const colors = useThemeColors();
+  const press = usePressScale(0.98);
 
   return (
     <Pressable
@@ -226,12 +295,14 @@ function PlanCard({
       accessibilityState={{ checked: selected }}
       accessibilityLabel={[name, `${price}${period}`, hint, badge].filter(Boolean).join(", ")}
       onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
     >
-      {({ pressed }) => (
+      {() => (
         // Forest ring around the chosen plan, like the appearance previews.
-        <View
+        <Animated.View
           className={`rounded-[28px] border-2 p-[3px] ${selected ? "border-mark" : "border-transparent"}`}
-          style={{ transform: [{ scale: pressed ? 0.98 : 1 }] }}
+          style={press.style}
         >
           <GlassSurface radius={24} elevated={selected} className="flex-row items-center gap-3.5 px-[18px] py-[18px]">
             <SymbolView
@@ -268,7 +339,7 @@ function PlanCard({
               </Text>
             </View>
           )}
-        </View>
+        </Animated.View>
       )}
     </Pressable>
   );

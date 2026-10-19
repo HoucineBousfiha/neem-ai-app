@@ -1,10 +1,10 @@
 import { Image } from "expo-image";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
-import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import { TextLink } from "@/components/auth/form-bits";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
@@ -17,6 +17,7 @@ import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simul
 import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
 import { LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 const THUMB = 104;
 const PRODUCT = 48;
@@ -26,10 +27,13 @@ const NEW_FOR_MS = 48 * 60 * 60 * 1000;
 /** History tab: saved simulations, newest first, each reopening its timeline; or an empty state. */
 export default function History() {
   const { t } = useTranslation();
-  const reduceMotion = useReducedMotion();
+  const motion = useMotion();
   const api = useApi();
   const widths = useImageWidths();
   const tabBarSpace = useTabBarSpace();
+  // Tapping History in the tab bar while already on History glides back to the top.
+  const scrollRef = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
   // `loadedAt`: when the list was read (each time the tab opens), for the "New" badge.
   const [state, setState] = useState<
     { status: "loading" } | { status: "error" } | { status: "ready"; simulations: SimulationDto[]; loadedAt: number }
@@ -56,12 +60,13 @@ export default function History() {
   return (
     <TabScreen title={t("history.title")} subtitle={t("history.subtitle")} scrollsUnderTabBar>
       <ScrollView
+        ref={scrollRef}
         className="-mx-6 mt-6 flex-1"
         // Runs behind the floating tab bar; the last card still scrolls clear of it.
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 2, paddingBottom: tabBarSpace + 16 }}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(150).duration(450)} className="gap-4">
+        <View className="gap-4">
           {state.status === "loading" && (
             <SkeletonGroup label={t("simulationFlow.loading")} className="gap-4">
               <SavedSimulationSkeleton />
@@ -79,10 +84,12 @@ export default function History() {
               <EmptyState />
             ) : (
               state.simulations.map((simulation, i) => (
-                <SavedSimulation key={simulation.id} simulation={simulation} latest={i === 0} now={state.loadedAt} />
+                <Animated.View key={simulation.id} entering={motion.stagger(Math.min(i, 6), 120, 80)}>
+                  <SavedSimulation simulation={simulation} latest={i === 0} now={state.loadedAt} />
+                </Animated.View>
               ))
             ))}
-        </Animated.View>
+        </View>
       </ScrollView>
     </TabScreen>
   );

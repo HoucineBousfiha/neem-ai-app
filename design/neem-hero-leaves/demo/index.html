@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Neem hero leaves demo</title>
+  <link rel="stylesheet" href="../code/neem-hero-leaves.css" />
+  <!-- preload the layers so the intro starts immediately -->
+  <link rel="preload" as="image" href="../layers/base.webp" />
+  <link rel="preload" as="image" href="../layers/leaf-left-top.webp" />
+  <link rel="preload" as="image" href="../layers/leaf-left-bottom.webp" />
+  <link rel="preload" as="image" href="../layers/leaf-right.webp" />
+  <link rel="preload" as="image" href="../layers/water.webp" />
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; color: #17351f; background: #fbf6e6; }
+    #hero { min-height: 100vh; display: flex; align-items: center; }
+    .copy { max-width: 1100px; margin: 0 auto; padding: 0 24px; width: 100%; }
+    h1 { font-family: Georgia, serif; font-size: clamp(40px, 6vw, 76px); line-height: 1.02; margin: 0 0 16px; }
+    p { font-size: 18px; max-width: 420px; }
+    .after { min-height: 150vh; padding: 80px 24px; text-align: center; }
+  </style>
+</head>
+<body>
+  <section id="hero" class="neem-hero">
+    <div class="neem-leaves" id="leaves"></div>
+    <div class="copy">
+      <h1>Real results.<br />Previewed with AI.</h1>
+      <p>Scroll down — the leaves drift away. Scroll back up — they return.</p>
+    </div>
+  </section>
+  <section class="after"><h2>How it works</h2><p style="margin:auto">Rest of the page…</p></section>
+
+  <script type="module">
+    import { mountHeroLeaves } from '../code/neem-hero-leaves.js';
+    mountHeroLeaves(document.getElementById('leaves'), {
+      hero: document.getElementById('hero'),
+      assetBase: '../layers',
+    });
+  </script>
+</body>
+</html>

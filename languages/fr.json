@@ -1,6 +1,6 @@
 {
   "ios": {
     "NSCameraUsageDescription": "Neem utilise votre caméra pour photographier le produit de soin que vous voulez essayer.",
-    "NSPhotoLibraryUsageDescription": "Neem ouvre vos photos pour que vous puissiez choisir l’image d’un produit de soin."
+    "NSPhotoLibraryUsageDescription": "Neem ouvre vos photos pour que vous puissiez choisir l’image d’un produit de soin ou une photo de profil."
   }
 }

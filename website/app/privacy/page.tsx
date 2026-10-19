@@ -1,0 +1,483 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { type LegalSection, LegalPage } from "@/components/legal/legal-page";
+import { legal } from "@/lib/site";
+
+// Every practice described here is traced to the app's code in LEGAL_REVIEW.md. Bracketed values
+// come from lib/site.ts and still need confirming.
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "How Neem collects, uses, shares and protects your information, and the choices you have.",
+};
+
+const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+
+const sections: LegalSection[] = [
+  {
+    id: "who-we-are",
+    title: "Who we are",
+    content: (
+      <>
+        <p>
+          This Privacy Policy explains how {legal.entityName} (“<strong>Neem</strong>”, “<strong>we</strong>”, “<strong>us</strong>”),
+          of {legal.entityAddress}, handles personal information when you use the Neem mobile application and related services (the
+          “<strong>Service</strong>”), and when you visit this website.
+        </p>
+        <p>
+          For the purposes of data protection law, we are the controller of the personal information described in this policy. If you
+          have any question about it, contact us at {mail(legal.privacyEmail)}.
+        </p>
+        <p>
+          This policy should be read together with our <Link href="/terms">Terms of Service</Link>.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "information-we-collect",
+    title: "Information we collect",
+    content: (
+      <>
+        <p>We collect only what we need to run the Service. Depending on how you use Neem, this includes:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>What it includes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Account details</td>
+              <td>
+                Your email address, first and last name, and profile photo, as provided when you sign up with email, Apple or Google or
+                as you later change them in the app (a photo you choose is stored by our sign-in provider and you can remove it at any
+                time); a unique account identifier; and your chosen app language. If you use Apple’s “Hide My Email”, we receive the relay
+                address Apple gives us.
+              </td>
+            </tr>
+            <tr>
+              <td>Skin profile</td>
+              <td>
+                The description of your skin you type, the concern chips you select (for example acne, dark spots or redness), and the
+                profile our AI derives from them: each concern’s severity and the facial areas concerned.
+              </td>
+            </tr>
+            <tr>
+              <td>Product photos</td>
+              <td>
+                Photos you take or choose of a skincare product’s front and, optionally, its label or ingredient list, and what is read from
+                them (brand, name, category, ingredients, directions).
+              </td>
+            </tr>
+            <tr>
+              <td>Simulation content</td>
+              <td>
+                The face model you choose, the images generated for you (your personalized Day 0 and the Day 30, 60 and 90 frames), relevance
+                scores, timeline summaries and the history of your saved simulations.
+              </td>
+            </tr>
+            <tr>
+              <td>Routines</td>
+              <td>
+                The products you add to your schedule, the times of day and days you use them, reminder times, pause status and the tasks
+                you tick off.
+              </td>
+            </tr>
+            <tr>
+              <td>Device and notifications</td>
+              <td>
+                If you allow notifications: a push notification token, your device platform (iOS or Android), app language and time zone,
+                so reminders arrive at the right local time and in your language.
+              </td>
+            </tr>
+            <tr>
+              <td>Subscription status</td>
+              <td>
+                Whether you have Neem Plus, the plan (monthly or yearly), its renewal or expiry date and the store it was bought from. We do
+                not receive your payment card details: payments are handled by Apple or Google.
+              </td>
+            </tr>
+            <tr>
+              <td>Diagnostics</td>
+              <td>
+                Crash reports, error logs, performance traces and, for a sample of sessions, a privacy-masked replay of app screens (see
+                “Diagnostics” below). These are linked to your account identifier only, not to your name or email.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>Stored only on your device</h3>
+        <p>
+          Your sign-in session is kept in your device’s secure storage (Keychain on iOS, Keystore-backed storage on Android). Your language,
+          appearance (light, dark or system) and a few display preferences are saved in a small file on your device and are not sent to
+          us.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "what-we-dont-collect",
+    title: "What we don’t collect",
+    content: (
+      <>
+        <p>Neem is designed to work without the most sensitive kinds of data:</p>
+        <ul>
+          <li>
+            <strong>No photos of you.</strong> Neem never asks for a selfie. Simulations are shown on synthetic AI face models, so we do not
+            collect images of your face or any biometric data.
+          </li>
+          <li>
+            <strong>No microphone.</strong> The app does not request microphone access.
+          </li>
+          <li>
+            <strong>No location.</strong> We do not collect your GPS or precise location. We only use your device’s time zone for reminders.
+          </li>
+          <li>
+            <strong>No advertising or tracking.</strong> Neem contains no advertising SDKs and no third-party analytics. We do not track you
+            across other companies’ apps or websites, and we do not sell or “share” your personal information for cross-context
+            behavioral advertising.
+          </li>
+        </ul>
+        <p>
+          Camera and photo library access are used only when you choose to photograph or pick a product, and only that photo is uploaded.
+          Please photograph the product alone and avoid capturing people, faces or documents in the frame.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "how-we-use",
+    title: "How we use your information",
+    content: (
+      <>
+        <p>We use personal information to:</p>
+        <ul>
+          <li>create and secure your account, and keep you signed in;</li>
+          <li>build your skin profile, analyse the products you scan and work out how relevant they are to your concerns;</li>
+          <li>generate, store and show your simulations and their timeline summaries, in the language you choose;</li>
+          <li>save your routines and send the reminders and “your simulation is ready” notifications you ask for;</li>
+          <li>provide Neem Plus, verify your subscription status and restore purchases;</li>
+          <li>
+            apply the Service’s rules fairly, for example granting one free simulation per person and enforcing fair-use limits on
+            generations;
+          </li>
+          <li>diagnose crashes and errors, keep the Service reliable and secure, and prevent abuse;</li>
+          <li>respond to your requests and comply with our legal obligations.</li>
+        </ul>
+        <p>
+          <strong>No profiling with legal effects.</strong> Our AI produces cosmetic previews and suggestions. It is not used to make decisions
+          that produce legal or similarly significant effects about you.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "ai-processing",
+    title: "How our AI features use your data",
+    content: (
+      <>
+        <p>
+          Neem’s AI features are powered by OpenAI, which acts as our service provider. To provide them, our servers send OpenAI only what each
+          step needs:
+        </p>
+        <ul>
+          <li>your skin description and selected concerns, to build your skin profile;</li>
+          <li>your product photos, to identify the product and read its label;</li>
+          <li>the face model image and your skin concerns, to generate and check your personalized Day 0 and later frames.</li>
+        </ul>
+        <p>
+          We do not send OpenAI your name or email address. For text and image analysis, we instruct OpenAI not to store the request on its
+          platform. Under OpenAI’s API terms, data sent through its API is not used to train OpenAI’s models, and may be retained by OpenAI for a
+          limited period for abuse monitoring. We do not use your photos, descriptions or results to train AI models of our own.
+        </p>
+        <p>
+          When a product is identified with high confidence, its brand, name and category are added to a shared product catalog that helps
+          recognize the same product for other users. Your photo and your identity are never added to it.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "legal-bases",
+    title: "Legal bases (EEA, UK and similar laws)",
+    content: (
+      <>
+        <p>Where the GDPR, the UK GDPR or a similar law applies, we rely on the following legal bases:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Basis</th>
+              <th>Used for</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Performance of a contract</td>
+              <td>Your account, skin profile, product analysis, simulations, routines, reminders and Neem Plus.</td>
+            </tr>
+            <tr>
+              <td>Consent</td>
+              <td>
+                Push notifications and camera or photo access (given through your device’s permission prompts, and withdrawable at any time in
+                your device settings). Where your skin description could be considered health information, we process it on the basis of your
+                explicit consent, which you give by entering it, and you can withdraw it by editing your profile or deleting your account.
+              </td>
+            </tr>
+            <tr>
+              <td>Legitimate interests</td>
+              <td>
+                Diagnostics and security, preventing abuse of the free simulation, and improving the reliability of the Service. We balance
+                these against your rights, and minimize the data used (for example, masking diagnostic replays).
+              </td>
+            </tr>
+            <tr>
+              <td>Legal obligation</td>
+              <td>Keeping records we are required to keep, and responding to lawful requests.</td>
+            </tr>
+          </tbody>
+        </table>
+      </>
+    ),
+  },
+  {
+    id: "sharing",
+    title: "How we share information",
+    content: (
+      <>
+        <p>
+          We do not sell your personal information. We share it only with the service providers that help us run Neem, under contracts that
+          limit their use of it to providing their services to us:
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Purpose and data</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Clerk</td>
+              <td>Sign-in and account management: email, name, profile photo, sign-in method and sessions.</td>
+            </tr>
+            <tr>
+              <td>Apple, Google</td>
+              <td>“Sign in with Apple” and “Continue with Google”, if you choose them; app distribution and in-app purchases.</td>
+            </tr>
+            <tr>
+              <td>Neon</td>
+              <td>Database hosting for your account, skin profiles, scans, simulations and routines.</td>
+            </tr>
+            <tr>
+              <td>Expo (EAS)</td>
+              <td>Hosting of our application servers, which process every request from the app.</td>
+            </tr>
+            <tr>
+              <td>Inngest</td>
+              <td>Running background tasks (simulations, reminders, account deletion) with the identifiers those tasks need.</td>
+            </tr>
+            <tr>
+              <td>ImageKit</td>
+              <td>Private storage and delivery of your product photos and generated images.</td>
+            </tr>
+            <tr>
+              <td>OpenAI</td>
+              <td>AI analysis and image generation, as described above.</td>
+            </tr>
+            <tr>
+              <td>RevenueCat</td>
+              <td>Managing Neem Plus subscriptions: your account identifier and purchase history from the App Store or Google Play.</td>
+            </tr>
+            <tr>
+              <td>Google Firebase</td>
+              <td>Delivering push notifications: your notification token and the reminder text.</td>
+            </tr>
+            <tr>
+              <td>Sentry</td>
+              <td>
+                Crash reporting, performance monitoring, logs and masked session replays, linked to your account identifier; and the
+                problem reports you send from the app, with your name, email and any screenshot you choose to attach.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          We may also disclose information if required by law or a valid legal request, to protect the rights, safety or property of our users,
+          the public or Neem, or as part of a merger, acquisition or sale of assets, in which case we will make sure your information remains
+          protected by a policy at least as protective as this one.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "retention",
+    title: "Retention and deletion",
+    content: (
+      <>
+        <p>
+          We keep your information for as long as your account is open. Your saved simulations stay available to you until you delete them with
+          your account.
+        </p>
+        <h3>Deleting your account</h3>
+        <p>
+          You can delete your account at any time in the app (Profile → Delete account). When you do, we:
+        </p>
+        <ul>
+          <li>delete your account from our sign-in provider, which also signs you out on every device;</li>
+          <li>
+            delete, in a single operation, your account record, skin profiles, product scans, simulations, personalized faces, routines,
+            completed tasks, notification devices and subscription record from our database;
+          </li>
+          <li>delete your customer record and purchase history from RevenueCat;</li>
+          <li>delete the folder holding your product photos and generated images from ImageKit, a few minutes later, once any task already running has finished.</li>
+        </ul>
+        <p>
+          <strong>What we keep.</strong> To make sure each person receives only one free simulation, we keep a one-way cryptographic hash of
+          your normalized email address. It cannot be reversed into your email and is not linked to any other data about you.
+        </p>
+        <p>
+          Signing out of the app removes your device’s notification token. Diagnostic data is kept by Sentry for {"[90 days]"}, and residual
+          copies may remain in our providers’ encrypted backups for up to {"[35 days]"} before being overwritten. Deleting your Neem account does
+          not cancel a subscription bought through the App Store or Google Play; cancel it in your store account.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "security",
+    title: "Security",
+    content: (
+      <>
+        <p>We protect your information with measures that include:</p>
+        <ul>
+          <li>encryption in transit (HTTPS) between the app, our servers and our providers;</li>
+          <li>verification of your signed session token on every request to our servers;</li>
+          <li>
+            private image storage: your photos and generated images are not public, and the app shows them through signed links that expire;
+          </li>
+          <li>secret keys kept only on our servers, never in the app;</li>
+          <li>your session stored in your device’s secure storage;</li>
+          <li>diagnostics configured to exclude personal details by default, with text and images masked in session replays.</li>
+        </ul>
+        <p>
+          No system is completely secure. If we become aware of a breach affecting your personal information, we will notify you and the
+          authorities where the law requires it.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "your-rights",
+    title: "Your choices and rights",
+    content: (
+      <>
+        <h3>In the app</h3>
+        <ul>
+          <li>
+            <strong>Edit</strong> your skin profile at any time; simulations already made keep the profile they were built from.
+          </li>
+          <li>
+            <strong>Notifications</strong>: turn reminders off for any routine, or disable notifications in your device settings.
+          </li>
+          <li>
+            <strong>Camera and photos</strong>: change access in your device settings.
+          </li>
+          <li>
+            <strong>Delete</strong> your account and data, as described above.
+          </li>
+        </ul>
+        <h3>By request</h3>
+        <p>
+          Depending on where you live, you may have the right to access, correct, delete or receive a copy of your personal information, to
+          object to or restrict certain processing, and to withdraw consent at any time (without affecting processing that took place before).
+          To exercise these rights, email {mail(legal.privacyEmail)} from the address linked to your account. We will respond within the time
+          the law requires (usually one month), and may need to verify your identity first.
+        </p>
+        <p>
+          If you are in the EEA or the UK, you may also lodge a complaint with your local data protection authority. Residents of California and
+          other US states with privacy laws have the rights described above; we do not sell or share personal information, and we will not
+          discriminate against you for exercising your rights.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "international-transfers",
+    title: "International transfers",
+    content: (
+      <p>
+        Our providers may process information in the United States and other countries outside your own. Our database and application servers
+        are hosted in {legal.dataHostingRegion}. Where information is transferred out of the EEA, the UK or Switzerland, we rely on appropriate
+        safeguards such as the European Commission’s Standard Contractual Clauses or an adequacy decision.
+      </p>
+    ),
+  },
+  {
+    id: "children",
+    title: "Children",
+    content: (
+      <p>
+        Neem is not intended for anyone under {legal.minimumAge}, and we do not knowingly collect personal information from children. If you
+        believe a child has given us personal information, contact us at {mail(legal.privacyEmail)} and we will delete it.
+      </p>
+    ),
+  },
+  {
+    id: "this-website",
+    title: "This website",
+    content: (
+      <p>
+        This website does not use cookies, analytics or advertising trackers. It stores only your appearance choice (light, dark or system) in
+        your browser. Our hosting provider may process standard server logs, such as IP addresses, to deliver and protect the site.
+      </p>
+    ),
+  },
+  {
+    id: "changes",
+    title: "Changes to this policy",
+    content: (
+      <p>
+        We may update this policy as Neem evolves. We will post the new version here with a new “Last updated” date and, if the changes are
+        significant, tell you in the app or by email before they take effect.
+      </p>
+    ),
+  },
+  {
+    id: "contact",
+    title: "Contact us",
+    content: (
+      <p>
+        {legal.entityName}
+        <br />
+        {legal.entityAddress}
+        <br />
+        Email: {mail(legal.privacyEmail)}
+      </p>
+    ),
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage
+      eyebrow="Legal · Privacy"
+      title="Privacy Policy"
+      intro={
+        <p>
+          Your skin is personal. Neem is built to need as little of your data as possible, never asks for a photo of you, and lets you delete
+          everything from the app at any time.
+        </p>
+      }
+      highlights={[
+        { title: "No selfies", body: "Simulations run on AI face models, never on photos of you." },
+        { title: "No ads, no tracking", body: "No advertising SDKs, no third-party analytics, no data sales." },
+        { title: "Private by default", body: "Your photos and results are stored privately, behind expiring links." },
+        { title: "Delete anytime", body: "One tap in the app removes your account, data and images." },
+      ]}
+      sections={sections}
+    />
+  );
+}

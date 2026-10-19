@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 0 300 220" width="300" height="220" role="img" aria-label="A camera scanning a skincare product and detecting its ingredients">
+  <style>
+    :root { --g: #2f5d3a; --sage: #c5d6c0; --cap: #d6e4d2; }
+    .anim * { transform-box: fill-box; transform-origin: center; }
+    .loop { animation-duration: 5s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; }
+
+    /* tube floats gently */
+    #tube { animation: float 2.5s ease-in-out infinite alternate; transform-box: view-box; }
+    @keyframes float { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+
+    /* viewfinder brackets lock onto the tube */
+    #brackets { animation-name: lock; transform-box: view-box; transform-origin: 120px 117px; }
+    @keyframes lock {
+      0%   { opacity: 0; transform: scale(1.35); }
+      11%  { opacity: 1; transform: scale(1); }
+      14%  { transform: scale(1.03); }
+      17%  { transform: scale(1); }
+      82%  { opacity: 1; transform: scale(1); }
+      94%, 100% { opacity: 0; transform: scale(1.12); }
+    }
+
+    /* scan beam sweeps down the product */
+    #beam { animation-name: sweep; animation-timing-function: ease-in-out; transform-box: view-box; }
+    @keyframes sweep {
+      0%, 15% { opacity: 0; transform: translateY(0); }
+      18%     { opacity: 1; }
+      44%     { opacity: 1; transform: translateY(150px); }
+      47%, 100% { opacity: 0; transform: translateY(150px); }
+    }
+
+    /* label lines light up as the beam passes them */
+    .hl { animation-name: hl; }
+    .hl.l2 { animation-delay: .12s; } .hl.l3 { animation-delay: .24s; }
+    @keyframes hl {
+      0%, 22% { opacity: 0; }
+      27%, 80% { opacity: 1; }
+      92%, 100% { opacity: 0; }
+    }
+
+    /* capture flash */
+    #flash { animation-name: flash; animation-timing-function: ease-out; }
+    @keyframes flash { 0%, 46% { opacity: 0; } 48% { opacity: .45; } 56%, 100% { opacity: 0; } }
+
+    /* detected-ingredient chips pop in one by one */
+    .chip { animation-name: pop; }
+    .chip.c2 { animation-delay: .25s; } .chip.c3 { animation-delay: .5s; }
+    @keyframes pop {
+      0%, 50% { opacity: 0; transform: translateX(-10px) scale(.85); }
+      57%     { opacity: 1; transform: translateX(0) scale(1.04); }
+      61%, 84% { opacity: 1; transform: translateX(0) scale(1); }
+      94%, 100% { opacity: 0; transform: translateX(4px) scale(.96); }
+    }
+    .bar { animation-name: grow; transform-origin: left center; }
+    .bar.c2 { animation-delay: .25s; } .bar.c3 { animation-delay: .5s; }
+    @keyframes grow { 0%, 54% { transform: scaleX(0); } 64%, 100% { transform: scaleX(1); } }
+
+    /* dotted connector draws from tube to chips */
+    #link { stroke-dasharray: 2 4; animation-name: link; }
+    @keyframes link { 0%, 46% { opacity: 0; } 52%, 84% { opacity: 1; } 94%, 100% { opacity: 0; } }
+
+    /* verified badge */
+    #check { animation-name: check; }
+    @keyframes check {
+      0%, 66% { opacity: 0; transform: scale(.4); }
+      72%     { opacity: 1; transform: scale(1.12); }
+      76%, 84% { opacity: 1; transform: scale(1); }
+      94%, 100% { opacity: 0; transform: scale(.9); }
+    }
+    #tick { stroke-dasharray: 14; animation-name: tick; }
+    @keyframes tick { 0%, 69% { stroke-dashoffset: 14; } 76%, 100% { stroke-dashoffset: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .loop, #tube { animation: none !important; }
+      #brackets, .hl, .chip, #check, #link { opacity: 1; transform: none; }
+      .bar { transform: none; } #tick { stroke-dashoffset: 0; }
+      #beam, #flash { opacity: 0; }
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="body" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#f1f1ec"/>
+      <stop offset=".35" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6e6df"/>
+    </linearGradient>
+    <linearGradient id="capg" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#cfdecb"/>
+      <stop offset=".4" stop-color="#e2ecdf"/>
+      <stop offset="1" stop-color="#c3d4be"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#4f8a5b" stop-opacity="0"/>
+      <stop offset="1" stop-color="#4f8a5b" stop-opacity=".28"/>
+    </linearGradient>
+    <linearGradient id="beamline" x1="0" x2="1">
+      <stop offset="0" stop-color="#3d7a4a" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#3d7a4a"/>
+      <stop offset=".82" stop-color="#3d7a4a"/>
+      <stop offset="1" stop-color="#3d7a4a" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="78" y="32" width="84" height="170" rx="12"/></clipPath>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#2f5d3a" flood-opacity=".12"/>
+    </filter>
+  </defs>
+
+  <g class="anim">
+    <!-- ground shadow -->
+    <ellipse cx="120" cy="197" rx="26" ry="3.5" fill="#2f5d3a" opacity=".08"/>
+
+    <!-- product tube -->
+    <g id="tube">
+      <rect x="99" y="44" width="42" height="5" rx="1" fill="#d7d4cb"/>
+      <path d="M100 49 H140 L137 156 H103 Z" fill="url(#body)" stroke="#e2e0d8" stroke-width=".8"/>
+      <!-- label lines (base) -->
+      <rect x="109" y="76" width="22" height="2.6" rx="1.3" fill="#5f8b67"/>
+      <rect x="107" y="85" width="26" height="1.6" rx=".8" fill="#c9ccd1"/>
+      <rect x="110" y="91" width="20" height="1.6" rx=".8" fill="#c9ccd1"/>
+      <!-- label lines (highlight when scanned) -->
+      <rect class="hl loop" x="109" y="76" width="22" height="2.6" rx="1.3" fill="#2f5d3a"/>
+      <rect class="hl loop l2" x="107" y="85" width="26" height="1.6" rx=".8" fill="#6f9e78"/>
+      <rect class="hl loop l3" x="110" y="91" width="20" height="1.6" rx=".8" fill="#6f9e78"/>
+      <rect x="102.5" y="153" width="35" height="38" rx="5" fill="url(#capg)"/>
+    </g>
+
+    <!-- scan beam, clipped to the viewfinder -->
+    <g clip-path="url(#frame)">
+      <g id="beam" class="loop">
+        <rect x="78" y="10" width="84" height="26" fill="url(#glow)"/>
+        <rect x="80" y="35" width="80" height="2" rx="1" fill="url(#beamline)"/>
+      </g>
+      <rect id="flash" class="loop" x="78" y="32" width="84" height="170" rx="12" fill="#ffffff"/>
+    </g>
+
+    <!-- viewfinder brackets -->
+    <g id="brackets" class="loop" fill="none" stroke="#2f5d3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M80 50 V42 a10 10 0 0 1 10 -10 H98"/>
+      <path d="M142 32 H150 a10 10 0 0 1 10 10 V50"/>
+      <path d="M160 184 V192 a10 10 0 0 1 -10 10 H142"/>
+      <path d="M98 202 H90 a10 10 0 0 1 -10 -10 V184"/>
+    </g>
+
+    <!-- connector from product to results -->
+    <path id="link" class="loop" d="M166 117 C 178 117, 178 117, 188 117" fill="none" stroke="#7aa483" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- detected ingredient chips (no text, works in any language) -->
+    <g filter="url(#soft)">
+      <g class="chip loop">
+        <rect x="190" y="74" width="104" height="24" rx="12" fill="#ffffff" stroke="#dbe6d7"/>
+        <circle cx="203" cy="86" r="4" fill="#3d7a4a"/>
+        <rect class="bar loop" x="213" y="83.5" width="50" height="5" rx="2.5" fill="#c5d6c0"/>
+        <rect x="268" y="81" width="18" height="10" rx="5" fill="#e3efe0"/>
+      </g>
+      <g class="chip loop c2">
+        <rect x="190" y="105" width="104" height="24" rx="12" fill="#ffffff" stroke="#dbe6d7"/>
+        <circle cx="203" cy="117" r="4" fill="#6f9e78"/>
+        <rect class="bar loop c2" x="213" y="114.5" width="40" height="5" rx="2.5" fill="#c5d6c0"/>
+        <rect x="268" y="112" width="18" height="10" rx="5" fill="#f4ecd6"/>
+      </g>
+      <g class="chip loop c3">
+        <rect x="190" y="136" width="104" height="24" rx="12" fill="#ffffff" stroke="#dbe6d7"/>
+        <circle cx="203" cy="148" r="4" fill="#9cbc9f"/>
+        <rect class="bar loop c3" x="213" y="145.5" width="46" height="5" rx="2.5" fill="#c5d6c0"/>
+        <rect x="268" y="143" width="18" height="10" rx="5" fill="#e3efe0"/>
+      </g>
+    </g>
+
+    <!-- verified badge -->
+    <g id="check" class="loop" filter="url(#soft)">
+      <circle cx="160" cy="34" r="11" fill="#2f5d3a"/>
+      <path id="tick" class="loop" d="M155 34.5 l3.4 3.4 l6.4 -7" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

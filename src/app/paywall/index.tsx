@@ -2,23 +2,17 @@ import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, Text, View } from "react-native";
-import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import { I18nManager, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 
-import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
-import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-frame";
 import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
-import type { FaceGeometry } from "@/components/simulation/compare-viewer";
-import { FaceThumb } from "@/components/simulation/face-thumb";
+import { GlassSurface } from "@/components/glass/glass-surface";
+import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-frame";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
-// The welcome faces: 1024×1229 transparent PNGs; hair top and chin as fractions of the height.
-const HERO_THUMB = 96;
-const heroGeometry = (studio: string): FaceGeometry => ({ aspect: 1229 / 1024, top: 0.11, chin: 0.76, background: studio });
-
-type RowKey = "simulations" | "timeline" | "profiles" | "history" | "compare" | "insights";
+type RowKey = "simulations" | "timeline" | "profiles" | "history" | "compare";
 /** A cell: a short value from the copy ("text"), a check (included) or a dash (not included). */
 type Cell = "text" | "yes" | "no";
 
@@ -29,29 +23,35 @@ const ROWS: { key: RowKey; icon: SymbolViewProps["name"]; free: Cell; plus: Cell
   { key: "profiles", icon: { ios: "face.smiling", android: "face" }, free: "no", plus: "yes" },
   { key: "history", icon: { ios: "clock.arrow.circlepath", android: "history" }, free: "text", plus: "text" },
   { key: "compare", icon: { ios: "rectangle.split.2x1", android: "compare" }, free: "no", plus: "yes" },
-  { key: "insights", icon: { ios: "leaf", android: "eco" }, free: "no", plus: "yes" },
 ];
 
-const FREE_COLUMN = 64;
-const PLUS_COLUMN = 76;
+const FREE_COLUMN = 76;
+const PLUS_COLUMN = 104;
+const TABLE_RADIUS = 26;
+const BADGE_OVERHANG = 18;
+// Under this height (iPhone SE, mini) rows and the headline tighten so the screen still fits without scrolling.
+const COMPACT_HEIGHT = 760;
 
-/** Paywall, step 1: Free and Neem Plus side by side. Continue leads to the plans. */
+/** Paywall, step 1: Free and Neem Plus side by side, over the dark leaf photo. Continue leads to the plans. */
 export default function PaywallFeatures() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const reduceMotion = useReducedMotion();
+  const motion = useMotion();
   const close = useClosePaywall();
+  const compact = useWindowDimensions().height < COMPACT_HEIGHT;
+  // Letter spacing breaks the joins between Arabic letters, so tracked labels stay untracked in RTL.
+  const tracked = I18nManager.isRTL ? "" : "uppercase tracking-[2px]";
 
   return (
     <PaywallFrame
+      backdrop="night"
       footer={
         <>
-          <PrimaryButton label={t("paywall.continue")} onPress={() => router.push("/paywall/plans")} />
-          <Pressable accessibilityRole="button" onPress={close} className="mt-1 h-11 items-center justify-center">
+          <PrimaryButton tone="cream" label={t("paywall.continue")} onPress={() => router.push("/paywall/plans")} />
+          <Pressable accessibilityRole="button" onPress={close} className={`${compact ? "mt-0.5" : "mt-2"} h-11 items-center justify-center`}>
             {({ pressed }) => (
               <Text
                 maxFontSizeMultiplier={1.3}
-                className="font-sans-medium text-[15px] text-foreground-muted"
+                className="font-sans-medium text-[15px] text-on-photo/85"
                 style={{ opacity: pressed ? 0.5 : 1 }}
               >
                 {t("paywall.later")}
@@ -61,99 +61,133 @@ export default function PaywallFeatures() {
         </>
       }
     >
-      {/* Hero: the promise in one picture, today's skin and the simulated day 90. */}
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={t("paywall.heroLabel")}
-        className="mt-3 flex-row items-center justify-center gap-3"
-      >
-        <FaceThumb
-          source={{ uri: remoteImages.paywallFace(0, HERO_THUMB / 0.72) }}
-          geometry={heroGeometry(colors.studio)}
-          size={HERO_THUMB}
-          radius={26}
-        />
-        <View className={`h-9 w-9 items-center justify-center rounded-full ${GLASS_LITE}`}>
-          <SymbolView
-            name={{ ios: "arrow.right", android: "arrow_forward" }}
-            size={15}
-            weight="semibold"
-            tintColor={colors.mark}
-            style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
-          />
-        </View>
-        <FaceThumb
-          source={{ uri: remoteImages.paywallFace(90, HERO_THUMB / 0.72) }}
-          geometry={heroGeometry(colors.studio)}
-          size={HERO_THUMB}
-          radius={26}
-        />
-      </View>
-
-      <View className="mt-6 items-center">
-        <NeemPlusLockup />
+      <Animated.View entering={motion.rise(40)} className="items-center pt-1">
+        <NeemPlusLockup size="sm" tone="onPhoto" />
+        <Text
+          maxFontSizeMultiplier={1.2}
+          className={`${compact ? "mt-3" : "mt-5"} text-center font-sans-semibold text-[11px] text-on-photo/80 ${tracked}`}
+        >
+          {t("paywall.eyebrow")}
+        </Text>
         <Text
           accessibilityRole="header"
-          maxFontSizeMultiplier={1.2}
-          className="mt-3 text-center font-display text-[30px] leading-[37px] text-heading"
+          maxFontSizeMultiplier={1.15}
+          className={`mt-2 text-center font-display text-on-photo ${compact ? "text-[29px] leading-[35px]" : "text-[32px] leading-[39px]"}`}
         >
           {t("paywall.title")}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} className="mt-2 px-2 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-          {t("paywall.subtitle")}
-        </Text>
-      </View>
-
-      <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(120).duration(450)}>
-        <GlassSurface radius={26} className="mt-7 px-3 pb-2 pt-3" accessibilityLabel={t("paywall.table.label")}>
-          {/* The Plus column, lifted by a sage wash from top to bottom. */}
-          <View
-            pointerEvents="none"
-            className="absolute bottom-2 end-3 top-2 rounded-[18px] bg-accent/25 dark:bg-highlight/60"
-            style={{ width: PLUS_COLUMN }}
-          />
-
-          <View className="flex-row items-center pb-2">
-            <View className="flex-1" />
-            <Text
-              maxFontSizeMultiplier={1.2}
-              className="text-center font-sans-medium text-[13px] text-foreground-muted"
-              style={{ width: FREE_COLUMN }}
-            >
-              {t("paywall.table.free")}
-            </Text>
-            <Text
-              maxFontSizeMultiplier={1.2}
-              className="text-center font-display text-[16px] text-heading"
-              style={{ width: PLUS_COLUMN }}
-            >
-              {t("paywall.table.plus")}
-            </Text>
-          </View>
-
-          {ROWS.map((row) => (
-            <View key={row.key}>
-              <View className="mx-2 h-px bg-accent/30 dark:bg-glass-edge/40" />
-              <View
-                accessible
-                accessibilityLabel={`${t(`paywall.table.rows.${row.key}.title`)}: ${t("paywall.table.free")} ${cellText(row.key, "free", row.free, t)}, ${t("paywall.table.plus")} ${cellText(row.key, "plus", row.plus, t)}`}
-                className="min-h-[52px] flex-row items-center py-2"
-              >
-                <View className="flex-1 flex-row items-center gap-2.5 ps-1.5">
-                  <SymbolView name={row.icon} size={16} tintColor={colors.mark} />
-                  <Text maxFontSizeMultiplier={1.25} className="flex-1 text-left font-sans text-[14px] leading-[19px] text-heading">
-                    {t(`paywall.table.rows.${row.key}.title`)}
-                  </Text>
-                </View>
-                <TableCell column="free" cell={row.free} text={cellText(row.key, "free", row.free, t)} width={FREE_COLUMN} />
-                <TableCell column="plus" cell={row.plus} text={cellText(row.key, "plus", row.plus, t)} width={PLUS_COLUMN} />
-              </View>
-            </View>
-          ))}
-        </GlassSurface>
       </Animated.View>
+
+      {/* The table takes the rest of the height, centered in it. */}
+      <View className={`flex-1 justify-center ${compact ? "py-3" : "py-5"}`}>
+        <Animated.View entering={motion.rise(140, 20)}>
+          <ComparisonTable compact={compact} tracked={tracked} />
+        </Animated.View>
+      </View>
     </PaywallFrame>
+  );
+}
+
+/** Free and Plus side by side: smoky liquid glass, with the Plus column lifted as a honey-rimmed pane. */
+function ComparisonTable({ compact, tracked }: { compact: boolean; tracked: string }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const motion = useMotion();
+  const rowHeight = compact ? 50 : 62;
+
+  return (
+    // Room above for the "Most popular" pill, which sits on the top edge of the Plus pane.
+    <View className="pt-3">
+      <GlassSurface tone="night" radius={TABLE_RADIUS} accessibilityLabel={t("paywall.table.label")}>
+        {/* The Plus pane: sunlit sage glass from top to bottom, honey hairline rim and a soft glow. */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            end: 0,
+            width: PLUS_COLUMN,
+            borderRadius: TABLE_RADIUS,
+            borderWidth: StyleSheet.hairlineWidth * 3,
+            borderColor: colors.plusColumnRim,
+            experimental_backgroundImage: `linear-gradient(180deg, ${colors.plusColumnTop} 0%, ${colors.plusColumnBottom} 100%)`,
+            boxShadow: [
+              { offsetX: 0, offsetY: 0, blurRadius: 22, spreadDistance: -4, color: colors.plusColumnGlow },
+              { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.glassNightSheen, inset: true },
+            ],
+          }}
+        />
+
+        <View className="flex-row items-center" style={{ height: compact ? 48 : 56 }}>
+          <Text maxFontSizeMultiplier={1.2} className="flex-1 ps-5 text-left font-sans-medium text-[15px] text-on-photo">
+            {t("paywall.table.features")}
+          </Text>
+          <Text
+            maxFontSizeMultiplier={1.2}
+            className="text-center font-sans-medium text-[14px] text-on-photo/80"
+            style={{ width: FREE_COLUMN }}
+          >
+            {t("paywall.table.free")}
+          </Text>
+          <Text
+            maxFontSizeMultiplier={1.2}
+            className="text-center font-sans-semibold text-[16px] text-on-photo"
+            style={{ width: PLUS_COLUMN }}
+          >
+            {t("paywall.table.plus")}
+          </Text>
+        </View>
+
+        {ROWS.map((row, i) => (
+          <Animated.View key={row.key} entering={motion.stagger(i, 280, 60)}>
+            <View className="ms-4 bg-on-photo/15" style={{ height: StyleSheet.hairlineWidth * 2 }} />
+            <View
+              accessible
+              accessibilityLabel={`${t(`paywall.table.rows.${row.key}.title`)}: ${t("paywall.table.free")} ${cellText(row.key, "free", row.free, t)}, ${t("paywall.table.plus")} ${cellText(row.key, "plus", row.plus, t)}`}
+              className="flex-row items-center py-1.5"
+              style={{ minHeight: rowHeight }}
+            >
+              <View className="flex-1 flex-row items-center gap-3 ps-5">
+                <SymbolView name={row.icon} size={17} tintColor={colors.onPhoto} style={{ opacity: 0.85 }} />
+                <Text
+                  maxFontSizeMultiplier={1.2}
+                  numberOfLines={3}
+                  className="flex-1 text-left font-sans text-[13px] leading-[18px] text-on-photo/90"
+                >
+                  {t(`paywall.table.rows.${row.key}.title`)}
+                </Text>
+              </View>
+              <TableCell column="free" cell={row.free} text={cellText(row.key, "free", row.free, t)} width={FREE_COLUMN} />
+              <TableCell column="plus" cell={row.plus} text={cellText(row.key, "plus", row.plus, t)} width={PLUS_COLUMN} />
+            </View>
+          </Animated.View>
+        ))}
+      </GlassSurface>
+
+      {/* "Most popular": a honey pill centered on the Plus pane's top edge. */}
+      {/* Wider than the pane, so a long label (French, Arabic) can overhang it instead of being cut. */}
+      <View pointerEvents="none" className="absolute top-0 items-center" style={{ end: -BADGE_OVERHANG, width: PLUS_COLUMN + BADGE_OVERHANG * 2 }}>
+        <View
+          className="h-[24px] flex-row items-center rounded-full px-2.5"
+          style={{
+            experimental_backgroundImage: `linear-gradient(180deg, ${colors.plusBadgeTop} 0%, ${colors.plusBadgeBottom} 100%)`,
+            boxShadow: [
+              { offsetX: 0, offsetY: 4, blurRadius: 12, spreadDistance: -3, color: colors.glassNightShadow },
+              { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.liquidCrest, inset: true },
+            ],
+          }}
+        >
+          <Text
+            maxFontSizeMultiplier={1.1}
+            numberOfLines={1}
+            className={`font-sans-semibold text-[10px] text-plus-deep ${tracked ? "uppercase tracking-[0.8px]" : ""}`}
+          >
+            {t("paywall.table.mostPopular")}
+          </Text>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -170,24 +204,25 @@ function cellText(row: RowKey, column: "free" | "plus", cell: Cell, t: TFunction
   return t(cell === "yes" ? "paywall.table.included" : "paywall.table.notIncluded");
 }
 
-/** One value of the table: short text (bolder in the Plus column), a check, or a quiet dash. */
+/** One value of the table: short text (bolder in the Plus column), a cream check, or a quiet dash. */
 function TableCell({ column, cell, text, width }: { column: "free" | "plus"; cell: Cell; text: string; width: number }) {
   const colors = useThemeColors();
   const plus = column === "plus";
   return (
-    <View className="items-center justify-center px-1" style={{ width }} importantForAccessibility="no-hide-descendants">
+    <View className="items-center justify-center px-1.5" style={{ width }} importantForAccessibility="no-hide-descendants">
       {cell === "text" ? (
         <Text
           maxFontSizeMultiplier={1.2}
           numberOfLines={2}
-          className={`text-center text-[13px] leading-[17px] ${plus ? "font-sans-semibold text-heading" : "font-sans text-foreground-muted"}`}
+          className={`text-center leading-[18px] ${plus ? "font-sans-semibold text-[14px] text-on-photo" : "font-sans text-[13px] text-on-photo/80"}`}
         >
           {text}
         </Text>
       ) : cell === "yes" ? (
-        <SymbolView name={{ ios: "checkmark.circle.fill", android: "check_circle" }} size={20} tintColor={colors.mark} />
+        // The check is knocked out of the cream disc, so the sage pane shows through it.
+        <SymbolView name={{ ios: "checkmark.circle.fill", android: "check_circle" }} size={22} tintColor={colors.onPhoto} />
       ) : (
-        <SymbolView name={{ ios: "minus", android: "remove" }} size={15} tintColor={colors.foregroundMuted} />
+        <SymbolView name={{ ios: "minus", android: "remove" }} size={15} tintColor={colors.onPhoto} style={{ opacity: 0.6 }} />
       )}
     </View>
   );

@@ -12,6 +12,7 @@
     "@react-native-firebase/app": "^26.4.0",
     "@react-native-firebase/messaging": "^26.4.0",
     "@react-native-masked-view/masked-view": "0.3.2",
+    "@sentry/core": "10.37.0",
     "@sentry/react-native": "~7.11.0",
     "drizzle-orm": "^0.45.4",
     "expo": "~57.0.27",
@@ -82,7 +83,8 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "node scripts/seed-face-models.mts",
     "imagekit:upload": "node scripts/imagekit-upload.mts",
-    "inngest:dev": "npx inngest-cli@latest dev -p 8288 -u http://localhost:8081/api/inngest --no-discovery"
+    "inngest:dev": "npx inngest-cli@latest dev -p 8288 -u http://localhost:8081/api/inngest --no-discovery",
+    "push:test": "node --env-file=.env --experimental-transform-types --no-warnings scripts/send-test-push.mts"
   },
   "private": true,
   "allowScripts": {

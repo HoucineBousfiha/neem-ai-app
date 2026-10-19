@@ -9,7 +9,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 - **Promise:** "See what your skincare journey could look like before you start."
 - **Core loop:** Choose face → Describe skin → Scan product → Simulate → Explore Day 0/30/60/90 → Try another product.
 - **User:** skincare-curious consumers deciding whether a product is worth trying. No face upload in v1.
-- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, chatbot, treatment plans, web app. (Push notifications were brought into v1: routine reminders and "your result is ready".)
+- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, chatbot, treatment plans, web app. (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
 - **Platforms:** iOS + Android (dev builds via EAS; Expo Go not sufficient).
 - **Languages:** English, French, Arabic (full RTL). Picked on the welcome screen **before auth**; AI-generated text is produced in the selected language (brand/product names as printed, ingredients in INCI).
 
@@ -47,7 +47,11 @@ Expo app (src/app, Expo Router)
               ├─ OpenAI: vision/text (structured output) + image edits
               ├─ /api/inngest  → Inngest functions (durable steps, retries)
               ├─ /api/webhooks/revenuecat → entitlement mirror
-              └─ /api/webhooks/clerk      → user created/deleted
+              ├─ /api/webhooks/clerk      → user created/deleted
+              └─ Sentry (server): errors, logs, AI spans with cost per call (src/lib/server/sentry.ts)
+
+website/ (separate Next.js project, static export on Cloudflare Workers)
+ └─ landing page, /terms, /privacy, /support, /contact, /about (the app's legal and help links)
 ```
 - **Business logic lives server-side**: credits, entitlements, caps and prompts. The client stores no keys or secrets.
 - **Synchronous endpoints** (a few seconds each): parse skin description, analyze product scan.
@@ -60,6 +64,7 @@ Expo app (src/app, Expo Router)
   6. Upload each frame to ImageKit (private) and update its row. Finalize: completed when all three frames exist; otherwise failed, keeping finished frames (Retry regenerates only the missing ones). The free credit is used when the free simulation is saved and its routine step finished (unchanged).
 - **Entitlement source of truth:** RevenueCat. The DB mirrors it via webhook. The server also falls back to the RevenueCat REST API when the mirror says "not Plus" (covers the moments right after a purchase).
 - **Funnel metrics:** no analytics vendor. Write an `events` table on the server, plus RevenueCat charts and Sentry.
+- **Observability (Sentry, org `imhcndev`):** `neem-app` (React Native: errors, tracing, masked replays, logs, user feedback) and `neem-server` (API routes + Inngest: errors, logs, AI spans). Every OpenAI call is a `gen_ai` span with model, task, tokens and a cost in USD computed from our price table (Sentry doesn't price image generation). Billing events are logged with `area:billing`.
 
 ## 5. Data model (Neon)
 As built (`src/db/schema.ts`, migrations in `drizzle/`):
@@ -87,7 +92,7 @@ Planned, not built yet: `events` (id, user_id, name, props jsonb, created_at) fo
 Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, uneven_tone, redness, dryness, uneven_texture, large_pores} (the chips), plus {flaking, dullness} read only from the description; severity ∈ {mild, moderate, high}.
 
 ## Progress checklist
-Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests pass.
+Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests (138) pass.
 
 **M0 — Foundations**
 - [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
@@ -95,7 +100,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] i18n (EN/FR/AR) + RTL handling + language picker on welcome (also in the side menu)
 - [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0019`)
 - [x] Local backend: Expo API routes + Inngest Dev Server wiring
-- [ ] Sentry (client + API routes): the app reports to Sentry (`src/app/_layout.tsx`); API routes and Inngest functions don't yet
+- [x] Sentry (client + API routes), org `imhcndev`: the app reports to `neem-app` (`src/app/_layout.tsx`); API routes and Inngest functions report to `neem-server` (`src/lib/server/sentry.ts`, runtime-neutral `@sentry/core`, works in Node and on EAS Hosting). Still needed: an `imhcndev` org token as `SENTRY_AUTH_TOKEN` for source maps
 
 **M1 — Auth & users**
 - [x] Clerk: Apple, Google, email (verified), with password reset
@@ -131,7 +136,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Free simulation = Day 0 + Day 90 only; Day 30/60 locked and blurred, unlocked by Plus from the paywall's Free vs Plus table
 
 **M6 — Monetization**
-- [ ] RevenueCat setup (annual + monthly offerings): SDK and offerings code done (`src/lib/purchases.tsx`); development runs on mock purchases (`ENABLE_MOCK_PURCHASES`). Still needed: products in App Store Connect / Play Console and the offering in RevenueCat, tested in sandbox
+- [ ] RevenueCat setup (annual + monthly offerings): SDK and offerings code done (`src/lib/purchases.tsx`); development runs on RevenueCat's Test Store key (`ENABLE_MOCK_PURCHASES` in `.env` is no longer read). RevenueCat logs out on sign-out and account deletion. Still needed: products in App Store Connect / Play Console and the offering in RevenueCat, tested in sandbox
 - [x] Custom paywall + gating rules + restore purchases (Free vs Plus comparison table on step 1)
 - [x] Plus flow: routine setup after a simulation returns to Home; "Done" instead of "Set up my routine" when the product is already on the schedule
 - [x] Skin profile management: Skin Profile card on the face-model page; "Ready to scan" summary before the Scan tab camera; a floating card over the camera (face, skin description, full-screen face preview, "Update"); editor returns where it was opened; simulation snapshots
@@ -145,7 +150,11 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **M7 — Settings & compliance**
 - [x] Profile/settings: language and appearance (Light/Dark/System) in the side menu; subscription details, manage and restore on the profile; delete account (data + ImageKit images, `delete-user`)
 - [ ] `events` funnel logging: no `events` table yet
-- [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done and legal links wired (`src/lib/legal.ts`), but the terms/privacy/support pages aren't hosted yet (`EXPO_PUBLIC_*_URL` unset; designs in `design/legal/`); store metadata not started
+- [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done; Terms, Privacy Policy and Help & Support hosted on the website and linked from the app (`EXPO_PUBLIC_TERMS_URL` / `_PRIVACY_URL` / `_SUPPORT_URL`). Still needed: legal placeholders filled (entity, address, governing law, retention; `website/lib/site.ts`), attorney review (`website/LEGAL_REVIEW.md`), App Store privacy labels / Play Data safety, store metadata
+- [x] Profile: change or remove the profile photo (stored by Clerk) and edit the name, shown at once while Clerk saves (`src/lib/profile-edits.ts`, `edit-profile`)
+- [x] Menu: Support (Help & Support, Report a problem, Rate Neem, Share Neem), Privacy & legal, app version. "Rate Neem" opens the store's review page (hidden on iOS until `EXPO_PUBLIC_APP_STORE_ID` is set)
+- [x] Privacy center: what Neem keeps, notifications, name and photo, request a copy of the data (email), legal documents, delete account (`privacy-center`)
+- [x] Report a problem: topic, description and optional screenshot sent as Sentry user feedback, with an email fallback (`report-problem`)
 
 **M8 — Release readiness**
 - [ ] Decide hosting (revisit R2) + preview environment
@@ -154,12 +163,24 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [ ] Store submission
 
 **App-wide UX**
+- [x] Motion system shared with the website (`src/theme/motion.ts`, `src/components/motion/`): rise-in entrances, cascades, spring presses, count-ups; entrances start as the launch splash lifts; off with Reduce Motion. Entrances start at 3 % opacity, never 0, because Liquid Glass doesn't render under a fully transparent parent
+- [x] Tab bar: tapping the active tab scrolls Home or History back to the top
 - [x] Instant buttons: no spinner on buttons; the wait shows on the next screen (exceptions: sign-in codes, purchases)
 - [x] No spinners anywhere: content loads show skeletons in the shape of the content; short in-place waits show pulsing dots (`src/components/skeleton/`)
 - [x] Edit routine header photo: night version in dark mode (`edit-routine-dark.png`), sunlit version in light mode
 
+**Observability** (not in the original spec)
+- [x] Sentry user feedback from Report a problem (topic tag, screenshot, replay when one was recorded)
+- [x] Billing trail: purchase and restore outcomes (app) and Plus refreshes / RevenueCat webhooks (server) as Sentry logs; billing errors as issues, tagged `area:billing`
+- [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
+
+**Website** (`website/`, not in the original spec)
+- [x] Next.js static site on Cloudflare Workers (`neem-website.neemai.workers.dev`, `npm run deploy`): landing page with liquid-glass navbar, app splash intro, animated hero leaves, scroll motion; EN only, light/dark/system; images from ImageKit
+- [x] Legal and help pages: Terms of Service, Privacy Policy, Help & Support, Contact us (opens the mail app), About us; drafts traced to the code in `website/LEGAL_REVIEW.md`
+- [ ] Custom domain, and French/Arabic versions of the site
+
 **v1.1**
-- [x] Push notification "your result is ready" (opt-in on the Preparing screen; brought forward into v1)
+- [ ] Push notification "your result is ready": server side done (`/api/simulations/[id]/notify`, `notify_when_ready`); the opt-in on the Preparing screen isn't in the app any more (nothing calls the endpoint)
 - [ ] Android tab navigation (design pending; iOS uses native tabs)
 
 ## 6. Delivery
@@ -187,7 +208,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 
 ## OPEN RISKS
 1. **Identity consistency and subtlety of OpenAI image edits.** The whole product depends on it. Spike in week 1: run 1 face × 3 profiles × 3 products and judge drift, realism and cost. Without a fallback image vendor, a weak result blocks launch.
-2. **Hosting deferred: build locally with the Inngest Dev Server first.** No EAS Hosting deployment at the start. API routes (including `/api/inngest`) run on the local Expo dev server (`npx expo start`), and the Inngest Dev Server (`npx inngest-cli@latest dev`) points at them. Devices reach the API over the LAN or a tunnel. The longer-term risk remains: EAS Hosting's runtime limits are undocumented and image edits can take 30–90s per call. Mitigations to keep in mind: one Inngest step per frame, Inngest's offloaded fetch/AI step, or hosting only `/api/inngest` elsewhere. **Revisit before the first preview/TestFlight build**, not now.
+2. **Hosting deferred: build locally with the Inngest Dev Server first.** (Under `expo start`, Expo's fetch shim gave up after 30 s without response headers, which broke image edits locally; `src/lib/server/openai.ts` now passes its own timeout.) No EAS Hosting deployment at the start. API routes (including `/api/inngest`) run on the local Expo dev server (`npx expo start`), and the Inngest Dev Server (`npx inngest-cli@latest dev`) points at them. Devices reach the API over the LAN or a tunnel. The longer-term risk remains: EAS Hosting's runtime limits are undocumented and image edits can take 30–90s per call. Mitigations to keep in mind: one Inngest step per frame, Inngest's offloaded fetch/AI step, or hosting only `/api/inngest` elsewhere. **Revisit before the first preview/TestFlight build**, not now.
 3. **Cost per simulation is unknown.** Measure it in the spike, then confirm the fair-use cap and prices.
 4. **Scope vs. timeline.** Solo, 6–8 weeks, 3 languages incl. RTL, Compare, IAP and an AI pipeline is tight. Only push was deferred, so the schedule has little slack.
 5. **OpenAI safety filters** may refuse or water down edits depicting acne or skin conditions on faces.
@@ -196,3 +217,5 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 8. **Free-credit abuse** via throwaway email accounts (no device check, by your choice). Monitor through the `events` table.
 9. **Shared product cache poisoning** from a wrong extraction. Mitigated by the confidence gate, but still possible.
 10. **RTL edge cases**: slider direction, the split-compare handle, mixed Latin/Arabic text in product names.
+11. **Sentry on EAS Hosting**: errors that are only logged may not finish sending if the worker stops right after the response. AI spans, billing errors and feedback wait for delivery. Check once deployed.
+12. **Legal documents are drafts** with placeholders (entity, address, governing law, retention periods) and need an attorney's review before publication.

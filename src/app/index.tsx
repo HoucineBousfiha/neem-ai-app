@@ -2,21 +2,27 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
+import { useSplashDone } from "@/components/splash/animated-splash";
 import { BeforeAfterPreview } from "@/components/welcome/before-after-preview";
 import { FeatureRow } from "@/components/welcome/feature-row";
 import { LanguageMenu } from "@/components/welcome/language-menu";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 export default function Welcome() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
+  const motion = useMotion();
+  // The content enters as the launch splash lifts (it renders underneath it until then).
+  const revealed = useSplashDone();
 
   return (
     <View className="flex-1 bg-canvas">
@@ -40,39 +46,47 @@ export default function Welcome() {
         }}
       />
 
-      <View className="flex-1" style={{ paddingTop: insets.top + 3, paddingBottom: insets.bottom + 8 }}>
-        <View className="items-center">
-          <LanguageMenu />
-        </View>
+      {revealed && (
+        <View className="flex-1" style={{ paddingTop: insets.top + 3, paddingBottom: insets.bottom + 8 }}>
+          <Animated.View entering={motion.fadeIn} className="items-center">
+            <LanguageMenu />
+          </Animated.View>
 
-        <View className="px-8">
-          <View className="mt-5">
-            <BrandLockup />
+          <View className="px-8">
+            <Animated.View entering={motion.rise(60)} className="mt-5">
+              <BrandLockup />
+            </Animated.View>
+
+            <Animated.View entering={motion.rise(160, 22)}>
+              <Text
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                className="mt-7 font-display text-[38px] leading-[38px] tracking-[-0.4px] text-heading">
+                {t("welcome.headline")}
+              </Text>
+            </Animated.View>
+            <Animated.View entering={motion.rise(260)}>
+              <Text className="mt-3 max-w-[322px] font-sans text-[16px] leading-[21px] text-foreground">
+                {t("welcome.subtitle")}
+              </Text>
+            </Animated.View>
           </View>
 
-          <Text
-            numberOfLines={2}
-            adjustsFontSizeToFit
-            className="mt-7 font-display text-[38px] leading-[38px] tracking-[-0.4px] text-heading">
-            {t("welcome.headline")}
-          </Text>
-          <Text className="mt-3 max-w-[322px] font-sans text-[16px] leading-[21px] text-foreground">
-            {t("welcome.subtitle")}
-          </Text>
-        </View>
+          {/* The face sits under the copy's last line and behind the button, like the design. */}
+          <Animated.View entering={motion.rise(340, 28)} className="-mb-[52px] -mt-8 flex-1">
+            <BeforeAfterPreview />
+          </Animated.View>
 
-        {/* The face sits under the copy's last line and behind the button, like the design. */}
-        <View className="-mb-[52px] -mt-8 flex-1">
-          <BeforeAfterPreview />
-        </View>
-
-        <View className="px-8">
-          <PrimaryButton label={t("welcome.getStarted")} onPress={() => router.push("/sign-in")} />
-          <View className="mt-5">
-            <FeatureRow />
+          <View className="px-8">
+            <Animated.View entering={motion.rise(520)}>
+              <PrimaryButton label={t("welcome.getStarted")} onPress={() => router.push("/sign-in")} />
+            </Animated.View>
+            <View className="mt-5">
+              <FeatureRow delay={640} />
+            </View>
           </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }
