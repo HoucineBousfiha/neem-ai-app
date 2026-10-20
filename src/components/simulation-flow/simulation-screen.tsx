@@ -304,7 +304,27 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
         </View>
       </View>
 
-      {aboutOpen && <AboutSheet onClose={() => setAboutOpen(false)} />}
+      {aboutOpen && (
+        <AboutSheet
+          onClose={() => setAboutOpen(false)}
+          // A problem with this very simulation: the report carries its id and the day on screen.
+          onReport={
+            simulation
+              ? () => {
+                  setAboutOpen(false);
+                  router.push({
+                    pathname: "/report-problem",
+                    params: {
+                      simulationId: simulation.id,
+                      day: String(day),
+                      product: simulation.product.name ?? simulation.product.brand ?? "",
+                    },
+                  });
+                }
+              : undefined
+          }
+        />
+      )}
     </View>
   );
 }
