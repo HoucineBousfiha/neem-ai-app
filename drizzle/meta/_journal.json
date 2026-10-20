@@ -141,6 +141,27 @@
       "when": 1792359643623,
       "tag": "0019_routine_usage_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792437787604,
+      "tag": "0020_assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792443443128,
+      "tag": "0021_assistant_saved",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792444721133,
+      "tag": "0022_notifications",
+      "breakpoints": true
     }
   ]
 }

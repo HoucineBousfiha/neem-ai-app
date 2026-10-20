@@ -8,8 +8,8 @@ import { palette } from "@/theme/colors";
 // product, meeting around a neem leaf. Drawn here, not loaded as an image, so it stays sharp at
 // every size and switches with the theme.
 const FORM = "M-17-13C-8-13-6-7.5 0-7.5C6-7.5 8-13 17-13A13 13 0 0 1 17 13C8 13 6 7.5 0 7.5C-6 7.5-8 13-17 13A13 13 0 0 1-17-13Z";
-const LEAF = "M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z";
-const VEIN = "M47.5 80C51.5 63 60 51 73 41.5";
+export const LEAF = "M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z";
+export const VEIN = "M47.5 80C51.5 63 60 51 73 41.5";
 const BACK_FORM = "translate(73 71) rotate(-42) scale(1.08)";
 const FRONT_FORM = "translate(47 49) rotate(-42) scale(1.08)";
 // Neem Plus: the same symbol with a plus sign at the top right (thicker when small).

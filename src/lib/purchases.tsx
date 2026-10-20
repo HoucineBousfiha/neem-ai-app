@@ -31,8 +31,12 @@ const API_KEY =
 
 if (!API_KEY) console.warn("RevenueCat API key is not set: Neem Plus purchases are unavailable");
 
-// configure() runs once per app process; later sign-ins switch the customer with logIn().
+// configure() runs once per app process; later sign-ins switch the customer with logIn(). The native
+// SDK outlives a JavaScript reload (a language change restarts the app's JavaScript, as does a reload
+// in development), so the first setup after one finds it configured already and only identifies the user.
 let configured = false;
+// The first setup, while it runs: the offerings wait for it.
+let setup: Promise<void> | null = null;
 
 // The SDK logs its own recoverable errors (e.g. "subscriber was not found" while it syncs attributes
 // at the same moment it creates a new customer, then retries) with console.error, which opens
@@ -155,12 +159,19 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         if (!configured) {
-          Purchases.configure({ apiKey: API_KEY, appUserID: userId });
-          configured = true;
-          Purchases.addCustomerInfoUpdateListener((info) => {
-            const current = activeUser.current;
-            if (current && info.originalAppUserId === current) setCustomer({ userId: current, info });
+          // Assigned before the first await, so the offerings effect (same commit) can wait for it.
+          setup ??= (async () => {
+            if (await Purchases.isConfigured()) await Purchases.logIn(userId);
+            else Purchases.configure({ apiKey: API_KEY, appUserID: userId });
+            configured = true;
+            Purchases.addCustomerInfoUpdateListener((info) => {
+              const current = activeUser.current;
+              if (current && info.originalAppUserId === current) setCustomer({ userId: current, info });
+            });
+          })().finally(() => {
+            setup = null;
           });
+          await setup;
         } else {
           await Purchases.logIn(userId);
         }
@@ -184,9 +195,10 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
     const attempt = offerAttempt;
 
     void (async () => {
-      // getOfferings needs configure(), which the effect above runs synchronously in the same commit.
+      // getOfferings needs configure(), which the effect above starts in the same commit.
       let next: Offer;
       try {
+        await setup;
         if (!configured) throw new Error("RevenueCat is not configured");
         next = offerFrom((await Purchases.getOfferings()).current);
       } catch (err) {
@@ -380,6 +392,16 @@ export function usePurchases() {
  * Neem Plus for the UI: the server's mirror, or the store right after a purchase (before the
  * server has heard of it). The server still checks on its own before any paid action.
  */
+/**
+ * Known to be on Neem Free: the account has loaded and there is no Plus (false while loading, so
+ * nothing is locked before it's certain).
+ */
+export function useIsFree() {
+  const { state } = useAccount();
+  const plus = usePlus();
+  return state.status === "ready" && !plus;
+}
+
 export function usePlus() {
   const { state } = useAccount();
   const { storePlus } = usePurchases();

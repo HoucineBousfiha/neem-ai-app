@@ -10,9 +10,10 @@ import { useThemeColors } from "@/theme/colors";
 
 /**
  * "About this simulation", from the info button on the simulation: what the preview is based on
- * and that it isn't medical advice. Drawn like the app's other sheets; tapping outside closes it.
+ * and that it isn't medical advice, and (once the simulation exists) a way to report a problem with
+ * it. Drawn like the app's other sheets; tapping outside closes it.
  */
-export function AboutSheet({ onClose }: { onClose: () => void }) {
+export function AboutSheet({ onClose, onReport }: { onClose: () => void; onReport?: () => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -68,6 +69,18 @@ export function AboutSheet({ onClose }: { onClose: () => void }) {
           <View className="mt-6 self-stretch">
             <PrimaryButton label={t("simulation.ok")} onPress={onClose} />
           </View>
+          {onReport && (
+            <Pressable accessibilityRole="button" onPress={onReport} hitSlop={6} className="mt-2 h-11 flex-row items-center justify-center gap-2">
+              {({ pressed }) => (
+                <>
+                  <SymbolView name={{ ios: "flag", android: "flag" }} size={14} tintColor={colors.foregroundMuted} style={{ opacity: pressed ? 0.5 : 1 }} />
+                  <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
+                    {t("simulation.reportProblem")}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+          )}
         </View>
       </Animated.View>
     </View>

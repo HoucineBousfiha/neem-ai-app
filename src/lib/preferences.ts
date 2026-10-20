@@ -7,6 +7,8 @@ type Preferences = {
   appearance?: string;
   /** "Don't show this again" on the Scan tab's "Ready to scan" sheet. */
   skipPreScan?: boolean;
+  /** The language the user last spoke in to the assistant (voice input), whatever the app's language. */
+  voiceLanguage?: string;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

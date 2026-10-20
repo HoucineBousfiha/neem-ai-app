@@ -9,7 +9,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 - **Promise:** "See what your skincare journey could look like before you start."
 - **Core loop:** Choose face → Describe skin → Scan product → Simulate → Explore Day 0/30/60/90 → Try another product.
 - **User:** skincare-curious consumers deciding whether a product is worth trying. No face upload in v1.
-- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, chatbot, treatment plans, web app. (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
+- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, treatment plans, web app. (A Neem Plus **assistant** was added later: see M9.) (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
 - **Platforms:** iOS + Android (dev builds via EAS; Expo Go not sufficient).
 - **Languages:** English, French, Arabic (full RTL). Picked on the welcome screen **before auth**; AI-generated text is produced in the selected language (brand/product names as printed, ingredients in INCI).
 
@@ -86,19 +86,22 @@ As built (`src/db/schema.ts`, migrations in `drizzle/`):
 | `routine_completions` | routine_id + date + slot, user_id, completed_at |
 | `push_devices` | id, user_id, token, platform, locale, time_zone |
 | `reminder_deliveries` | routine_id + device_id + date + minutes, claimed_at, sent_at (each reminder sent once) |
+| `assistant_conversations` | id, user_id, archived_at (the Neem Assistant's conversations; "New conversation" archives the open one) |
+| `assistant_messages` | id, conversation_id, user_id, role, content, request_id (user messages, idempotent), reply_to (one reply each), attachments jsonb (references to actions, simulations, products, a scan button) |
+| `assistant_actions` | id, user_id, conversation_id, message_id, kind (start_simulation/pause_routine/resume_routine/complete_task), input jsonb, status (proposed/running/completed/failed/cancelled/expired), result (simulationId), error_code |
 
 Planned, not built yet: `events` (id, user_id, name, props jsonb, created_at) for funnel metrics, and `app_config` (caps, prompt versions, feature flags; the caps are constants in `src/lib/server/simulations.ts` for now).
 
 Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, uneven_tone, redness, dryness, uneven_texture, large_pores} (the chips), plus {flaking, dullness} read only from the description; severity ∈ {mild, moderate, high}.
 
 ## Progress checklist
-Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests (138) pass.
+Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests (152) pass.
 
 **M0 — Foundations**
 - [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
 - [x] Project setup: design tokens (`global.css`, `tailwind.config.js`, `src/theme/colors.ts`, light + dark), fonts (Playfair Display / Inter), base UI components, luxury glass primitives (`src/components/glass/`)
 - [x] i18n (EN/FR/AR) + RTL handling + language picker on welcome (also in the side menu)
-- [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0019`)
+- [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0022`)
 - [x] Local backend: Expo API routes + Inngest Dev Server wiring
 - [x] Sentry (client + API routes), org `imhcndev`: the app reports to `neem-app` (`src/app/_layout.tsx`); API routes and Inngest functions report to `neem-server` (`src/lib/server/sentry.ts`, runtime-neutral `@sentry/core`, works in Node and on EAS Hosting). Still needed: an `imhcndev` org token as `SENTRY_AUTH_TOKEN` for source maps
 
@@ -137,7 +140,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 
 **M6 — Monetization**
 - [ ] RevenueCat setup (annual + monthly offerings): SDK and offerings code done (`src/lib/purchases.tsx`); development runs on RevenueCat's Test Store key (`ENABLE_MOCK_PURCHASES` in `.env` is no longer read). RevenueCat logs out on sign-out and account deletion. Still needed: products in App Store Connect / Play Console and the offering in RevenueCat, tested in sandbox
-- [x] Custom paywall + gating rules + restore purchases (Free vs Plus comparison table on step 1)
+- [x] Custom paywall + gating rules + restore purchases (Free vs Plus comparison table on step 1: AI simulations, full timeline, Neem AI Assistant, Skincare Report PDF, compare side by side)
 - [x] Plus flow: routine setup after a simulation returns to Home; "Done" instead of "Set up my routine" when the product is already on the schedule
 - [x] Skin profile management: Skin Profile card on the face-model page; "Ready to scan" summary before the Scan tab camera; a floating card over the camera (face, skin description, full-screen face preview, "Update"); editor returns where it was opened; simulation snapshots
 - [x] RevenueCat webhook → `entitlements` mirror (`sync-entitlement`) + REST fallback
@@ -146,6 +149,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Routine setup and edit: morning/evening, "Follow product recommendations" or my own days, pause and resume
 - [x] Home: today's tasks card, week strip, tasks per time of day with check-off, product shelf
 - [x] Routine reminders: push notifications (Firebase Cloud Messaging) at the chosen times, with snooze; sent by `send-routine-reminders`
+- [x] Notification inbox (`notifications` table, `/api/notifications`, `src/app/notifications.tsx`): every reminder and "simulation ready" push is kept once per user (facts only, written in the app's language); "Notifications" in the menu with an unread badge; read all and clear all at the bottom, and per notification open (marks read), mark read, delete, or swipe it away (either direction) to delete
 
 **M7 — Settings & compliance**
 - [x] Profile/settings: language and appearance (Light/Dark/System) in the side menu; subscription details, manage and restore on the profile; delete account (data + ImageKit images, `delete-user`)
@@ -154,7 +158,20 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Profile: change or remove the profile photo (stored by Clerk) and edit the name, shown at once while Clerk saves (`src/lib/profile-edits.ts`, `edit-profile`)
 - [x] Menu: Support (Help & Support, Report a problem, Rate Neem, Share Neem), Privacy & legal, app version. "Rate Neem" opens the store's review page (hidden on iOS until `EXPO_PUBLIC_APP_STORE_ID` is set)
 - [x] Privacy center: what Neem keeps, notifications, name and photo, request a copy of the data (email), legal documents, delete account (`privacy-center`)
+- [x] Skincare Report (PDF, Neem Plus; `/api/report` answers 402 for Neem Free, whose menu row and History card open the paywall instead, the card wearing the Plus badge): "Skincare Report" in the menu (Your skin) and a card at the top of History open one bottom sheet (`skincare-report`, a transparent modal route drawing the app's own sheet: backdrop, slide-up, solid cream surface; closes from the backdrop, the ✕ or Android back, but not while a PDF is being made). Complete report (all history) or Periodic Journey Report (last 7/30/90 local days, 30 by default; the current profile and routine shown as a labelled snapshot). `GET /api/report` reads only the user's own records (no model calls, no generation; simulations use their frozen profile); the app embeds print-sized WebP images, lays out the HTML (`src/lib/report/`) and prints it on the phone with `expo-print`, then opens the share sheet (`expo-sharing`) or the system preview. Files stay in a private cache folder and are deleted when the screen closes
+- [ ] Skincare Report device QA (iOS/Android × EN/FR/AR, Light/Dark): needs a new development build for `expo-print`, `expo-sharing` and `expo-asset`
 - [x] Report a problem: topic, description and optional screenshot sent as Sentry user feedback, with an email fallback (`report-problem`)
+
+**M9 — Neem Assistant (Neem Plus)** (not in the original spec)
+- [x] Tab bar: Home · Assistant · History in the native iOS bar; Scan as a round glass button floating above the bar's end (`scan-button.tsx`); Android's glass bar has Scan as a separate round button at its end
+- [x] Neem Assistant tab (`(tabs)/assistant.tsx`, edge to edge above the native tab bar; Back leads to Home; the message field narrows on a spring to sit beside the floating Scan button): the Neem leaf as the assistant's sign (`leaf-badge.tsx`, `brand/neem-leaf.tsx`; also its tab icon, labelled "Neem AI"), the routine photo as backdrop (night version in dark mode), a glass top bar (Back, Neem with its state, "⋯" options), conversation with suggestions, thinking state, failed-message retry (same request id), action cards (confirm, working, done, failed, cancelled, expired), simulation/product/scan cards, new conversation; for Neem Free the tab opens the paywall directly (no in-between screen; reached another way, it goes to Home with the paywall over it)
+- [x] Server (`src/lib/server/assistant*.ts`, `/api/assistant`, `/messages`, `/actions/[id]`): Plus checked on every request; OpenAI tool calling (`toolTurn`) over user-scoped reads (skin profile, scans, routines and tasks, simulations) and proposals; conversation memory kept apart from the data (always re-read through the tools); 80 messages/day; at most 4 model turns and 10 tool calls per message; cost per call in Sentry (task `assistant`)
+- [x] Actions run the existing code paths once confirmed, with the action id as request id: `createSimulation` + `simulation/requested` (same pipeline, Plus image tier, fair-use caps, one run at a time; results land in History), `routine/update.requested` (pause/resume), `setTaskCompleted`. Duplicate offers are reused; re-simulating the same product on the same profile needs the user's explicit OK; offers lapse after 24 h
+- [x] Skincare Report from the assistant: asked for a report, summary or PDF of their skincare or journey, it calls `prepare_report` (complete, or the last 7/30/90 days) and shows a report card; "Create PDF" makes it on the phone from the latest records (same code as the report sheet, `useReportPdf`), with the wait in the card, then the share sheet. "Make my skincare report" is one of the suggestions
+- [x] Account deletion removes the assistant's conversations, messages and actions
+- [x] Voice input in the assistant (`expo-speech-recognition`, `src/lib/use-dictation.ts`): a microphone in the message field; the first tap asks for the microphone (and speech recognition on iOS), with Settings offered once it's refused. While listening, the field becomes a bar with the words as they're recognized, a live waveform from the microphone level (`voice-wave.tsx`, UI thread) and cancel / done; the text then lands in the field to check before sending. Spoken language apart from the app's: a pill in the listening bar (EN / FR / عربي, tap for the next; remembered; switching mid-sentence keeps the words), starting from the last one used, else the app's; on Android 14+ with all three installed, Google's automatic switch between them moves the pill too. On the device when the language is installed there (else Apple's or Google's speech service); Neem never gets the audio. Stops on its own after 60 s. Image picker's `microphonePermission: false` (which blocked RECORD_AUDIO app-wide) now carries the microphone text; FR/AR iOS prompts in `languages/`
+- [ ] Voice input device QA (iOS/Android × EN/FR/AR, permission refused, no speech services): needs a new development build
+- [ ] Visual QA of the full-screen assistant in Light, Dark and Arabic (needs the dev server)
 
 **M8 — Release readiness**
 - [ ] Decide hosting (revisit R2) + preview environment
@@ -172,7 +189,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **Observability** (not in the original spec)
 - [x] Sentry user feedback from Report a problem (topic tag, screenshot, replay when one was recorded)
 - [x] Billing trail: purchase and restore outcomes (app) and Plus refreshes / RevenueCat webhooks (server) as Sentry logs; billing errors as issues, tagged `area:billing`
-- [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
+- [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, `assistant`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
 
 **Website** (`website/`, not in the original spec)
 - [x] Next.js static site on Cloudflare Workers (`neem-website.neemai.workers.dev`, `npm run deploy`): landing page with liquid-glass navbar, app splash intro, animated hero leaves, scroll motion; EN only, light/dark/system; images from ImageKit
@@ -180,7 +197,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [ ] Custom domain, and French/Arabic versions of the site
 
 **v1.1**
-- [ ] Push notification "your result is ready": server side done (`/api/simulations/[id]/notify`, `notify_when_ready`); the opt-in on the Preparing screen isn't in the app any more (nothing calls the endpoint)
+- [x] Push notification "your result is ready": a bell on the Preparing screen turns it on or off (`/api/simulations/[id]/notify` POST/DELETE, `notify_when_ready`). Preparing has no way back (no back button, swipe or Android back); Neem Plus gets "Go home" while the run continues
 - [ ] Android tab navigation (design pending; iOS uses native tabs)
 
 ## 6. Delivery

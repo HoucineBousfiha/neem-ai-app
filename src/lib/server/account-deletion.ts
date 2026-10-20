@@ -3,7 +3,11 @@ import { eq, inArray, like } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
+  assistantActions,
+  assistantConversations,
+  assistantMessages,
   entitlements,
+  notifications,
   personalizedFaces,
   productScans,
   pushDevices,
@@ -32,6 +36,11 @@ const userInventories = (userId: string) => like(referenceInventories.imagePath,
 export async function deleteUserRows(userId: string) {
   const ownRoutines = db.select({ id: routines.id }).from(routines).where(eq(routines.userId, userId));
   await db.batch([
+    // The assistant's conversations, messages and action records.
+    db.delete(notifications).where(eq(notifications.userId, userId)),
+    db.delete(assistantActions).where(eq(assistantActions.userId, userId)),
+    db.delete(assistantMessages).where(eq(assistantMessages.userId, userId)),
+    db.delete(assistantConversations).where(eq(assistantConversations.userId, userId)),
     db.delete(reminderDeliveries).where(inArray(reminderDeliveries.routineId, ownRoutines)),
     db.delete(routineCompletions).where(eq(routineCompletions.userId, userId)),
     db.delete(routines).where(eq(routines.userId, userId)),

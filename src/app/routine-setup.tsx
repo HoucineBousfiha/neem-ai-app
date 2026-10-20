@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Text, View } from "react-native";
+import { Alert } from "react-native";
 
-import { RoutineSetupScreen, RoutineSetupSkeleton, TextButton } from "@/components/routine/routine-setup-screen";
+import { RoutineSetupScreen, RoutineSetupSkeleton } from "@/components/routine/routine-setup-screen";
 import { FIRST_WEEKDAY, routineProduct } from "@/components/routine/routine-text";
-import { PrimaryButton } from "@/components/welcome/primary-button";
+import { ErrorScreen } from "@/components/states/error-state";
 import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf, WEEKDAYS } from "@/lib/routine-schedule";
 import { routineForProduct, RoutineSaveTimeout, simulatedProduct, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
 import { useSimulation } from "@/lib/simulation-client";
@@ -41,24 +41,13 @@ export default function RoutineSetup() {
     return <RoutineSetupSkeleton />;
   }
   if (state.status !== "ready") {
-    return (
-      <View className="flex-1 items-center justify-center bg-canvas px-8">
-        <Text className="mb-5 text-center font-sans text-[16px] text-foreground">{t("routineSetup.loadFailed")}</Text>
-        <PrimaryButton compact label={t("routineSetup.retry")} onPress={() => void reload()} />
-        <TextButton label={t("routineSetup.back")} onPress={close} />
-      </View>
-    );
+    return <ErrorScreen body={t("routineSetup.loadFailed")} onRetry={() => void reload()} onBack={close} backLabel={t("routineSetup.back")} />;
   }
 
   const routines = state.data.routines;
   const routine = routineId ? routines.find((r) => r.id === routineId) : routineForProduct(routines, sample);
   if (routineId && !routine) {
-    return (
-      <View className="flex-1 items-center justify-center bg-canvas px-8">
-        <Text className="mb-5 text-center font-sans text-[16px] text-foreground">{t("routineSetup.notFound")}</Text>
-        <PrimaryButton compact label={t("routineSetup.back")} onPress={close} />
-      </View>
-    );
+    return <ErrorScreen reason="notFound" body={t("routineSetup.notFound")} onBack={close} backLabel={t("routineSetup.back")} />;
   }
 
   if (!routine) {

@@ -11,11 +11,15 @@ import Animated, {
   withRepeat,
   withSequence,
   withTiming,
+  ZoomIn,
+  ZoomOut,
 } from "react-native-reanimated";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { ProfileButton } from "@/components/profile/profile-button";
+import { useInbox } from "@/lib/notifications/inbox";
 import { displayFirstName } from "@/lib/user-name";
+import { useThemeColors } from "@/theme/colors";
 
 /**
  * Top row of the main tabs: the avatar (opens the profile page) with a greeting at the start,
@@ -25,6 +29,9 @@ export function TabHeader() {
   const { t } = useTranslation();
   const { user } = useUser();
   const navigation = useNavigation();
+  const colors = useThemeColors();
+  // Unread notifications light up the menu button (the inbox is kept fresh by the main layout).
+  const { unread } = useInbox();
 
   const name = displayFirstName(user);
 
@@ -41,13 +48,25 @@ export function TabHeader() {
         </Text>
         <RotatingMessage />
       </View>
-      <GlassIconButton
-        icon={{ ios: "line.3.horizontal", android: "menu" }}
-        label={t("menu.open")}
-        size={44}
-        // Bubbles up to the side menu around the tabs (DrawerActions.openDrawer() isn't exported).
-        onPress={() => navigation.dispatch({ type: "OPEN_DRAWER" })}
-      />
+      <View>
+        <GlassIconButton
+          icon={{ ios: "line.3.horizontal", android: "menu" }}
+          label={unread > 0 ? t("menu.openUnread") : t("menu.open")}
+          size={44}
+          // Bubbles up to the side menu around the tabs (DrawerActions.openDrawer() isn't exported).
+          onPress={() => navigation.dispatch({ type: "OPEN_DRAWER" })}
+        />
+        {/* Unread notifications: a small red light on the button, an invitation to open the menu. */}
+        {unread > 0 && (
+          <Animated.View
+            entering={ZoomIn.springify().damping(14)}
+            exiting={ZoomOut.duration(160)}
+            pointerEvents="none"
+            className="absolute end-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-canvas"
+            style={{ backgroundColor: colors.danger }}
+          />
+        )}
+      </View>
     </View>
   );
 }

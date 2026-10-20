@@ -16,6 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { AssistantActionInput, AssistantActionKind, AssistantAttachment } from "@/lib/assistant-types";
 import type { FaceFraming } from "@/lib/face-framing";
 import type { ProductExtraction, Relevance } from "@/lib/product-analysis";
 import type { ReferenceInventory } from "@/lib/reference-inventory";
@@ -472,3 +473,134 @@ export const personalizedFaces = pgTable(
 );
 
 export type PersonalizedFace = typeof personalizedFaces.$inferSelect;
+
+// ---- Neem Assistant (Neem Plus) ---------------------------------------------------------------------
+
+/**
+ * One conversation with the Neem Assistant. The app shows the user's latest open one; "Clear
+ * conversation" deletes it, or archives it when it was saved. Conversation text is memory only: the assistant always reads the
+ * user's profile, products, routines and simulations from their own tables, never from old messages.
+ */
+export const assistantConversations = pgTable(
+  "assistant_conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    // "Save conversation": kept in Saved conversations, even once the user moves on (cleared from the
+    // screen). Unsaved conversations are deleted when cleared.
+    savedAt: timestamp("saved_at", { withTimezone: true }),
+    // The user's first message, shortened: the conversation's name in the saved list.
+    title: text("title"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("assistant_conversations_user_idx").on(table.userId, table.createdAt)],
+);
+
+export const assistantRole = pgEnum("assistant_role", ["user", "assistant"]);
+
+/**
+ * One message. A user message carries the app's `requestId`, so a resent message is answered once;
+ * the reply points back to it (`replyTo`). Attachments are references only (an action, a
+ * simulation, a product, a scan prompt), filled in from their own tables each time they're read.
+ */
+export const assistantMessages = pgTable(
+  "assistant_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => assistantConversations.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: assistantRole("role").notNull(),
+    content: text("content").notNull(),
+    requestId: uuid("request_id"),
+    replyTo: uuid("reply_to"),
+    attachments: jsonb("attachments").$type<AssistantAttachment[]>().notNull().default(sql`'[]'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("assistant_messages_conversation_idx").on(table.conversationId, table.createdAt),
+    index("assistant_messages_user_idx").on(table.userId, table.createdAt),
+    unique("assistant_messages_user_request_unique").on(table.userId, table.requestId),
+    unique("assistant_messages_reply_unique").on(table.replyTo),
+  ],
+);
+
+export const assistantActionStatus = pgEnum("assistant_action_status", [
+  "proposed",
+  "running",
+  "completed",
+  "failed",
+  "cancelled",
+  "expired",
+]);
+
+/**
+ * Something the assistant offered to do (start a simulation, pause or resume a routine, tick a
+ * task). Nothing happens until the user confirms it on its card; the confirmation runs the app's
+ * own code path, with the action's id as its request id, so a repeated confirmation never does it twice.
+ */
+export const assistantActions = pgTable(
+  "assistant_actions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => assistantConversations.id, { onDelete: "cascade" }),
+    // The assistant message that offered it (no foreign key: the action is stored first).
+    messageId: uuid("message_id").notNull(),
+    kind: text("kind").$type<AssistantActionKind>().notNull(),
+    input: jsonb("input").$type<AssistantActionInput>().notNull(),
+    status: assistantActionStatus("status").notNull().default("proposed"),
+    // What it led to, e.g. { simulationId } (no foreign key: deleting a simulation keeps the record).
+    result: jsonb("result").$type<{ simulationId?: string }>(),
+    errorCode: text("error_code"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("assistant_actions_user_idx").on(table.userId, table.createdAt), index("assistant_actions_message_idx").on(table.messageId)],
+);
+
+export type AssistantConversation = typeof assistantConversations.$inferSelect;
+export type AssistantMessage = typeof assistantMessages.$inferSelect;
+export type AssistantAction = typeof assistantActions.$inferSelect;
+
+// ---- Notification inbox --------------------------------------------------------------------------------
+
+export type InboxNotificationData =
+  | { kind: "routine_reminder"; routineId: string; date: string; slot: "morning" | "evening"; productName: string }
+  | { kind: "simulation_ready"; simulationId: string; productName: string | null };
+
+/**
+ * The in-app notification inbox: one row per notification the user was sent (a routine reminder,
+ * "your simulation is ready"), whatever number of devices it reached. Facts only: the app writes
+ * the text in its current language. `key` keeps a retried send from adding it twice.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    key: text("key").notNull(),
+    data: jsonb("data").$type<InboxNotificationData>().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("notifications_user_key_unique").on(table.userId, table.key),
+    index("notifications_user_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+export type InboxNotification = typeof notifications.$inferSelect;

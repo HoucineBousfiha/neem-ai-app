@@ -1,7 +1,7 @@
 import { useUser } from "@clerk/expo";
 import { type Href, router } from "expo-router";
 import { type DrawerContentComponentProps, useDrawerStatus } from "expo-router/drawer";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -16,6 +16,7 @@ import { UserAvatar } from "@/components/profile/user-avatar";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { openLegalPage } from "@/lib/legal";
+import { useInbox } from "@/lib/notifications/inbox";
 import { useNotificationPermission } from "@/lib/notifications/push";
 import { usePlus } from "@/lib/purchases";
 import { appVersion, rateApp, reviewUrl, shareApp } from "@/lib/support";
@@ -51,6 +52,12 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
   const [appearance, setAppearance] = useAppearanceSetting();
   const language = useAccountLanguage();
   const notifications = useNotificationPermission();
+  // The inbox's unread count (kept fresh by the main layout), and again each time the menu opens.
+  const inbox = useInbox();
+  const { reload: reloadInbox } = inbox;
+  useEffect(() => {
+    if (drawerOpen) void reloadInbox();
+  }, [drawerOpen, reloadInbox]);
   const isPro = usePlus();
   const colors = useThemeColors();
 
@@ -98,6 +105,14 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
               label={name || t("menu.profile")}
               hint={isPro ? t("menu.planPlus") : t("menu.planFree")}
               onPress={() => open("/profile")}
+            />
+            {/* The notification inbox, with how many are unread. */}
+            <ListRow
+              icon={{ ios: "bell", android: "notifications" }}
+              label={t("menu.inbox")}
+              hint={t("menu.inboxHint")}
+              badge={inbox.unread}
+              onPress={() => open("/notifications")}
             />
           </ListGroup>
 
@@ -148,6 +163,13 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
               hint={t("menu.historyHint")}
               onPress={() => open("/history")}
             />
+            <ListRow
+              icon={{ ios: "doc.richtext", android: "picture_as_pdf" }}
+              label={t("menu.skincareReport")}
+              hint={isPro ? t("menu.skincareReportHint") : t("menu.skincareReportPlusHint")}
+              // Neem Plus: Free members see the plans instead.
+              onPress={() => open(isPro ? "/skincare-report" : "/paywall")}
+            />
           </ListGroup>
 
           <ListGroup title={t("menu.app")}>
@@ -164,8 +186,8 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
             />
             {/* Routine reminders: shows whether they can reach this phone; opens the system settings. */}
             <ListRow
-              icon={{ ios: "bell", android: "notifications" }}
-              label={t("menu.notifications")}
+              icon={{ ios: "bell.badge", android: "notifications_active" }}
+              label={t("menu.notificationSettings")}
               hint={notifications.permission === "granted" ? t("menu.notificationsOn") : t("menu.notificationsOff")}
               onPress={notifications.permission === "unavailable" ? undefined : notifications.openSettings}
             />

@@ -50,6 +50,7 @@ export function ListRow({
   soonLabel,
   trailing,
   control,
+  badge,
 }: {
   icon?: SymbolViewProps["name"];
   leading?: ReactNode;
@@ -60,6 +61,8 @@ export function ListRow({
   soonLabel?: string;
   trailing?: ReactNode;
   control?: ReactNode;
+  /** A count before the chevron (e.g. unread notifications); hidden at 0. */
+  badge?: number;
 }) {
   const colors = useThemeColors();
   const informational = !onPress && !soon && !control;
@@ -109,13 +112,25 @@ export function ListRow({
           ) : informational ? (
             trailing
           ) : (
-            <SymbolView
-              name={{ ios: "chevron.right", android: "chevron_right" }}
-              size={14}
-              weight="semibold"
-              tintColor={colors.foregroundMuted}
-              style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
-            />
+            <View className="flex-row items-center gap-2">
+              {!!badge && (
+                <View
+                  className="h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5"
+                  style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+                >
+                  <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[12px] text-on-brand">
+                    {badge > 99 ? "99+" : badge}
+                  </Text>
+                </View>
+              )}
+              <SymbolView
+                name={{ ios: "chevron.right", android: "chevron_right" }}
+                size={14}
+                weight="semibold"
+                tintColor={colors.foregroundMuted}
+                style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+              />
+            </View>
           ))}
         </View>
       )}

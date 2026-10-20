@@ -2,6 +2,7 @@ import { cron, NonRetriableError } from "inngest";
 
 import { FcmError, fcmConfigured, sendFcm } from "@/lib/server/fcm";
 import { reminderMessage } from "@/lib/server/reminder-message";
+import { recordNotification } from "@/lib/server/notifications";
 import { claimReminder, findDueReminders, forgetDevice, markReminderSent } from "@/lib/server/reminders";
 
 import { inngest } from "../client";
@@ -45,6 +46,14 @@ export const sendRoutineReminders = inngest.createFunction(
           throw err;
         }
         await markReminderSent(reminder);
+        // In the app's notification inbox too: once per task and time, however many devices it reached.
+        await recordNotification(reminder.userId, `reminder:${reminder.routineId}:${reminder.date}:${reminder.slot}:${reminder.minutes}`, {
+          kind: "routine_reminder",
+          routineId: reminder.routineId,
+          date: reminder.date,
+          slot: reminder.slot,
+          productName: reminder.productName,
+        });
         return "sent";
       });
       if (outcome === "sent") sent++;

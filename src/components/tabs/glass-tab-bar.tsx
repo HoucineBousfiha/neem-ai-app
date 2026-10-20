@@ -11,16 +11,17 @@ const BAR_HEIGHT = 60;
 
 type TabIcon = { default: SymbolViewProps["name"]; selected: SymbolViewProps["name"] };
 
-const TABS: Record<string, { label: "tabs.home" | "tabs.scan" | "tabs.history"; icon: TabIcon }> = {
+/** The places, grouped in one capsule. Scan, an action, gets its own round button at the end. */
+const TABS: Record<string, { label: "tabs.home" | "tabs.assistant" | "tabs.history"; icon: TabIcon }> = {
   home: {
     label: "tabs.home",
     icon: { default: { ios: "house", android: "home" }, selected: { ios: "house.fill", android: "home" } },
   },
-  scan: {
-    label: "tabs.scan",
+  assistant: {
+    label: "tabs.assistant",
     icon: {
-      default: { ios: "barcode.viewfinder", android: "barcode_scanner" },
-      selected: { ios: "barcode.viewfinder", android: "barcode_scanner" },
+      default: { ios: "leaf", android: "eco" },
+      selected: { ios: "leaf.fill", android: "eco" },
     },
   },
   history: {
@@ -33,8 +34,9 @@ const TABS: Record<string, { label: "tabs.home" | "tabs.scan" | "tabs.history"; 
 };
 
 /**
- * Floating glass tab bar for the JS tabs (Android): one capsule with Home, Scan in the middle,
- * and History. The row follows the layout direction, so Arabic reads it right to left.
+ * Floating glass tab bar for the JS tabs (Android): one capsule with Home, Assistant and History,
+ * and Scan apart at the end as a round button. The row follows the layout direction, so Arabic
+ * reads it right to left (Scan then sits on the left).
  */
 export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
   const { t } = useTranslation();
@@ -47,9 +49,11 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
     if (focusedName !== name && !event.defaultPrevented) navigation.navigate(name);
   };
 
+  const scan = state.routes.find((route) => route.name === "scan");
+
   return (
-    <View className="absolute px-4" style={{ start: 0, end: 0, bottom: insets.bottom + 12 }}>
-      <GlassSurface radius={BAR_HEIGHT / 2} className="flex-row p-1.5" style={{ height: BAR_HEIGHT }}>
+    <View className="absolute flex-row gap-3 px-4" style={{ start: 0, end: 0, bottom: insets.bottom + 12 }}>
+      <GlassSurface radius={BAR_HEIGHT / 2} className="flex-1 flex-row p-1.5" style={{ height: BAR_HEIGHT }}>
         {state.routes.map((route) => {
           const tab = TABS[route.name];
           if (!tab) return null;
@@ -86,6 +90,19 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
           );
         })}
       </GlassSurface>
+      {scan && (
+        <Pressable accessibilityRole="button" accessibilityLabel={t("tabs.scan")} onPress={() => go(scan.name, scan.key)}>
+          {({ pressed }) => (
+            <GlassSurface
+              radius={BAR_HEIGHT / 2}
+              className="items-center justify-center"
+              style={{ width: BAR_HEIGHT, height: BAR_HEIGHT, opacity: pressed ? 0.7 : 1 }}
+            >
+              <SymbolView name={{ ios: "barcode.viewfinder", android: "barcode_scanner" }} size={23} weight="semibold" tintColor={colors.mark} />
+            </GlassSurface>
+          )}
+        </Pressable>
+      )}
     </View>
   );
 }

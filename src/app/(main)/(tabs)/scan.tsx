@@ -9,8 +9,9 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useThemeColors } from "@/theme/colors";
 
 /**
- * Scan tab: the tab bar opens the camera (`/scan-product`) instead of this screen, which only
- * shows when the tab is reached another way (a link). Its button opens the same camera.
+ * Scan tab: never shown from the tab bar. On iOS the floating Scan button opens the camera
+ * (`/scan-product`), and Android's tab bar does the same, so this screen only shows when the
+ * route is reached another way (a link). Its button opens the same camera.
  */
 export default function Scan() {
   const { t } = useTranslation();

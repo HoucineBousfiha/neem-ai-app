@@ -232,6 +232,93 @@ export async function structuredResponse({
   });
 }
 
+// ---- Tool calling (the Neem Assistant) ------------------------------------------------------------------
+
+/** A function the model may call: `parameters` is a strict JSON schema. */
+export type FunctionTool = { name: string; description: string; parameters: Record<string, unknown> };
+
+/** One item of a Responses API conversation (messages, function calls and their outputs, reasoning). */
+export type ResponseItem = Record<string, unknown>;
+
+export type FunctionCall = { callId: string; name: string; arguments: string };
+
+/** The function calls in a Responses API answer, in order. */
+export function functionCalls(output: ResponseItem[]): FunctionCall[] {
+  return output
+    .filter((item) => item.type === "function_call" && typeof item.call_id === "string" && typeof item.name === "string")
+    .map((item) => ({ callId: item.call_id as string, name: item.name as string, arguments: typeof item.arguments === "string" ? item.arguments : "{}" }));
+}
+
+/** The answer's visible text (every output_text part, joined); null when there is none. */
+export function outputText(output: ResponseItem[]): string | null {
+  const parts: string[] = [];
+  for (const item of output) {
+    const content = (item as { type?: string; content?: { type?: string; text?: string }[] }).content;
+    if (item.type !== "message" || !Array.isArray(content)) continue;
+    for (const part of content) {
+      if (part.type === "refusal") throw new ProviderError("The model refused", "refused", false);
+      if (part.type === "output_text" && typeof part.text === "string") parts.push(part.text);
+    }
+  }
+  const text = parts.join("\n").trim();
+  return text ? text : null;
+}
+
+/**
+ * One model turn with tools: the conversation so far in, the model's output items out (text and/or
+ * function calls). Nothing is stored at OpenAI (`store: false`); the reasoning comes back encrypted
+ * so the next turn can carry it. `toolChoice: "none"` forces a written answer.
+ */
+export async function toolTurn({
+  task,
+  instructions,
+  input,
+  tools,
+  toolChoice = "auto",
+  model = TEXT_MODEL,
+  effort = "low",
+  maxOutputTokens = 1600,
+  userId,
+}: {
+  task: string;
+  instructions: string;
+  input: ResponseItem[];
+  tools: FunctionTool[];
+  toolChoice?: "auto" | "none";
+  model?: string;
+  effort?: "none" | "low" | "medium" | "high";
+  maxOutputTokens?: number;
+  userId?: string;
+}): Promise<{ output: ResponseItem[]; usage: Usage }> {
+  return aiSpan({ operation: "chat", model, task, userId }, async () => {
+    const response = await send(
+      "https://api.openai.com/v1/responses",
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          instructions,
+          input,
+          tools: tools.map((tool) => ({ type: "function", strict: true, ...tool })),
+          tool_choice: toolChoice,
+          parallel_tool_calls: true,
+          reasoning: { effort },
+          max_output_tokens: maxOutputTokens,
+          store: false,
+          include: ["reasoning.encrypted_content"],
+        }),
+      },
+      TEXT_TIMEOUT_MS,
+    );
+    if (!response.ok) throw await providerErrorFrom(response);
+    const body = (await response.json()) as { output?: ResponseItem[]; usage?: AiUsage; model?: string };
+    const output = Array.isArray(body.output) ? body.output : [];
+    const usage = body.usage ?? null;
+    return { result: { output, usage: usage as Usage }, usage, responseModel: body.model };
+  });
+}
+
 /**
  * No mask: in live tests GPT Image 2.5 Sunburst filled the masked face area with solid black (both
  * with a plain mask and with one carrying the photo's own pixels), while the same edit without a

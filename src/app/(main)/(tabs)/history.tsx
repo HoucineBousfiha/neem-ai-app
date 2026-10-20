@@ -6,13 +6,15 @@ import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { TextLink } from "@/components/auth/form-bits";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { ProBadge } from "@/components/paywall/pro-badge";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { ErrorState } from "@/components/states/error-state";
 import { useApi } from "@/lib/api";
+import { usePlus } from "@/lib/purchases";
 import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
 import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
 import { LAST_FRAME } from "@/lib/simulation-timeline";
@@ -74,17 +76,19 @@ export default function History() {
             </SkeletonGroup>
           )}
           {state.status === "error" && (
-            <View className="items-center gap-3 py-8">
-              <Text className="text-center font-sans text-[15px] text-foreground-muted">{t("simulationFlow.errors.loadFailed")}</Text>
-              <TextLink label={t("chooseModel.retry")} onPress={() => void load()} />
-            </View>
+            <ErrorState onRetry={() => void load()} />
+          )}
+          {state.status === "ready" && (
+            <Animated.View entering={motion.stagger(0, 120, 80)}>
+              <ReportEntry />
+            </Animated.View>
           )}
           {state.status === "ready" &&
             (state.simulations.length === 0 ? (
               <EmptyState />
             ) : (
               state.simulations.map((simulation, i) => (
-                <Animated.View key={simulation.id} entering={motion.stagger(Math.min(i, 6), 120, 80)}>
+                <Animated.View key={simulation.id} entering={motion.stagger(Math.min(i + 1, 6), 120, 80)}>
                   <SavedSimulation simulation={simulation} latest={i === 0} now={state.loadedAt} />
                 </Animated.View>
               ))
@@ -188,6 +192,53 @@ function SavedSimulation({ simulation, latest, now }: { simulation: SimulationDt
               style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
             />
           </View>
+        </GlassSurface>
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * The Skincare Report: the user's profile, products and saved simulations as a PDF (same sheet as the
+ * menu's). Neem Plus: for Neem Free it wears the Plus badge and opens the plans.
+ */
+function ReportEntry() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const isPro = usePlus();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t("skincareReport.entryTitle")}. ${t("skincareReport.entryBody")}`}
+      accessibilityHint={t("skincareReport.entryAction")}
+      onPress={() => router.push(isPro ? "/skincare-report" : "/paywall")}
+    >
+      {({ pressed }) => (
+        <GlassSurface radius={24} className="flex-row items-center gap-3.5 px-4 py-3.5" style={{ opacity: pressed ? 0.85 : 1 }}>
+          <View className={`h-11 w-11 items-center justify-center rounded-full ${GLASS_LITE}`}>
+            <SymbolView name={{ ios: "doc.richtext", android: "picture_as_pdf" }} size={20} tintColor={colors.mark} />
+          </View>
+          <View className="flex-1">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[17px] leading-[22px] text-heading">
+              {t("skincareReport.entryTitle")}
+            </Text>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={2} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+              {t("skincareReport.entryBody")}
+            </Text>
+          </View>
+          {/* A chevron like the simulation cards below (the title and its line keep the width), or the
+              Plus badge for Neem Free. */}
+          {isPro ? (
+            <SymbolView
+              name={{ ios: "chevron.right", android: "chevron_right" }}
+              size={14}
+              weight="semibold"
+              tintColor={colors.foregroundMuted}
+              style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+            />
+          ) : (
+            <ProBadge />
+          )}
         </GlassSurface>
       )}
     </Pressable>

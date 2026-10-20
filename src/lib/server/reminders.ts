@@ -40,6 +40,7 @@ export async function deleteUserDevices(userId: string) {
 }
 
 export type DueReminder = {
+  userId: string;
   routineId: string;
   deviceId: string;
   date: DateKey;
@@ -61,6 +62,7 @@ export async function findDueReminders(now: Date): Promise<DueReminder[]> {
     .select({
       routine: {
         id: routines.id,
+        userId: routines.userId,
         morning: routines.morning,
         evening: routines.evening,
         frequency: routines.frequency,
@@ -96,6 +98,7 @@ export async function findDueReminders(now: Date): Promise<DueReminder[]> {
     const scheduled = { ...routine, label: routinePlan(routine.usagePlan, routine.productDirections, routine.productCategory) };
     // A routine can have a morning and an evening reminder: each is its own delivery.
     return dueReminders(scheduled, clock).map((slot) => ({
+      userId: routine.userId,
       routineId: routine.id,
       deviceId: device.id,
       date: clock.date,

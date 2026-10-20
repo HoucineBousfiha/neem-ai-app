@@ -4,7 +4,8 @@ Internal document, not published. It backs the drafts in `app/terms/page.tsx` an
 `app/privacy/page.tsx` with evidence from the app's code, lists what code can't tell us, and flags
 assumptions. **Both drafts must be reviewed by a qualified attorney before publication.**
 
-Audited against the repository on 19 October 2026 (commit `bd08865`). Paths are relative to the repo root.
+Audited against the repository on 20 October 2026 (commit `8a5145f` plus the Skincare Report changes on the
+`neem-ai-assistant` branch). Paths are relative to the repo root.
 
 ---
 
@@ -29,12 +30,38 @@ Audited against the repository on 19 October 2026 (commit `bd08865`). Paths are 
 | Signed delivery URLs that expire (about a day for display, 15 min for server reads) | `src/lib/server/imagekit.ts:34-56` |
 | OpenAI Responses API called with `store: false` | `src/lib/server/openai.ts:204-205` |
 | OpenAI image edits for Day 0 and frames (no `store` param on that endpoint) | `src/lib/server/openai.ts:253-278`, `src/lib/server/personalized-faces.ts:156` |
-| No user name or email in AI prompts | grep of `simulation-prompts.ts`, `openai.ts`, `skin-profiles.ts`, `product-scans.ts`, `personalized-faces.ts`, `simulations.ts`: no `firstName`/`email` |
+| No user name or email in AI prompts, except the first name in the Neem Assistant's instructions (disclosed) | grep of `simulation-prompts.ts`, `openai.ts`, `skin-profiles.ts`, `product-scans.ts`, `personalized-faces.ts`, `simulations.ts`: no `firstName`/`email`; `assistant-prompts.ts` uses `firstName` |
 | Shared product catalog: brand, name, category only, never the user's photo | `src/lib/server/product-scans.ts:93-112` |
 | AI output localized (EN/FR/AR) | `src/db/schema.ts:273, 374`; `src/app/api/me+api.ts:5` |
 | In-app disclaimers: "not medical advice", "not a medical diagnosis" | `src/i18n/locales/en.ts:325, 371, 380, 442-443, 649` |
-| Dictation is not live (mic icon only), and microphone permission is disabled | `src/components/simulation-flow/describe-skin-screen.tsx:131`; `app.json` `microphonePermission: false`, `recordAudioAndroid: false` |
+| Voice input in the Neem Assistant only: the OS speech recognizer (Apple SFSpeechRecognizer / Android SpeechRecognizer) through `expo-speech-recognition`, on-device when the locale is installed, otherwise Apple's or Google's service; Neem never receives audio, only the text the user sends. Microphone (and iOS speech recognition) permission asked on first use, with EN/FR/AR prompts. The describe-skin "Dictate" icon is still not live | `src/lib/use-dictation.ts`, `src/components/assistant/composer.tsx`; `app.json` (`expo-speech-recognition` plugin, image picker `microphonePermission`), `languages/*.json`; `src/components/simulation-flow/describe-skin-screen.tsx` |
 | Camera/photos used only for product photos (permission strings) | `app.json` `expo-camera`, `expo-image-picker` config |
+
+### Neem Assistant (Neem Plus)
+| Finding | Evidence |
+|---|---|
+| Plus checked on the server for every assistant request (conversation, messages, actions, saved conversations) | `src/app/api/assistant+api.ts`, `src/app/api/assistant/messages+api.ts`, `src/app/api/assistant/actions/[id]+api.ts`, `src/app/api/assistant/conversations+api.ts` (`hasPlus`) |
+| Stored: conversations (saved flag, title from the first message), messages, offered actions with status and outcome | `src/db/schema.ts` (`assistant_conversations`, `assistant_messages`, `assistant_actions`); `drizzle/0020_assistant.sql`, `drizzle/0021_assistant_saved.sql` |
+| Sent to OpenAI: the message, the last 12 messages, first name, language, date, an account summary (counts), and only the data a question's tool calls return | `src/lib/server/assistant.ts` (`replyTo`, `accountSummary`), `src/lib/server/assistant-prompts.ts` (`HISTORY_MESSAGES`, `assistantInstructions`), `src/lib/server/assistant-tools.ts` |
+| Responses API called with `store: false` for the assistant too | `src/lib/server/openai.ts` (`toolTurn`) |
+| Tools read only the signed-in user's rows | `src/lib/server/assistant-tools.ts` (every query filtered by `userId`; `findScan`, `findSimulation`, `findRoutine`) |
+| Actions run only after the user confirms; same code paths and limits as the app (Plus, fair use, one run at a time); offers expire after 24 h; never edits the skin profile or saved simulations | `src/lib/server/assistant.ts` (`decideAction`, `execute`), `src/lib/server/assistant-tools.ts` (`ACTION_TTL_MS`) |
+| Skincare-only scope, general information, not medical advice | `src/lib/server/assistant-prompts.ts` (`assistantInstructions`: Scope, Safety) |
+| Fair use: 80 messages per rolling day; at most 4 model turns and 10 lookups per message | `src/lib/server/assistant-prompts.ts` (`DAILY_MESSAGE_CAP`, `MAX_TOOL_ROUNDS`, `MAX_TOOL_CALLS`) |
+| Clear: an unsaved conversation is deleted with its messages and actions; a saved one is archived; saved ones can be removed | `src/lib/server/assistant.ts` (`clearConversation`, `deleteSavedConversation`) |
+| Account deletion removes assistant conversations, messages and actions | `src/lib/server/account-deletion.ts` |
+| Sentry: AI usage and cost per call; assistant logs carry counts and outcomes, never message content | `src/lib/server/sentry.ts` (`aiSpan`), `src/lib/server/assistant.ts` (`serverLog`) |
+
+### Skincare Report (Neem Plus)
+| Finding | Evidence |
+|---|---|
+| Plus checked on the server; Neem Free gets 402 and the app opens the paywall (menu row, History card, report sheet) | `src/app/api/report+api.ts` (`hasPlus`), `src/components/menu/menu-panel.tsx`, `src/app/(main)/(tabs)/history.tsx`, `src/app/skincare-report.tsx` |
+| Read only, user-scoped: account first name, current face and profile, readable scans, routines, completions, saved simulations with frames; no model call, no generation | `src/lib/server/report.ts` (every query filtered by `userId`; no `openai` import) |
+| Images reach the app as signed, print-sized WebP links (same daily expiry as the app's other images); face models are public | `src/lib/server/imagekit.ts` (`reportImageUrl`) |
+| PDF laid out and printed on the device (`expo-print`), shared through the OS share sheet (`expo-sharing`); no new third party | `src/lib/report/generate.ts`, `src/lib/report/html.ts` |
+| Files: one private cache folder per run; images deleted right after embedding; the PDF deleted when replaced or its screen/card closes, and any run older than an hour swept | `src/lib/report/generate.ts` (`deleteReport`, `sweepStaleRuns`), `src/lib/report/use-report-pdf.ts` |
+| Facts only: scans not presented as purchases, reminders not as completed steps, routine history limited to what's stored; simulations from their frozen profile; AI-illustration label and not-medical disclaimer in every PDF | `src/lib/report/select.ts`, `src/lib/report/html.ts`, `src/i18n/locales/en.ts` (`skincareReport.pdf`) |
+| The Neem Assistant can show a report card (`prepare_report`); the tool reads no data, and the PDF is made on the device when the user taps it | `src/lib/server/assistant-prompts.ts`, `src/lib/server/assistant-tools.ts`, `src/components/assistant/report-card.tsx` |
 
 ### Monetization and limits
 | Finding | Evidence |
@@ -46,12 +73,14 @@ Audited against the repository on 19 October 2026 (commit `bd08865`). Paths are 
 | Auto-renewal and 24-hour cancellation copy shown at purchase | `src/i18n/locales/en.ts:128-132` |
 | Restore purchases; manage/cancel in the store | `src/i18n/locales/en.ts:130, 145-150, 167-170` |
 | Prices not in code (from store offerings) | `src/lib/pro-plans.ts`, `src/lib/purchases.tsx` |
+| Plus features as listed in the app's paywall: unlimited simulations (fair use), full timeline, Neem Assistant, Skincare Report, compare (listed, not built yet). New skin profiles anytime is still Plus-only in code (one description for Neem Free), so the Terms keep it even though the paywall no longer lists it | `src/app/paywall/index.tsx` (`ROWS`), `src/lib/server/skin-profiles.ts` (`createSkinProfile`) |
 | Fair use: 10 simulations/day, 100/month, one active per user; 30 personalized faces/day | `src/lib/server/simulations.ts:65-66, 394-395`; `src/db/schema.ts:392-395`; `src/lib/server/personalized-faces.ts:30, 77` |
 
 ### Notifications, diagnostics, device storage
 | Finding | Evidence |
 |---|---|
 | FCM token, platform, locale, time zone stored for reminders; removed on sign-out | `src/db/schema.ts:210-230`; `src/lib/notifications/push.ts:30-45`; `src/app/api/push-devices+api.ts:22` |
+| Notification inbox: one row per sent reminder or "simulation ready" (facts only, read flag); the user can read, delete or clear them; deleted with the account | `src/db/schema.ts` (`notifications`), `src/lib/server/notifications.ts`, `src/app/api/notifications+api.ts`, `src/lib/server/account-deletion.ts` |
 | Reminders and "simulation ready" pushes, OS permission prompt | `src/lib/notifications/push.ts:56`; `src/db/schema.ts:377` |
 | Sentry: `sendDefaultPii: false`, user tagged by Clerk ID only, 10% session replay (100% on error) with all text/images masked | `src/app/_layout.tsx:44-66, 123-125` |
 | No analytics or advertising SDKs (Firebase app + messaging only) | `package.json` dependencies |
@@ -64,7 +93,7 @@ Audited against the repository on 19 October 2026 (commit `bd08865`). Paths are 
 | Deletes Clerk user (revokes sessions), all DB rows in one transaction, RevenueCat customer, ImageKit folder after a 4-minute grace period | `src/inngest/functions/delete-user.ts:19-58`; `src/lib/server/account-deletion.ts:32-56` |
 | Only the email-hash free-credit claim is kept | `src/lib/server/account-deletion.ts:20-22` |
 | Deletion does not cancel store subscriptions | `src/inngest/functions/delete-user.ts:47-48` |
-| No in-app data export (handled by email request in the policy) | (absence) |
+| No full data export in the app: Neem Plus members can create a readable Skincare Report PDF; a complete copy for anyone stays an email request in the policy | `src/app/skincare-report.tsx`; (absence of a machine-readable export) |
 
 ### Third parties receiving data
 Clerk, Apple/Google (sign-in, store), Neon, Expo EAS Hosting, Inngest, ImageKit, OpenAI, RevenueCat,
@@ -83,24 +112,33 @@ Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or 
 4. **Governing law and venue**: `legal.governingLaw`, `legal.venue`. The consumer-protection carve-outs stay whatever you choose.
 5. **Hosting region**: Neon and EAS regions (`legal.dataHostingRegion`).
 6. **Retention**: Sentry retention **[90 days]** and backup window **[35 days]** (Neon point-in-time restore) in `app/privacy/page.tsx`. Check against your actual plans.
-7. **Liability cap floor**: **[USD 50]** in Terms §17.
-8. **Notice period for material changes**: **[30 days]** in Terms §20.
+7. **Liability cap floor**: **[USD 50]** in the Terms' "Limitation of liability" section.
+8. **Notice period for material changes**: **[30 days]** in the Terms' "Changes to the Service and these Terms" section.
 9. **Effective date**: `legal.effectiveDate`.
 10. **Store URLs and site domain**: env vars in `README.md`; `site.url` defaults to `https://neem.app`.
 
 ## 3. Assumptions to confirm
 
-- **Health data.** Skin descriptions (acne, redness…) may count as health data under GDPR Art. 9. The policy relies on explicit consent given by entering the description. A lawyer should decide whether a separate consent screen is needed for EU users.
+- **Health data.** Skin descriptions (acne, redness…) may count as health data under GDPR Art. 9. The policy relies on explicit consent given by entering the description. A lawyer should decide whether a separate consent screen is needed for EU users. The same applies to what users tell the Neem Assistant about their skin; the policy covers it under the same consent, withdrawn by clearing the conversation.
 - **OpenAI retention.** The policy says API data isn't used for training and may be kept for a limited time for abuse monitoring, which reflects OpenAI's published API policy. Check it against your OpenAI agreement, and consider Zero Data Retention.
 - **Data processing agreements.** The policy says providers act under contracts that limit their use of the data. Make sure DPAs are in place with every listed provider, and SCCs where data leaves the EEA.
 - **Website.** Assumed hosted without cookies or analytics. Update "This website" in the policy if analytics are added.
 - **Refunds and withdrawal.** Left to the store policies, with statutory rights preserved. EU 14-day withdrawal for digital content needs express consent and acknowledgment at purchase (the stores handle this, but confirm).
-- **Apple's minimum EULA terms** are included in Terms §14, so the app can use these Terms instead of Apple's standard EULA.
-- The privacy policy discloses the **Sentry session replay**. Make sure App Store privacy labels and the Google Play Data safety form match ("Diagnostics", "User content: photos", "Identifiers: user ID", no tracking).
+- **Apple's minimum EULA terms** are included in the Terms' "Apple and Google" section, so the app can use these Terms instead of Apple's standard EULA.
+- **Skincare Report and data portability.** The report is a readable PDF for personal records, offered with Neem Plus; it is not
+  presented as the GDPR Art. 20 export, which stays a free email request for everyone. Confirm a lawyer is comfortable with a paid
+  convenience copy next to the free statutory one. The PDF holds skin descriptions (possible health data) and leaves Neem when the
+  user shares it; the policy and the PDF itself say so.
+- **Voice input.** Speech recognition is a device/OS service; when it isn't on-device, audio goes to Apple or Google under their terms, not
+  to Neem. The policy says so. Check the App Store and Play labels: Neem itself collects no audio (only the resulting text, already
+  covered as assistant messages), but confirm how the stores want OS-provided speech recognition declared.
+- The privacy policy discloses the **Sentry session replay**. Make sure App Store privacy labels and the Google Play Data safety form match ("Diagnostics", "User content: photos", "Identifiers: user ID", no tracking). The Skincare Report adds no collected data type (the PDF is made and kept on the device, and only shared by the user), so it doesn't change these.
 
 ## 4. Keeping the documents accurate
 
 Re-check both documents whenever any of these change: data collected (`src/db/schema.ts`), a new
 third-party SDK or API, fair-use limits, the free-credit rules, deletion behavior, or new features
-(e.g. own-face upload, dictation, compare). Own-face upload in particular would bring in biometric
+(e.g. own-face upload, dictation, compare), a change to what the Neem Assistant can read or do
+(`src/lib/server/assistant-tools.ts`, `assistant-prompts.ts`), or a change to what the Skincare Report contains or where its files go
+(`src/lib/server/report.ts`, `src/lib/report/`). Own-face upload in particular would bring in biometric
 law (BIPA, GDPR Art. 9) and needs a substantial rewrite.

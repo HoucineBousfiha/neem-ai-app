@@ -12,6 +12,12 @@ export class ApiError extends Error {
   }
 }
 
+// When the app's requests last failed for lack of a connection (null once one gets an answer).
+let offlineSince: number | null = null;
+
+/** The last request to the app's server got no answer at all: the phone looks offline. */
+export const looksOffline = () => offlineSince !== null;
+
 /**
  * fetch() for the app's own API routes, with the Clerk session token attached.
  * Relative paths resolve to the dev server in development (Expo Router API routes).
@@ -30,15 +36,24 @@ export function useApi() {
     async (path: `/api/${string}`, init: Omit<RequestInit, "body"> & { json?: unknown } = {}) => {
       const { json, headers, ...rest } = init;
       const token = await getTokenRef.current();
-      const response = await fetch(path, {
-        ...rest,
-        headers: {
-          ...(json !== undefined && { "Content-Type": "application/json" }),
-          ...(token && { Authorization: `Bearer ${token}` }),
-          ...headers,
-        },
-        body: json !== undefined ? JSON.stringify(json) : undefined,
-      });
+      let response: Response;
+      try {
+        response = await fetch(path, {
+          ...rest,
+          headers: {
+            ...(json !== undefined && { "Content-Type": "application/json" }),
+            ...(token && { Authorization: `Bearer ${token}` }),
+            ...headers,
+          },
+          body: json !== undefined ? JSON.stringify(json) : undefined,
+        });
+      } catch (err) {
+        // No answer at all: the connection is down (fetch rejects with a TypeError then).
+        if (err instanceof TypeError) offlineSince ??= Date.now();
+        throw err;
+      }
+      // Any answer, even an error, means the server is reachable again.
+      offlineSince = null;
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
         const code = typeof body?.error === "string" ? body.error : null;

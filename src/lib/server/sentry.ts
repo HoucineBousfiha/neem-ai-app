@@ -26,8 +26,22 @@ const ENVIRONMENT = process.env.SENTRY_ENVIRONMENT || (process.env.NODE_ENV === 
 
 let client: ServerRuntimeClient | null = null;
 
+/**
+ * One client per process. Under `expo start` every API route bundle, and every rebuild of one, is
+ * evaluated in the same Node process with its own copy of this module and of @sentry/core. Each
+ * copy creating a client and instrumenting console again stacked one more console wrapper per
+ * rebuild (every console.warn then ran through all of them) until the dev server ran out of memory.
+ */
+const shared = globalThis as typeof globalThis & { __neemSentryClient?: ServerRuntimeClient };
+
 function init() {
   if (client || !DSN) return;
+  if (shared.__neemSentryClient) {
+    // A later bundle: use the process's client; console is already instrumented.
+    client = shared.__neemSentryClient;
+    setCurrentClient(client);
+    return;
+  }
   client = new ServerRuntimeClient({
     dsn: DSN,
     environment: ENVIRONMENT,
@@ -46,6 +60,7 @@ function init() {
         return { statusCode: response.status, headers: { "retry-after": response.headers.get("retry-after"), "x-sentry-rate-limits": response.headers.get("x-sentry-rate-limits") } };
       }),
   });
+  shared.__neemSentryClient = client;
   setCurrentClient(client);
   client.init();
 

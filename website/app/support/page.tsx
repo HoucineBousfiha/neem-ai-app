@@ -90,6 +90,38 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "report",
+    title: "Skincare Report (PDF)",
+    content: (
+      <>
+        <h3>How do I get my Skincare Report?</h3>
+        <p>
+          With Neem Plus, open <strong>Menu → Skincare Report</strong>, or tap <strong>Skincare Report</strong> at the top of the{" "}
+          <strong>History</strong> tab. Choose the <strong>Complete Skincare Report</strong> (all your history) or a{" "}
+          <strong>Periodic Journey Report</strong> for the last 7, 30 or 90 days, then tap <strong>Generate PDF Report</strong>. You can also
+          ask the Neem AI assistant, for example “Make my skincare report”, and tap <strong>Create PDF</strong> on the card it shows.
+        </p>
+        <h3>What’s in it?</h3>
+        <p>
+          Your skin profile, the products you scanned and what was read from their labels, your current routine and reminders, a timeline of
+          your activity, your saved simulations with their images, and a summary of your activity. It’s in the app’s language: English,
+          French or Arabic.
+        </p>
+        <h3>How do I save or send it?</h3>
+        <p>
+          When the PDF is ready, your phone’s share sheet opens: save it to Files, print it, or send it by mail or message. Tap{" "}
+          <strong>Share or save</strong> to open it again, or <strong>Preview</strong> to look at it first. Neem doesn’t keep a copy, so save
+          it if you want to find it later.
+        </p>
+        <h3>My period report looks empty</h3>
+        <p>
+          A periodic report only lists what happened in that period. When nothing new was recorded, it still shows your current skin profile
+          and routine. Choose a longer period or the complete report to see everything.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "routines",
     title: "Routines and reminders",
     content: (
@@ -117,14 +149,52 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "assistant",
+    title: "Neem AI assistant",
+    content: (
+      <>
+        <h3>What can the assistant do?</h3>
+        <p>
+          Open the <strong>Neem AI</strong> tab (Neem Plus). Ask about your skin, a product you scanned, your routine, today’s tasks or a past
+          simulation: the assistant already knows them, so you don’t need to explain. It can also offer to start a simulation, pause or resume
+          a routine, or tick off a task. Nothing happens until you tap <strong>Confirm</strong> on its card.
+        </p>
+        <h3>Can I speak instead of typing?</h3>
+        <p>
+          Yes. Tap the <strong>microphone</strong> in the message field and speak; your words appear as you talk, with a live wave. Tap{" "}
+          <strong>✓</strong> when you’re done to place the text in the field, check it, then send it, or <strong>✕</strong> to cancel. The
+          first time, allow the microphone (and speech recognition on iPhone). If voice input isn’t available, turn on{" "}
+          <strong>Siri &amp; Dictation</strong> in your iPhone’s settings, or Google’s speech services on Android.
+        </p>
+        <h3>It asks me to scan a product</h3>
+        <p>
+          The assistant can only use products you have scanned and whose label could be read. Tap <strong>Scan a product</strong>, then ask
+          again.
+        </p>
+        <h3>How do I save or clear a conversation?</h3>
+        <p>
+          Tap <strong>⋯</strong> at the top of the assistant. <strong>Save conversation</strong> keeps it in{" "}
+          <strong>Saved conversations</strong>, which appears in the same menu once you have saved one. <strong>Clear conversation</strong>{" "}
+          deletes a conversation you haven’t saved; a saved one stays in your saved list until you remove it.
+        </p>
+        <h3>It won’t answer my question</h3>
+        <p>
+          The assistant only answers questions about skincare and your Neem data. Its answers are general information, not medical advice: for
+          a skin condition or a reaction to a product, see a dermatologist. There is also a daily message limit; if you reach it, try again the
+          next day.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "plus",
     title: "Neem Plus and billing",
     content: (
       <>
         <h3>What does Neem Plus include?</h3>
         <p>
-          More simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, a new skin profile anytime, and all your simulations
-          saved. You can choose a monthly or yearly plan.
+          Unlimited simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, the Neem AI assistant and your Skincare
+          Report as a PDF. You can choose a monthly or yearly plan.
         </p>
         <h3>How do I cancel?</h3>
         <p>
@@ -162,8 +232,8 @@ const sections: LegalSection[] = [
         </p>
         <h3>How do I delete my account?</h3>
         <p>
-          Go to <strong>Profile → Delete account</strong>. Your account, skin profiles, scans, simulations, routines and images are permanently
-          deleted. Remember to cancel any subscription in your store account. See our <Link href="/privacy#retention">Privacy Policy</Link> for
+          Go to <strong>Profile → Delete account</strong>. Your account, skin profiles, scans, simulations, routines, assistant conversations
+          and images are permanently deleted. Remember to cancel any subscription in your store account. See our <Link href="/privacy#retention">Privacy Policy</Link> for
           details.
         </p>
       </>
@@ -200,8 +270,7 @@ export default function SupportPage() {
       intro={<p>Answers to the questions we hear most, and how to reach us when you need a hand.</p>}
       highlights={[
         { title: "Scanning", body: "Tips for a clear photo, and what to do when a label can’t be read." },
-        { title: "Simulations", body: "What to do if one doesn’t finish, and where to find your history." },
-        { title: "Neem Plus", body: "Restore a purchase, cancel or ask for a refund." },
+        { title: "Simulations", body: "What to do if one doesn’t finish, and where to find your history." },        { title: "Neem Plus", body: "Restore a purchase, cancel or ask for a refund." },
         { title: "Contact", body: "Still stuck? Email us from the contact page and we’ll help." },
       ]}
       sections={sections}

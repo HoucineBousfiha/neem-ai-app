@@ -30,6 +30,7 @@ import {
 } from "@/components/free-simulation/step-header";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import { useFaceModels } from "@/lib/face-models";
@@ -232,12 +233,8 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
                   </View>
                 </View>
               ) : error ? (
-                <View className="items-center gap-3 px-6 py-8">
-                  <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-                    {t("simulationFlow.errors.loadFailed")}
-                  </Text>
-                  <TextLink label={t("chooseModel.retry")} onPress={reload} />
-                </View>
+                // Inside the profile's glass card already: the bare state, no glass on glass.
+                <ErrorState bare onRetry={reload} />
               ) : (
                 // Placeholder rows while the description is read or the profile loads.
                 <PlaceholderRows />
