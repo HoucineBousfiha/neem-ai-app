@@ -43,7 +43,8 @@ const sections: LegalSection[] = [
           AI-generated preview of how the skin of that face model could look after using the product for 0, 30, 60 and 90 days. The Service also
           provides a skin profile, an analysis of the product and its relevance to your concerns, short timeline summaries, routines with
           optional reminders, a history of your saved simulations and, with Neem Plus, the Neem Assistant, an AI assistant that answers
-          skincare questions using your Neem data and can carry out some actions for you once you confirm them.
+          skincare questions using your Neem data and can carry out some actions for you once you confirm them, and the Skincare Report, a
+          PDF of your Neem records that you can save or share.
         </p>
         <p>
           Neem does not use or accept photos of your own face. It does not sell products, and it is not affiliated with the brands whose
@@ -61,7 +62,8 @@ const sections: LegalSection[] = [
           <strong>
             Neem is not a medical device and does not provide medical advice, diagnosis or treatment.
           </strong>{" "}
-          Simulations, skin profiles, product analyses, relevance scores, routines, the Neem Assistant’s answers and all other content are
+          Simulations, skin profiles, product analyses, relevance scores, routines, the Neem Assistant’s answers, Skincare Reports and all
+          other content are
           cosmetic, illustrative and for general information only. They are not a prediction or promise of the results you will get: real results depend on many factors and
           vary from person to person.
         </p>
@@ -118,8 +120,8 @@ const sections: LegalSection[] = [
         <h3>Neem Plus subscriptions</h3>
         <p>
           Neem Plus is an optional paid subscription, offered on a monthly or yearly basis. It includes the full Day 0, 30, 60 and 90 timeline,
-          additional simulations subject to the fair-use limits below, the ability to create a new skin profile at any time, the saving of all
-          your simulations, and the Neem Assistant. The features included may change over time; we will not materially reduce the core features of a subscription
+          additional simulations subject to the fair-use limits below, the ability to create a new skin profile at any time, the Neem
+          Assistant and the Skincare Report. Every simulation you make is saved to your history, with or without Neem Plus. The features included may change over time; we will not materially reduce the core features of a subscription
           period you have already paid for.
         </p>
         <ul>
@@ -283,6 +285,14 @@ const sections: LegalSection[] = [
             history. Offers you don’t confirm expire.
           </li>
           <li>
+            <strong>Voice input.</strong> You can speak your message instead of typing it. Your device’s speech recognition turns it into
+            text, which may contain mistakes: it lands in the message field so you can check it before sending.
+          </li>
+          <li>
+            <strong>Reports.</strong> If you ask for one, the assistant can show a Skincare Report card; the report is made as described in{" "}
+            <a href="#skincare-report">The Skincare Report</a> when you tap it.
+          </li>
+          <li>
             <strong>Your conversations.</strong> You can save a conversation, view your saved conversations, and clear or remove them at any
             time from the assistant’s menu. How we keep and delete them is described in our{" "}
             <Link href="/privacy#retention">Privacy Policy</Link>.
@@ -290,6 +300,35 @@ const sections: LegalSection[] = [
           <li>
             <strong>Availability.</strong> The assistant relies on third-party AI services and may occasionally be slow or unavailable. It is
             subject to the fair-use limits above, and we may change how it works as we improve it.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: "skincare-report",
+    title: "The Skincare Report",
+    content: (
+      <>
+        <p>
+          The Skincare Report is part of Neem Plus. It puts the records in your account into a PDF: your skin profile, the products you
+          scanned and what was read from their labels, your current routine, a timeline of your recorded activity, your saved simulations and
+          counts of your activity, for all your history or the last 7, 30 or 90 days.
+        </p>
+        <ul>
+          <li>
+            <strong>Personal record-keeping.</strong> A report is for your information and personal tracking. It is not a medical record, a
+            diagnosis or a substitute for professional advice, and the simulations in it are AI-generated illustrations on a face model, not
+            photographs of your skin or a promise of results, as the report itself says.
+          </li>
+          <li>
+            <strong>As recorded.</strong> A report shows what your account holds when you create it. It does not show what isn’t recorded:
+            for example, a scanned product isn’t necessarily one you bought or used, and a reminder doesn’t mean a step was done.
+          </li>
+          <li>
+            <strong>Your copy.</strong> The PDF is made on your device and we don’t keep it. Once you save or share it, keeping it safe is
+            up to you, and you are responsible for whom you share it with. You may use it for your own personal, non-commercial purposes,
+            including sharing it with a healthcare professional.
           </li>
         </ul>
       </>

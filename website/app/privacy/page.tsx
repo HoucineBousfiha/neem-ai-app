@@ -125,6 +125,11 @@ const sections: LegalSection[] = [
           appearance (light, dark or system) and a few display preferences are saved in a small file on your device and are not sent to
           us.
         </p>
+        <p>
+          When you create a Skincare Report (Neem Plus), the PDF is made on your device and kept in the app’s private storage only while the
+          report screen or card that made it is open, and deleted after an hour at the latest. We don’t receive or keep a copy (see{" "}
+          <a href="#skincare-report">The Skincare Report</a>).
+        </p>
       </>
     ),
   },
@@ -140,7 +145,10 @@ const sections: LegalSection[] = [
             collect images of your face or any biometric data.
           </li>
           <li>
-            <strong>No microphone.</strong> The app does not request microphone access.
+            <strong>No voice recordings.</strong> The microphone is used only while you speak a message to the Neem Assistant, after you
+            allow it. Your phone’s own speech recognition turns your words into text (Apple’s on iPhone, Google’s on Android): on the
+            device itself when your language is installed for it, otherwise through Apple’s or Google’s speech service, under their privacy
+            terms. Neem never receives or keeps the audio; only the text you choose to send reaches us, like a typed message.
           </li>
           <li>
             <strong>No location.</strong> We do not collect your GPS or precise location. We only use your device’s time zone for reminders.
@@ -171,6 +179,10 @@ const sections: LegalSection[] = [
           <li>save your routines and send the reminders and “your simulation is ready” notifications you ask for;</li>
           <li>
             answer your questions in the Neem Assistant using your own Neem data, and carry out the actions you confirm there (Neem Plus);
+          </li>
+          <li>
+            put your records together for the Skincare Report you ask for, a PDF made on your device (Neem Plus), from the app or the Neem
+            Assistant;
           </li>
           <li>provide Neem Plus, verify your subscription status and restore purchases;</li>
           <li>
@@ -228,8 +240,42 @@ const sections: LegalSection[] = [
             Plus, fair-use limits). It never changes your skin profile or your saved simulations.
           </li>
           <li>
+            <strong>Reports.</strong> If you ask for a report of your skincare, the assistant shows a Skincare Report card. It doesn’t read
+            or summarize your records for it: the PDF is made on your device, from your records, when you tap the card.
+          </li>
+          <li>
             <strong>Skincare only.</strong> The assistant answers questions about skincare and your Neem data, and declines other topics. Its
             answers are general information, not medical advice.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: "skincare-report",
+    title: "The Skincare Report",
+    content: (
+      <>
+        <p>
+          With Neem Plus, you can create a Skincare Report: a PDF of your skin profile, the products you scanned and what was read from
+          their labels, your current routine and reminders, a timeline of your recorded activity, your saved simulations with their images,
+          and counts of your activity. You choose a complete report or the last 7, 30 or 90 days.
+        </p>
+        <ul>
+          <li>
+            <strong>Made on your device.</strong> Our servers send the app your own records (and short-lived signed links to your images),
+            and the app lays out and creates the PDF on your device. No AI request is made to create it, and no simulation is generated
+            again.
+          </li>
+          <li>
+            <strong>Not kept by us.</strong> We don’t store the PDF or publish it at a web address. On your device it stays in the app’s
+            private storage, and is deleted when you close the report or make another one, or after an hour at the latest.
+          </li>
+          <li>
+            <strong>You decide where it goes.</strong> The app opens your device’s share sheet, where you can save the PDF to your files,
+            print it or send it to someone. Once you save or send it, the copy is outside Neem, and the app or service you chose (and the
+            people you send it to) handle it under their own terms. The report contains your skin description and other personal
+            information: share it only with people you trust.
           </li>
         </ul>
       </>
@@ -251,13 +297,16 @@ const sections: LegalSection[] = [
           <tbody>
             <tr>
               <td>Performance of a contract</td>
-              <td>Your account, skin profile, product analysis, simulations, routines, reminders, the Neem Assistant and Neem Plus.</td>
+              <td>
+                Your account, skin profile, product analysis, simulations, routines, reminders, the Neem Assistant, the Skincare Report and
+                Neem Plus.
+              </td>
             </tr>
             <tr>
               <td>Consent</td>
               <td>
-                Push notifications and camera or photo access (given through your device’s permission prompts, and withdrawable at any time in
-                your device settings). Where your skin description, or anything you tell the Neem Assistant about
+                Push notifications, camera or photo access, and microphone and speech recognition access for voice input (given through your
+                device’s permission prompts, and withdrawable at any time in your device settings). Where your skin description, or anything you tell the Neem Assistant about
                 your skin, could be considered health information, we process it on the basis of your explicit consent, which you give by
                 entering it, and you can withdraw it by editing your profile, clearing the conversation or deleting your account.
               </td>
@@ -340,6 +389,10 @@ const sections: LegalSection[] = [
             </tr>
           </tbody>
         </table>
+        <p>
+          When you share a Skincare Report from your device’s share sheet, you send it yourself, to the app or person you choose; we are
+          not involved in that transfer.
+        </p>
         <p>
           We may also disclose information if required by law or a valid legal request, to protect the rights, safety or property of our users,
           the public or Neem, or as part of a merger, acquisition or sale of assets, in which case we will make sure your information remains
@@ -425,11 +478,15 @@ const sections: LegalSection[] = [
             <strong>Assistant conversations</strong>: clear the current conversation, or remove a saved one, from the assistant’s menu.
           </li>
           <li>
+            <strong>Skincare Report</strong> (Neem Plus): create a readable PDF of your skin profile, products, routine, activity and
+            simulations at any time, from the menu, the History tab or the Neem Assistant.
+          </li>
+          <li>
             <strong>Notifications</strong>: turn reminders off for any routine, or disable notifications in your device settings; delete
             any notification, or clear them all, in the app’s Notifications screen.
           </li>
           <li>
-            <strong>Camera and photos</strong>: change access in your device settings.
+            <strong>Camera, photos and microphone</strong>: change access in your device settings (on iPhone, speech recognition too).
           </li>
           <li>
             <strong>Delete</strong> your account and data, as described above.
@@ -439,7 +496,9 @@ const sections: LegalSection[] = [
         <p>
           Depending on where you live, you may have the right to access, correct, delete or receive a copy of your personal information, to
           object to or restrict certain processing, and to withdraw consent at any time (without affecting processing that took place before).
-          To exercise these rights, email {mail(legal.privacyEmail)} from the address linked to your account. We will respond within the time
+          To exercise these rights, email {mail(legal.privacyEmail)} from the address linked to your account. A request for a copy of
+          your data is open to everyone, with or without Neem Plus, and covers all the personal information we hold about you, not only
+          what the Skincare Report shows. We will respond within the time
           the law requires (usually one month), and may need to verify your identity first.
         </p>
         <p>

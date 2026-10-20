@@ -204,6 +204,12 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="privacy-center" />
               {/* From the menu: a problem report sent to Sentry as user feedback. */}
               <Stack.Screen name="report-problem" />
+              {/* From the menu or History: the Skincare Report, a bottom sheet over the screen it opened from
+                  (the screen draws its own backdrop and slide, like the app's other sheets). */}
+              <Stack.Screen
+                name="skincare-report"
+                options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } }}
+              />
               {/* Simulations after the free one (from the Scan tab), and saved ones reopened from History. */}
               <Stack.Screen name="simulate" />
               {/* Set up a routine later, or edit one, from My Schedule. */}

@@ -12,16 +12,18 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
-type RowKey = "simulations" | "timeline" | "profiles" | "history" | "compare";
+type RowKey = "simulations" | "timeline" | "assistant" | "report" | "compare";
 /** A cell: a short value from the copy ("text"), a check (included) or a dash (not included). */
 type Cell = "text" | "yes" | "no";
 
-// Free vs Neem Plus, row by row; the timeline row is the one the free simulation's locked days lead to.
+// Free vs Neem Plus, row by row, in the order people weigh them: simulations first, then the full
+// timeline (the row the free simulation's locked days lead to), the assistant, the PDF report, and
+// compare (listed ahead of its release). Saving isn't a row: every simulation is saved, on both plans.
 const ROWS: { key: RowKey; icon: SymbolViewProps["name"]; free: Cell; plus: Cell }[] = [
   { key: "simulations", icon: { ios: "sparkles", android: "auto_awesome" }, free: "text", plus: "text" },
   { key: "timeline", icon: { ios: "calendar", android: "calendar_month" }, free: "text", plus: "text" },
-  { key: "profiles", icon: { ios: "face.smiling", android: "face" }, free: "no", plus: "yes" },
-  { key: "history", icon: { ios: "clock.arrow.circlepath", android: "history" }, free: "text", plus: "text" },
+  { key: "assistant", icon: { ios: "bubble.left.and.text.bubble.right", android: "forum" }, free: "no", plus: "yes" },
+  { key: "report", icon: { ios: "doc.richtext", android: "picture_as_pdf" }, free: "no", plus: "yes" },
   { key: "compare", icon: { ios: "rectangle.split.2x1", android: "compare" }, free: "no", plus: "yes" },
 ];
 
@@ -196,7 +198,6 @@ function ComparisonTable({ compact, tracked }: { compact: boolean; tracked: stri
 const VALUES = {
   simulations: { free: "paywall.table.rows.simulations.free", plus: "paywall.table.rows.simulations.plus" },
   timeline: { free: "paywall.table.rows.timeline.free", plus: "paywall.table.rows.timeline.plus" },
-  history: { free: "paywall.table.rows.history.free", plus: "paywall.table.rows.history.plus" },
 } as const;
 
 function cellText(row: RowKey, column: "free" | "plus", cell: Cell, t: TFunction) {

@@ -1,3 +1,4 @@
+import * as Device from "expo-device";
 import { getCalendars } from "expo-localization";
 import * as Notifications from "expo-notifications";
 import { useEffect, useState } from "react";
@@ -25,6 +26,10 @@ if (Platform.OS !== "web") {
   });
 }
 
+// The iOS Simulator has no APNs: registering for remote messages there only times out, so this
+// device gets no token and no reminders (local notifications still work).
+const remotePushUnavailable = Platform.OS === "ios" && !Device.isDevice;
+
 /** The device's IANA time zone, e.g. "Africa/Casablanca": reminders go out on local time. */
 function deviceTimeZone() {
   return getCalendars()[0]?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
@@ -49,7 +54,7 @@ async function deviceToken() {
  * allowed notifications. Never prompts. Safe to repeat: the server keeps one row per token.
  */
 async function registerDevice(api: Api) {
-  if (!firebaseMessaging) return;
+  if (!firebaseMessaging || remotePushUnavailable) return;
   const { status } = await Notifications.getPermissionsAsync();
   if (status !== "granted") return;
   const token = await deviceToken();
@@ -74,7 +79,7 @@ export async function enableNotifications(api: Api) {
 
 /** Signing out: the server stops sending this user's reminders to this device. */
 export async function unregisterDevice(api: Api) {
-  if (!firebaseMessaging) return;
+  if (!firebaseMessaging || remotePushUnavailable) return;
   const { getMessaging, isDeviceRegisteredForRemoteMessages } = firebaseMessaging;
   // Never registered (e.g. notifications were never allowed): the server has no token to remove.
   if (Platform.OS === "ios" && !isDeviceRegisteredForRemoteMessages(getMessaging())) return;

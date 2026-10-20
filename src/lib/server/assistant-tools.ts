@@ -410,5 +410,8 @@ export async function runTool(ctx: ToolContext, call: ToolCall): Promise<unknown
     case "suggest_scan":
       attach(ctx, { type: "scan_product" });
       return { status: "scan_button_shown" };
+    case "prepare_report":
+      attach(ctx, { type: "report", kind: call.kind, days: call.days });
+      return { status: "report_card_shown", kind: call.kind, days: call.days, note: "The user taps the card to make the PDF on their phone." };
   }
 }

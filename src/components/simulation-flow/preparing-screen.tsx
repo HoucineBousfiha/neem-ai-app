@@ -1,9 +1,9 @@
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -70,6 +70,34 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
   const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
   const { simulation, error, replace } = useSimulation(simulationId);
   const [retrying, setRetrying] = useState(false);
+  // The bell's state, for the line that says what happens if the user leaves.
+  const [notifyOn, setNotifyOn] = useState(false);
+  const notifyRequested = simulation?.notifyWhenReady ?? false;
+  const [seenRequest, setSeenRequest] = useState(false);
+  if (notifyRequested && !seenRequest) {
+    setSeenRequest(true);
+    setNotifyOn(true);
+  }
+
+  // No going back while it runs: the step back would leave a run behind that the screen no longer
+  // shows. No swipe-back (here, and on the flow around it when this is its first screen) and no
+  // Android back button; Go home (Neem Plus) or leaving the app are the ways out.
+  const navigation = useNavigation();
+  useFocusEffect(
+    useCallback(() => {
+      // The free flow already turns swipe-back off for all its screens; only /simulate needs it here.
+      const parent = flow === "plus" ? navigation.getParent() : undefined;
+      navigation.setOptions({ gestureEnabled: false });
+      parent?.setOptions({ gestureEnabled: false });
+      const back = BackHandler.addEventListener("hardwareBackPress", () => true);
+      return () => {
+        back.remove();
+        parent?.setOptions({ gestureEnabled: true });
+      };
+    }, [navigation, flow]),
+  );
+  // Back to Home, closing the simulation flow; the run carries on and its result lands in History.
+  const goHome = () => router.dismissTo("/home");
 
   // The free simulation goes one way: a missing simulation starts the flow over instead.
   const goBack = () =>
@@ -112,7 +140,8 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
       <LeafBackdrop />
 
       <View className="flex-1" style={{ paddingTop: insets.top + 4 }}>
-        <StepHeader title={t("preparing.title")} subtitle={t("preparing.subtitle")} onBack={flow === "plus" ? goBack : undefined} />
+        {/* No way back from here: the run is under way on the server (Go home leaves it running). */}
+        <StepHeader title={t("preparing.title")} subtitle={t("preparing.subtitle")} />
 
         <View className="flex-1 items-center justify-center" style={{ paddingHorizontal: STEP_PADDING_X }}>
           <View style={{ width: PORTRAIT + 28, height: PORTRAIT + 28 }} className="items-center justify-center">
@@ -211,12 +240,27 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
               </Text>
             </GlassSurface>
           )}
-          {/* While it runs: a push when it's done, so the user can leave the app. */}
-          {simulation && running ? (
-            <NotifyReady simulationId={simulation.id} initiallyOn={simulation.notifyWhenReady} />
-          ) : (
+          {/* Neem Plus can go home while it runs (it lands in History); the free simulation goes one
+              way. The bell asks for a push when it's ready. */}
+          {(flow === "plus" || (simulation && running)) && (
+            <View className="flex-row items-center gap-3">
+              {flow === "plus" ? (
+                <View className="flex-1">
+                  <SecondaryButton label={t("preparing.goHome")} icon={{ ios: "house", android: "home" }} onPress={goHome} />
+                </View>
+              ) : (
+                <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+                  {t(notifyOn ? "preparing.notifyOnHint" : "preparing.leaveHint")}
+                </Text>
+              )}
+              {simulation && running && (
+                <NotifyReady simulationId={simulation.id} initiallyOn={simulation.notifyWhenReady} onChange={setNotifyOn} />
+              )}
+            </View>
+          )}
+          {flow === "plus" && (
             <Text maxFontSizeMultiplier={1.3} className="text-center font-sans text-[12px] leading-[17px] text-foreground-muted">
-              {t("preparing.leaveHint")}
+              {t(notifyOn && running ? "preparing.notifyOnHint" : "preparing.leaveHint")}
             </Text>
           )}
         </View>

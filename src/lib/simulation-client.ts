@@ -306,6 +306,11 @@ export async function requestReadyNotification(api: Api, id: string) {
   return ((await response.json()) as { pending: boolean }).pending;
 }
 
+/** The bell turned off again: no push when this simulation is ready. */
+export async function cancelReadyNotification(api: Api, id: string) {
+  await api(`/api/simulations/${id}/notify`, { method: "DELETE" });
+}
+
 /** Neem Plus: generates the free simulation's locked days (Day 30 and 60). */
 export async function unlockSimulation(api: Api, id: string, widths: { full: number; thumb: number }) {
   const response = await api(`/api/simulations/${id}/unlock?${widthQuery(widths)}`, { method: "POST" });

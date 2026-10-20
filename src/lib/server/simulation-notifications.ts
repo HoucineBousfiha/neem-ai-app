@@ -21,6 +21,16 @@ export async function requestReadyNotification(userId: string, simulationId: str
   return updated ? updated.status !== "completed" && updated.status !== "failed" : null;
 }
 
+/** The bell turned off again: no push when this simulation is ready. Null when it isn't the user's. */
+export async function cancelReadyNotification(userId: string, simulationId: string) {
+  const [updated] = await db
+    .update(simulations)
+    .set({ notifyWhenReady: false, updatedAt: new Date() })
+    .where(and(eq(simulations.id, simulationId), eq(simulations.userId, userId)))
+    .returning({ id: simulations.id });
+  return updated ? true : null;
+}
+
 /**
  * Sends "your simulation is ready" to each of the user's devices, if they asked for it. The request
  * is taken (cleared) before sending, so a retried step never sends it twice; a device FCM no longer

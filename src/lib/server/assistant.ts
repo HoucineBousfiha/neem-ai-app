@@ -209,7 +209,7 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
     createdAt: row.createdAt.toISOString(),
     requestId: row.requestId,
     attachments: row.attachments.flatMap((a): AssistantAttachmentDto[] => {
-      if (a.type === "scan_product") return [a];
+      if (a.type === "scan_product" || a.type === "report") return [a];
       if (a.type === "action") {
         const action = actions.find((x) => x.id === a.actionId);
         return action ? [{ type: "action", action: actionDto(action) }] : [];

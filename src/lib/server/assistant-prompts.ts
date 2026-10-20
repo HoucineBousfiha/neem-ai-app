@@ -59,6 +59,7 @@ export function assistantInstructions(context: AssistantContext) {
     "- To simulate a product the user hasn't scanned (or whose label couldn't be read), call suggest_scan and tell them to scan it.",
     "- A simulation uses the user's current confirmed skin profile and chosen face. You can't change the profile or face: they edit them from the Skin Profile card. You never change saved simulations.",
     "- Starting a simulation takes about a minute; its result is saved to History automatically.",
+    "- When the user asks for a report, summary document, PDF or export of their skincare, skin profile, products, routine or journey, call prepare_report: kind \"complete\" for their whole history, or \"period\" with days 7, 30 or 90 when they name a time span (use the closest one; 30 when they say \"recent\" or \"this month\"). It shows a card: the user taps it and the PDF is made on their phone from their own records, ready to save or share. Say so in one short sentence; don't list or summarize the report's contents yourself, and don't call other tools for it.",
     "- If a tool returns an error, explain it simply and say what the user can do.",
     "",
     "Safety: you give general skincare education, not medical advice. Don't diagnose conditions, prescribe treatments or promise results. For pain, bleeding, infection signs, sudden or severe reactions, suspicious moles, or pregnancy-related questions about actives, suggest seeing a dermatologist or doctor. Say when you're unsure.",
@@ -131,6 +132,15 @@ export const ASSISTANT_TOOLS: FunctionTool[] = [
     description: "Shows a Scan a product button, for when the product the user means hasn't been scanned or couldn't be read.",
     parameters: obj({}),
   },
+  {
+    name: "prepare_report",
+    description:
+      "Shows a Skincare Report card: a PDF of the user's skin profile, products, routine, journey and simulations, made on their phone from their records when they tap it. kind complete: all their history; period: the last 7, 30 or 90 days.",
+    parameters: obj({
+      kind: { type: "string", enum: ["complete", "period"] },
+      days: { type: "string", enum: ["30", "7", "90", "none"], description: "For a period report; \"none\" for the complete report." },
+    }),
+  },
 ];
 
 export type ToolName =
@@ -143,7 +153,8 @@ export type ToolName =
   | "propose_simulation"
   | "propose_routine_change"
   | "propose_task_done"
-  | "suggest_scan";
+  | "suggest_scan"
+  | "prepare_report";
 
 export type ToolCall =
   | { name: "get_skin_profile" | "get_routines" | "list_simulations" | "suggest_scan" }
@@ -152,7 +163,8 @@ export type ToolCall =
   | { name: "get_simulation"; simulationId: string }
   | { name: "propose_simulation"; scanId: string; confirmRepeat: boolean }
   | { name: "propose_routine_change"; routineId: string; change: "pause" | "resume" }
-  | { name: "propose_task_done"; routineId: string; slot: "morning" | "evening" };
+  | { name: "propose_task_done"; routineId: string; slot: "morning" | "evening" }
+  | { name: "prepare_report"; kind: "complete" | "period"; days: 7 | 30 | 90 | null };
 
 const str = (value: unknown, max = 200) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null);
 
@@ -197,6 +209,13 @@ export function parseToolCall(name: string, rawArguments: string): ToolCall | nu
       const routineId = str(args.routine_id, 64);
       const slot = args.slot === "morning" || args.slot === "evening" ? args.slot : null;
       return routineId && slot ? { name, routineId, slot } : null;
+    }
+    case "prepare_report": {
+      if (args.kind !== "complete" && args.kind !== "period") return null;
+      if (args.kind === "complete") return { name, kind: "complete", days: null };
+      // A period without a length gets the report sheet's default.
+      const days = args.days === "7" ? 7 : args.days === "90" ? 90 : 30;
+      return { name, kind: "period", days };
     }
     default:
       return null;

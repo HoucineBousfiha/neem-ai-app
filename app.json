@@ -74,7 +74,15 @@
         {
           "photosPermission": "Neem opens your photos so you can choose a picture of a skincare product or a profile photo.",
           "cameraPermission": "Neem uses your camera to photograph the skincare product you want to try.",
-          "microphonePermission": false
+          "microphonePermission": "Neem uses your microphone so you can speak to the Neem Assistant instead of typing. Your words appear as text you can check before sending."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Neem uses your microphone so you can speak to the Neem Assistant instead of typing. Your words appear as text you can check before sending.",
+          "speechRecognitionPermission": "Neem turns what you say to the Neem Assistant into text, so you can send it as a message.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.tts"]
         }
       ],
       "expo-video",

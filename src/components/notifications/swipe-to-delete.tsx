@@ -45,18 +45,20 @@ export function SwipeToDelete({ children, onDelete }: { children: ReactNode; onD
 
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   // Red only where the row has moved away (translateX is physical, so these sides are too).
-  const leftStrip = useAnimatedStyle(() => ({ width: Math.max(0, x.get()) }));
-  const rightStrip = useAnimatedStyle(() => ({ width: Math.max(0, -x.get()) }));
-  const strip = { position: "absolute", top: 0, bottom: 0, backgroundColor: colors.danger, justifyContent: "center", overflow: "hidden" } as const;
+  // No padding on the strips (it would keep them from closing to nothing at rest).
+  const leftStrip = useAnimatedStyle(() => ({ width: Math.max(0, x.get()), opacity: x.get() > 0 ? 1 : 0 }));
+  const rightStrip = useAnimatedStyle(() => ({ width: Math.max(0, -x.get()), opacity: x.get() < 0 ? 1 : 0 }));
+  const strip = { position: "absolute", top: 0, bottom: 0, backgroundColor: colors.danger, overflow: "hidden" } as const;
   const trash = <SymbolView name={{ ios: "trash.fill", android: "delete" }} size={18} tintColor={colors.onBrand} />;
+  const icon = { position: "absolute", top: 0, bottom: 0, justifyContent: "center" } as const;
 
   return (
     <View onLayout={(e) => width.set(e.nativeEvent.layout.width)}>
-      <Animated.View pointerEvents="none" style={[strip, { left: 0, alignItems: "flex-start", paddingLeft: 22 }, leftStrip]}>
-        {trash}
+      <Animated.View pointerEvents="none" style={[strip, { left: 0 }, leftStrip]}>
+        <View style={[icon, { left: 22 }]}>{trash}</View>
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[strip, { right: 0, alignItems: "flex-end", paddingRight: 22 }, rightStrip]}>
-        {trash}
+      <Animated.View pointerEvents="none" style={[strip, { right: 0 }, rightStrip]}>
+        <View style={[icon, { right: 22 }]}>{trash}</View>
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View style={row}>{children}</Animated.View>

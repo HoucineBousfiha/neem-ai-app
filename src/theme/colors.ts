@@ -35,6 +35,11 @@ const light = {
   danger: "#EF4444",
   // Caution icons (unverified product directions): Warning #F59E0B, deepened to read on cream.
   warning: "#D97706",
+  // Needs attention (overdue tasks): a warm honey amber that sits with forest and cream, with a
+  // deeper shade and a glow for depth (gradients, discs, badges). Hex: alpha is appended to tint.
+  attention: "#B7791F",
+  attentionDeep: "#8A5A12",
+  attentionGlow: "#E3AE52",
   // Warm studio backdrop behind the simulation faces (transparent PNGs), top to bottom.
   studio: "#EFE9DE",
   studioDeep: "#DDD3C2",
@@ -147,6 +152,9 @@ const dark: ThemeColors = {
   photoShadow: "rgba(0, 0, 0, 0.45)",
   danger: "#F87171",
   warning: "#FBBF24",
+  attention: "#E9B04F",
+  attentionDeep: "#A9701D",
+  attentionGlow: "#F6CF83",
   studio: "#1E2622",
   studioDeep: "#0B110E",
   scrim: "rgba(0, 0, 0, 0.55)",

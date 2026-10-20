@@ -41,6 +41,13 @@ describe("parseToolCall", () => {
     assert.equal(parseToolCall("propose_task_done", JSON.stringify({ routine_id: SCAN, slot: "noon" })), null);
   });
 
+  it("reads a report request: complete without a period, a period of 7, 30 or 90 days", () => {
+    assert.deepEqual(parseToolCall("prepare_report", JSON.stringify({ kind: "complete", days: "90" })), { name: "prepare_report", kind: "complete", days: null });
+    assert.deepEqual(parseToolCall("prepare_report", JSON.stringify({ kind: "period", days: "7" })), { name: "prepare_report", kind: "period", days: 7 });
+    assert.deepEqual(parseToolCall("prepare_report", JSON.stringify({ kind: "period", days: "none" })), { name: "prepare_report", kind: "period", days: 30 });
+    assert.equal(parseToolCall("prepare_report", JSON.stringify({ kind: "yearly", days: "30" })), null);
+  });
+
   it("has a parser for every tool the model is offered", () => {
     for (const tool of ASSISTANT_TOOLS) {
       const args = Object.fromEntries(

@@ -163,6 +163,13 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
               hint={t("menu.historyHint")}
               onPress={() => open("/history")}
             />
+            <ListRow
+              icon={{ ios: "doc.richtext", android: "picture_as_pdf" }}
+              label={t("menu.skincareReport")}
+              hint={isPro ? t("menu.skincareReportHint") : t("menu.skincareReportPlusHint")}
+              // Neem Plus: Free members see the plans instead.
+              onPress={() => open(isPro ? "/skincare-report" : "/paywall")}
+            />
           </ListGroup>
 
           <ListGroup title={t("menu.app")}>

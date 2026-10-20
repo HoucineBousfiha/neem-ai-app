@@ -47,6 +47,21 @@ export function signedImageUrl(path: string, width: number, now = Date.now()) {
   return `${endpoint}/${pathWithQuery}&ik-t=${expire}&ik-s=${signature}`;
 }
 
+/**
+ * A small WebP copy for the PDF report (embedded in the document, so its format must be known and
+ * transparency kept). Private files are signed like signedImageUrl; public face photos aren't.
+ */
+export function reportImageUrl(path: string, width: number, isPublic = false, now = Date.now()) {
+  const px = WIDTH_BUCKETS.find((w) => w >= width) ?? WIDTH_BUCKETS[WIDTH_BUCKETS.length - 1];
+  const transform = `w-${px},c-at_max,q-75,f-webp`;
+  if (isPublic) return publicImageUrl(path, transform);
+  const { privateKey, endpoint } = config();
+  const pathWithQuery = `${path.replace(/^\//, "")}?tr=${transform}`;
+  const expire = signedExpiry(now);
+  const signature = createHmac("sha1", privateKey).update(pathWithQuery + String(expire)).digest("hex");
+  return `${endpoint}/${pathWithQuery}&ik-t=${expire}&ik-s=${signature}`;
+}
+
 /** Full-size signed URL (no resize), for reading a file back on the server or handing it to OpenAI. */
 export function signedOriginalUrl(path: string, transform = "orig-true") {
   const { privateKey, endpoint } = config();

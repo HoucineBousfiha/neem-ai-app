@@ -15,6 +15,7 @@ import { useThemeColors } from "@/theme/colors";
 
 import { ActionCard } from "./action-card";
 import { LeafBadge } from "./leaf-badge";
+import { ReportCard } from "./report-card";
 
 const THUMB = 48;
 
@@ -116,6 +117,8 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
                 return <ProductCard key={attachment.product.scanId} product={attachment.product} />;
               case "scan_product":
                 return <ScanCard key="scan" onScan={handlers.onScan} />;
+              case "report":
+                return <ReportCard key={`report-${attachment.kind}-${attachment.days}`} report={attachment} />;
             }
           })}
         </Animated.View>

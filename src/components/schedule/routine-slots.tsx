@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { GlassSurface } from "@/components/glass/glass-surface";
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ProductThumb } from "@/components/routine/product-thumb";
 import { productDetails } from "@/components/routine/routine-text";
 import { completionKey, type DateKey, reminderOf, type Slot, SLOTS, type Task } from "@/lib/routine-schedule";
@@ -100,8 +100,11 @@ export function RoutineSlots({
     <View className="gap-5">
       {overdueTasks.length > 0 && (
         <Animated.View key="overdue" entering={motion.fadeIn} exiting={motion.fadeOut} layout={motion.layout}>
-          <View className="mb-2.5 flex-row items-center gap-2 px-1">
-            <SymbolView name={{ ios: "clock.badge.exclamationmark", android: "schedule" }} size={18} tintColor={colors.warning} />
+          <View className="mb-2.5 flex-row items-center gap-2.5 px-1">
+            {/* Quiet, neutral glass for the clock and the count: the warm card below carries the attention. */}
+            <View className={`h-[26px] w-[26px] items-center justify-center rounded-full ${GLASS_LITE}`}>
+              <SymbolView name={{ ios: "clock", android: "schedule" }} size={13} weight="semibold" tintColor={colors.foregroundMuted} />
+            </View>
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={1.2}
@@ -109,13 +112,22 @@ export function RoutineSlots({
             >
               {t("schedule.overdue")}
             </Text>
-            <View className="min-w-[24px] items-center rounded-full bg-warning/15 px-2 py-0.5">
-              <Text maxFontSizeMultiplier={1.3} className="font-sans-semibold text-[13px] text-warning">
+            <View className={`h-6 min-w-[26px] items-center justify-center rounded-full px-2 ${GLASS_LITE}`}>
+              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[13px] text-foreground-muted">
                 {overdueTasks.length}
               </Text>
             </View>
           </View>
           <GlassSurface radius={24} className="py-1.5">
+            {/* A warm glow washing in from the corner and a hairline amber rim: this card needs you. */}
+            <View
+              pointerEvents="none"
+              className="absolute inset-0 rounded-[24px] border"
+              style={{
+                borderColor: `${colors.attention}38`,
+                experimental_backgroundImage: `linear-gradient(135deg, ${colors.attention}24 0%, ${colors.attention}0A 45%, ${colors.attention}00 75%)`,
+              }}
+            />
             {rows(overdueTasks, true)}
           </GlassSurface>
         </Animated.View>
@@ -213,7 +225,7 @@ function TaskRow({
     color: interpolateColor(progress.value, TEXT_TURN, [colors.heading, colors.onBrand]),
   }));
   const detailStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(progress.value, TEXT_TURN, [overdue ? colors.warning : colors.foregroundMuted, `${colors.onBrand}C7`]),
+    color: interpolateColor(progress.value, TEXT_TURN, [overdue ? colors.attention : colors.foregroundMuted, `${colors.onBrand}C7`]),
   }));
   const pressedScale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressedScale.value }] }));
@@ -259,7 +271,7 @@ function TaskRow({
               </Animated.Text>
             )}
           </View>
-          {!upcoming && <CheckCircle done={done} progress={progress} />}
+          {!upcoming && <CheckCircle done={done} progress={progress} overdue={overdue} />}
         </View>
       </Animated.View>
     </Pressable>
@@ -271,7 +283,7 @@ function TaskRow({
  * fills (on the forest water, a forest disc would vanish), with a small pop when it is ticked
  * (only when it changes, not on first show; none with Reduce Motion).
  */
-function CheckCircle({ done, progress }: { done: boolean; progress: SharedValue<number> }) {
+function CheckCircle({ done, progress, overdue = false }: { done: boolean; progress: SharedValue<number>; overdue?: boolean }) {
   const colors = useThemeColors();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
@@ -290,7 +302,8 @@ function CheckCircle({ done, progress }: { done: boolean; progress: SharedValue<
 
   const circleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    borderColor: interpolateColor(progress.value, TEXT_TURN, [`${colors.foregroundSubtle}99`, colors.onBrand]),
+    // Overdue: an amber ring, a hint that this is the one to tick.
+    borderColor: interpolateColor(progress.value, TEXT_TURN, [overdue ? `${colors.attention}B3` : `${colors.foregroundSubtle}99`, colors.onBrand]),
   }));
   // The cream disc and its check arrive once the water has reached the check.
   const fillStyle = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [0.45, 0.8], [0, 1], "clamp") }));

@@ -11,12 +11,19 @@ export type AssistantActionInput =
   | { kind: "pause_routine" | "resume_routine"; routineId: string; productName: string; productBrand: string | null }
   | { kind: "complete_task"; routineId: string; productName: string; productBrand: string | null; slot: "morning" | "evening"; date: string };
 
+/**
+ * A Skincare Report the assistant prepared: which one. The PDF is made on the phone from the user's
+ * records when they tap the card (so it always shows their latest data), never by the assistant.
+ */
+export type AssistantReportCard = { kind: "complete" | "period"; days: 7 | 30 | 90 | null };
+
 /** What a message shows under its text, stored as references and filled in each time it's read. */
 export type AssistantAttachment =
   | { type: "action"; actionId: string }
   | { type: "simulation"; simulationId: string }
   | { type: "product"; scanId: string }
-  | { type: "scan_product" };
+  | { type: "scan_product" }
+  | ({ type: "report" } & AssistantReportCard);
 
 export type AssistantActionDto = {
   id: string;
@@ -52,7 +59,8 @@ export type AssistantAttachmentDto =
   | { type: "action"; action: AssistantActionDto }
   | { type: "simulation"; simulation: AssistantSimulationCard }
   | { type: "product"; product: AssistantProductCard }
-  | { type: "scan_product" };
+  | { type: "scan_product" }
+  | ({ type: "report" } & AssistantReportCard);
 
 export type AssistantMessageDto = {
   id: string;
