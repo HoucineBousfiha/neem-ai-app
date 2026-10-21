@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 
 import i18n from "@/i18n";
 import { categoryUsagePlan } from "@/lib/routine-schedule";
-import { type Routine, routineImagePath } from "@/lib/routines";
+import { isLegacySample, type Routine, routineImagePath } from "@/lib/routines";
 
 /** Weeks start on Monday in Neem's pickers and on My Schedule. */
 export const FIRST_WEEKDAY = 1;
@@ -29,7 +29,7 @@ export function routineProduct(routine: Routine) {
     label: routine.label ?? categoryUsagePlan(routine.productCategory),
     imagePath: routineImagePath(routine),
     photoUrl: routine.productPhotoUrl,
-    // Saved without a catalog product: it came from the sample that stands in for analysis.
-    sample: routine.productId === null,
+    // Only routines saved from the early placeholder; a scanned product without a catalog entry is real.
+    sample: isLegacySample(routine),
   };
 }

@@ -10,7 +10,7 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryName, WEEK_ORDER } from "@/components/routine/routine-text";
 import { reminderOf, type Slot, SLOTS } from "@/lib/routine-schedule";
 import { useApi } from "@/lib/api";
-import { type Routine, routineForProduct, routineImagePath, routineImageSource, simulationProduct } from "@/lib/routines";
+import { isLegacySample, type Routine, routineForProduct, routineImageSource, simulationProduct } from "@/lib/routines";
 import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -88,7 +88,7 @@ export function ProductShelf({ routines }: { routines: Routine[] }) {
 }
 
 /** The newest simulation in History, refreshed whenever the screen comes back into focus. */
-function useLatestSavedSimulation() {
+export function useLatestSavedSimulation() {
   const api = useApi();
   const widths = useImageWidths();
   const [latest, setLatest] = useState<SimulationDto | null>(null);
@@ -109,11 +109,10 @@ function useLatestSavedSimulation() {
 function ProductCard({ routine, width }: { routine: Routine; width: number }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const imagePath = routineImagePath(routine);
   const imageSize = width - 16;
   const image = routineImageSource(routine, imageSize);
   const paused = routine.status === "paused";
-  const sample = routine.productId === null && imagePath !== null && !routine.productImagePath;
+  const sample = isLegacySample(routine);
 
   const times = SLOTS.filter((slot) => routine[slot]);
   const frequency =

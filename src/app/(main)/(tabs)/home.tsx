@@ -8,7 +8,7 @@ import Animated from "react-native-reanimated";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { FIRST_WEEKDAY } from "@/components/routine/routine-text";
 import { DaySummaryCard } from "@/components/schedule/day-summary-card";
-import { ProductShelf } from "@/components/schedule/product-shelf";
+import { ProductShelf, useLatestSavedSimulation } from "@/components/schedule/product-shelf";
 import { RoutineSlots } from "@/components/schedule/routine-slots";
 import { ScheduleSkeleton, SlotsSkeleton } from "@/components/schedule/schedule-skeleton";
 import { WeekStrip } from "@/components/schedule/week-strip";
@@ -32,7 +32,7 @@ import {
   toDateKey,
   weekOf,
 } from "@/lib/routine-schedule";
-import { useRoutineActions, useRoutines } from "@/lib/routines";
+import { simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
 import { useMinuteClock } from "@/lib/use-minute-clock";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -242,12 +242,17 @@ export default function Home() {
   );
 }
 
-/** No routine yet: set one up for the saved simulation's product, or scan a product first. */
+/**
+ * No routine yet: set one up for the latest saved simulation's product (named on the button), or scan
+ * a product first. While that simulation is still loading, the button waits rather than guessing.
+ */
 function EmptySchedule() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { savedSimulationAt } = useAccount();
   const hasSimulation = savedSimulationAt !== null;
+  const latest = useLatestSavedSimulation();
+  const product = latest ? simulationProduct(latest) : null;
 
   return (
     <GlassSurface radius={26} className="items-center px-6 py-8">
@@ -267,8 +272,11 @@ function EmptySchedule() {
       <View className="mt-5">
         <PrimaryButton
           compact
-          label={t(hasSimulation ? "schedule.setUp" : "schedule.scan")}
-          onPress={() => router.push(hasSimulation ? "/routine-setup" : "/scan-product")}
+          label={latest && product?.name ? t("schedule.setUpFor", { product: product.name }) : t(hasSimulation ? "schedule.setUp" : "schedule.scan")}
+          disabled={hasSimulation && !latest}
+          onPress={() =>
+            latest ? router.push({ pathname: "/routine-setup", params: { simulationId: latest.id } }) : router.push("/scan-product")
+          }
         />
       </View>
     </GlassSurface>

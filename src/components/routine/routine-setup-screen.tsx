@@ -9,7 +9,6 @@ import {
   I18nManager,
   Platform,
   Pressable,
-  ScrollView,
   Switch,
   Text,
   useWindowDimensions,
@@ -20,7 +19,10 @@ import Animated, {
   FadeInDown,
   FadeOut,
   LinearTransition,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
   ZoomIn,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -214,16 +216,27 @@ export function RoutineSetupScreen({
     // On success the screen is left by onSubmit's caller, so `saving` stays on until then.
   };
 
+  // Pulled down past the top (iOS bounce), the header photo, its text and the sheet behind the cards
+  // are moved back by the same distance, so they stay where they are: only the cards follow the finger.
+  // Scrolling up is unchanged (offsets above zero aren't touched).
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  const pinned = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(scrollY.value, 0) }] }));
+
   return (
     <View className="flex-1 bg-canvas">
-      <ScrollView
+      <Animated.ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
       >
-        {/* Header: back, title and subtitle over the sunlit leaves. */}
-        <View className="overflow-hidden" style={{ paddingTop: insets.top + 8, paddingBottom: HEADER_OVERLAP + cardHeight / 2 + 24 }}>
+        {/* Header: back, title and subtitle over the sunlit leaves. Stays put when pulled past the top. */}
+        <Animated.View className="overflow-hidden" style={[{ paddingTop: insets.top + 8, paddingBottom: HEADER_OVERLAP + cardHeight / 2 + 24 }, pinned]}>
           <Image
             source={headerPhoto(width, colorScheme)}
             // Its own size from the top, cropped by the header: sized to the header instead, iOS drew
@@ -266,7 +279,7 @@ export function RoutineSetupScreen({
               </Text>
             </Animated.View>
           </View>
-        </View>
+        </Animated.View>
 
         {/* The product card sits on the line between the photo and the sheet: half over each. */}
         <Animated.View
@@ -277,11 +290,14 @@ export function RoutineSetupScreen({
           <ProductCard product={product} photoUri={photoUri} paused={status?.paused ?? false} />
         </Animated.View>
 
-        {/* The settings sit on a sheet whose rounded top corners overlap the header photo. */}
+        {/* The settings sit on a sheet whose rounded top corners overlap the header photo. The sheet is
+            its own layer behind the cards: pulled past the top, it stays put with the header, and only
+            the cards follow the finger. */}
         <View
-          className="gap-4 rounded-t-[32px] bg-canvas"
+          className="gap-4"
           style={{ paddingHorizontal: STEP_PADDING_X, marginTop: -cardHeight / 2, paddingTop: cardHeight / 2 + 16 }}
         >
+          <Animated.View pointerEvents="none" className="absolute inset-0 rounded-t-[32px] bg-canvas" style={pinned} />
           {status?.paused && (
             <Animated.View entering={motion.fadeIn} exiting={motion.fadeOut} layout={motion.layout}>
               <Notice
@@ -372,7 +388,7 @@ export function RoutineSetupScreen({
             </Section>
           </Animated.View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View style={{ paddingHorizontal: STEP_PADDING_X, paddingBottom: insets.bottom + 8, paddingTop: 8 }}>
         {/* The settings fade out behind the buttons instead of running into them. */}

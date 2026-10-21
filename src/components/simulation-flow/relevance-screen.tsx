@@ -10,6 +10,7 @@ import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { openAiReport } from "@/lib/ai-report";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { currentLanguage } from "@/i18n";
@@ -31,7 +32,7 @@ import { EASE_OUT, useCountUp, useMotion } from "@/theme/motion";
 
 import { alertFlowError } from "./flow-errors";
 import { matchLabel } from "./product-analysis-screen";
-import { ProductCard, SectionTitle, StatusPill } from "./parts";
+import { ProductCard, ReportLink, SectionTitle, StatusPill } from "./parts";
 
 /**
  * Product & skin relevance: how the product lines up with each concern of the profile (a match
@@ -190,6 +191,13 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
               <Text maxFontSizeMultiplier={1.3} className="mt-3 text-left font-sans text-[12px] leading-[17px] text-foreground-muted">
                 {t("relevance.disclaimer")}
               </Text>
+              {/* The score and its reasons are AI output: they can be reported from here. */}
+              {scan && (
+                <ReportLink
+                  label={t("relevance.reportProblem")}
+                  onPress={() => openAiReport({ about: "relevance", id: scan.id, label: scan.product.name ?? scan.product.brand })}
+                />
+              )}
             </>
           )}
         </View>

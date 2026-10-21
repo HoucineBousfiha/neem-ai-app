@@ -9,7 +9,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 - **Promise:** "See what your skincare journey could look like before you start."
 - **Core loop:** Choose face → Describe skin → Scan product → Simulate → Explore Day 0/30/60/90 → Try another product.
 - **User:** skincare-curious consumers deciding whether a product is worth trying. No face upload in v1.
-- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, treatment plans, web app. (A Neem Plus **assistant** was added later: see M9.) (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
+- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, treatment plans, web app. (A Neem Plus **assistant** was added later, with voice input and a PDF **Skincare Report**: see M7 and M9.) (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
 - **Platforms:** iOS + Android (dev builds via EAS; Expo Go not sufficient).
 - **Languages:** English, French, Arabic (full RTL). Picked on the welcome screen **before auth**; AI-generated text is produced in the selected language (brand/product names as printed, ingredients in INCI).
 
@@ -40,6 +40,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 ```
 Expo app (src/app, Expo Router)
  ├─ Clerk Expo SDK (session JWT) · RevenueCat SDK · expo-camera · expo-image · Sentry RN
+ ├─ on the device only: expo-print + expo-sharing (Skincare Report PDF) · expo-speech-recognition (assistant voice input)
  └─ calls → Expo Router API routes (src/app/api/**/+api.ts) on EAS Hosting
               ├─ verify Clerk JWT on every request
               ├─ Neon Postgres (serverless driver)
@@ -95,7 +96,7 @@ Planned, not built yet: `events` (id, user_id, name, props jsonb, created_at) fo
 Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, uneven_tone, redness, dryness, uneven_texture, large_pores} (the chips), plus {flaking, dullness} read only from the description; severity ∈ {mild, moderate, high}.
 
 ## Progress checklist
-Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-19: lint, typecheck and the unit tests (152) pass.
+Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-20: lint, typecheck and the unit tests (167) pass.
 
 **M0 — Foundations**
 - [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
@@ -113,7 +114,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **M2 — Face & skin**
 - [x] Face models seeded from ImageKit into `face_models` (`npm run db:seed`). V1 ships 2 faces (1 woman, 1 man); the ~12 curated faces are still to come
 - [x] Choose model screen (Women/Men tabs)
-- [x] Describe skin (text + chips) → OpenAI structured parse
+- [x] Describe skin (text + chips) → OpenAI structured parse. The "Dictate" icon there isn't live yet (the assistant's voice input, `use-dictation.ts`, can power it)
 - [x] Skin profile review + edit
 - [x] Personalized Day 0: the face edited to show the user's skin, made in the background as soon as the profile exists (`personalize-face`), cached per face + concerns (`personalized_faces`), with an original-vs-yours compare
 
@@ -127,7 +128,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **M4 — Simulation**
 - [x] Inngest `simulation/requested` pipeline (free-credit/Plus checks, personalized Day 0 from the immutable face photo, independent Day 30/60/90 edits, retry of missing frames)
 - [x] Fair-use cap + 1 concurrent generation per user
-- [x] Preparing-simulation screen (polling, progressive frames). Neem Plus moves on to the result as soon as Day 90 exists (about 35 s); Day 30 and 60 fill in on the viewer
+- [x] Preparing-simulation screen (polling, progressive frames), redesigned from `design/ai-simulation-screen` for both the free and the Plus flow (`preparing-view.tsx`): the Neem lockup, the face in a glowing neon ring with drifting light points and a sweeping arc, the product in its own glowing bubble (`scan-orb.tsx`), the run's real steps as a timeline (skin analysis = Day 0, product analysis = the plan, simulation = the days, results; `journey-steps.tsx`), the liquid-glass Notify me capsule with a switch (`notify-ready.tsx`) and "Advanced care. Personalized for you."; Neem Plus has Go home at the top end. Still with Reduce Motion; light, dark and RTL checked on the simulator with sample data (no simulation run). Neem Plus moves on to the result as soon as Day 90 exists (about 35 s); Day 30 and 60 fill in on the viewer
 - [x] Simulation viewer (crossfade slider + split compare, RTL-safe)
 - [x] Timeline summary + disclaimers
 
@@ -135,7 +136,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Save result + History list (every simulation is saved automatically once Day 90 exists)
 - [x] History is view-only: a reopened simulation shows the viewer and the timeline summary, with no routine step
 - [ ] Compare two simulations (Plus): only listed in the paywall's Free vs Plus table, not built
-- [ ] Detailed timeline insights (Plus): only listed in the paywall's Free vs Plus table, not built
+- [ ] Detailed timeline insights (Plus): not built, and no longer listed in the paywall's Free vs Plus table
 - [x] Free simulation = Day 0 + Day 90 only; Day 30/60 locked and blurred, unlocked by Plus from the paywall's Free vs Plus table
 
 **M6 — Monetization**
@@ -154,12 +155,13 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **M7 — Settings & compliance**
 - [x] Profile/settings: language and appearance (Light/Dark/System) in the side menu; subscription details, manage and restore on the profile; delete account (data + ImageKit images, `delete-user`)
 - [ ] `events` funnel logging: no `events` table yet
-- [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done; Terms, Privacy Policy and Help & Support hosted on the website and linked from the app (`EXPO_PUBLIC_TERMS_URL` / `_PRIVACY_URL` / `_SUPPORT_URL`). Still needed: legal placeholders filled (entity, address, governing law, retention; `website/lib/site.ts`), attorney review (`website/LEGAL_REVIEW.md`), App Store privacy labels / Play Data safety, store metadata
+- [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done; Terms, Privacy Policy and Help & Support hosted on the website and linked from the app (`EXPO_PUBLIC_TERMS_URL` / `_PRIVACY_URL` / `_SUPPORT_URL`). Kept in step with the app (Skincare Report, voice input, AI-content reporting; `website/LEGAL_REVIEW.md` audited 2026-10-20). Still needed: legal placeholders filled (entity, address, governing law, retention; `website/lib/site.ts`), attorney review, App Store privacy labels / Play Data safety (incl. how to declare on-device speech recognition), store metadata
 - [x] Profile: change or remove the profile photo (stored by Clerk) and edit the name, shown at once while Clerk saves (`src/lib/profile-edits.ts`, `edit-profile`)
 - [x] Menu: Support (Help & Support, Report a problem, Rate Neem, Share Neem), Privacy & legal, app version. "Rate Neem" opens the store's review page (hidden on iOS until `EXPO_PUBLIC_APP_STORE_ID` is set)
 - [x] Privacy center: what Neem keeps, notifications, name and photo, request a copy of the data (email), legal documents, delete account (`privacy-center`)
-- [x] Skincare Report (PDF, Neem Plus; `/api/report` answers 402 for Neem Free, whose menu row and History card open the paywall instead, the card wearing the Plus badge): "Skincare Report" in the menu (Your skin) and a card at the top of History open one bottom sheet (`skincare-report`, a transparent modal route drawing the app's own sheet: backdrop, slide-up, solid cream surface; closes from the backdrop, the ✕ or Android back, but not while a PDF is being made). Complete report (all history) or Periodic Journey Report (last 7/30/90 local days, 30 by default; the current profile and routine shown as a labelled snapshot). `GET /api/report` reads only the user's own records (no model calls, no generation; simulations use their frozen profile); the app embeds print-sized WebP images, lays out the HTML (`src/lib/report/`) and prints it on the phone with `expo-print`, then opens the share sheet (`expo-sharing`) or the system preview. Files stay in a private cache folder and are deleted when the screen closes
-- [ ] Skincare Report device QA (iOS/Android × EN/FR/AR, Light/Dark): needs a new development build for `expo-print`, `expo-sharing` and `expo-asset`
+- [x] Skincare Report (PDF, Neem Plus; `/api/report` answers 402 for Neem Free, whose menu row and History card open the paywall instead, the card wearing the Plus badge): "Skincare Report" in the menu (Your skin) and a card at the top of History open one bottom sheet (`skincare-report`, a transparent modal route drawing the app's own sheet: backdrop, slide-up, solid cream surface; closes from the backdrop, the ✕ or Android back, but not while a PDF is being made). Complete report (all history) or Periodic Journey Report (last 7/30/90 local days, 30 by default; the current profile and routine shown as a labelled snapshot). `GET /api/report` reads only the user's own records (no model calls, no generation; simulations use their frozen profile); the app embeds print-sized WebP images, lays out the HTML (`src/lib/report/`) and prints it on the phone with `expo-print`, then opens the share sheet (`expo-sharing`) or the system preview. The PDF: the Neem lockup with its tagline on the cover, one faint Neem watermark per page, and page-sized sheets laid out by a script in the print view (tables split by row with their header repeated; iOS sheets drawn at WebKit's 1.25 print scale; Android's print view runs no script and keeps the plain flow). Each run has its own private cache folder, deleted when the PDF is replaced or its screen or card closes; runs older than an hour are swept. The History card reads as a download: "Download PDF" with what can be chosen
+- [x] Skincare Report checked on an iPhone in EN, FR and AR (layout, pages, watermark, share sheet)
+- [ ] Skincare Report on Android (plain flow without the watermark) and in Dark mode on the sheet
 - [x] Report a problem: topic, description and optional screenshot sent as Sentry user feedback, with an email fallback (`report-problem`)
 
 **M9 — Neem Assistant (Neem Plus)** (not in the original spec)
@@ -170,7 +172,8 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Skincare Report from the assistant: asked for a report, summary or PDF of their skincare or journey, it calls `prepare_report` (complete, or the last 7/30/90 days) and shows a report card; "Create PDF" makes it on the phone from the latest records (same code as the report sheet, `useReportPdf`), with the wait in the card, then the share sheet. "Make my skincare report" is one of the suggestions
 - [x] Account deletion removes the assistant's conversations, messages and actions
 - [x] Voice input in the assistant (`expo-speech-recognition`, `src/lib/use-dictation.ts`): a microphone in the message field; the first tap asks for the microphone (and speech recognition on iOS), with Settings offered once it's refused. While listening, the field becomes a bar with the words as they're recognized, a live waveform from the microphone level (`voice-wave.tsx`, UI thread) and cancel / done; the text then lands in the field to check before sending. Spoken language apart from the app's: a pill in the listening bar (EN / FR / عربي, tap for the next; remembered; switching mid-sentence keeps the words), starting from the last one used, else the app's; on Android 14+ with all three installed, Google's automatic switch between them moves the pill too. On the device when the language is installed there (else Apple's or Google's speech service); Neem never gets the audio. Stops on its own after 60 s. Image picker's `microphonePermission: false` (which blocked RECORD_AUDIO app-wide) now carries the microphone text; FR/AR iOS prompts in `languages/`
-- [ ] Voice input device QA (iOS/Android × EN/FR/AR, permission refused, no speech services): needs a new development build
+- [x] Voice input checked on an iPhone (live text, waveform, speaking another language than the app's with the pill)
+- [ ] Voice input on Android, and with the permission refused or speech services turned off
 - [ ] Visual QA of the full-screen assistant in Light, Dark and Arabic (needs the dev server)
 
 **M8 — Release readiness**
@@ -185,10 +188,14 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Instant buttons: no spinner on buttons; the wait shows on the next screen (exceptions: sign-in codes, purchases)
 - [x] No spinners anywhere: content loads show skeletons in the shape of the content; short in-place waits show pulsing dots (`src/components/skeleton/`)
 - [x] Edit routine header photo: night version in dark mode (`edit-routine-dark.png`), sunlit version in light mode
+- [x] Routine setup/edit: pulled down past the top (iOS bounce), the header photo, its text and the rounded sheet stay put; only the cards follow the finger
+- [x] Account loading illustration: the skin-analysis scene of `design/neem-welcome-illustration.svg` (scan sweep, analysis mesh with pulsing points, scan frame, floating Neem leaf, forms and droplet), ported to `welcome-illustration.tsx` on one UI-thread clock, light and dark tokens, still with Reduce Motion, not mirrored in Arabic
 
 **Observability** (not in the original spec)
 - [x] Sentry user feedback from Report a problem (topic tag, screenshot, replay when one was recorded)
+- [x] Report AI content (App Store / Google Play): "Report a problem with this simulation" in the simulation's About sheet (with the day on screen), a "Report a problem with this…" link under every other AI output (timeline summary, skin profile, product analysis, relevance) and "Report this reply" under each stored Neem Assistant reply, through `src/lib/ai-report.ts` to Report a problem. Each subject has its own reasons, always with "Offensive or inappropriate"; a reason is enough (the note is optional). Sentry user feedback tagged `area:ai_content`, `ai.report`, `ai.issue` and the id (`simulation.id`, `profile.id`, `scan.id`, `assistant.message_id`); an assistant reply's text is attached; the email fallback carries the id too. `simulation.id:<id>` finds every report on a simulation
 - [x] Billing trail: purchase and restore outcomes (app) and Plus refreshes / RevenueCat webhooks (server) as Sentry logs; billing errors as issues, tagged `area:billing`
+- [x] Quieter development logs: push registration is skipped on the iOS Simulator (no APNs there); RevenueCat isn't configured twice after a JavaScript reload (`Purchases.isConfigured`)
 - [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, `assistant`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
 
 **Website** (`website/`, not in the original spec)
@@ -197,7 +204,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [ ] Custom domain, and French/Arabic versions of the site
 
 **v1.1**
-- [x] Push notification "your result is ready": a bell on the Preparing screen turns it on or off (`/api/simulations/[id]/notify` POST/DELETE, `notify_when_ready`). Preparing has no way back (no back button, swipe or Android back); Neem Plus gets "Go home" while the run continues
+- [x] Push notification "your result is ready": the Notify me capsule on the Preparing screen turns it on or off (`/api/simulations/[id]/notify` POST/DELETE, `notify_when_ready`). Preparing has no way back (no back button, swipe or Android back); Neem Plus gets "Go home" while the run continues
 - [ ] Android tab navigation (design pending; iOS uses native tabs)
 
 ## 6. Delivery
@@ -217,11 +224,11 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 6. Severity scale is mild/moderate/high (matches the mockup).
 7. Skin parsing and product analysis run synchronously. Only the simulation runs in Inngest.
 8. Only high-confidence products are written to the shared `products` cache. User corrections stay on that user's scan.
-9. Raw product photos are deleted after 30 days. Extracted data and the product thumbnail are kept.
+9. Raw product photos are deleted after 30 days. Extracted data and the product thumbnail are kept. *(Not built: photos are kept until the account is deleted, which is what the Privacy Policy says.)*
 10. Fair-use cap defaults: 10/day, 100/month. Example prices: $49.99/yr and $9.99/mo (final prices are set in the stores).
 11. Custom paywall UI rather than RevenueCat's prebuilt paywall.
-12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights).
-13. A "not medical advice" disclaimer appears on relevance, the simulation and the save screen, plus a one-time acknowledgement before the first simulation.
+12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights). *(Compare and detailed insights aren't built yet; see M5.)*
+13. A "not medical advice" disclaimer appears on relevance, the simulation and the save screen, plus a one-time acknowledgement before the first simulation. *(The disclaimers are in; the one-time acknowledgement isn't built.)*
 
 ## OPEN RISKS
 1. **Identity consistency and subtlety of OpenAI image edits.** The whole product depends on it. Spike in week 1: run 1 face × 3 profiles × 3 products and judge drift, realism and cost. Without a fallback image vendor, a weak result blocks launch.

@@ -4,8 +4,10 @@ Internal document, not published. It backs the drafts in `app/terms/page.tsx` an
 `app/privacy/page.tsx` with evidence from the app's code, lists what code can't tell us, and flags
 assumptions. **Both drafts must be reviewed by a qualified attorney before publication.**
 
-Audited against the repository on 20 October 2026 (commit `8a5145f` plus the Skincare Report changes on the
-`neem-ai-assistant` branch). Paths are relative to the repo root.
+Audited against the repository on 20 October 2026 (commit `8a5145f` plus the uncommitted work on the `neem-ai-assistant`
+branch: Skincare Report, voice input, AI-content reporting, the redesigned Preparing screen). Paths are relative to the repo root.
+Nothing added since needs a new third party, table or data type: the PDF and speech recognition run on the device, and reports
+use the existing Sentry user feedback.
 
 ---
 
@@ -132,6 +134,11 @@ Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or 
 - **Voice input.** Speech recognition is a device/OS service; when it isn't on-device, audio goes to Apple or Google under their terms, not
   to Neem. The policy says so. Check the App Store and Play labels: Neem itself collects no audio (only the resulting text, already
   covered as assistant messages), but confirm how the stores want OS-provided speech recognition declared.
+- **Reporting AI content** (App Store and Google Play expect an in-app way to report generative AI output): every AI output has a
+  report entry where it's shown: simulation (About sheet), timeline summary, skin profile, product analysis, relevance, and each
+  Neem Assistant reply. Reports go to Sentry user feedback tagged `ai.report`, `ai.issue` and the content's id; "Offensive or
+  inappropriate" is always a choice. A reported assistant reply's text is attached (disclosed in the policy). There is no content
+  shared between users, so blocking users doesn't apply. Make sure someone reviews these reports promptly.
 - The privacy policy discloses the **Sentry session replay**. Make sure App Store privacy labels and the Google Play Data safety form match ("Diagnostics", "User content: photos", "Identifiers: user ID", no tracking). The Skincare Report adds no collected data type (the PDF is made and kept on the device, and only shared by the user), so it doesn't change these.
 
 ## 4. Keeping the documents accurate

@@ -22,6 +22,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 import { CompareViewer, type FaceGeometry, type FaceLayout } from "@/components/simulation/compare-viewer";
 import { DaySlider, SNAP_SPRING } from "@/components/simulation/day-slider";
 import { AboutSheet } from "@/components/simulation/about-sheet";
+import { openAiReport } from "@/lib/ai-report";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
@@ -312,14 +313,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
             simulation
               ? () => {
                   setAboutOpen(false);
-                  router.push({
-                    pathname: "/report-problem",
-                    params: {
-                      simulationId: simulation.id,
-                      day: String(day),
-                      product: simulation.product.name ?? simulation.product.brand ?? "",
-                    },
-                  });
+                  openAiReport({ about: "simulation", id: simulation.id, day, label: simulation.product.name ?? simulation.product.brand });
                 }
               : undefined
           }
