@@ -85,7 +85,7 @@ export function Features() {
             <article className="glass glass-sheen flex h-full flex-col rounded-[28px] p-7 sm:p-9">
               <h3 className="font-display text-[26px] font-semibold text-heading">Your skin profile</h3>
               <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">
-                Describe your skin in your own words, or select from concern chips. AI turns it into a detailed skin profile.
+                Describe your skin in your own words, typed or spoken, or select from concern chips. AI turns it into a detailed skin profile.
               </p>
 
               <div className="mt-7">

@@ -4,10 +4,11 @@ Internal document, not published. It backs the drafts in `app/terms/page.tsx` an
 `app/privacy/page.tsx` with evidence from the app's code, lists what code can't tell us, and flags
 assumptions. **Both drafts must be reviewed by a qualified attorney before publication.**
 
-Audited against the repository on 20 October 2026 (commit `8a5145f` plus the uncommitted work on the `neem-ai-assistant`
-branch: Skincare Report, voice input, AI-content reporting, the redesigned Preparing screen). Paths are relative to the repo root.
-Nothing added since needs a new third party, table or data type: the PDF and speech recognition run on the device, and reports
-use the existing Sentry user feedback.
+Audited against the repository on 21 October 2026 (commit `d23931e` plus the uncommitted work on `main`: voice input when
+describing the skin, Compare side by side, the report of a single simulation, the redesigned History tab, the product shown in a
+simulation's About sheet). Paths are relative to the repo root. Nothing added since needs a new third party, table or data type:
+the PDF and speech recognition run on the device, the comparison only shows the user's own saved simulations, and reports use
+the existing Sentry user feedback.
 
 ---
 
@@ -36,7 +37,7 @@ use the existing Sentry user feedback.
 | Shared product catalog: brand, name, category only, never the user's photo | `src/lib/server/product-scans.ts:93-112` |
 | AI output localized (EN/FR/AR) | `src/db/schema.ts:273, 374`; `src/app/api/me+api.ts:5` |
 | In-app disclaimers: "not medical advice", "not a medical diagnosis" | `src/i18n/locales/en.ts:325, 371, 380, 442-443, 649` |
-| Voice input in the Neem Assistant only: the OS speech recognizer (Apple SFSpeechRecognizer / Android SpeechRecognizer) through `expo-speech-recognition`, on-device when the locale is installed, otherwise Apple's or Google's service; Neem never receives audio, only the text the user sends. Microphone (and iOS speech recognition) permission asked on first use, with EN/FR/AR prompts. The describe-skin "Dictate" icon is still not live | `src/lib/use-dictation.ts`, `src/components/assistant/composer.tsx`; `app.json` (`expo-speech-recognition` plugin, image picker `microphonePermission`), `languages/*.json`; `src/components/simulation-flow/describe-skin-screen.tsx` |
+| Voice input in the Neem Assistant and when describing the skin: the OS speech recognizer (Apple SFSpeechRecognizer / Android SpeechRecognizer) through `expo-speech-recognition`, on-device when the locale is installed, otherwise Apple's or Google's service; Neem never receives audio, only the text the user sends. Microphone (and iOS speech recognition) permission asked on first use, with EN/FR/AR prompts that name both uses. The spoken skin description is added to the typed one before the user continues, like typed text | `src/lib/use-dictation.ts`, `src/components/voice/voice-controls.tsx`, `src/components/assistant/composer.tsx`, `src/components/simulation-flow/describe-skin-screen.tsx`; `app.json` (`expo-speech-recognition` plugin, image picker `microphonePermission`), `languages/*.json` |
 | Camera/photos used only for product photos (permission strings) | `app.json` `expo-camera`, `expo-image-picker` config |
 
 ### Neem Assistant (Neem Plus)
@@ -57,12 +58,13 @@ use the existing Sentry user feedback.
 ### Skincare Report (Neem Plus)
 | Finding | Evidence |
 |---|---|
-| Plus checked on the server; Neem Free gets 402 and the app opens the paywall (menu row, History card, report sheet) | `src/app/api/report+api.ts` (`hasPlus`), `src/components/menu/menu-panel.tsx`, `src/app/(main)/(tabs)/history.tsx`, `src/app/skincare-report.tsx` |
+| Plus checked on the server; Neem Free gets 402 and the app opens the paywall (menu row, History's report button and each card's "Download PDF", report sheet) | `src/app/api/report+api.ts` (`hasPlus`), `src/components/menu/menu-panel.tsx`, `src/app/(main)/(tabs)/history.tsx`, `src/app/skincare-report.tsx` |
 | Read only, user-scoped: account first name, current face and profile, readable scans, routines, completions, saved simulations with frames; no model call, no generation | `src/lib/server/report.ts` (every query filtered by `userId`; no `openai` import) |
 | Images reach the app as signed, print-sized WebP links (same daily expiry as the app's other images); face models are public | `src/lib/server/imagekit.ts` (`reportImageUrl`) |
 | PDF laid out and printed on the device (`expo-print`), shared through the OS share sheet (`expo-sharing`); no new third party | `src/lib/report/generate.ts`, `src/lib/report/html.ts` |
 | Files: one private cache folder per run; images deleted right after embedding; the PDF deleted when replaced or its screen/card closes, and any run older than an hour swept | `src/lib/report/generate.ts` (`deleteReport`, `sweepStaleRuns`), `src/lib/report/use-report-pdf.ts` |
 | Facts only: scans not presented as purchases, reminders not as completed steps, routine history limited to what's stored; simulations from their frozen profile; AI-illustration label and not-medical disclaimer in every PDF | `src/lib/report/select.ts`, `src/lib/report/html.ts`, `src/i18n/locales/en.ts` (`skincareReport.pdf`) |
+| The report of a single saved simulation (History card): the same records and template, narrowed on the device to that simulation, its product's scans and that product's routine; only its images are downloaded | `src/lib/report/select.ts` (`selectSimulationReport`, `reportImages`), `src/lib/report/html.ts` (`simulationReport`), `src/app/skincare-report.tsx` (`simulationId`) |
 | The Neem Assistant can show a report card (`prepare_report`); the tool reads no data, and the PDF is made on the device when the user taps it | `src/lib/server/assistant-prompts.ts`, `src/lib/server/assistant-tools.ts`, `src/components/assistant/report-card.tsx` |
 
 ### Monetization and limits
@@ -75,7 +77,7 @@ use the existing Sentry user feedback.
 | Auto-renewal and 24-hour cancellation copy shown at purchase | `src/i18n/locales/en.ts:128-132` |
 | Restore purchases; manage/cancel in the store | `src/i18n/locales/en.ts:130, 145-150, 167-170` |
 | Prices not in code (from store offerings) | `src/lib/pro-plans.ts`, `src/lib/purchases.tsx` |
-| Plus features as listed in the app's paywall: unlimited simulations (fair use), full timeline, Neem Assistant, Skincare Report, compare (listed, not built yet). New skin profiles anytime is still Plus-only in code (one description for Neem Free), so the Terms keep it even though the paywall no longer lists it | `src/app/paywall/index.tsx` (`ROWS`), `src/lib/server/skin-profiles.ts` (`createSkinProfile`) |
+| Plus features as listed in the app's paywall: unlimited simulations (fair use), full timeline, Neem Assistant, Skincare Report, compare side by side (built: two saved simulations of the same face; Plus is checked in the app, and the screens only read the user's own simulations through the existing routes, so nothing new is stored or sent to an AI model). New skin profiles anytime is still Plus-only in code (one description for Neem Free), so the Terms keep it even though the paywall no longer lists it | `src/app/paywall/index.tsx` (`ROWS`), `src/lib/server/skin-profiles.ts` (`createSkinProfile`), `src/components/compare/` |
 | Fair use: 10 simulations/day, 100/month, one active per user; 30 personalized faces/day | `src/lib/server/simulations.ts:65-66, 394-395`; `src/db/schema.ts:392-395`; `src/lib/server/personalized-faces.ts:30, 77` |
 
 ### Notifications, diagnostics, device storage
@@ -133,7 +135,7 @@ Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or 
   user shares it; the policy and the PDF itself say so.
 - **Voice input.** Speech recognition is a device/OS service; when it isn't on-device, audio goes to Apple or Google under their terms, not
   to Neem. The policy says so. Check the App Store and Play labels: Neem itself collects no audio (only the resulting text, already
-  covered as assistant messages), but confirm how the stores want OS-provided speech recognition declared.
+  covered as assistant messages and skin descriptions), but confirm how the stores want OS-provided speech recognition declared.
 - **Reporting AI content** (App Store and Google Play expect an in-app way to report generative AI output): every AI output has a
   report entry where it's shown: simulation (About sheet), timeline summary, skin profile, product analysis, relevance, and each
   Neem Assistant reply. Reports go to Sentry user feedback tagged `ai.report`, `ai.issue` and the content's id; "Offensive or
@@ -145,7 +147,7 @@ Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or 
 
 Re-check both documents whenever any of these change: data collected (`src/db/schema.ts`), a new
 third-party SDK or API, fair-use limits, the free-credit rules, deletion behavior, or new features
-(e.g. own-face upload, dictation, compare), a change to what the Neem Assistant can read or do
+(e.g. own-face upload), a change to what the Neem Assistant can read or do
 (`src/lib/server/assistant-tools.ts`, `assistant-prompts.ts`), or a change to what the Skincare Report contains or where its files go
 (`src/lib/server/report.ts`, `src/lib/report/`). Own-face upload in particular would bring in biometric
 law (BIPA, GDPR Art. 9) and needs a substantial rewrite.

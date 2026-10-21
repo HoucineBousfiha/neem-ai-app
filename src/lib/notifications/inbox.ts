@@ -3,6 +3,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 
 import { useApi } from "@/lib/api";
+import { sameData } from "@/lib/same-data";
 import type { InboxNotificationDto } from "@/lib/server/notifications";
 
 export type { InboxNotificationDto };
@@ -31,17 +32,7 @@ const AFTER_PUSH_MS = 1500;
 export function useInbox() {
   const api = useApi();
   const state = useSyncExternalStore(subscribe, () => inbox);
-
-  const reload = useCallback(async () => {
-    try {
-      const response = await api("/api/notifications", { headers: { "Cache-Control": "no-cache" } });
-      const body = (await response.json()) as { notifications: InboxNotificationDto[]; unread: number };
-      setInbox({ status: "ready", ...body });
-    } catch (err) {
-      console.warn("Loading notifications failed:", err);
-      if (inbox.status !== "ready") setInbox({ ...inbox, status: "error" });
-    }
-  }, [api]);
+  const reload = useInboxReload();
 
   const send = useCallback(
     (request: Promise<unknown>) =>
@@ -93,12 +84,30 @@ export function useInbox() {
   return { ...state, reload, markRead, remove, readAll, clearAll };
 }
 
+/** Reads the inbox from the server, without subscribing the caller to it. */
+function useInboxReload() {
+  const api = useApi();
+  return useCallback(async () => {
+    try {
+      const response = await api("/api/notifications", { headers: { "Cache-Control": "no-cache" } });
+      const body = (await response.json()) as { notifications: InboxNotificationDto[]; unread: number };
+      // Nothing new: keep the same copy, so its readers don't render again.
+      if (inbox.status === "ready" && sameData({ notifications: inbox.notifications, unread: inbox.unread }, body)) return;
+      setInbox({ status: "ready", ...body });
+    } catch (err) {
+      console.warn("Loading notifications failed:", err);
+      if (inbox.status !== "ready") setInbox({ ...inbox, status: "error" });
+    }
+  }, [api]);
+}
+
 /**
  * Keeps the inbox's count fresh while the app is open: now, each time the app comes back to the
- * foreground, and when a notification arrives. Mounted once, with the side menu.
+ * foreground, and when a notification arrives. Mounted once, with the side menu. It only reloads:
+ * the layout it sits in (around every tab) doesn't render again when the inbox changes.
  */
 export function useInboxRefresh() {
-  const { reload } = useInbox();
+  const reload = useInboxReload();
   useEffect(() => {
     void reload();
     const appState = AppState.addEventListener("change", (next) => next === "active" && void reload());

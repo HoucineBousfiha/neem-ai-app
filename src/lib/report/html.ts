@@ -376,6 +376,29 @@ function simulationCard(env: Env, sim: ReportSimulation) {
 </div>`;
 }
 
+/** A simulation's report: its cover, the simulation itself, its product, and that product's routine. */
+function simulationReport(content: ReportContent, env: Env) {
+  const { t } = env;
+  const sim = content.simulations[0];
+  const meta = [
+    content.data.account.firstName ? t(`${P}.preparedFor`, { name: content.data.account.firstName }) : null,
+    t(`${P}.generatedOn`, { date: env.date(content.generatedAt) }),
+    t(`${P}.savedLine`, { date: env.date(sim.savedAt) }),
+  ].filter(Boolean);
+  const product = content.products[0];
+  return `<div class="cover">
+  <div class="lockup-row"><div class="brand">${coverMark(48)}<div class="brand-text"><span class="brand-name">Neem</span><span class="brand-tagline">${escapeHtml(t("welcome.tagline"))}</span></div></div></div>
+  <h1 class="display" style="margin-top:22px">${escapeHtml(t(`${P}.titleSimulation`))}</h1>
+  <p class="muted" style="margin-top:6px;font-size:11px">${escapeHtml(t(`${P}.taglineSimulation`))}</p>
+  <div class="meta">${meta.map((m) => `<div>${escapeHtml(m)}</div>`).join("")}</div>
+</div>
+<div class="section"><h2 class="display">${escapeHtml(t(`${P}.theSimulation`))}</h2>
+  <div class="notice kn" style="margin:4px 0 12px">${escapeHtml(t(`${P}.simulationsNote`))}</div>${simulationCard(env, sim)}</div>
+<div class="section"><h2 class="display">${escapeHtml(t(`${P}.theProduct`))}</h2>
+  <p class="intro">${escapeHtml(t(`${P}.productIntroSimulation`))}</p>${product ? productCard(env, product) : `<p class="muted">${escapeHtml(t(`${P}.noProductSimulation`))}</p>`}</div>
+${content.routines.length ? routineSection(content, env) : ""}`;
+}
+
 function simulationsSection(content: ReportContent, env: Env) {
   const { t } = env;
   const period = content.range !== null;
@@ -517,17 +540,16 @@ export function reportHtml(content: ReportContent, env: Env) {
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(env.lang)}" dir="${env.dir}">
 <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>${escapeHtml(t("skincareReport.title"))}</title>
+<title>${escapeHtml(content.kind === "simulation" ? t(`${P}.titleSimulation`) : t("skincareReport.title"))}</title>
 <style>${env.fontFace}${page}${CSS}</style></head>
 <body>
 <template id="watermark-template">${logo(420, "wmk")}</template>
 <div id="flow">
-${cover(content, env)}
-${productsSection(content, env)}
-${routineSection(content, env)}
-${journeySection(content, env)}
-${simulationsSection(content, env)}
-${summarySection(content, env)}
+${
+  content.kind === "simulation"
+    ? simulationReport(content, env)
+    : [cover, productsSection, routineSection, journeySection, simulationsSection, summarySection].map((section) => section(content, env)).join("\n")
+}
 <div class="footer keep">
   <p style="font-weight:600;color:var(--forest)">${escapeHtml(t(`${P}.aboutTitle`))}</p>
   <p style="margin-top:2px">${escapeHtml(t(`${P}.disclaimer`))}</p>

@@ -4,7 +4,8 @@
 import { addDays, type DateKey, toDateKey } from "../routine-schedule.ts";
 import type { ReportData, ReportRoutine, ReportScan, ReportSimulation } from "./types.ts";
 
-export type ReportKind = "complete" | "period";
+/** "simulation": one saved simulation, its product and that product's routine (from History). */
+export type ReportKind = "complete" | "period" | "simulation";
 export const PERIOD_DAYS = [7, 30, 90] as const;
 export type PeriodDays = (typeof PERIOD_DAYS)[number];
 export const DEFAULT_PERIOD: PeriodDays = 30;
@@ -160,10 +161,37 @@ export function selectReport(data: ReportData, kind: ReportKind, days: PeriodDay
   return { kind, range, generatedAt: now, data, products, routines, simulations, events, stats, quietPeriod, hasContent };
 }
 
+/**
+ * The report for one saved simulation: the simulation, the product it was made with (all its readable
+ * scans) and that product's routine, when it has one. Null when the simulation isn't in the records.
+ */
+export function selectSimulationReport(data: ReportData, simulationId: string, now: Date): ReportContent | null {
+  const simulation = data.simulations.find((s) => s.id === simulationId);
+  if (!simulation) return null;
+  const scan = simulation.scanId ? data.scans.find((s) => s.id === simulation.scanId) : undefined;
+  const scans = scan ? data.scans.filter((s) => productKey(s) === productKey(scan)) : [];
+  const products = groupProducts(scans, data.routines, data.simulations);
+  const routineId = products[0]?.routine?.id;
+  const routines = data.routines.filter((r) => r.id === routineId);
+  const stats: ReportStats = {
+    productsScanned: products.length,
+    scans: scans.length,
+    simulationsSaved: 1,
+    routinesActive: routines.filter((r) => r.status === "active").length,
+    routinesPaused: routines.filter((r) => r.status === "paused").length,
+    routinesStarted: routines.length,
+    stepsCheckedOff: 0,
+    daysWithSteps: 0,
+    since: null,
+  };
+  return { kind: "simulation", range: null, generatedAt: now, data, products, routines, simulations: [simulation], events: [], stats, quietPeriod: false, hasContent: true };
+}
+
 /** Every image the document shows, once each, so it can be downloaded once. */
 export function reportImages(content: ReportContent): string[] {
   const urls = [
-    content.data.face?.image,
+    // A simulation's report shows its own Day 0, not the face picked for the next simulations.
+    content.kind === "simulation" ? null : content.data.face?.image,
     ...content.products.map((p) => p.scan.image),
     ...content.routines.map((r) => r.image),
     ...content.simulations.flatMap((s) => [s.product.image, ...s.frames.map((f) => f.image)]),

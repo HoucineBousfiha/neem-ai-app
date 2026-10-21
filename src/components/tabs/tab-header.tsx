@@ -1,5 +1,5 @@
 import { useUser } from "@clerk/expo";
-import { useNavigation } from "expo-router";
+import { useIsFocused, useNavigation } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -80,10 +80,13 @@ const PAUSE_MS = 350;
 /**
  * The line under the greeting: an assistant-style typewriter. It types a short, friendly message,
  * holds it, erases it and types the next one, with a blinking caret at the end of the line.
+ * Paused while its tab is out of sight (another tab, or a screen pushed over it): every tab stays
+ * mounted, and a typewriter ticking behind the screen in use would cost it frames.
  */
 function RotatingMessage() {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
+  const focused = useIsFocused();
   const messages = MESSAGES.map((key) => t(`home.messages.${key}`));
   // Split by code point so accented letters and Arabic characters are typed whole.
   const [index, setIndex] = useState(0);
@@ -93,6 +96,7 @@ function RotatingMessage() {
   const chars = Array.from(messages[index]);
 
   useEffect(() => {
+    if (!focused) return;
     if (reduceMotion) {
       const id = setTimeout(() => setIndex((i) => (i + 1) % MESSAGES.length), HOLD_MS);
       return () => clearTimeout(id);
@@ -123,7 +127,7 @@ function RotatingMessage() {
     }
     const id = setTimeout(step, delay);
     return () => clearTimeout(id);
-  }, [phase, shown, chars.length, reduceMotion, index]);
+  }, [phase, shown, chars.length, reduceMotion, index, focused]);
 
   const text = reduceMotion ? messages[index] : chars.slice(0, shown).join("");
 
@@ -138,7 +142,7 @@ function RotatingMessage() {
         {/* A zero-width space keeps the line height while the text is empty. */}
         {text || "\u200B"}
       </Text>
-      {reduceMotion ? null : <Caret />}
+      {reduceMotion || !focused ? null : <Caret />}
     </View>
   );
 }

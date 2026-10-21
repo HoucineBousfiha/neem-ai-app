@@ -170,7 +170,8 @@ export async function generateReportPdf(content: ReportContent, onProgress: (pro
   try {
     const printed = await Print.printToFileAsync({ html, width: page.width, height: page.height });
     // A readable file name for the share sheet and Files; kept in the private folder.
-    const pdf = new File(dir, `Neem-Skincare-Report-${toDateKey(content.generatedAt)}.pdf`);
+    const name = content.kind === "simulation" ? "Neem-Simulation-Report" : "Neem-Skincare-Report";
+    const pdf = new File(dir, `${name}-${toDateKey(content.generatedAt)}.pdf`);
     const source = new File(printed.uri);
     await source.move(pdf, { overwrite: true });
     return { uri: pdf.uri, pages: printed.numberOfPages, folder: dir.uri };

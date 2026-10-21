@@ -288,8 +288,9 @@ export function CompareViewer({
 /**
  * One generated day over the ones before it: fully shown from its own index on, fading in over the
  * last stretch before it, so dragging between two days crossfades exactly those two frames.
+ * Also stacks each side of the compare between two simulations.
  */
-function FrameLayer({
+export function FrameLayer({
   index,
   source,
   progress,
@@ -321,7 +322,7 @@ function FrameLayer({
 }
 
 /** Round glass grip on the divider with a pair of chevrons (symmetric, so no RTL flip needed). */
-function Handle() {
+export function Handle() {
   const colors = useThemeColors();
   return (
     <GlassSurface

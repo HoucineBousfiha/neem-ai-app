@@ -54,8 +54,9 @@ Sentry.init({
   enableLogs: true,
   // In release builds, only send info and above (Sentry.logger.debug/trace stay local).
   beforeSendLog: (log) => (__DEV__ || (log.level !== "debug" && log.level !== "trace") ? log : null),
-  // Session Replay: every session in dev, 10% in production, plus every session that hits an error.
-  replaysSessionSampleRate: __DEV__ ? 1.0 : 0.1,
+  // Session Replay: 10% of production sessions, plus every session that hits an error. Not every
+  // dev session: recording the screen all the time slows the debug build down noticeably.
+  replaysSessionSampleRate: __DEV__ ? 0 : 0.1,
   replaysOnErrorSampleRate: 1.0,
   integrations: [
     navigationIntegration,

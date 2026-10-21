@@ -7,6 +7,7 @@ import type { RoutineDto, RoutinesResponse } from "@/lib/server/routines";
 import type { SimulationDto } from "@/lib/simulation-client";
 import { ApiError, useApi } from "@/lib/api";
 import { remoteImages } from "@/lib/remote-images";
+import { sameData } from "@/lib/same-data";
 import {
   categoryUsagePlan,
   completionKey,
@@ -154,7 +155,13 @@ export function useRoutines(range: RoutineRange) {
     try {
       const response = await api(routinesPath(range), { headers: { "Cache-Control": "no-cache" } });
       const data = (await response.json()) as RoutinesResponse;
-      if (request === latest.current) setState({ status: "ready", data, range });
+      // The same answer as shown (coming back to Home, most often): nothing to draw again.
+      if (request === latest.current)
+        setState((current) =>
+          current.status === "ready" && current.range.from === range.from && current.range.to === range.to && sameData(current.data, data)
+            ? current
+            : { status: "ready", data, range },
+        );
     } catch (err) {
       console.warn("Loading routines failed:", err);
       if (request === latest.current)

@@ -2,22 +2,18 @@ import { getCalendars } from "expo-localization";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  BackHandler,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { BackHandler, Pressable, type ScrollView, Text, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
   FadeOut,
+  type SharedValue,
   SlideInDown,
   SlideOutDown,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -241,7 +237,7 @@ export function ReminderSheet({
 
 /**
  * A snapping scroll wheel: the row in the middle band is the value. Rows fade with their distance
- * from the middle; tapping a row scrolls to it. Follows `selected` when it changes from outside
+ * from the middle (on the UI thread, following the scroll frame by frame); tapping a row scrolls to it. Follows `selected` when it changes from outside
  * (quick picks), without fighting the user's own scrolling.
  */
 function Wheel({
@@ -263,7 +259,10 @@ function Wheel({
   const index = Math.max(0, values.indexOf(selected));
   // Opening: the wheel starts on its first value and rolls to the chosen one, which shows that it
   // scrolls (with Reduce Motion it starts on the value). Until then, outside changes wait.
-  const [offset, setOffset] = useState(reduceMotion ? index * ROW : 0);
+  const offset = useSharedValue(reduceMotion ? index * ROW : 0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    offset.value = event.contentOffset.y;
+  });
   const introduced = useRef(reduceMotion);
   const introStarted = useRef(false);
 
@@ -296,7 +295,7 @@ function Wheel({
   return (
     // Fixed-width column, so the wheels sit together in the middle of the sheet.
     <View style={{ width: 74, height: ROW * VISIBLE }}>
-      <ScrollView
+      <Animated.ScrollView
         ref={ref}
         accessibilityLabel={label}
         style={{ flex: 1 }}
@@ -311,7 +310,7 @@ function Wheel({
           dragging.current = true;
           introduced.current = true;
         }}
-        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => setOffset(e.nativeEvent.contentOffset.y)}
+        onScroll={onScroll}
         // Only a user's own scroll picks a value: Android also reports the end of the app's own
         // scrolls (the opening roll, quick picks), part-way through, which must not change the time.
         onMomentumScrollEnd={(e) => {
@@ -323,33 +322,39 @@ function Wheel({
           if (Math.abs(v) < 0.05) settle(e.nativeEvent.contentOffset.y);
         }}
       >
-        {values.map((value, i) => {
-          const distance = Math.abs(i * ROW - offset) / ROW;
-          return (
-            <Pressable
-              key={value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: value === selected }}
-              onPress={() => {
-                ref.current?.scrollTo({ y: i * ROW, animated: true });
-                onChange(value);
-              }}
-              style={{ height: ROW, alignItems: "center", justifyContent: "center" }}
-            >
-              <Text
-                maxFontSizeMultiplier={1.1}
-                className="font-sans-semibold text-[22px] text-heading"
-                style={{
-                  opacity: Math.max(0.2, 1 - distance * 0.35),
-                  transform: [{ scale: Math.max(0.82, 1 - distance * 0.07) }],
-                }}
-              >
-                {format(value)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+        {values.map((value, i) => (
+          <Pressable
+            key={value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: value === selected }}
+            onPress={() => {
+              ref.current?.scrollTo({ y: i * ROW, animated: true });
+              onChange(value);
+            }}
+            style={{ height: ROW, alignItems: "center", justifyContent: "center" }}
+          >
+            <WheelText index={i} offset={offset}>
+              {format(value)}
+            </WheelText>
+          </Pressable>
+        ))}
+      </Animated.ScrollView>
     </View>
+  );
+}
+
+/** One wheel value, faded and shrunk with its distance from the middle band. */
+function WheelText({ index, offset, children }: { index: number; offset: SharedValue<number>; children: string }) {
+  const style = useAnimatedStyle(() => {
+    const distance = Math.abs(index * ROW - offset.value) / ROW;
+    return {
+      opacity: Math.max(0.2, 1 - distance * 0.35),
+      transform: [{ scale: Math.max(0.82, 1 - distance * 0.07) }],
+    };
+  });
+  return (
+    <Animated.Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[22px] text-heading" style={style}>
+      {children}
+    </Animated.Text>
   );
 }

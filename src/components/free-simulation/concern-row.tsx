@@ -1,4 +1,4 @@
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Text, View } from "react-native";
@@ -11,18 +11,41 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import type { SkinConcern } from "@/lib/skin-concerns";
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { useThemeColors } from "@/theme/colors";
 
 const DOT = { mild: "bg-severity-mild", moderate: "bg-severity-moderate", high: "bg-severity-high" } as const;
+// The icon's disc: the severity's color, softened.
+const DISC = { mild: "bg-severity-mild/15", moderate: "bg-severity-moderate/20", high: "bg-severity-high/20" } as const;
+
+/** A symbol for each concern, drawn in its severity's color. */
+const ICONS: Record<SkinConcern, SymbolViewProps["name"]> = {
+  acne: { ios: "circle.hexagongrid", android: "bubble_chart" },
+  blackheads: { ios: "circle.dotted", android: "scatter_plot" },
+  excess_oil: { ios: "drop", android: "water_drop" },
+  dark_spots: { ios: "circle.lefthalf.filled", android: "contrast" },
+  uneven_tone: { ios: "circle.lefthalf.striped.horizontal", android: "gradient" },
+  redness: { ios: "flame", android: "local_fire_department" },
+  dryness: { ios: "sun.max", android: "wb_sunny" },
+  uneven_texture: { ios: "square.grid.3x3", android: "texture" },
+  large_pores: { ios: "circle.grid.3x3", android: "grain" },
+  flaking: { ios: "snowflake", android: "ac_unit" },
+  dullness: { ios: "moon", android: "brightness_low" },
+};
+
+const SEVERITY_TINT = { mild: "severityMild", moderate: "severityModerate", high: "severityHigh" } as const;
 
 // Bars fill one after another, top to bottom, when the profile appears.
 const FILL_DURATION_MS = 900;
 const FILL_STAGGER_MS = 120;
 const FILL_START_DELAY_MS = 250;
 
-/** One concern of the skin profile: colored severity dot, name, severity, score and a filling score bar. */
-export function ConcernRow({ item, index }: { item: ProfileConcern; index: number }) {
+/**
+ * One concern of the skin profile: colored severity dot (or, with `icon`, the concern's symbol on a
+ * disc of that color), name, severity, score and a filling score bar.
+ */
+export function ConcernRow({ item, index, icon = false }: { item: ProfileConcern; index: number; icon?: boolean }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const reduceMotion = useReducedMotion();
@@ -46,7 +69,13 @@ export function ConcernRow({ item, index }: { item: ProfileConcern; index: numbe
       accessibilityLabel={t("skinProfile.concernSummary", { concern: name, severity, score: item.score })}
       className="flex-row items-center gap-3 px-4 py-[10px]"
     >
-      <View className={`h-[14px] w-[14px] rounded-full ${DOT[item.severity]}`} />
+      {icon ? (
+        <View className={`h-9 w-9 items-center justify-center rounded-full ${DISC[item.severity]}`}>
+          <SymbolView name={ICONS[item.concern]} size={17} weight="medium" tintColor={colors[SEVERITY_TINT[item.severity]]} />
+        </View>
+      ) : (
+        <View className={`h-[14px] w-[14px] rounded-full ${DOT[item.severity]}`} />
+      )}
 
       <View className="flex-1">
         <View className="flex-row items-center">

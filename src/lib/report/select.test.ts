@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { escapeHtml, reportHtml, type Env } from "./html.ts";
-import { groupProducts, journeyEvents, periodRange, reportImages, selectReport } from "./select.ts";
+import { groupProducts, journeyEvents, periodRange, reportImages, selectReport, selectSimulationReport } from "./select.ts";
 import type { ReportData, ReportRoutine, ReportScan, ReportSimulation } from "./types.ts";
 
 const NOW = new Date(2026, 9, 20, 15, 0); // 20 Oct 2026, 15:00 local
@@ -190,6 +190,33 @@ describe("selectReport", () => {
   });
 });
 
+describe("selectSimulationReport", () => {
+  const records = data({
+    face: { gender: "female", image: "https://ik/face", personalized: false },
+    scans: [scan({ routineId: "routine-1" }), scan({ id: "other", name: "Other Cream" })],
+    simulations: [simulation(), simulation({ id: "sim-2", scanId: "other" })],
+    routines: [routine(), routine({ id: "routine-2", productName: "Other Cream" })],
+  });
+
+  it("keeps only the simulation, its product and that product's routine", () => {
+    const content = selectSimulationReport(records, "sim-1", NOW)!;
+    assert.equal(content.kind, "simulation");
+    assert.deepEqual(content.simulations.map((s) => s.id), ["sim-1"]);
+    assert.deepEqual(content.products.map((p) => p.scan.id), ["scan-1"]);
+    assert.deepEqual(content.routines.map((r) => r.id), ["routine-1"]);
+    assert.equal(content.events.length, 0);
+  });
+
+  it("downloads only that simulation's images (not the next simulations' face)", () => {
+    const content = selectSimulationReport(records, "sim-1", NOW)!;
+    assert.deepEqual(reportImages(content).sort(), ["https://ik/d0", "https://ik/d90", "https://ik/product", "https://ik/scan-1"]);
+  });
+
+  it("is null for a simulation that isn't in the records", () => {
+    assert.equal(selectSimulationReport(records, "gone", NOW), null);
+  });
+});
+
 describe("reportHtml", () => {
   const env: Env = {
     t: (key, options) => (options ? `${key} ${JSON.stringify(options)}` : key),
@@ -230,5 +257,14 @@ describe("reportHtml", () => {
     assert.ok(html.includes("skincareReport.pdf.dayLocked"));
     assert.ok(html.includes("skincareReport.pdf.simulationsNote"));
     assert.ok(html.includes("skincareReport.pdf.disclaimer"));
+  });
+
+  it("lays out a simulation's report with its own cover, the simulation and its product only", () => {
+    const html = reportHtml(selectSimulationReport(data({ scans: [scan()], simulations: [simulation()] }), "sim-1", NOW)!, env);
+    assert.ok(html.includes("skincareReport.pdf.titleSimulation"));
+    assert.ok(html.includes("skincareReport.pdf.theProduct"));
+    assert.ok(html.includes("skincareReport.pdf.disclaimer"));
+    assert.ok(!html.includes("skincareReport.pdf.atAGlance"));
+    assert.ok(!html.includes("skincareReport.pdf.journey"));
   });
 });

@@ -27,11 +27,11 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "What happens after my free simulation?",
-    a: "Your free simulation stays saved, with Day 0 and Day 90. Neem Plus unlocks Day 30 and 60, unlimited simulations (fair use), the Neem AI assistant and your Skincare Report.",
+    a: "Your free simulation stays saved, with Day 0 and Day 90. Neem Plus unlocks Day 30 and 60, unlimited simulations (fair use), the Neem AI assistant, your Skincare Report and side-by-side comparisons of your simulations.",
   },
   {
     q: "What is the Skincare Report?",
-    a: "A PDF of your skin profile, scanned products, routine, journey and simulations, for all your history or the last 7, 30 or 90 days, in your language. It’s part of Neem Plus. Neem makes it on your phone and doesn’t keep a copy: save it or share it from your share sheet. It’s for your personal records, not a medical document.",
+    a: "A PDF of your skin profile, scanned products, routine, journey and simulations, for all your history or the last 7, 30 or 90 days, or for a single simulation from History, in your language. It’s part of Neem Plus. Neem makes it on your phone and doesn’t keep a copy: save it or share it from your share sheet. It’s for your personal records, not a medical document.",
   },
   {
     q: "What is the Neem AI assistant?",

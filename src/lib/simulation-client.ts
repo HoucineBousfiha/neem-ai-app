@@ -10,6 +10,7 @@ import type { SimulationDto } from "@/lib/server/simulations";
 import type { SkinProfileDto } from "@/lib/server/skin-profiles";
 import { currentLanguage } from "@/i18n";
 import { ApiError, useApi } from "@/lib/api";
+import { sameData } from "@/lib/same-data";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
 import { faceModelSaved } from "@/lib/face-models";
 import { imageWidthBucket } from "@/lib/imagekit";
@@ -119,7 +120,7 @@ export function useCurrentSkinProfile() {
       let cancelled = false;
       const load = () =>
         latestSkinProfile(api)
-          .then((profile) => !cancelled && setState({ status: "ready", profile }))
+          .then((profile) => !cancelled && setState((current) => (current.status === "ready" && sameData(current.profile, profile) ? current : { status: "ready", profile })))
           .catch((err) => {
             console.warn("Loading the skin profile failed:", err);
             // Keep what is shown through a passing network error.
@@ -173,7 +174,12 @@ export function useSkinProfile(id: string | undefined) {
         .then((r) => r.json() as Promise<SkinProfileDto>)
         .then((profile) => {
           // Only if it's still the profile shown (an edit may have replaced it meanwhile).
-          if (!cancelled) setState((prev) => (prev && "profile" in prev && `${prev.profile.id}:${JSON.stringify(prev.profile.concerns)}` === `${profile.id}:${JSON.stringify(profile.concerns)}` ? { id, profile } : prev));
+          if (!cancelled)
+            setState((prev) =>
+              prev && "profile" in prev && `${prev.profile.id}:${JSON.stringify(prev.profile.concerns)}` === `${profile.id}:${JSON.stringify(profile.concerns)}` && !sameData(prev.profile, profile)
+                ? { id, profile }
+                : prev,
+            );
         })
         .catch(() => {});
     }, 2500);
@@ -360,7 +366,9 @@ export function useSimulation(id: string | undefined) {
     try {
       const response = await api(`/api/simulations/${id}?${widthQuery(widths)}`, { headers: { "Cache-Control": "no-cache" } });
       const simulation = remember((await response.json()) as SimulationDto);
-      if (request === latest.current) setState({ id, simulation });
+      // Polls that bring nothing new keep the simulation shown, so the screen doesn't draw again.
+      if (request === latest.current)
+        setState((current) => (current && current.id === id && "simulation" in current && sameData(current.simulation, simulation) ? current : { id, simulation }));
     } catch (err) {
       if (request !== latest.current) return;
       const notFound = err instanceof ApiError && err.status === 404;

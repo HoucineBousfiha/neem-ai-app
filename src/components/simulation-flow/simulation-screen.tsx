@@ -23,6 +23,7 @@ import { CompareViewer, type FaceGeometry, type FaceLayout } from "@/components/
 import { DaySlider, SNAP_SPRING } from "@/components/simulation/day-slider";
 import { AboutSheet } from "@/components/simulation/about-sheet";
 import { openAiReport } from "@/lib/ai-report";
+import { usePlus } from "@/lib/purchases";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
@@ -122,6 +123,10 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
       });
   };
   const unlock = () => router.push("/paywall");
+  // Compare side by side (Neem Plus): pick another simulation of this face; Neem Free sees the plans.
+  const plus = usePlus();
+  const compare = () =>
+    simulation && router.push(plus ? { pathname: "/simulate/compare-with", params: { simulationId: simulation.id } } : "/paywall");
 
   return (
     <View style={{ flex: 1, backgroundColor: geometry?.background ?? colors.studioDeep }}>
@@ -178,6 +183,17 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
         </GlassSurface>
         <GlassIconButton icon={{ ios: "info", android: "info" }} label={t("simulation.about")} onPress={() => setAboutOpen(true)} />
       </View>
+
+      {/* Under the info button: compare this simulation with another one (not in the one-way free flow). */}
+      {flow === "plus" && simulation && !isActive(simulation.status) && (
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeIn.duration(220)}
+          className="absolute"
+          style={{ top: insets.top + 6 + HEADER_HEIGHT + 10, end: SIDE_PADDING + 2 }}
+        >
+          <GlassIconButton icon={{ ios: "square.split.2x1", android: "compare" }} label={t("compare.open")} onPress={compare} />
+        </Animated.View>
+      )}
 
       {simulation && (
         <View
@@ -307,6 +323,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
 
       {aboutOpen && (
         <AboutSheet
+          product={simulation?.product}
           onClose={() => setAboutOpen(false)}
           // A problem with this very simulation: the report carries its id and the day on screen.
           onReport={

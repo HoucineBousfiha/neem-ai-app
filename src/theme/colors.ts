@@ -33,6 +33,10 @@ const light = {
   // Soft dark halo behind light marks drawn straight on a photo or camera feed.
   photoShadow: "rgba(0, 0, 0, 0.35)",
   danger: "#EF4444",
+  // Same as --color-severity-* in global.css: the skin concerns' icons and bars.
+  severityMild: "#2E6B4F",
+  severityModerate: "#F59E0B",
+  severityHigh: "#8B5A2B",
   // Caution icons (unverified product directions): Warning #F59E0B, deepened to read on cream.
   warning: "#D97706",
   // Needs attention (overdue tasks): a warm honey amber that sits with forest and cream, with a
@@ -154,6 +158,9 @@ const dark: ThemeColors = {
   photoScrim: "rgba(2, 12, 6, 0.40)",
   photoShadow: "rgba(0, 0, 0, 0.45)",
   danger: "#F87171",
+  severityMild: "#7FB08D",
+  severityModerate: "#FBBF24",
+  severityHigh: "#C48D5C",
   warning: "#FBBF24",
   attention: "#E9B04F",
   attentionDeep: "#A9701D",

@@ -22,7 +22,7 @@ const sections: LegalSection[] = [
       <>
         <h3>How does a simulation work?</h3>
         <p>
-          Choose a face model, describe your skin in your own words or pick concern chips, then scan a skincare product. Neem reads the
+          Choose a face model, describe your skin in your own words (typing, or speaking with the microphone) or pick concern chips, then scan a skincare product. Neem reads the
           product’s label, shows how relevant it is to your concerns, and generates a preview of how the skin of the face model could look on
           Day 0, 30, 60 and 90.
         </p>
@@ -80,7 +80,16 @@ const sections: LegalSection[] = [
         </p>
         <h3>Where are my past simulations?</h3>
         <p>
-          In the <strong>History</strong> tab. Every simulation is saved automatically once it’s ready, and you can reopen it anytime.
+          In the <strong>History</strong> tab. Every simulation is saved automatically once it’s ready, and you can reopen it anytime. Each
+          card shows the day it was saved, Day 0 next to Day 90, the concerns it was made for and the product used. On a simulation, tap{" "}
+          <strong>ⓘ</strong> to see the product it was made with.
+        </p>
+        <h3>How do I compare two simulations?</h3>
+        <p>
+          With Neem Plus, open a simulation and tap the compare button just under <strong>ⓘ</strong>, then choose another saved simulation
+          made on the same face (only those compare fairly: the face is the same, only the product changes). In <strong>Overlay</strong>,
+          drag the line across the face; in <strong>Side by side</strong>, the two faces sit next to each other. Slide through Day 0 to Day 90
+          to move both at once, and tap <strong>Compare with another</strong> to pick a different one.
         </p>
         <h3>Why are Day 30 and Day 60 locked?</h3>
         <p>
@@ -96,10 +105,16 @@ const sections: LegalSection[] = [
       <>
         <h3>How do I get my Skincare Report?</h3>
         <p>
-          With Neem Plus, open <strong>Menu → Skincare Report</strong>, or tap <strong>Skincare Report</strong> at the top of the{" "}
+          With Neem Plus, open <strong>Menu → Skincare Report</strong>, or tap <strong>Skincare Report</strong> at the top right of the{" "}
           <strong>History</strong> tab. Choose the <strong>Complete Skincare Report</strong> (all your history) or a{" "}
           <strong>Periodic Journey Report</strong> for the last 7, 30 or 90 days, then tap <strong>Generate PDF Report</strong>. You can also
           ask the Neem AI assistant, for example “Make my skincare report”, and tap <strong>Create PDF</strong> on the card it shows.
+        </p>
+        <h3>Can I get the report of one simulation?</h3>
+        <p>
+          Yes. In the <strong>History</strong> tab, tap <strong>Download PDF</strong> on the simulation’s card. Neem makes a Simulation
+          Report right away, in the same style: that simulation’s days, the skin profile it was made with, the product and what was read from
+          its label, and the product’s routine if you set one up. Then your share sheet opens.
         </p>
         <h3>What’s in it?</h3>
         <p>
@@ -164,7 +179,8 @@ const sections: LegalSection[] = [
           Yes. Tap the <strong>microphone</strong> in the message field and speak; your words appear as you talk, with a live wave. Tap{" "}
           <strong>✓</strong> when you’re done to place the text in the field, check it, then send it, or <strong>✕</strong> to cancel. The
           first time, allow the microphone (and speech recognition on iPhone). If voice input isn’t available, turn on{" "}
-          <strong>Siri &amp; Dictation</strong> in your iPhone’s settings, or Google’s speech services on Android.
+          <strong>Siri &amp; Dictation</strong> in your iPhone’s settings, or Google’s speech services on Android. The same microphone is in
+          the box where you describe your skin.
         </p>
         <h3>It asks me to scan a product</h3>
         <p>
@@ -200,8 +216,8 @@ const sections: LegalSection[] = [
       <>
         <h3>What does Neem Plus include?</h3>
         <p>
-          Unlimited simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, the Neem AI assistant and your Skincare
-          Report as a PDF. You can choose a monthly or yearly plan.
+          Unlimited simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, the Neem AI assistant, your Skincare Report
+          (and the report of any single simulation) as a PDF, and comparing two simulations side by side. You can choose a monthly or yearly plan.
         </p>
         <h3>How do I cancel?</h3>
         <p>

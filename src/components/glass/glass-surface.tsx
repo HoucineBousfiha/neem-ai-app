@@ -1,6 +1,6 @@
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useColorScheme } from "nativewind";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { AccessibilityInfo, Platform, StyleSheet, View, type ViewProps } from "react-native";
 
 import { useThemeColors } from "@/theme/colors";
@@ -27,14 +27,24 @@ type Props = ViewProps & {
   elevated?: boolean;
 };
 
+// Reduce Transparency, read once for the whole app: every surface shares it, instead of each one
+// asking the system when it mounts and drawing a second time with the answer.
+let reduceTransparency = false;
+const reduceListeners = new Set<() => void>();
+const setReduceTransparency = (value: boolean) => {
+  if (value === reduceTransparency) return;
+  reduceTransparency = value;
+  reduceListeners.forEach((listener) => listener());
+};
+void AccessibilityInfo.isReduceTransparencyEnabled().then(setReduceTransparency);
+AccessibilityInfo.addEventListener("reduceTransparencyChanged", setReduceTransparency);
+const subscribeReduce = (listener: () => void) => {
+  reduceListeners.add(listener);
+  return () => reduceListeners.delete(listener);
+};
+
 function useReduceTransparency() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    void AccessibilityInfo.isReduceTransparencyEnabled().then(setReduce);
-    const sub = AccessibilityInfo.addEventListener("reduceTransparencyChanged", setReduce);
-    return () => sub.remove();
-  }, []);
-  return reduce;
+  return useSyncExternalStore(subscribeReduce, () => reduceTransparency);
 }
 
 /**

@@ -2,21 +2,24 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConcernChip } from "@/components/free-simulation/concern-chip";
+import { RiseIn } from "@/components/motion/rise-in";
 import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
+import { transcriptStyle, VoiceControls } from "@/components/voice/voice-controls";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
 import { profileInputKey, useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import { latestSkinProfile } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { SKIN_CONCERNS } from "@/lib/skin-concerns";
+import { useDictation } from "@/lib/use-dictation";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
@@ -25,6 +28,9 @@ import { useMotion } from "@/theme/motion";
  * reads the input into a skin profile on the server behind it (the profile step shows the reading;
  * the same input isn't read twice).
  */
+// The longest description the server reads (MAX_DESCRIPTION in lib/server/skin-profiles.ts).
+const MAX_DESCRIPTION = 1000;
+
 export function DescribeSkinScreen({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -33,6 +39,10 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
   const api = useApi();
   const { description, setDescription, concerns, toggleConcern, fillInput, profile, readProfile } = useFreeSimulationDraft();
   const [focused, setFocused] = useState(false);
+  const reduceMotion = useReducedMotion();
+  // Voice input, as in the assistant: what was said joins what was already typed.
+  const dictation = useDictation((said) => setDescription([description.trim(), said].filter(Boolean).join(" ").slice(0, MAX_DESCRIPTION)));
+  const listening = dictation.status !== "idle";
   // "Edit" on a skin profile card (Plus): start from the saved profile, then go back there.
   const { purpose, returnTo } = useLocalSearchParams<{ purpose?: string; returnTo?: string }>();
   const editing = flow === "plus" && purpose === "edit";
@@ -57,7 +67,7 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
     // Once, when the editor opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
-  const canContinue = !loadingSaved && (description.trim().length > 0 || concerns.size > 0);
+  const canContinue = !loadingSaved && !listening && (description.trim().length > 0 || concerns.size > 0);
 
   // Opened from a link or after a reload there is no history: go to the flow's start instead.
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(flow === "free" ? "/free-simulation" : "/home"));
@@ -111,6 +121,21 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
                     <SkeletonText lines={3} lineHeight={13} gap={11} lastWidth="45%" />
                   </SkeletonGroup>
                 )}
+                {listening ? (
+                  // Listening: what was typed, then the words as they're recognized, and the controls.
+                  <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(180)} className="flex-1 px-2 pb-2 pt-4" accessibilityLiveRegion="polite">
+                    <Text maxFontSizeMultiplier={1.3} numberOfLines={3} className="flex-1 px-2 text-left font-sans text-[16px] leading-[24px] text-foreground">
+                      {description.trim() ? `${description.trim()} ` : ""}
+                      <Text
+                        className={dictation.transcript ? "text-heading" : "text-foreground-muted"}
+                        style={dictation.transcript ? transcriptStyle(dictation.language) : undefined}
+                      >
+                        {dictation.transcript || t("assistant.voice.speak")}
+                      </Text>
+                    </Text>
+                    <VoiceControls dictation={dictation} />
+                  </Animated.View>
+                ) : (
                 <TextInput
                   editable={!loadingSaved}
                   style={{ opacity: loadingSaved ? 0 : 1 }}
@@ -120,7 +145,7 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
                   placeholder={t("describeSkin.placeholder")}
                   placeholderTextColor={colors.foregroundMuted}
                   multiline
-                  maxLength={1000}
+                  maxLength={MAX_DESCRIPTION}
                   // One paragraph is enough: Return closes the keyboard instead of adding lines.
                   returnKeyType="done"
                   submitBehavior="blurAndSubmit"
@@ -132,15 +157,24 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
                   maxFontSizeMultiplier={1.3}
                   className="flex-1 pb-10 pe-4 ps-4 pt-4 text-left font-sans text-[16px] leading-[24px] text-foreground"
                 />
-                {/* Dictation is coming; the mic shows where it will live. */}
-                <View
-                  pointerEvents="none"
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  className="absolute bottom-3 end-3 h-9 w-9 items-center justify-center"
-                >
-                  <SymbolView name={{ ios: "mic.fill", android: "mic" }} size={24} tintColor={colors.heading} />
-                </View>
+                )}
+                {/* Speak instead of typing: the same voice input as the assistant (asks for the microphone the first time). */}
+                {!listening && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("describeSkin.dictate")}
+                    disabled={loadingSaved}
+                    onPress={() => void dictation.start()}
+                    hitSlop={8}
+                    className="absolute bottom-2 end-2"
+                  >
+                    {({ pressed }) => (
+                      <View className="h-10 w-10 items-center justify-center rounded-full" style={{ opacity: loadingSaved ? 0.4 : pressed ? 0.6 : 1 }}>
+                        <SymbolView name={{ ios: "mic.fill", android: "mic" }} size={22} tintColor={colors.heading} />
+                      </View>
+                    )}
+                  </Pressable>
+                )}
               </GlassSurface>
             </Animated.View>
 
@@ -160,13 +194,15 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
               style={{ opacity: loadingSaved ? 0.55 : 1 }}
             >
               {SKIN_CONCERNS.map((concern, i) => (
-                <Animated.View key={concern} entering={motion.stagger(i, 340, 40)} className="max-w-full grow">
+                // Cascades in with a plain animated style: opened from the scan camera this screen is an iOS
+                // sheet, where a layout-animation entrance left the chips stuck at the top of the screen.
+                <RiseIn key={concern} delay={340 + i * 40} className="max-w-full grow">
                   <ConcernChip
                     label={t(`describeSkin.concerns.${concern}`)}
                     selected={concerns.has(concern)}
                     onPress={() => toggleConcern(concern)}
                   />
-                </Animated.View>
+                </RiseIn>
               ))}
             </View>
           </View>

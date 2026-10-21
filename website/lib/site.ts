@@ -23,7 +23,7 @@ export const maker = {
 };
 
 export const legal = {
-  lastUpdated: "20 October 2026",
+  lastUpdated: "21 October 2026",
   effectiveDate: "[Effective date]",
   entityName: "[Legal entity name]",
   entityAddress: "[Registered address]",

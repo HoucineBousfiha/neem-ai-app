@@ -2,7 +2,7 @@
   "ios": {
     "NSCameraUsageDescription": "يستخدم Neem الكاميرا لتصوير منتج العناية بالبشرة الذي تريد تجربته.",
     "NSPhotoLibraryUsageDescription": "يفتح Neem صورك لتختار صورة منتج العناية بالبشرة أو صورة لملفك الشخصي.",
-    "NSMicrophoneUsageDescription": "يستخدم Neem الميكروفون لتتحدث إلى مساعد نيم بدل الكتابة. تظهر كلماتك نصًا يمكنك مراجعته قبل الإرسال.",
-    "NSSpeechRecognitionUsageDescription": "يحوّل Neem ما تقوله لمساعد نيم إلى نص، لتتمكن من إرساله كرسالة."
+    "NSMicrophoneUsageDescription": "يستخدم Neem الميكروفون لتتحدث بدل الكتابة، إلى مساعد نيم أو عند وصف بشرتك. تظهر كلماتك نصًا يمكنك مراجعته أولًا.",
+    "NSSpeechRecognitionUsageDescription": "يحوّل Neem ما تقوله إلى نص، لرسالة إلى مساعد نيم أو لوصف بشرتك، لتتمكن من مراجعته قبل استخدامه."
   }
 }

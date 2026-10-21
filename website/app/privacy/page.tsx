@@ -61,7 +61,7 @@ const sections: LegalSection[] = [
             <tr>
               <td>Skin profile</td>
               <td>
-                The description of your skin you type, the concern chips you select (for example acne, dark spots or redness), and the
+                The description of your skin you type (or speak, with voice input), the concern chips you select (for example acne, dark spots or redness), and the
                 profile our AI derives from them: each concern’s severity and the facial areas concerned.
               </td>
             </tr>
@@ -145,10 +145,10 @@ const sections: LegalSection[] = [
             collect images of your face or any biometric data.
           </li>
           <li>
-            <strong>No voice recordings.</strong> The microphone is used only while you speak a message to the Neem Assistant, after you
-            allow it. Your phone’s own speech recognition turns your words into text (Apple’s on iPhone, Google’s on Android): on the
+            <strong>No voice recordings.</strong> The microphone is used only while you speak, after you allow it: a message to the Neem
+            Assistant, or the description of your skin. Your phone’s own speech recognition turns your words into text (Apple’s on iPhone, Google’s on Android): on the
             device itself when your language is installed for it, otherwise through Apple’s or Google’s speech service, under their privacy
-            terms. Neem never receives or keeps the audio; only the text you choose to send reaches us, like a typed message.
+            terms. Neem never receives or keeps the audio; only the text you choose to keep reaches us, like typed text.
           </li>
           <li>
             <strong>No location.</strong> We do not collect your GPS or precise location. We only use your device’s time zone for reminders.
@@ -259,7 +259,9 @@ const sections: LegalSection[] = [
         <p>
           With Neem Plus, you can create a Skincare Report: a PDF of your skin profile, the products you scanned and what was read from
           their labels, your current routine and reminders, a timeline of your recorded activity, your saved simulations with their images,
-          and counts of your activity. You choose a complete report or the last 7, 30 or 90 days.
+          and counts of your activity. You choose a complete report or the last 7, 30 or 90 days. From the History tab you can also create
+          the report of a single saved simulation: that simulation with its images, the product it was made with and what was read from its
+          label, and that product’s routine. Everything below applies to both.
         </p>
         <ul>
           <li>
@@ -481,7 +483,8 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Skincare Report</strong> (Neem Plus): create a readable PDF of your skin profile, products, routine, activity and
-            simulations at any time, from the menu, the History tab or the Neem Assistant.
+            simulations at any time, from the menu, the History tab or the Neem Assistant, and the report of any single saved simulation from
+            its card in the History tab.
           </li>
           <li>
             <strong>Notifications</strong>: turn reminders off for any routine, or disable notifications in your device settings; delete

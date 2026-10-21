@@ -1,6 +1,7 @@
-import { router, useFocusEffect } from "expo-router";
+import { Image } from "expo-image";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown, useReducedMotion } from "react-native-reanimated";
@@ -14,7 +15,7 @@ import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { ApiError, useApi } from "@/lib/api";
-import { DEFAULT_PERIOD, PERIOD_DAYS, type PeriodDays, type ReportKind, selectReport } from "@/lib/report/select";
+import { DEFAULT_PERIOD, PERIOD_DAYS, type PeriodDays, type ReportContent, type ReportKind, selectReport, selectSimulationReport } from "@/lib/report/select";
 import type { ReportData } from "@/lib/report/types";
 import { fetchReportData, useReportPdf } from "@/lib/report/use-report-pdf";
 import { useThemeColors } from "@/theme/colors";
@@ -29,11 +30,14 @@ type Load = { status: "loading" } | { status: "error" } | { status: "ready"; dat
  * A transparent modal route drawing the app's own sheet (backdrop, slide, solid cream surface), so it
  * looks the same on iOS and Android and both entry points share it. Neem Plus: the entry points open
  * the plans for Neem Free, and a Free account that gets here anyway is sent there by the server's 402.
+ * With `simulationId` (a History card's "Download PDF") it is one simulation's report instead: no
+ * choices, and the PDF is made as soon as the records are in, its steps shown in the sheet.
  */
 export default function SkincareReport() {
   const { t } = useTranslation();
   const api = useApi();
   const colors = useThemeColors();
+  const { simulationId } = useLocalSearchParams<{ simulationId?: string }>();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [kind, setKind] = useState<ReportKind>("complete");
   const [days, setDays] = useState<PeriodDays>(DEFAULT_PERIOD);
@@ -79,10 +83,19 @@ export default function SkincareReport() {
     }, [fetchData]),
   );
 
-  const content = useMemo(
-    () => (load.status === "ready" ? selectReport(load.data, kind, days, load.loadedAt) : null),
-    [load, kind, days],
-  );
+  const content = useMemo<ReportContent | null>(() => {
+    if (load.status !== "ready") return null;
+    return simulationId ? selectSimulationReport(load.data, simulationId, load.loadedAt) : selectReport(load.data, kind, days, load.loadedAt);
+  }, [load, kind, days, simulationId]);
+
+  // One simulation's report: made at once (the tap on its card was the choice), once per sheet.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!simulationId || !content || started.current) return;
+    started.current = true;
+    void generate(async () => content);
+  }, [simulationId, content, generate]);
+  const simulation = simulationId ? (content?.simulations[0] ?? null) : null;
 
   // Another choice makes the finished PDF stale.
   const choose = (next: () => void) => {
@@ -127,10 +140,10 @@ export default function SkincareReport() {
               </View>
               <View className="flex-1">
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[24px] leading-[30px] text-heading">
-                  {t("skincareReport.title")}
+                  {simulationId ? t("skincareReport.simulationTitle") : t("skincareReport.title")}
                 </Text>
                 <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[14px] leading-[19px] text-foreground-muted">
-                  {t("skincareReport.subtitle")}
+                  {simulationId ? t("skincareReport.simulationSubtitle") : t("skincareReport.subtitle")}
                 </Text>
               </View>
               <Pressable
@@ -150,7 +163,7 @@ export default function SkincareReport() {
             </View>
 
             <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerClassName="px-5 pb-2" showsVerticalScrollIndicator={false}>
-              {load.status === "loading" && <OptionsSkeleton />}
+              {load.status === "loading" && <OptionsSkeleton single={!!simulationId} />}
               {load.status === "error" && (
                 <View className="mt-4">
                   <ErrorState
@@ -162,7 +175,26 @@ export default function SkincareReport() {
                   />
                 </View>
               )}
-              {load.status === "ready" && content && (
+              {load.status === "ready" && simulationId && (
+                <View>
+                  {simulation ? (
+                    <SimulationRow
+                      name={simulation.product.name ?? simulation.product.brand ?? t("history.latestName")}
+                      brand={simulation.product.name ? simulation.product.brand : null}
+                      image={simulation.product.image}
+                      savedAt={simulation.savedAt}
+                    />
+                  ) : (
+                    <Notice icon={{ ios: "tray", android: "inbox" }} title={t("skincareReport.nothingTitle")} body={t("skincareReport.simulationGone")} />
+                  )}
+                  {run.status !== "idle" && (
+                    <View className="mt-4">
+                      <ReportRunCard run={run} onShare={(r) => void share(r)} onPreview={preview} />
+                    </View>
+                  )}
+                </View>
+              )}
+              {load.status === "ready" && !simulationId && content && (
                 <View>
                   <Text
                     accessibilityRole="header"
@@ -227,6 +259,27 @@ export default function SkincareReport() {
           </View>
         </Animated.View>
       )}
+    </View>
+  );
+}
+
+/** The simulation a report is about: the product photo the user took, its name and brand, when it was saved. */
+function SimulationRow({ name, brand, image, savedAt }: { name: string; brand: string | null; image: string | null; savedAt: string }) {
+  const { t, i18n } = useTranslation();
+  const savedOn = new Date(savedAt).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <View className={`mt-5 flex-row items-center gap-3.5 rounded-[22px] px-4 py-3.5 ${GLASS_LITE}`}>
+      <View className={`h-12 w-12 overflow-hidden rounded-[14px] ${GLASS_LITE}`}>
+        {image && <Image source={{ uri: image, cacheKey: image.split("?")[0] }} style={{ width: 48, height: 48 }} contentFit="cover" cachePolicy="memory-disk" transition={200} />}
+      </View>
+      <View className="flex-1">
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[17px] leading-[22px] text-heading">
+          {name}
+        </Text>
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="mt-0.5 text-left font-sans text-[13px] text-foreground-muted">
+          {[brand, t("history.savedOn", { date: savedOn })].filter(Boolean).join(" · ")}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -320,13 +373,13 @@ function Notice({ icon, title, body }: { icon: SymbolViewProps["name"]; title?: 
   );
 }
 
-/** The two report choices on their way, in their own shape. */
-function OptionsSkeleton() {
+/** The two report choices on their way, in their own shape (`single`: the one simulation's row). */
+function OptionsSkeleton({ single = false }: { single?: boolean }) {
   const { t } = useTranslation();
   return (
     <SkeletonGroup label={t("simulationFlow.loading")} className="mt-5 gap-2.5">
-      <Skeleton width={110} height={12} radius={6} />
-      {[0, 1].map((i) => (
+      {!single && <Skeleton width={110} height={12} radius={6} />}
+      {(single ? [0] : [0, 1]).map((i) => (
         <View key={i} className={`flex-row items-center gap-3.5 rounded-[22px] px-4 py-3.5 ${GLASS_LITE}`}>
           <Skeleton width={44} height={44} radius={22} />
           <View className="flex-1 gap-2">

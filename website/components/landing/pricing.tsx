@@ -8,15 +8,16 @@ import { Reveal, riseChild, staggerInView, TiltCard } from "@/components/motion"
 
 import { SectionHeading } from "./parts";
 
-// Follows the app's Free vs Plus table (paywall), in the same order. Compare side by side is left out
-// here until it ships: the site only lists what the app does today. Prices come from the App Store /
-// Google Play in the user's currency, so the site doesn't quote them.
+// Follows the app's Free vs Plus table (paywall), in the same order: the site only lists what the app
+// does today. Prices come from the App Store / Google Play in the user's currency, so the site doesn't
+// quote them.
 const FREE = ["1 AI skin simulation", "Day 0 & Day 90 preview", "Skin profile and product analysis", "Routines and reminders"];
 const PLUS = [
   "Unlimited simulations (fair use)",
   "Full timeline: Day 0, 30, 60 & 90",
   "Neem AI skincare assistant",
   "Skincare Report as a PDF",
+  "Compare simulations side by side",
 ];
 
 export function Pricing() {
