@@ -12,6 +12,7 @@ import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-he
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ProgressRing } from "@/components/schedule/progress-ring";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { openAiReport } from "@/lib/ai-report";
 import { useApi } from "@/lib/api";
 import { type ProductPhoto, useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import {
@@ -28,7 +29,7 @@ import { useMotion } from "@/theme/motion";
 
 import { AnalysisLoader } from "./analysis-loader";
 import { alertFlowError, flowErrorMessage } from "./flow-errors";
-import { ProductCard, SecondaryButton, SectionTitle, StatusPill } from "./parts";
+import { ProductCard, ReportLink, SecondaryButton, SectionTitle, StatusPill } from "./parts";
 
 /** "Good match" and friends, from the 0–10 relevance score. */
 export function matchLabel(score: number) {
@@ -307,6 +308,13 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
                   <SecondaryButton label={t("productAnalysis.useName")} onPress={() => void submitManual()} disabled={busy || !manual.name.trim()} />
                 </View>
               </GlassSurface>
+            )}
+            {/* What was read from the label is AI output: it can be reported from here. */}
+            {scan && (
+              <ReportLink
+                label={t("productAnalysis.reportProblem")}
+                onPress={() => openAiReport({ about: "product", id: scan.id, label: scan.product.name ?? scan.product.brand })}
+              />
             )}
           </View>
         </ScrollView>

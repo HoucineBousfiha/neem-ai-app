@@ -10,7 +10,9 @@ import { ProductThumb } from "@/components/routine/product-thumb";
 import { categoryName } from "@/components/routine/routine-text";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { openAiReport } from "@/lib/ai-report";
 import type { AssistantActionDto, AssistantProductCard, AssistantSimulationCard, ChatMessage } from "@/lib/assistant";
+import { isUuid } from "@/lib/routine-schedule";
 import { useThemeColors } from "@/theme/colors";
 
 import { ActionCard } from "./action-card";
@@ -89,6 +91,25 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
           )}
         </GlassBubble>
       </View>
+      {/* Every stored reply can be reported (App Store and Google Play ask for it on AI replies). */}
+      {!message.typing && isUuid(message.id) && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("assistant.reportReply")}
+          onPress={() => openAiReport({ about: "assistant", id: message.id, content: message.content })}
+          hitSlop={8}
+          style={{ marginStart: AVATAR + 8, marginTop: -4 }}
+        >
+          {({ pressed }) => (
+            <View className="h-7 flex-row items-center gap-1 px-1" style={{ opacity: pressed ? 0.5 : 0.85 }}>
+              <SymbolView name={{ ios: "flag", android: "flag" }} size={12} tintColor={colors.foregroundMuted} />
+              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[12px] text-foreground-muted">
+                {t("assistant.reportReply")}
+              </Text>
+            </View>
+          )}
+        </Pressable>
+      )}
       {/* The cards follow once the reply is written out. */}
       {message.attachments.length > 0 && !message.typing && (
         <Animated.View entering={FadeIn.duration(260)} className="w-full gap-2.5" style={{ paddingStart: AVATAR + 8 }}>

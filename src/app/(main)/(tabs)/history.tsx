@@ -10,6 +10,7 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ProBadge } from "@/components/paywall/pro-badge";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
+import { PrimaryButton } from "@/components/welcome/primary-button";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
@@ -206,39 +207,40 @@ function ReportEntry() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const isPro = usePlus();
+  const open = () => router.push(isPro ? "/skincare-report" : "/paywall");
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${t("skincareReport.entryTitle")}. ${t("skincareReport.entryBody")}`}
       accessibilityHint={t("skincareReport.entryAction")}
-      onPress={() => router.push(isPro ? "/skincare-report" : "/paywall")}
+      onPress={open}
     >
       {({ pressed }) => (
-        <GlassSurface radius={24} className="flex-row items-center gap-3.5 px-4 py-3.5" style={{ opacity: pressed ? 0.85 : 1 }}>
-          <View className={`h-11 w-11 items-center justify-center rounded-full ${GLASS_LITE}`}>
-            <SymbolView name={{ ios: "doc.richtext", android: "picture_as_pdf" }} size={20} tintColor={colors.mark} />
+        <GlassSurface radius={24} className="px-4 pb-3.5 pt-3.5" style={{ opacity: pressed ? 0.9 : 1 }}>
+          <View className="flex-row items-center gap-3.5">
+            <View className={`h-11 w-11 items-center justify-center rounded-full ${GLASS_LITE}`}>
+              <SymbolView name={{ ios: "doc.richtext", android: "picture_as_pdf" }} size={20} tintColor={colors.mark} />
+            </View>
+            <View className="flex-1">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[17px] leading-[22px] text-heading">
+                {t("skincareReport.entryTitle")}
+              </Text>
+              <Text maxFontSizeMultiplier={1.3} numberOfLines={2} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+                {t("skincareReport.entryBody")}
+              </Text>
+            </View>
+            {/* Neem Free: the Plus badge says where it lives. */}
+            {!isPro && <ProBadge />}
           </View>
-          <View className="flex-1">
-            <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[17px] leading-[22px] text-heading">
-              {t("skincareReport.entryTitle")}
+
+          {/* The action, so the card reads as something to download: the choices, then Download PDF. */}
+          <View className="mx-1 mt-3.5 h-px bg-accent/30 dark:bg-glass-edge/40" />
+          <View className="mt-3 flex-row items-center gap-3">
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={2} className="flex-1 text-left font-sans text-[12px] leading-[16px] text-foreground-muted">
+              {t("skincareReport.entryOptions")}
             </Text>
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={2} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
-              {t("skincareReport.entryBody")}
-            </Text>
+            <PrimaryButton compact label={t("skincareReport.entryDownload")} icon={{ ios: "arrow.down.to.line", android: "download" }} onPress={open} />
           </View>
-          {/* A chevron like the simulation cards below (the title and its line keep the width), or the
-              Plus badge for Neem Free. */}
-          {isPro ? (
-            <SymbolView
-              name={{ ios: "chevron.right", android: "chevron_right" }}
-              size={14}
-              weight="semibold"
-              tintColor={colors.foregroundMuted}
-              style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
-            />
-          ) : (
-            <ProBadge />
-          )}
         </GlassSurface>
       )}
     </Pressable>

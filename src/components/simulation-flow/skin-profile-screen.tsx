@@ -29,7 +29,9 @@ import {
   StepHeader,
 } from "@/components/free-simulation/step-header";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { ReportLink } from "@/components/simulation-flow/parts";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { openAiReport } from "@/lib/ai-report";
 import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
@@ -248,6 +250,8 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
           >
             {t("skinProfile.notDiagnosis")}
           </Text>
+          {/* The concerns and the face are made by AI: they can be reported from here. */}
+          {profile && <ReportLink label={t("skinProfile.reportProblem")} onPress={() => openAiReport({ about: "profile", id: profile.id })} />}
         </View>
       </ScrollView>
 

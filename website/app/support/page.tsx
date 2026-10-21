@@ -155,7 +155,7 @@ const sections: LegalSection[] = [
       <>
         <h3>What can the assistant do?</h3>
         <p>
-          Open the <strong>Neem AI</strong> tab (Neem Plus). Ask about your skin, a product you scanned, your routine, today’s tasks or a past
+          Open the <strong>Neem AI</strong> tab (Neem Plus). Type or speak your question about your skin, a product you scanned, your routine, today’s tasks or a past
           simulation: the assistant already knows them, so you don’t need to explain. It can also offer to start a simulation, pause or resume
           a routine, or tick off a task. Nothing happens until you tap <strong>Confirm</strong> on its card.
         </p>
@@ -176,6 +176,13 @@ const sections: LegalSection[] = [
           Tap <strong>⋯</strong> at the top of the assistant. <strong>Save conversation</strong> keeps it in{" "}
           <strong>Saved conversations</strong>, which appears in the same menu once you have saved one. <strong>Clear conversation</strong>{" "}
           deletes a conversation you haven’t saved; a saved one stays in your saved list until you remove it.
+        </p>
+        <h3>How do I report something the AI made?</h3>
+        <p>
+          Everything Neem’s AI creates can be reported where you see it. Under an assistant reply, tap <strong>Report this reply</strong>.
+          On a simulation, tap <strong>ⓘ</strong>, then <strong>Report a problem with this simulation</strong>. The timeline summary, skin
+          profile, product analysis and relevance screens each have a <strong>Report a problem</strong> link at the bottom. Choose what’s
+          wrong (for example inaccurate, unsafe or offensive), add a note if you like, and send: it goes straight to the Neem team.
         </p>
         <h3>It won’t answer my question</h3>
         <p>

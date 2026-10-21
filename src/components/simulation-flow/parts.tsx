@@ -173,3 +173,23 @@ export function ProductCard({
     </GlassSurface>
   );
 }
+
+/**
+ * "Report a problem with this…": the quiet flag link under AI-generated content (a simulation, a
+ * skin profile, a product analysis, a relevance result), opening Report a problem about it.
+ */
+export function ReportLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} className="mt-2 h-11 flex-row items-center justify-center gap-2 self-center px-3">
+      {({ pressed }) => (
+        <>
+          <SymbolView name={{ ios: "flag", android: "flag" }} size={13} tintColor={colors.foregroundMuted} style={{ opacity: pressed ? 0.5 : 1 }} />
+          <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
+            {label}
+          </Text>
+        </>
+      )}
+    </Pressable>
+  );
+}

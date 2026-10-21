@@ -7,7 +7,7 @@ import { RoutineSetupScreen, RoutineSetupSkeleton } from "@/components/routine/r
 import { FIRST_WEEKDAY, routineProduct } from "@/components/routine/routine-text";
 import { ErrorScreen } from "@/components/states/error-state";
 import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf, WEEKDAYS } from "@/lib/routine-schedule";
-import { routineForProduct, RoutineSaveTimeout, simulatedProduct, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
+import { routineForProduct, RoutineSaveTimeout, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
 import { useSimulation } from "@/lib/simulation-client";
 
 // Opened from a link or after a reload there is nothing under it: land on My Schedule instead.
@@ -23,9 +23,9 @@ function currentWeek() {
 
 /**
  * The routine setup screen outside the free simulation: `?routineId=` edits that routine (and can
- * pause or resume it); `?simulationId=` sets one up for that simulation's product; without either,
- * for the saved free simulation's product (the "Skip for now" → "set up later" path). If that
- * product already has a routine, it is edited.
+ * pause or resume it); `?simulationId=` sets one up for that simulation's product (editing its
+ * routine if the product already has one). Without either there is no product to set up: it says
+ * so rather than making one up.
  */
 export default function RoutineSetup() {
   const { t } = useTranslation();
@@ -35,7 +35,7 @@ export default function RoutineSetup() {
   const { state, reload, replace } = useRoutines(range);
   const { createRoutine, updateRoutine } = useRoutineActions();
   const [pausing, setPausing] = useState(false);
-  const sample = simulationId && simulation ? simulationProduct(simulation) : simulatedProduct();
+  const product = simulationId && simulation ? simulationProduct(simulation) : null;
 
   if (state.status === "loading" || (state.status === "ready" && simulationId && !simulation)) {
     return <RoutineSetupSkeleton />;
@@ -45,21 +45,22 @@ export default function RoutineSetup() {
   }
 
   const routines = state.data.routines;
-  const routine = routineId ? routines.find((r) => r.id === routineId) : routineForProduct(routines, sample);
-  if (routineId && !routine) {
-    return <ErrorScreen reason="notFound" body={t("routineSetup.notFound")} onBack={close} backLabel={t("routineSetup.back")} />;
-  }
+  const routine = routineId ? routines.find((r) => r.id === routineId) : product ? routineForProduct(routines, product) : undefined;
+  // A routine that doesn't exist, or neither a routine nor a simulation to set one up for.
+  const notFound = <ErrorScreen reason="notFound" body={t("routineSetup.notFound")} onBack={close} backLabel={t("routineSetup.back")} />;
+  if (routineId && !routine) return notFound;
 
   if (!routine) {
+    if (!product) return notFound;
     return (
       <RoutineSetupScreen
         mode="create"
-        product={sample}
+        product={product}
         photoUri={simulation?.product.imageUrl}
         initialConfig={DEFAULT_ROUTINE_CONFIG}
         onBack={close}
         onSubmit={async (config) => {
-          await createRoutine(sample, config, today, range, simulation?.id);
+          await createRoutine(product, config, today, range, simulation?.id);
           if (simulationId) finishSimulation();
           else close();
         }}

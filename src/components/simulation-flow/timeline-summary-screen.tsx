@@ -14,6 +14,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { openAiReport } from "@/lib/ai-report";
 import { useHasRoutineFor } from "@/lib/routines";
 import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
@@ -22,7 +23,7 @@ import { DAY_SUMMARY, DAYS, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
-import { SecondaryButton } from "./parts";
+import { ReportLink, SecondaryButton } from "./parts";
 
 // Thumbnails are this size when the screen has room, and shrink (down to MIN_THUMB) on short
 // screens so the whole summary fits without scrolling.
@@ -202,6 +203,13 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
             </View>
           </GlassSurface>
         </Animated.View>
+        {/* The day lines are written by AI: they can be reported from here. */}
+        {simulation && (
+          <ReportLink
+            label={t("timelineSummary.reportProblem")}
+            onPress={() => openAiReport({ about: "summary", id: simulation.id, label: simulation.product.name ?? simulation.product.brand })}
+          />
+        )}
 
         <View className="mt-4">
           {fromHistory ? (

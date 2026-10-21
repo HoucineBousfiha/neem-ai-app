@@ -35,7 +35,7 @@ export type RoutineProductInput = {
   imagePath: string | null;
   /** The user's own photo of the product (signed URL), when there is no public image. */
   photoUrl?: string | null;
-  /** Placeholder data standing in for product analysis: the screen says so. */
+  /** A routine saved from the placeholder product of early builds (see isLegacySample): the screen says so. */
   sample: boolean;
 };
 
@@ -56,36 +56,24 @@ export function simulationProduct(simulation: SimulationDto): RoutineProductInpu
   };
 }
 
-/** Photo of the sample serum (Unsplash License, by Content Pixie), in ImageKit. */
-const SAMPLE_PRODUCT_IMAGE = "neem/products/sample-niacinamide-serum-v1.jpg";
+// Early builds, before product analysis, set routines up for a placeholder serum. No routine is made
+// from it any more; these only recognize the ones already saved, so they keep their photo and say
+// they're a sample. Every other routine is for a product the user scanned.
+const LEGACY_SAMPLE = { name: "Niacinamide Serum", image: "neem/products/sample-niacinamide-serum-v1.jpg" };
 
-/**
- * The product of the simulation the user just saved. Product analysis and the simulation pipeline
- * don't exist yet (PLAN.md M3/M4), so this is a sample niacinamide serum with no verified label
- * directions, flagged as a sample. Replace it with the analyzed product once scans are analyzed.
- */
-export function simulatedProduct(): RoutineProductInput {
-  return {
-    productId: null,
-    name: "Niacinamide Serum",
-    brand: null,
-    category: "serum",
-    label: categoryUsagePlan("serum"),
-    imagePath: SAMPLE_PRODUCT_IMAGE,
-    sample: true,
-  };
+/** A routine saved from the placeholder product of early builds (not a product the user scanned). */
+export function isLegacySample(routine: Pick<Routine, "productId" | "productName" | "productBrand" | "productImagePath">) {
+  return routine.productId === null && routine.productName === LEGACY_SAMPLE.name && routine.productBrand === null && !routine.productImagePath;
 }
 
 /**
- * The photo to show for a routine's product. The server keeps no image for products the app named
- * itself (nothing verified it), so routines saved from the sample show the sample's photo.
+ * The photo to show for a routine's product: its catalog image. The server keeps no image for
+ * products it didn't verify (the user's own photo comes from productPhotoUrl instead); a legacy
+ * sample routine shows the sample's photo.
  */
 export function routineImagePath(routine: Routine) {
   if (routine.productImagePath) return routine.productImagePath;
-  const sample = simulatedProduct();
-  return routine.productId === null && routine.productName === sample.name && routine.productBrand === sample.brand
-    ? sample.imagePath
-    : null;
+  return isLegacySample(routine) ? LEGACY_SAMPLE.image : null;
 }
 
 /**

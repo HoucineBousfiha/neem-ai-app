@@ -113,7 +113,7 @@ const sections: LegalSection[] = [
               <td>Diagnostics</td>
               <td>
                 Crash reports, error logs, performance traces, the usage and cost of each AI request, counts of the Neem Assistant’s lookups and
-                actions (never the content of your messages) and, for a sample of sessions, a privacy-masked replay of app screens. These are
+                actions (never the content of your messages, unless you report a reply, as described under Sentry below) and, for a sample of sessions, a privacy-masked replay of app screens. These are
                 linked to your account identifier only, not to your name or email.
               </td>
             </tr>
@@ -384,7 +384,9 @@ const sections: LegalSection[] = [
               <td>Sentry</td>
               <td>
                 Crash reporting, performance monitoring, logs and masked session replays, linked to your account identifier; and the
-                problem reports you send from the app, with your name, email and any screenshot you choose to attach.
+                problem reports you send from the app, with your name, email, any screenshot you choose to attach and, for a report about
+                AI-generated content (a simulation, a summary, a skin profile, a product analysis, a relevance result or an assistant
+                reply), which content it concerns and, for an assistant reply, the text of that reply.
               </td>
             </tr>
           </tbody>

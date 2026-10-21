@@ -255,6 +255,11 @@ const sections: LegalSection[] = [
             <strong>Output may vary.</strong> Similar inputs can produce different Output, and Output may be similar to Output generated for
             others.
           </li>
+          <li>
+            <strong>Report Output.</strong> If any Output seems wrong, unsafe, offensive or inappropriate, report it from where it appears:
+            each simulation, timeline summary, skin profile, product analysis, relevance result and Neem Assistant reply has a report link.
+            Reports go to the Neem team, who review them and may adjust or remove the Output and improve the Service.
+          </li>
         </ul>
         <p>
           Subject to these Terms, you may use Output generated for you for your own personal, non-commercial purposes. You are responsible for
