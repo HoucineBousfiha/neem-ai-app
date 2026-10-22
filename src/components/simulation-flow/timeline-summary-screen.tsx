@@ -15,7 +15,6 @@ import { FaceThumb } from "@/components/simulation/face-thumb";
 import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { openAiReport } from "@/lib/ai-report";
-import { useHasRoutineFor } from "@/lib/routines";
 import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { frameSources, lockedFrames, simulationGeometry, summaryFor } from "@/lib/simulation-frames";
@@ -41,8 +40,10 @@ const routineSetup = (flow: Flow, simulationId: string) =>
 
 /**
  * Simulation result, step 2: the four days at a glance (no slider), each with its face and the
- * simulation's own note for that day, then "Set up my routine" ("Done" when the product is on the
- * schedule already; nothing when reopened from History, which is view-only). There is nothing to save: every
+ * simulation's own note for that day, then "Set up my routine" (always: the routine step ends every
+ * simulation's flow, and edits the product's routine when it is on the schedule already). Once
+ * that step is behind the user, the simulation is view-only: back (to its timeline) or "Back to
+ * history", to the other simulations. There is nothing to save: every
  * simulation is kept in History as soon as its result exists (the server does it). Fits one screen: the timeline takes the space between the header and
  * the note, rows spread evenly. Days locked behind Neem Plus (the free simulation's Day 30 and
  * 60) show blurred and lead to the paywall.
@@ -52,12 +53,10 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const motion = useMotion();
-  const { simulationId, from } = useLocalSearchParams<{ simulationId: string; from?: string }>();
+  const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
   const { simulation, replace } = useSimulation(simulationId);
-  // A past simulation reopened from History is only looked at: no routine step.
-  const fromHistory = flow === "plus" && from === "history";
-  // A later simulation of a product already on the schedule ends here, without setting it up twice.
-  const hasRoutine = useHasRoutineFor(simulation, flow === "plus" && !fromHistory);
+  // The flow is finished (routine saved or skipped): only looked at, no routine step again.
+  const finished = flow === "plus" && !!simulation?.routineStepDone;
   useUnlockWithPlus(simulation, replace);
   const generating = !!simulation && isActive(simulation.status);
   const [timelineHeight, setTimelineHeight] = useState(0);
@@ -212,13 +211,11 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
         )}
 
         <View className="mt-4">
-          {fromHistory ? (
+          {finished ? (
             <SecondaryButton label={t("timelineSummary.backToHistory")} onPress={() => router.dismissTo("/history")} />
-          ) : flow === "plus" && hasRoutine === null ? (
-            // Checking the schedule (a moment): the right button appears, never the wrong one first.
+          ) : flow === "plus" && !simulation ? (
+            // Loading (a moment): the right button appears, never the wrong one first.
             <View style={{ height: 50 }} />
-          ) : hasRoutine ? (
-            <PrimaryButton label={t("timelineSummary.done")} onPress={() => router.dismissTo("/home")} />
           ) : (
             // The routine links to this simulation, so it waits for the result (Day 90) to exist.
             <PrimaryButton

@@ -11,6 +11,7 @@ import {
   editPrompt,
   evaluateChange,
   holdToFinal,
+  shareOfFinal,
   evaluateDayZero,
   finishFor,
   frameCheckInput,
@@ -148,13 +149,37 @@ describe("frame check", () => {
   });
 
   it("holds a middle day to Day 90: further along counts as too much, and ranks last", () => {
-    const within = { verdict: "ok" as const, planned: 0.5, observed: 0.6, deviation: 0.1 };
-    assert.equal(holdToFinal(within, 0.6).verdict, "ok");
+    const within = { verdict: "ok" as const, planned: 0.5, observed: 0.45, deviation: 0.05 };
+    assert.equal(holdToFinal(within, { planned: 0.5, observed: 0.6 }).verdict, "ok");
     assert.equal(holdToFinal(within, null).verdict, "ok");
-    const beyond = holdToFinal({ ...within, observed: 0.9 }, 0.5);
+    const beyond = holdToFinal({ ...within, observed: 0.9 }, { planned: 0.5, observed: 0.5 });
     assert.equal(beyond.verdict, "too_much");
     assert.equal(beyond.beyondFinal, true);
     assert.ok(beyond.deviation > 1);
+  });
+
+  it("holds a middle day to its own step of what Day 90 showed, so the timeline progresses", () => {
+    // A real Plus timeline: Day 30 and 60 both faded as much as Day 90 did (0.55 vs 0.52), and both passed.
+    const final = { planned: 0.8, observed: 0.52 };
+    const day30 = holdToFinal({ verdict: "ok", planned: 0.31, observed: 0.55, deviation: 0.24 }, final);
+    assert.equal(day30.verdict, "too_much");
+    assert.equal(day30.target, 0.2);
+    assert.equal(holdToFinal({ verdict: "ok", planned: 0.59, observed: 0.55, deviation: 0.04 }, final).verdict, "too_much");
+    // A real step is fine; no visible step at all is too little.
+    assert.equal(holdToFinal({ verdict: "ok", planned: 0.31, observed: 0.24, deviation: 0.07 }, final).verdict, "ok");
+    assert.equal(holdToFinal({ verdict: "ok", planned: 0.59, observed: 0.4, deviation: 0.19 }, final).verdict, "ok");
+    assert.equal(holdToFinal({ verdict: "ok", planned: 0.31, observed: 0.03, deviation: 0.28 }, final).verdict, "too_little");
+    // Closer to its step ranks better among kept attempts.
+    const near = holdToFinal({ verdict: "ok", planned: 0.31, observed: 0.22, deviation: 0 }, final);
+    const far = holdToFinal({ verdict: "ok", planned: 0.31, observed: 0.3, deviation: 0 }, final);
+    assert.ok(near.deviation < far.deviation);
+  });
+
+  it("tells a middle day how far along it is on the way to Day 90", () => {
+    const share = shareOfFinal(concretePlan.days[30], concretePlan.days[90]);
+    assert.ok(share !== null && share > 0 && share < 1);
+    assert.match(editPrompt(concretePlan.days[30], false, null, true, share), new RegExp(`about ${Math.round(share! * 100)}% of the way`));
+    assert.equal(shareOfFinal(concretePlan.days[90], concretePlan.days[90]), 1);
   });
 
   it("reports nothing to measure without targets", () => {

@@ -22,9 +22,9 @@ describe("image edit request", () => {
     assert.equal(IMAGE_QUALITY, "high");
   });
 
-  it("gives the free simulation the best settings and Plus the cheaper ones, at the same aspect", () => {
+  it("gives the free simulation and Plus the same best settings, at the same aspect", () => {
     assert.deepEqual(IMAGE_TIERS.free, { model: "gpt-image-2.5-sunburst", quality: "high", size: "1024x1344" });
-    assert.deepEqual(IMAGE_TIERS.plus, { model: "gpt-image-2", quality: "medium", size: "1024x1344" });
+    assert.deepEqual(IMAGE_TIERS.plus, IMAGE_TIERS.free);
   });
 
   it("sends the untouched reference as the only image, with no mask", async () => {
@@ -56,6 +56,44 @@ describe("image edit request", () => {
   it("treats a response without an image as retryable bad output", async () => {
     globalThis.fetch = (async () => Response.json({ data: [] })) as unknown as typeof fetch;
     await assert.rejects(editImage({ image: reference, prompt: "p" }), (err: ProviderError) => err.code === "bad_output" && err.retryable);
+  });
+
+  it("asks for a stream only when partial images are wanted", () => {
+    assert.equal(imageEditForm({ image: reference, prompt: "p" }).get("stream"), null);
+    const form = imageEditForm({ image: reference, prompt: "p", partialImages: 2 });
+    assert.equal(form.get("stream"), "true");
+    assert.equal(form.get("partial_images"), "2");
+  });
+
+  it("hands each partial image over as it arrives and returns the completed one", async () => {
+    const b64 = (text: string) => Buffer.from(text).toString("base64");
+    const events = [
+      { type: "image_edit.partial_image", partial_image_index: 0, b64_json: b64("first") },
+      { type: "image_edit.partial_image", partial_image_index: 1, b64_json: b64("second") },
+      { type: "image_edit.completed", b64_json: b64("final"), usage: { total_tokens: 3561 } },
+    ];
+    // Split mid-event, as a network stream may deliver it.
+    const sse = events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
+    const bytes = new TextEncoder().encode(sse);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, 40));
+        controller.enqueue(bytes.slice(40));
+        controller.close();
+      },
+    });
+    globalThis.fetch = (async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } })) as unknown as typeof fetch;
+    const partials: string[] = [];
+    const result = await editImage({ image: reference, prompt: "p", partialImages: 2, onPartial: (image, i) => partials.push(`${i}:${Buffer.from(image).toString()}`) });
+    assert.deepEqual(partials, ["0:first", "1:second"]);
+    assert.equal(Buffer.from(result.image).toString(), "final");
+    assert.deepEqual(result.usage, { total_tokens: 3561 });
+  });
+
+  it("treats a stream that ends without the completed image as retryable bad output", async () => {
+    const sse = `data: ${JSON.stringify({ type: "image_edit.partial_image", partial_image_index: 0, b64_json: "AA==" })}\n\n`;
+    globalThis.fetch = (async () => new Response(sse)) as unknown as typeof fetch;
+    await assert.rejects(editImage({ image: reference, prompt: "p", partialImages: 1 }), (err: ProviderError) => err.code === "bad_output" && err.retryable);
   });
 });
 

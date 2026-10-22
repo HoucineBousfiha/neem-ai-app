@@ -13,7 +13,7 @@ import { SectionHeading } from "./parts";
 // quote them.
 const FREE = ["1 AI skin simulation", "Day 0 & Day 90 preview", "Skin profile and product analysis", "Routines and reminders"];
 const PLUS = [
-  "Unlimited simulations (fair use)",
+  "Up to 5 simulations a day",
   "Full timeline: Day 0, 30, 60 & 90",
   "Neem AI skincare assistant",
   "Skincare Report as a PDF",

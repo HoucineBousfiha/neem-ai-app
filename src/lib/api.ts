@@ -7,6 +7,8 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly code: string | null,
+    /** What else the error said (e.g. `nextAt` with the daily limit). */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -55,9 +57,9 @@ export function useApi() {
       // Any answer, even an error, means the server is reachable again.
       offlineSince = null;
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        const body = (await response.json().catch(() => null)) as ({ error?: unknown } & Record<string, unknown>) | null;
         const code = typeof body?.error === "string" ? body.error : null;
-        throw new ApiError(`${init.method ?? "GET"} ${path} failed: ${response.status}`, response.status, code);
+        throw new ApiError(`${init.method ?? "GET"} ${path} failed: ${response.status}`, response.status, code, body ?? {});
       }
       return response;
     },

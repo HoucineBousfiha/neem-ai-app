@@ -25,7 +25,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 9. **Preparing simulation**: real step status from the server, polling every ~2s; frames appear as they finish.
 10. **Simulation viewer**: 4 frames. Dragging the slider crossfades between neighbouring frames and snaps to 0/30/60/90. Before/after split-line compare against Day 0. Disclaimer chip.
 11. **Timeline summary**: a short text line for each day.
-12. **Saved automatically** to History once Day 90 exists. Then "Set up my routine" (or "Done" when the product is already on the schedule). A new simulation → paywall if the user has no credits and no Plus.
+12. **Saved automatically** to History once Day 90 exists. Then "Set up my routine", for every simulation (pre-filled, and editing it, when the product is already on the schedule); saving or skipping it finishes the simulation's flow. A new simulation → paywall if the user has no credits and no Plus.
 13. **History / Compare** (Plus): list of saved simulations; side-by-side compare of 2 simulations on the same face and profile (same cached Day 0).
 14. **Profile/Settings**: language, subscription management, restore purchases, **delete account** (App Store requirement).
 
@@ -34,7 +34,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 - **After the credit is used:** the paywall appears on any new-simulation action (new product, new face, edit concerns and re-run, compare). It can be dismissed ("Maybe later").
 - **Plus:** annual (recommended, "Best value") + monthly, no store trial. Prices set in RevenueCat/App Store Connect/Play Console.
 - **Billing:** RevenueCat (`react-native-purchases`). Custom paywall screen built in the Neem design system, driven by RevenueCat Offerings.
-- **"Unlimited" fair use:** a hidden cap configurable in the DB (default 10/day, 100/month), plus at most 1 generation running per user at a time.
+- **Neem Plus daily limit:** 5 new simulations in any rolling 24 hours (each frees its slot 24 h after it started; a failed one doesn't count; no monthly cap), shown to the member in the menu and on the profile, plus at most 1 generation running per user at a time.
 
 ## 4. Architecture
 ```
@@ -61,7 +61,7 @@ website/ (separate Next.js project, static export on Cloudflare Workers)
   2. Compute relevance (OpenAI) for the profile against the product (capped by evidence: label ingredient > label claim > category).
   3. Day 0 is the user's personalized face: the face model's original ImageKit photo (itself never modified) edited to show the skin profile (GPT Image 2.5 Sunburst), checked for the same person and the described concerns, one extra paid try if they're too faint. It is made in the background (`personalize-face`) as soon as the profile exists or changes, shown on the skin profile screen with an original-vs-yours compare, cached per face + concerns (`personalized_faces`), and reused as Day 0. If no edit keeps the person, Day 0 falls back to the original photo.
   4. Plan in code (`src/lib/simulation-plan.ts`): per-concern change for Day 30, 60 and 90 from relevance × evidence × each concern's pace (improvement only, untargeted concerns unchanged, capped, conservative when nothing is supported).
-  5. Day 30, 60 and 90 in parallel (Day 90 only for the free simulation, until Plus unlocks the rest), each an edit of the Day 0 photo with its own day's plan (GPT Image 2.5 Sunburst, no mask), checked against Day 0 by a vision model; one extra paid try if the check fails. A day with no planned change shows Day 0 (unpaid).
+  5. Day 90 first (the only day of the free simulation, until Plus unlocks the rest): an edit of the Day 0 photo with its day's plan (no mask), checked against Day 0 by a vision model, with corrected tries if the check fails. Day 30 and 60 are then steps between Day 0 and Day 90: blended from the two at the day's planned share of Day 90's change (`frame-blend.ts`; unpaid, at once, always in order, a 1–3 px shift of the edit undone first), or, when the two don't line up, generated with Day 90 as a guide and held to their step of what Day 90 showed (`holdToFinal`). A day with no planned change shows Day 0 (unpaid).
   6. Upload each frame to ImageKit (private) and update its row. Finalize: completed when all three frames exist; otherwise failed, keeping finished frames (Retry regenerates only the missing ones). The free credit is used when the free simulation is saved and its routine step finished (unchanged).
 - **Entitlement source of truth:** RevenueCat. The DB mirrors it via webhook. The server also falls back to the RevenueCat REST API when the mirror says "not Plus" (covers the moments right after a purchase).
 - **Funnel metrics:** no analytics vendor. Write an `events` table on the server, plus RevenueCat charts and Sentry.
@@ -128,13 +128,14 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **M4 — Simulation**
 - [x] Inngest `simulation/requested` pipeline (free-credit/Plus checks, personalized Day 0 from the immutable face photo, independent Day 30/60/90 edits, retry of missing frames)
 - [x] Fair-use cap + 1 concurrent generation per user
+- [x] Neem Plus: 5 simulations per rolling 24 h (`src/lib/simulation-allowance.ts`), enforced on start and on retry from the simulation rows themselves (no counter; one run in progress per user and the request id make it race- and double-tap-safe), checked before product analysis on the Scan screen, and shown as a 5-segment meter in the menu and the profile (left, when the next one frees up); paywall, upgrade copy, website pricing/FAQ/support and Terms say 5 a day; the Neem Assistant knows the rule, gets the live count each turn (left, and how soon the next one frees up) and won't propose a simulation with none left
 - [x] Preparing-simulation screen (polling, progressive frames), redesigned from `design/ai-simulation-screen` for both the free and the Plus flow (`preparing-view.tsx`): the Neem lockup, the face in a glowing neon ring with drifting light points and a sweeping arc, the product in its own glowing bubble (`scan-orb.tsx`), the run's real steps as a timeline (skin analysis = Day 0, product analysis = the plan, simulation = the days, results; `journey-steps.tsx`), the liquid-glass Notify me capsule with a switch (`notify-ready.tsx`) and "Advanced care. Personalized for you."; Neem Plus has Go home at the top end. Still with Reduce Motion; light, dark and RTL checked on the simulator with sample data (no simulation run). Neem Plus moves on to the result as soon as Day 90 exists (about 35 s); Day 30 and 60 fill in on the viewer
 - [x] Simulation viewer (crossfade slider + split compare, RTL-safe). Its About sheet (ⓘ) shows the product simulated: the user's photo of it, its name and brand
 - [x] Timeline summary + disclaimers
 
 **M5 — Save, history, compare**
 - [x] Save result + History list (every simulation is saved automatically once Day 90 exists)
-- [x] History is view-only: a reopened simulation shows the viewer and the timeline summary, with no routine step
+- [x] History: a simulation whose flow is finished (routine saved or skipped; `simulations.routine_step_at`) is view-only: its timeline, then its summary, where the user can only go back or return to History and the other simulations (no routine step); one whose routine step is still ahead (e.g. the user left while it was made) goes on from the timeline to the summary and routine setup, from History, the ready push or Neem AI links alike
 - [x] History redesign (design/History-screen-ui): no greeting header or menu; Back (to Home) and the full Skincare Report at the top end. Each card: date with New/Completed, Day 0 | Day 90 split thumbnail, the concerns it was made for, the product used with the user's photo, and "Download PDF": that simulation's own report (Neem Plus), in the Skincare Report's template (`selectSimulationReport`; cover, the simulation, its product, that product's routine), made at once in the report sheet
 - [x] Compare two simulations (Plus): the button under the simulation's info button (Neem Free: the paywall) → pick another saved simulation of the same face → Compare simulations: Overlay (drag the divider) or Side by side, both moved through the days by the shared day slider, product chips with the user's photo; fits the screen without scrolling (`src/components/compare/`)
 - [ ] Detailed timeline insights (Plus): not built, and no longer listed in the paywall's Free vs Plus table
@@ -143,7 +144,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **M6 — Monetization**
 - [ ] RevenueCat setup (annual + monthly offerings): SDK and offerings code done (`src/lib/purchases.tsx`); development runs on RevenueCat's Test Store key (`ENABLE_MOCK_PURCHASES` in `.env` is no longer read). RevenueCat logs out on sign-out and account deletion. Still needed: products in App Store Connect / Play Console and the offering in RevenueCat, tested in sandbox
 - [x] Custom paywall + gating rules + restore purchases (Free vs Plus comparison table on step 1: AI simulations, full timeline, Neem AI Assistant, Skincare Report PDF, compare side by side)
-- [x] Plus flow: routine setup after a simulation returns to Home; "Done" instead of "Set up my routine" when the product is already on the schedule
+- [x] Plus flow: routine setup after a simulation returns to Home, on save or skip (also when it edits the product's existing routine)
 - [x] Skin profile management: Skin Profile card on the face-model page; "Ready to scan" summary before the Scan tab camera; a floating card over the camera (face, skin description, full-screen face preview, "Update"); editor returns where it was opened; simulation snapshots
 - [x] RevenueCat webhook → `entitlements` mirror (`sync-entitlement`) + REST fallback
 
@@ -196,11 +197,12 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Tab bar: tapping the active tab scrolls Home or History back to the top
 - [x] Front-end performance pass (no UI change): the tab header's typewriter pauses while its tab is out of sight; the side-menu layout no longer re-renders the tabs on inbox changes; one shared Reduce Transparency check for all glass; the reminder wheel fades its rows on the UI thread; reloads and polls that bring nothing new keep what's shown (`src/lib/same-data.ts`); no always-on Sentry session replay in development
 - [x] Home's "Set up a routine" uses the latest saved simulation's product (or opens Scan a product), never a sample product; routines saved from the old sample still read as such (`isLegacySample`)
+- [x] Skin simulation speed pass (no UI redesign): stage timings for description reading, reference download, image edit, storage and checks (`src/lib/server/timing.ts`, `[timing]` logs + Sentry Logs `area:ai_timing`); the Day 0 edit streams 2 partial images, shown on the profile face under the scan line while it is made (`personalized_faces.preview_path`); identical Day 0s are reused across users (assumption 5); Day 30 and 60 are blended steps between Day 0 and Day 90 (a real Plus timeline had Day 30, 60 and 90 equally clear; now each day is a visible step, ready with Day 90, and about $0.15 less per Plus timeline); Neem Plus generates with the free simulation's image settings (Sunburst high: GPT Image 2 medium painted a crackled texture over the face model's skin), affordable now that only Day 90 is generated
 - [x] Instant buttons: no spinner on buttons; the wait shows on the next screen (exceptions: sign-in codes, purchases)
 - [x] No spinners anywhere: content loads show skeletons in the shape of the content; short in-place waits show pulsing dots (`src/components/skeleton/`)
 - [x] Edit routine header photo: night version in dark mode (`edit-routine-dark.png`), sunlit version in light mode
 - [x] Routine setup/edit: pulled down past the top (iOS bounce), the header photo, its text and the rounded sheet stay put; only the cards follow the finger
-- [x] Account loading illustration: the skin-analysis scene of `design/neem-welcome-illustration.svg` (scan sweep, analysis mesh with pulsing points, scan frame, floating Neem leaf, forms and droplet), ported to `welcome-illustration.tsx` on one UI-thread clock, light and dark tokens, still with Reduce Motion, not mirrored in Arabic
+- [x] Account loading illustration: the Neem loader of `design/neem-loading.svg` (breathing halo, the mark's forms and leaf lighting up in turn, indeterminate progress bar), ported to `src/components/brand/neem-loader.tsx` on one UI-thread clock, light and dark tokens, mark still with Reduce Motion (bar keeps sliding, slower), frozen without the bar on an error, not mirrored in Arabic
 
 **Observability** (not in the original spec)
 - [x] Sentry user feedback from Report a problem (topic tag, screenshot, replay when one was recorded)
@@ -232,12 +234,12 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 2. Drizzle ORM + `@neondatabase/serverless` for DB access and migrations.
 3. i18n via `expo-localization` + i18next. Switching to or from Arabic triggers an app reload to apply RTL.
 4. ~12 synthetic faces (6 women / 6 men, diverse skin tones), generated and curated offline before launch.
-5. The personalized Day 0 is cached **per user**, by face + concerns (`personalized_faces`); the reference inventory of a photo is cached by image path.
+5. The personalized Day 0 is cached **per user**, by face + concerns (`personalized_faces`); an identical face + concerns another user already has, checked in full (same person, every concern shown), is copied into the user's folder instead of being made again. The reference inventory of a photo is cached by image path.
 6. Severity scale is mild/moderate/high (matches the mockup).
 7. Skin parsing and product analysis run synchronously. Only the simulation runs in Inngest.
 8. Only high-confidence products are written to the shared `products` cache. User corrections stay on that user's scan.
 9. Raw product photos are deleted after 30 days. Extracted data and the product thumbnail are kept. *(Not built: photos are kept until the account is deleted, which is what the Privacy Policy says.)*
-10. Fair-use cap defaults: 10/day, 100/month. Example prices: $49.99/yr and $9.99/mo (final prices are set in the stores).
+10. Neem Plus: 5 simulations per rolling 24 h, no monthly cap. Example prices: $49.99/yr and $9.99/mo (final prices are set in the stores).
 11. Custom paywall UI rather than RevenueCat's prebuilt paywall.
 12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights). *(Compare and detailed insights aren't built yet; see M5.)*
 13. A "not medical advice" disclaimer appears on relevance, the simulation and the save screen, plus a one-time acknowledgement before the first simulation. *(The disclaimers are in; the one-time acknowledgement isn't built.)*

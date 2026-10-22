@@ -6,14 +6,15 @@
 // paid edit.
 import { createHash } from "node:crypto";
 
-import { and, eq, gte, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { faceModels, personalizedFaces, skinProfiles, users, type PersonalizedFace, type SkinProfileRow } from "@/db/schema";
+import { faceModels, personalizedFaces, referenceInventories, skinProfiles, users, type PersonalizedFace, type SkinProfileRow } from "@/db/schema";
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { inngest, personalizedFaceRequested } from "@/inngest/client";
-import { downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
+import { copyFile, downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import { EDIT_INPUT, editImage, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, ProviderError, structuredResponse, type Usage } from "@/lib/server/openai";
+import { stopwatch } from "@/lib/server/timing";
 import {
   DAY_ZERO_CHECK_SCHEMA,
   dayZeroCheckInput,
@@ -26,6 +27,12 @@ import {
 
 /** Paid edits per face: the first, plus one more when it misses the profile. */
 export const PERSONALIZE_ATTEMPTS = 2;
+/**
+ * Partial images streamed per edit, shown on the profile screen as the face takes shape. Measured
+ * (Sunburst, high): the first at ~11 s and the second at ~22 s of a ~33 s edit, instead of nothing
+ * until the end, for about 170 more output tokens (~$0.005).
+ */
+const PREVIEW_PARTIALS = 2;
 /** Different skin states one user can have rendered per rolling day (each is a paid edit). */
 const DAILY_CAP = 30;
 
@@ -64,6 +71,9 @@ export async function requestPersonalizedFace(
   const [existing] = await db.select().from(personalizedFaces).where(and(eq(personalizedFaces.userId, userId), eq(personalizedFaces.key, key)));
   if (existing && existing.status !== "superseded") return existing;
 
+  // Someone already has this exact face and profile, checked in full: a copy, at once and unpaid.
+  const reused = await reuseFace(userId, key);
+
   const [{ today }] = await db
     .select({ today: sql<number>`count(*)`.mapWith(Number) })
     .from(personalizedFaces)
@@ -75,19 +85,22 @@ export async function requestPersonalizedFace(
       ),
     );
   const overCap = today >= DAILY_CAP;
+  const outcome = reused
+    ? { status: "ready" as const, imagePath: reused.imagePath, check: reused.check, errorCode: null, previewPath: null }
+    : { status: overCap ? ("failed" as const) : ("pending" as const), errorCode: overCap ? "daily_limit" : null, previewPath: null };
 
   let row: PersonalizedFace | undefined;
   if (existing) {
     [row] = await db
       .update(personalizedFaces)
-      .set({ status: overCap ? "failed" : "pending", errorCode: overCap ? "daily_limit" : null, updatedAt: new Date() })
+      .set({ ...outcome, updatedAt: new Date() })
       .where(and(eq(personalizedFaces.id, existing.id), eq(personalizedFaces.status, "superseded")))
       .returning();
     if (!row) return (await db.select().from(personalizedFaces).where(eq(personalizedFaces.id, existing.id)))[0];
   } else {
     [row] = await db
       .insert(personalizedFaces)
-      .values({ userId, key, referenceImagePath, concerns, status: overCap ? "failed" : "pending", errorCode: overCap ? "daily_limit" : null })
+      .values({ userId, key, referenceImagePath, concerns, ...outcome })
       .onConflictDoNothing()
       .returning();
     // A concurrent request created it first.
@@ -97,6 +110,44 @@ export async function requestPersonalizedFace(
     await inngest.send(personalizedFaceRequested.create({ userId, faceId: row.id, profileId, settle: options.settle ?? false }));
   }
   return row;
+}
+
+/**
+ * Another user's finished face for the same key (same face photo, same concerns, severities, areas
+ * and looks), copied into this user's folder so it stays theirs whatever happens to the other
+ * account. Only a face whose check found the same person and every concern at its severity is
+ * reused. Its inventory comes along, so planning on it is cached too. Null when there is none or
+ * the copy fails (the face is then made as usual).
+ */
+async function reuseFace(userId: string, key: string) {
+  const [source] = await db
+    .select({ id: personalizedFaces.id, imagePath: personalizedFaces.imagePath, check: personalizedFaces.check })
+    .from(personalizedFaces)
+    .where(
+      and(
+        eq(personalizedFaces.key, key),
+        ne(personalizedFaces.userId, userId),
+        eq(personalizedFaces.status, "ready"),
+        isNotNull(personalizedFaces.imagePath),
+        sql`${personalizedFaces.check}->>'identityOk' = 'true'`,
+        sql`(${personalizedFaces.check}->>'coverage')::numeric >= 1`,
+      ),
+    )
+    .orderBy(desc(personalizedFaces.updatedAt))
+    .limit(1);
+  if (!source?.imagePath) return null;
+  try {
+    const imagePath = await copyFile(source.imagePath, `${userFolder(userId)}/faces`);
+    const [inventory] = await db.select().from(referenceInventories).where(eq(referenceInventories.imagePath, source.imagePath));
+    if (inventory) {
+      await db.insert(referenceInventories).values({ imagePath, inventory: inventory.inventory, model: inventory.model }).onConflictDoNothing();
+    }
+    console.info(`[timing] task=day0_reused source=${source.id}`);
+    return { imagePath, check: { ...source.check, reused_from: source.id } as Record<string, unknown> };
+  } catch (err) {
+    console.warn("Reusing a personalized face failed; making it:", err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 /** The face to show for a profile on the profile screen; null when the account has no face. */
@@ -114,13 +165,17 @@ export type PersonalizedFaceDto = {
   originalPath: string;
   /** The user's version, signed, at the requested width. */
   url: string | null;
+  /** While pending: the edit taking shape (a partial image, not yet checked), signed; else null. */
+  previewUrl: string | null;
 };
 
 export function personalizedFaceDto(reference: string, face: PersonalizedFace, width: number): PersonalizedFaceDto {
+  const pending = face.status === "pending";
   return {
     status: face.status === "ready" ? "ready" : face.status === "failed" ? "failed" : "pending",
     originalPath: reference,
     url: face.status === "ready" && face.imagePath ? signedImageUrl(face.imagePath, width) : null,
+    previewUrl: pending && face.previewPath ? signedImageUrl(face.previewPath, width) : null,
   };
 }
 
@@ -151,14 +206,51 @@ export async function generatePersonalizedAttempt(faceId: string, attempt: numbe
   const [face] = await db.select().from(personalizedFaces).where(eq(personalizedFaces.id, faceId));
   if (!face || face.status !== "pending") return { ok: false, code: "not_pending" };
   if (face.concerns.length === 0) return { ok: false, code: "no_concerns" };
-  const original = await downloadImage(publicImageUrl(face.referenceImagePath, EDIT_INPUT));
+  const timing = stopwatch("day0_attempt", { faceId, attempt, correction, model: IMAGE_MODEL, quality: IMAGE_QUALITY, size: IMAGE_SIZE });
   try {
-    const result = await editImage({ task: "day0", image: original, prompt: dayZeroPrompt(face.concerns, correction), model: IMAGE_MODEL, quality: IMAGE_QUALITY, size: IMAGE_SIZE });
-    const path = await uploadPrivateFile(`${userFolder(face.userId)}/faces/${face.id}-${attempt}.png`, result.image);
+    const original = await timing.stage("reference", () => downloadImage(publicImageUrl(face.referenceImagePath, EDIT_INPUT)));
+    // Partials are stored one after another, so the latest always lands last; never waited on.
+    let previews: Promise<void> = Promise.resolve();
+    const onPartial = (image: Uint8Array, index: number) => {
+      previews = previews.then(() => storePreview(face, attempt, index, image));
+    };
+    const result = await timing.stage("generate", () =>
+      editImage({
+        task: "day0",
+        image: original,
+        prompt: dayZeroPrompt(face.concerns, correction),
+        model: IMAGE_MODEL,
+        quality: IMAGE_QUALITY,
+        size: IMAGE_SIZE,
+        partialImages: PREVIEW_PARTIALS,
+        onPartial,
+      }),
+    );
+    const path = await timing.stage("store", () => uploadPrivateFile(`${userFolder(face.userId)}/faces/${face.id}-${attempt}.png`, result.image));
+    await previews;
+    timing.done({ ok: true });
     return { ok: true, imagePath: path, usage: result.usage };
   } catch (err) {
+    timing.done({ ok: false, error: err instanceof ProviderError ? err.code : "error" });
     if (err instanceof ProviderError && !err.retryable) return { ok: false, code: `provider_${err.code}` };
     throw err;
+  }
+}
+
+/**
+ * One partial image of the edit being made, shown on the profile screen while the face is pending
+ * (the edit isn't checked yet, so it never replaces the face model's photo anywhere else). Best
+ * effort: a preview that can't be stored is skipped.
+ */
+async function storePreview(face: PersonalizedFace, attempt: number, index: number, image: Uint8Array) {
+  try {
+    const path = await uploadPrivateFile(`${userFolder(face.userId)}/faces/${face.id}-${attempt}-p${index}.png`, image);
+    await db
+      .update(personalizedFaces)
+      .set({ previewPath: path })
+      .where(and(eq(personalizedFaces.id, face.id), eq(personalizedFaces.status, "pending")));
+  } catch (err) {
+    console.warn("Storing a face preview failed:", err instanceof Error ? err.message : err);
   }
 }
 
@@ -170,8 +262,9 @@ export async function checkPersonalized(faceId: string, imagePath: string) {
   const unmeasured = (reason: string) => ({ identityOk: true, coverage: 1, check: { skipped: reason } as Record<string, unknown> });
   const [face] = await db.select().from(personalizedFaces).where(eq(personalizedFaces.id, faceId));
   if (!face) return unmeasured("not_found");
+  const timing = stopwatch("day0_check", { faceId });
   try {
-    const answer = await structuredResponse({
+    const answer = await timing.stage("check", () => structuredResponse({
       name: "day_zero_check",
       instructions: dayZeroCheckInstructions(),
       content: [
@@ -180,10 +273,11 @@ export async function checkPersonalized(faceId: string, imagePath: string) {
         { type: "input_image", image_url: signedOriginalUrl(imagePath, "w-1024,f-jpg,q-90"), detail: "high" },
       ],
       schema: DAY_ZERO_CHECK_SCHEMA,
-    });
+    }));
     const check = parseDayZeroCheck(answer.json);
     if (!check) return unmeasured("invalid_answer");
     const result = evaluateDayZero(face.concerns, check);
+    timing.done({ identityOk: result.identityOk, coverage: result.coverage });
     return { identityOk: result.identityOk, coverage: result.coverage, check: { ...check, ...result, model: answer.model } as Record<string, unknown> };
   } catch (err) {
     console.warn("Personalized face check unavailable; using the edit:", err instanceof Error ? err.message : err);
@@ -199,14 +293,21 @@ export async function personalizedImagePath(faceId: string) {
 
 /** Records the outcome: the chosen edit, or (null) failed, and the original face is shown. */
 export async function settlePersonalizedFace(faceId: string, imagePath: string | null, check: Record<string, unknown>) {
-  await db
+  // Last written when it was requested (nothing writes a pending face until now).
+  const [requested] = await db.select({ at: personalizedFaces.updatedAt }).from(personalizedFaces).where(eq(personalizedFaces.id, faceId));
+  const [settled] = await db
     .update(personalizedFaces)
     .set(
       imagePath
         ? { status: "ready", imagePath, check, errorCode: null, updatedAt: new Date() }
         : { status: "failed", check, errorCode: "no_usable_edit", updatedAt: new Date() },
     )
-    .where(and(eq(personalizedFaces.id, faceId), eq(personalizedFaces.status, "pending")));
+    .where(and(eq(personalizedFaces.id, faceId), eq(personalizedFaces.status, "pending")))
+    .returning({ id: personalizedFaces.id });
+  // What the user waits for on the profile screen: from the request (queue and retries included) to the face.
+  if (settled && requested) {
+    console.info(`[timing] task=day0_total faceId=${faceId} ready=${imagePath !== null} totalMs=${Date.now() - requested.at.getTime()}`);
+  }
 }
 
 /** Marks a face failed when its run gave up (the original face is shown instead). */

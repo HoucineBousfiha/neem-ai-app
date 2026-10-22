@@ -48,7 +48,9 @@ export function PreparingView({
   /** The Notify me capsule while it runs, or what to do after a failure. */
   bottom: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Letter-spacing would break the joins between Arabic letters.
+  const tracking = i18n.language.startsWith("ar") ? "" : "tracking-[1.5px]";
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const motion = useMotion();
@@ -63,13 +65,23 @@ export function PreparingView({
       <LeafBackdrop />
 
       <View className="flex-1" style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (compact ? 10 : 6) }}>
-        {/* The Neem lockup at the start; Neem Plus can go home from the end. */}
+        {/* The Neem lockup (with its tagline, like BrandLockup) at the start; Neem Plus can go home from the end. */}
         <View className="flex-row items-center justify-between" style={{ paddingHorizontal: SIDE }}>
-          <View className="flex-row items-center gap-2" style={{ direction: "ltr" }} accessible accessibilityLabel="Neem">
-            <NeemMark size={30} />
-            <Text maxFontSizeMultiplier={1} className="font-display text-[24px] leading-[28px] text-wordmark">
-              Neem
-            </Text>
+          <View
+            className="flex-row items-center gap-2"
+            style={{ direction: "ltr" }}
+            accessible
+            accessibilityLabel={`Neem, ${t("welcome.tagline")}`}
+          >
+            <NeemMark size={36} />
+            <View>
+              <Text maxFontSizeMultiplier={1} className="text-left font-display text-[24px] leading-[27px] text-wordmark">
+                Neem
+              </Text>
+              <Text maxFontSizeMultiplier={1} className={`text-left font-sans-medium text-[8.5px] uppercase text-tagline ${tracking}`}>
+                {t("welcome.tagline")}
+              </Text>
+            </View>
           </View>
           {onGoHome && (
             <Pressable accessibilityRole="button" accessibilityLabel={t("preparing.goHome")} onPress={onGoHome} hitSlop={8}>

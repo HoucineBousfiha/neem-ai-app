@@ -46,7 +46,7 @@ import { signedImageUrl } from "@/lib/server/imagekit";
 import { functionCalls, outputText, ProviderError, type ResponseItem, toolTurn } from "@/lib/server/openai";
 import { findRoutine, setTaskCompleted } from "@/lib/server/routines";
 import { reportServerError, serverLog } from "@/lib/server/sentry";
-import { createSimulation } from "@/lib/server/simulations";
+import { createSimulation, plusAllowance } from "@/lib/server/simulations";
 import type { Locale } from "@/lib/server/simulation-prompts";
 
 /** Messages the app receives when it opens the conversation. */
@@ -270,14 +270,15 @@ function actionLabel(input: AssistantActionInput) {
 }
 
 async function accountSummary(userId: string) {
-  const [[user], profiles, scans, routineCount, sims] = await Promise.all([
+  const [[user], profiles, scans, routineCount, sims, allowance] = await Promise.all([
     db.select({ firstName: users.firstName }).from(users).where(eq(users.id, userId)),
     db.$count(skinProfiles, and(eq(skinProfiles.userId, userId), sql`${skinProfiles.confirmedAt} is not null`)),
     db.$count(productScans, and(eq(productScans.userId, userId), inArray(productScans.status, ["identified", "partial"]))),
     db.$count(routines, eq(routines.userId, userId)),
     db.$count(simulations, eq(simulations.userId, userId)),
+    plusAllowance(userId).catch(() => null),
   ]);
-  return { firstName: user?.firstName ?? null, hasProfile: profiles > 0, scans, routines: routineCount, simulations: sims };
+  return { firstName: user?.firstName ?? null, hasProfile: profiles > 0, scans, routines: routineCount, simulations: sims, allowance };
 }
 
 type ReplyError = "plus_required" | "daily_limit" | "reply_in_progress" | "account_not_ready";

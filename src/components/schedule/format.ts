@@ -32,3 +32,6 @@ export const formatTime = (minutes: number) =>
     hour: "numeric",
     minute: "2-digit",
   });
+
+/** A clock time in the app language, e.g. "2:32 PM" or "14:32" (Latin digits in Arabic). */
+export const formatClock = (date: Date) => date.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });

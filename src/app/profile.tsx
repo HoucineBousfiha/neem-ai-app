@@ -1,7 +1,7 @@
 import { useUser } from "@clerk/expo";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, Text, View } from "react-native";
 
@@ -11,11 +11,13 @@ import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
 import { Subpage } from "@/components/menu/subpage";
 import { AvatarEditor } from "@/components/profile/avatar-editor";
+import { SimulationAllowanceMeter } from "@/components/profile/simulation-allowance-meter";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { currentLanguage } from "@/i18n";
 import { usePendingProfile } from "@/lib/profile-edits";
 import { usePlus, usePurchases } from "@/lib/purchases";
 import { useDeleteAccount } from "@/lib/use-delete-account";
+import { useSimulationAllowance } from "@/lib/use-simulation-allowance";
 import { displayFullName } from "@/lib/user-name";
 import { useThemeColors } from "@/theme/colors";
 
@@ -30,6 +32,10 @@ export default function Profile() {
   const { confirm: confirmDelete, deleting } = useDeleteAccount();
   const pending = usePendingProfile();
   const isPro = usePlus();
+  // Loaded again each time the profile comes into focus.
+  const [focusCount, setFocusCount] = useState(0);
+  useFocusEffect(useCallback(() => setFocusCount((n) => n + 1), []));
+  const allowance = useSimulationAllowance(isPro, focusCount);
   const { plusDetails, restore, manage } = usePurchases();
   const [restoring, setRestoring] = useState(false);
 
@@ -118,6 +124,12 @@ export default function Profile() {
             </View>
           }
         />
+        {/* Neem Plus: the simulations left for the next 24 hours. */}
+        {isPro && allowance !== null && (
+          <View className="px-4 py-3.5">
+            <SimulationAllowanceMeter allowance={allowance} explain />
+          </View>
+        )}
         {isPro ? (
           <ListRow
             icon={{ ios: "gearshape", android: "settings" }}

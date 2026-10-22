@@ -57,7 +57,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const { simulationId, from } = useLocalSearchParams<{ simulationId: string; from?: string }>();
+  const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
   const { simulation, error, replace, reload } = useSimulation(simulationId);
   // Back from the paywall with Neem Plus: the locked days are generated now.
   useUnlockWithPlus(simulation, replace);
@@ -308,14 +308,12 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
           {dayLocked ? (
             <PrimaryButton label={t("simulation.unlock")} icon={{ ios: "lock.open", android: "lock_open" }} onPress={unlock} />
           ) : (
+            // On to the summary: it goes on to the routine step until that is done, then it only
+            // leads back (to History and the other simulations).
             <PrimaryButton
               label={t("simulation.seeSummary")}
               disabled={!simulation}
-              onPress={() => simulation && router.push({
-                  pathname: flowPath(flow, "summary"),
-                  // Reopened from History: the summary stays view-only.
-                  params: from === "history" ? { simulationId: simulation.id, from } : { simulationId: simulation.id },
-                })}
+              onPress={() => simulation && router.push({ pathname: flowPath(flow, "summary"), params: { simulationId: simulation.id } })}
             />
           )}
         </View>

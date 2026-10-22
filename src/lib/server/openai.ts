@@ -29,18 +29,19 @@ export type ImageTier = "free" | "plus";
 export type ImageSettings = { model: string; quality: string; size: string };
 
 /**
- * The free simulation is the first impression, so it gets the best settings (above). Plus frames
- * (many simulations a month) use GPT Image 2 at medium quality: a fraction of the price per frame,
- * and about half the time of high. The frame check still holds every Plus frame to the same
- * identity and plan. Day 0 (personalize-face) stays on the free settings for everyone: it is made
- * once per face and profile, and every frame inherits its detail. Same size for both, so the
- * frames line up with Day 0 and the zoomed checks crop the same regions.
+ * Both tiers get the best settings (above), so a Plus timeline looks like the face model's own
+ * photo, as the free one does. Plus used GPT Image 2 at medium to save on three paid days; its
+ * Day 90 came out with a painted, crackled skin texture over the photo's pores (and Day 30 and 60,
+ * blended from it, carried it). Only Day 90 is generated now (Day 30 and 60 are blended steps), so
+ * Sunburst high costs a Plus timeline less than the three GPT Image 2 days did. Kept as two tiers
+ * (frozen per simulation) so each can be tuned on its own. Same size for both, so the frames line
+ * up with Day 0 and the zoomed checks crop the same regions.
  */
 export const IMAGE_TIERS: Record<ImageTier, ImageSettings> = {
   free: { model: IMAGE_MODEL, quality: IMAGE_QUALITY, size: IMAGE_SIZE },
   plus: {
-    model: process.env.OPENAI_PLUS_IMAGE_MODEL || "gpt-image-2",
-    quality: process.env.OPENAI_PLUS_IMAGE_QUALITY || "medium",
+    model: process.env.OPENAI_PLUS_IMAGE_MODEL || IMAGE_MODEL,
+    quality: process.env.OPENAI_PLUS_IMAGE_QUALITY || IMAGE_QUALITY,
     size: IMAGE_SIZE,
   },
 };
@@ -335,6 +336,13 @@ export type ImageEditRequest = {
   model?: string;
   quality?: string;
   size?: string;
+  /**
+   * Partial images to stream while the edit is made (0–3), each handed to `onPartial` as it
+   * arrives. Measured on Sunburst high: the first of 2 came at a third of the edit's time, for
+   * about 170 more output tokens. 0 (the default) is a plain request.
+   */
+  partialImages?: number;
+  onPartial?: (image: Uint8Array, index: number) => void;
 };
 
 /**
@@ -352,7 +360,7 @@ function appendImage(form: FormData, bytes: Uint8Array, name: string) {
 }
 
 /** The multipart body of an image edit; separate so tests can check exactly what is sent. */
-export function imageEditForm({ image, guides = [], prompt, model = IMAGE_MODEL, quality = IMAGE_QUALITY, size = IMAGE_SIZE }: ImageEditRequest) {
+export function imageEditForm({ image, guides = [], prompt, model = IMAGE_MODEL, quality = IMAGE_QUALITY, size = IMAGE_SIZE, partialImages = 0 }: ImageEditRequest) {
   const form = new FormData();
   form.append("model", model);
   appendImage(form, image, "reference");
@@ -363,7 +371,60 @@ export function imageEditForm({ image, guides = [], prompt, model = IMAGE_MODEL,
   form.append("quality", quality);
   form.append("output_format", "png");
   form.append("background", "opaque");
+  if (partialImages > 0) {
+    form.append("stream", "true");
+    form.append("partial_images", String(partialImages));
+  }
   return form;
+}
+
+type EditEvent = { type?: string; b64_json?: string; partial_image_index?: number; usage?: Usage };
+
+/** The streamed edit's server-sent events, one parsed `data:` payload at a time. */
+async function* editEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<EditEvent> {
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let end;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      const data = buffer
+        .slice(0, end)
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("");
+      buffer = buffer.slice(end + 2);
+      if (!data) continue;
+      try {
+        yield JSON.parse(data) as EditEvent;
+      } catch {
+        throw new ProviderError("OpenAI sent an unreadable event", "bad_output", true);
+      }
+    }
+  }
+}
+
+/** Reads a streamed edit: partials go to `onPartial`, the completed image is returned. */
+async function streamedEdit(response: Response, onPartial: ImageEditRequest["onPartial"]) {
+  if (!response.body) throw new ProviderError("OpenAI returned no stream", "bad_output", true);
+  try {
+    for await (const event of editEvents(response.body)) {
+      if (event.type === "error") throw new ProviderError("OpenAI stream failed", "unavailable", true);
+      if (event.type?.endsWith("partial_image") && event.b64_json) {
+        onPartial?.(Uint8Array.from(Buffer.from(event.b64_json, "base64")), event.partial_image_index ?? 0);
+      }
+      if (event.type?.endsWith("completed")) return { b64: event.b64_json, usage: event.usage ?? null };
+    }
+  } catch (err) {
+    if (err instanceof ProviderError) throw err;
+    // The request's timeout covers the whole stream; a connection dropped mid-way is worth a retry.
+    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      throw new ProviderError("OpenAI request timed out", "timeout", true);
+    }
+    throw new ProviderError(`OpenAI stream broke: ${describe(err)}`, "unavailable", true);
+  }
+  return { b64: undefined, usage: null };
 }
 
 /** Edits the reference photo once and returns the new image's bytes. */
@@ -377,10 +438,16 @@ export async function editImage(request: ImageEditRequest): Promise<{ image: Uin
       IMAGE_TIMEOUT_MS,
     );
     if (!response.ok) throw await providerErrorFrom(response);
-    const body = (await response.json()) as { data?: { b64_json?: string }[]; usage?: Usage };
-    const b64 = body.data?.[0]?.b64_json;
+    let b64: string | undefined;
+    let usage: Usage;
+    if ((request.partialImages ?? 0) > 0) {
+      ({ b64, usage } = await streamedEdit(response, request.onPartial));
+    } else {
+      const body = (await response.json()) as { data?: { b64_json?: string }[]; usage?: Usage };
+      b64 = body.data?.[0]?.b64_json;
+      usage = body.usage ?? null;
+    }
     if (!b64) throw new ProviderError("OpenAI returned no image", "bad_output", true);
-    const usage = (body.usage ?? null) as AiUsage;
-    return { result: { image: Uint8Array.from(Buffer.from(b64, "base64")), usage: body.usage ?? null, model }, usage };
+    return { result: { image: Uint8Array.from(Buffer.from(b64, "base64")), usage, model }, usage: usage as AiUsage };
   });
 }

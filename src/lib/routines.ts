@@ -1,7 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import type { ImageSource } from "expo-image";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import type { RoutineDto, RoutinesResponse } from "@/lib/server/routines";
 import type { SimulationDto } from "@/lib/simulation-client";
@@ -17,7 +17,6 @@ import {
   type RoutineConfig,
   type RoutineStatus,
   type Slot,
-  toDateKey,
 } from "@/lib/routine-schedule";
 
 export type Routine = RoutineDto;
@@ -95,32 +94,6 @@ export function routineForProduct(routines: Routine[], product: RoutineProductIn
       ? routine.productId === product.productId
       : routine.productId === null && routine.productName === product.name && routine.productBrand === product.brand,
   );
-}
-
-/**
- * Whether the simulation's product is on the user's schedule already: null while that is being
- * checked (or when `enabled` is false), so the screen can offer "Done" instead of setting it up again.
- */
-export function useHasRoutineFor(simulation: SimulationDto | null, enabled: boolean) {
-  const api = useApi();
-  const [found, setFound] = useState<{ id: string; has: boolean } | null>(null);
-  const simulationId = enabled && simulation ? simulation.id : null;
-
-  useEffect(() => {
-    if (!simulationId || !simulation) return;
-    let cancelled = false;
-    const today = toDateKey(new Date());
-    api(routinesPath({ from: today, to: today }), { headers: { "Cache-Control": "no-cache" } })
-      .then((r) => r.json() as Promise<RoutinesResponse>)
-      .then((data) => !cancelled && setFound({ id: simulationId, has: !!routineForProduct(data.routines, simulationProduct(simulation)) }))
-      // Unknown: the screen offers routine setup, which edits an existing routine anyway.
-      .catch(() => !cancelled && setFound({ id: simulationId, has: false }));
-    return () => {
-      cancelled = true;
-    };
-  }, [api, simulationId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return found && found.id === simulationId ? found.has : null;
 }
 
 export function routinesPath({ from, to }: RoutineRange): `/api/${string}` {

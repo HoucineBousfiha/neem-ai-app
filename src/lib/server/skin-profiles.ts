@@ -15,6 +15,7 @@ import {
 import { hasPlus } from "@/lib/server/entitlements";
 import { structuredResponse } from "@/lib/server/openai";
 import { personalizedFaceDto, personalizedFaceForProfile, type PersonalizedFaceDto } from "@/lib/server/personalized-faces";
+import { stopwatch } from "@/lib/server/timing";
 import { type Locale, SKIN_PROFILE_SCHEMA, skinProfileInput, skinProfileInstructions } from "@/lib/server/simulation-prompts";
 
 const MAX_DESCRIPTION = 1000;
@@ -110,12 +111,14 @@ export async function createSkinProfile(
   let concerns: ProfileConcern[] | null;
   let model: string | null = null;
   if (input.description) {
-    const answer = await structuredResponse({
+    const timing = stopwatch("skin_profile_read", { userId, chips: input.chips.length });
+    const answer = await timing.stage("analyze", () => structuredResponse({
       name: "skin_profile",
       instructions: skinProfileInstructions(),
       content: [{ type: "input_text", text: skinProfileInput(input.description, input.chips) }],
       schema: SKIN_PROFILE_SCHEMA,
-    });
+    }));
+    timing.done();
     model = answer.model;
     const parsed = parseProfileConcerns((answer.json as { concerns?: unknown }).concerns);
     // Chips the reading missed still count: the user picked them.

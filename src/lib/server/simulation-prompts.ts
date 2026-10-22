@@ -287,19 +287,23 @@ const CORRECTIONS: Record<Correction, string> = {
  * Day 30 and 60 are made after Day 90, with it as image 2, so the timeline only moves one way:
  * a middle day shows part of the way from the input to Day 90, never more, never elsewhere.
  */
-const BETWEEN_FINAL = (day: number) =>
+const BETWEEN_FINAL = (day: number, share: number | null) =>
   [
     `Image 2 is the same person on Day 90, the end of this timeline (for reference only: edit image 1, the input). This Day ${day} lies between the input and image 2:`,
-    "- only blemishes and marks that are gone in image 2 may fade or disappear, and only part of the way; every blemish still visible in image 2 stays exactly as in the input;",
+    share !== null
+      ? `- it is only about ${Math.round(share * 100)}% of the way from the input to image 2: most of the difference between the two is still ahead. Someone flicking through Day 0, Day ${day} and Day 90 must see a clear step each time, so this day must look clearly less clear than image 2;`
+      : "- it is only part of the way from the input to image 2;",
+    "- only blemishes and marks that are gone in image 2 may fade or disappear; every blemish still visible in image 2 stays exactly as in the input;",
     "- nothing may look clearer, smoother or more even than in image 2: in every area the skin is somewhere between the input and image 2.",
   ].join("\n");
 
 /**
  * The edit prompt for one day: built only from that day's plan, applied to the untouched Day 0
  * photo. `correction` explains what the previous attempt got wrong. With `withFinal` (Day 30 and
- * 60, made after Day 90), image 2 is Day 90 and the day must stay between the two.
+ * 60, made after Day 90), image 2 is Day 90 and the day must stay between the two, at about
+ * `shareOfFinal` of the way (see shareOfFinal).
  */
-export function editPrompt(plan: DayPlan, conservative: boolean, correction: Correction | null, withFinal = false) {
+export function editPrompt(plan: DayPlan, conservative: boolean, correction: Correction | null, withFinal = false, shareOfFinal: number | null = null) {
   const finish = finishFor(plan, conservative);
   const lines = [
     `Skin retouching task. Edit this real-looking portrait to show a hypothetical "Day ${plan.day}" of a skincare routine that is working: the same person after ${plan.day} days of using the product, with the skin concerns listed below visibly improved. The improvement is the purpose of this edit; change only those concerns, only in the named areas${finish ? ", plus the overall finish described below" : ""}.`,
@@ -321,7 +325,7 @@ export function editPrompt(plan: DayPlan, conservative: boolean, correction: Cor
   if (plan.unchanged.length > 0) {
     lines.push(`Leave these exactly as they are, at the same intensity: ${plan.unchanged.map(concernLooks).join("; ")}.`);
   }
-  if (withFinal && plan.changes.length > 0) lines.push(BETWEEN_FINAL(plan.day));
+  if (withFinal && plan.changes.length > 0) lines.push(BETWEEN_FINAL(plan.day, shareOfFinal));
   lines.push(PRESERVE, finish ? REALISM_FINISHED : REALISM);
   if (correction) lines.push(correction === "too_much" && finish ? TOO_MUCH_FINISHED : CORRECTIONS[correction]);
   if (correction === "too_much" && withFinal) {
@@ -617,6 +621,8 @@ export type ChangeVerdict = {
   deviation: number;
   /** A middle day that looked further along than Day 90 (see holdToFinal). */
   beyondFinal?: boolean;
+  /** A middle day: its step, as a share of what Day 90 showed (see holdToFinal). */
+  target?: number;
 };
 
 /**
@@ -628,16 +634,45 @@ export type ChangeVerdict = {
 /** Measuring noise allowed when comparing a middle day with Day 90 (separate checks). */
 const FINAL_MARGIN = 0.15;
 
+/** One target's planned fading: whole items for counted features, visibility otherwise. */
+const plannedOf = (t: DayPlan["changes"][number]["targets"][number]) =>
+  t.count && t.fadeCount !== null ? t.fadeCount / t.count : t.before > 0 ? 1 - t.after / t.before : 0;
+
+/** A day's planned fading (0–1, as the frame check measures it); null when nothing changes. */
+function plannedFade(plan: DayPlan) {
+  const targets = plan.changes.flatMap((c) => c.targets);
+  const values = targets.length > 0 ? targets.map(plannedOf) : plan.changes.map((c) => c.reduction);
+  return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+
+/** How far along a middle day is planned to be on the way to Day 90 (0–1); null when unknown. */
+export function shareOfFinal(day: DayPlan, final: DayPlan) {
+  const [d, f] = [plannedFade(day), plannedFade(final)];
+  return d !== null && f !== null && f > 0 ? Math.min(1, d / f) : null;
+}
+
+/** What Day 90's own check found: the change it planned and the change it showed. */
+export type FinalMeasure = { planned: number; observed: number };
+
 /**
- * A middle day (30, 60) must not look further along than the timeline's end: if it faded more
- * than Day 90 did (both measured against Day 0), it is "too much", so it is made again closer to
- * Day 90. `finalObserved` is null when Day 90 wasn't measured: nothing to hold it to.
+ * A middle day (30, 60) is a visible step on the way to the timeline's end, so it is held to its
+ * share of what Day 90 actually showed (image edits render less than planned, so the plan's own
+ * numbers would let Day 30 look like Day 90): Day 30 planned at 40% of Day 90's change must show
+ * about 40% of what Day 90 showed. Clearly more is "too much" (made again, closer to its step;
+ * beyond Day 90 itself ranks last), clearly less is "too little". Null `final`: Day 90 wasn't
+ * measured, nothing to hold it to.
  */
-export function holdToFinal(change: ChangeVerdict, finalObserved: number | null): ChangeVerdict {
-  if (finalObserved === null || change.observed <= finalObserved + FINAL_MARGIN) return change;
-  // Ranked behind any attempt that stayed within Day 90, and the less it overshoots the better.
-  const overshoot = Math.round((change.observed - finalObserved) * 100) / 100;
-  return { ...change, verdict: "too_much", deviation: 1 + overshoot, beyondFinal: true };
+export function holdToFinal(change: ChangeVerdict, final: FinalMeasure | null): ChangeVerdict {
+  if (!final || final.planned <= 0 || change.planned <= 0) return change;
+  const target = Math.round(final.observed * Math.min(1, change.planned / final.planned) * 100) / 100;
+  const off = Math.round(Math.abs(change.observed - target) * 100) / 100;
+  if (change.observed > final.observed + FINAL_MARGIN) {
+    // Ranked behind any attempt that stayed within Day 90, and the less it overshoots the better.
+    return { ...change, target, verdict: "too_much", deviation: 1 + off, beyondFinal: true };
+  }
+  if (change.observed > target + FINAL_MARGIN) return { ...change, target, verdict: "too_much", deviation: off };
+  if (change.observed < target * 0.5 - 0.03) return { ...change, target, verdict: "too_little", deviation: off };
+  return { ...change, target, verdict: "ok", deviation: off };
 }
 
 export function evaluateChange(plan: DayPlan, check: FrameCheck): ChangeVerdict {
@@ -647,7 +682,7 @@ export function evaluateChange(plan: DayPlan, check: FrameCheck): ChangeVerdict 
     for (const t of change.targets) {
       const m = check.targets.find((x) => x.id === t.featureId);
       if (!m) continue;
-      planned.push(t.count && t.fadeCount !== null ? t.fadeCount / t.count : t.before > 0 ? 1 - t.after / t.before : 0);
+      planned.push(plannedOf(t));
       if (m.before_count !== null && m.after_count !== null && m.before_count > 0) {
         observed.push((m.before_count - m.after_count) / m.before_count);
       } else {

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Loading">
+  <style>
+    /* Neem palette — duotone loader (forms at 30 / 60 / 100%) */
+    svg {
+      --halo:  #E3EBD7;  /* sage tint surface        */
+      --t30:   #A8BBA6;  /* forest @30% on halo      */
+      --t60:   #6D8A75;  /* forest @60% on halo      */
+      --hue:   #1F4A33;  /* Forest                   */
+      --leaf:  #1F4A33;
+      --knock: #E3EBD7;  /* leaf gap + vein = halo   */
+      --track: #E3EBD7;
+      --bar:   #1F4A33;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg:not([data-theme="light"]) {
+        --halo:  #22402C;
+        --t30:   #4F6A4F;  /* sage @30% on halo */
+        --t60:   #7D9471;  /* sage @60% on halo */
+        --hue:   #B9CC9F;  /* Sage              */
+        --leaf:  #F5EEDC;  /* Cream             */
+        --knock: #22402C;
+        --track: #22402C;
+        --bar:   #B9CC9F;
+      }
+    }
+    svg[data-theme="dark"], [data-theme="dark"] svg {
+      --halo:  #22402C;
+      --t30:   #4F6A4F;
+      --t60:   #7D9471;
+      --hue:   #B9CC9F;
+      --leaf:  #F5EEDC;
+      --knock: #22402C;
+      --track: #22402C;
+      --bar:   #B9CC9F;
+    }
+
+    .halo  { fill: var(--halo); transform-origin: 120px 104px; animation: breathe 2.4s ease-in-out infinite; }
+    .formB { fill: var(--t30); animation: pulseB 2.4s ease-in-out infinite; }
+    .formA { fill: var(--t60); animation: pulseA 2.4s ease-in-out infinite; }
+    .leafG { transform-box: fill-box; transform-origin: center; animation: pulseL 2.4s ease-in-out infinite; }
+    .leaf  { fill: var(--leaf); stroke: var(--knock); stroke-width: 3; paint-order: stroke; }
+    .vein  { fill: none; stroke: var(--knock); stroke-width: 1.8; stroke-linecap: round; }
+    .track { fill: var(--track); }
+    .bar   { fill: var(--bar); animation: slide 1.6s cubic-bezier(.45,0,.25,1) infinite; }
+
+    /* forms light up one after another: back form → front form → leaf */
+    @keyframes pulseB { 0%,45%,100% { fill: var(--t30); } 18% { fill: var(--t60); } }
+    @keyframes pulseA { 0%,15%,65%,100% { fill: var(--t60); } 35% { fill: var(--hue); } }
+    @keyframes pulseL { 0%,35%,85%,100% { transform: scale(1); } 58% { transform: scale(1.07); } }
+    @keyframes breathe { 0%,100% { transform: scale(.96); } 50% { transform: scale(1); } }
+    @keyframes slide { 0% { transform: translateX(-40px); } 100% { transform: translateX(120px); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .halo, .formA, .formB, .leafG { animation: none; }
+      .bar { animation-duration: 3.2s; }
+    }
+  </style>
+
+  <defs>
+    <path id="form" d="M-17-13C-8-13-6-7.5 0-7.5C6-7.5 8-13 17-13A13 13 0 0 1 17 13C8 13 6 7.5 0 7.5C-6 7.5-8 13-17 13A13 13 0 0 1-17-13Z"/>
+    <clipPath id="trackClip"><rect x="60" y="196" width="120" height="6" rx="3"/></clipPath>
+  </defs>
+
+  <circle class="halo" cx="120" cy="104" r="68"/>
+
+  <!-- Neem mark, duotone -->
+  <g transform="translate(120 104) scale(1.12) translate(-59 -60)">
+    <use href="#form" class="formB" transform="translate(73 71) rotate(-42) scale(1.08)"/>
+    <use href="#form" class="formA" transform="translate(47 49) rotate(-42) scale(1.08)"/>
+    <g class="leafG">
+      <path class="leaf" d="M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z"/>
+      <path class="vein" d="M47.5 80C51.5 63 60 51 73 41.5"/>
+    </g>
+  </g>
+
+  <!-- indeterminate progress -->
+  <rect class="track" x="60" y="196" width="120" height="6" rx="3"/>
+  <g clip-path="url(#trackClip)">
+    <rect class="bar" x="60" y="196" width="40" height="6" rx="3"/>
+  </g>
+</svg>

@@ -2,7 +2,7 @@
 import { and, asc, between, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productScans, products, routineCompletions, routines } from "@/db/schema";
+import { productScans, products, routineCompletions, routines, simulations } from "@/db/schema";
 import type { RoutineProduct } from "@/inngest/client";
 import { signedImageUrl } from "@/lib/server/imagekit";
 import {
@@ -216,6 +216,13 @@ export async function upsertRoutine(data: {
       },
     })
     .returning({ id: routines.id });
+  // Set up from a simulation: that simulation's flow is finished (the app says so too, see finishRoutineStep).
+  if (simulationId) {
+    await db
+      .update(simulations)
+      .set({ routineStepAt: sql`coalesce(${simulations.routineStepAt}, now())` })
+      .where(and(eq(simulations.id, simulationId), eq(simulations.userId, userId)));
+  }
   return row.id;
 }
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 
+import { allowanceWhen } from "@/components/profile/simulation-allowance-meter";
 import { alertFlowError } from "@/components/simulation-flow/flow-errors";
 import { PreScanSheet } from "@/components/scan/pre-scan-sheet";
 import { ProductScanner } from "@/components/scan/product-scanner";
@@ -12,6 +13,7 @@ import { useApi } from "@/lib/api";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
+import { fetchSimulationAllowance } from "@/lib/use-simulation-allowance";
 import { latestSkinProfile, useCurrentSkinProfile } from "@/lib/simulation-client";
 
 // Opened from a link or after a reload there is nothing under it: land on Home instead.
@@ -58,7 +60,15 @@ export default function ScanProduct() {
       photoSource: photo.source,
     };
     try {
-      const profile = await latestSkinProfile(api);
+      // The day's simulations are used: say when the next one frees up before analysing the
+      // product (paid) for a simulation that couldn't start. The server enforces it either way.
+      const [profile, allowance] = await Promise.all([latestSkinProfile(api), fetchSimulationAllowance(api).catch(() => null)]);
+      if (allowance && allowance.remaining === 0 && allowance.nextAt) {
+        Alert.alert(t("simulationFlow.errors.title"), t("simulationFlow.errors.dailyLimitAt", { when: allowanceWhen(t, allowance.nextAt) }), [
+          { text: t("simulation.ok") },
+        ]);
+        return;
+      }
       router.replace(
         profile
           ? { pathname: "/simulate/product-analysis", params: { ...photoParams, profileId: profile.id } }

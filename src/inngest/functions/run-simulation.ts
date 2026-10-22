@@ -6,6 +6,7 @@ import { ProviderError, type Usage } from "@/lib/server/openai";
 import { notifySimulationReady } from "@/lib/server/simulation-notifications";
 import {
   ATTEMPTS_PER_RUN,
+  blendFrame,
   checkFrame,
   completeFrame,
   failFrame,
@@ -37,9 +38,10 @@ function rethrow(err: unknown): never {
  * The simulation pipeline (Day 90 is made before Day 30 and 60, which follow it). First the user's Day 0: their personalized face (the face model's photo,
  * never modified, edited to show their confirmed skin profile; see personalize-face), usually made
  * already on the profile screen (if it can't be made, Day 0 is the face model's own photo). The plan is then built in code (from the
- * profile, the product's relevance and what Day 0 shows); Day 30, 60 and 90 are generated in
- * parallel, each as an edit of Day 0 with its own day's plan, then measured against Day 0 (a day
- * whose plan changes nothing shows Day 0 itself, unpaid). A frame that lost the person or missed
+ * profile, the product's relevance and what Day 0 shows); Day 90 is generated as an edit of
+ * Day 0 with its day's plan and measured against Day 0, then Day 30 and 60 are steps between Day 0
+ * and Day 90 (blended, or generated when the two don't line up; a day whose plan changes nothing
+ * shows Day 0 itself, unpaid). A frame that lost the person or missed
  * the planned change is generated once more with a correction; the attempt closest to the plan is
  * kept. Finished frames are kept on failure, so a retry only pays for what's missing.
  *
@@ -105,11 +107,19 @@ export const runSimulation = inngest.createFunction(
     // Days the plan leaves unchanged show Day 0 itself: no paid edit for them.
     const unchanged = await step.run("settle-unchanged-days", () => settleUnchangedDays(simulationId, state.pendingDays));
     const toMake = state.pendingDays.filter((day) => !unchanged.includes(day));
-    // Day 90 first: Day 30 and 60 are then made from Day 0 and Day 90 together, so the timeline
-    // only moves one way (a middle day never looks further along than the end).
+    // Day 90 first: Day 30 and 60 are then steps between Day 0 and Day 90, so the timeline only
+    // moves one way. Blended from the two when they line up (at once, unpaid: see frame-blend),
+    // otherwise made from Day 0 and Day 90 together and held to their step by the frame check.
     const frames = async () => {
       if (toMake.includes(90)) await generateDay(90);
-      await Promise.all(toMake.filter((day) => day !== 90).map(generateDay));
+      await Promise.all(
+        toMake
+          .filter((day): day is 30 | 60 => day !== 90)
+          .map(async (day) => {
+            const made = await step.run(`day-${day}-blend-${run}`, () => blendFrame(simulationId, day));
+            if (made === "generate") await generateDay(day);
+          }),
+      );
     };
     // The day summaries (text, for the summary screen) are written alongside, not before, the images.
     await Promise.all([step.run("summaries", () => writeSummaries(simulationId)), frames()]);

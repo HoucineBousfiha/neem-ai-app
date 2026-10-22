@@ -16,6 +16,7 @@ import {
 import { isUuid } from "@/lib/routine-schedule";
 import { fileDetails, signedImageUrl, signedOriginalUrl, userFolder } from "@/lib/server/imagekit";
 import { type InputContent, structuredResponse } from "@/lib/server/openai";
+import { stopwatch } from "@/lib/server/timing";
 import {
   type Locale,
   manualProductInstructions,
@@ -81,12 +82,16 @@ async function readLabel(paths: string[], locale: Locale) {
     { type: "input_text", text: paths.length > 1 ? "Photo 1: front of the product. Photo 2: the label or ingredient list." : "Photo of the product." },
     ...paths.map((path): InputContent => ({ type: "input_image", image_url: signedOriginalUrl(path, "w-1600,q-85,f-jpg"), detail: "high" })),
   ];
-  const answer = await structuredResponse({
-    name: "product_label",
-    instructions: productExtractionInstructions(locale),
-    content,
-    schema: PRODUCT_EXTRACTION_SCHEMA,
-  });
+  const timing = stopwatch("product_label", { photos: paths.length });
+  const answer = await timing.stage("analyze", () =>
+    structuredResponse({
+      name: "product_label",
+      instructions: productExtractionInstructions(locale),
+      content,
+      schema: PRODUCT_EXTRACTION_SCHEMA,
+    }),
+  );
+  timing.done();
   return { extraction: parseProductExtraction(answer.json, "photo"), model: answer.model };
 }
 
@@ -242,12 +247,16 @@ export const canSimulate = (scan: ProductScan) =>
 export async function ensureRelevance(scan: ProductScan, profile: SkinProfileRow, locale: Locale) {
   // Cached per profile and language (its notes are written in the user's language).
   if (scan.relevance && scan.relevanceProfileId === profile.id && scan.relevance.locale === locale) return scan;
-  const answer = await structuredResponse({
-    name: "relevance",
-    instructions: relevanceInstructions(locale),
-    content: [{ type: "input_text", text: relevanceInput(scan.extraction, profile.concerns) }],
-    schema: RELEVANCE_SCHEMA,
-  });
+  const timing = stopwatch("relevance", { scanId: scan.id });
+  const answer = await timing.stage("analyze", () =>
+    structuredResponse({
+      name: "relevance",
+      instructions: relevanceInstructions(locale),
+      content: [{ type: "input_text", text: relevanceInput(scan.extraction, profile.concerns) }],
+      schema: RELEVANCE_SCHEMA,
+    }),
+  );
+  timing.done();
   const parsed = parseRelevance(answer.json, scan.extraction, profile.concerns);
   if (!parsed) throw new Error("Relevance answer could not be validated");
   const relevance = { ...parsed, locale };

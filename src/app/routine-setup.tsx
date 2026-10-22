@@ -8,12 +8,11 @@ import { FIRST_WEEKDAY, routineProduct } from "@/components/routine/routine-text
 import { ErrorScreen } from "@/components/states/error-state";
 import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf, WEEKDAYS } from "@/lib/routine-schedule";
 import { routineForProduct, RoutineSaveTimeout, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
-import { useSimulation } from "@/lib/simulation-client";
+import { useApi } from "@/lib/api";
+import { finishRoutineStep, useSimulation } from "@/lib/simulation-client";
 
 // Opened from a link or after a reload there is nothing under it: land on My Schedule instead.
 const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
-// The end of a simulation (save → routine): back to Home, where the routine now shows on the schedule.
-const finishSimulation = () => router.dismissTo("/home");
 
 function currentWeek() {
   const today = toDateKey(new Date());
@@ -36,6 +35,13 @@ export default function RoutineSetup() {
   const { createRoutine, updateRoutine } = useRoutineActions();
   const [pausing, setPausing] = useState(false);
   const product = simulationId && simulation ? simulationProduct(simulation) : null;
+  const api = useApi();
+  // The end of a simulation's flow (routine saved or skipped): History shows its timeline only from
+  // now on; back to Home, where the routine shows on the schedule.
+  const finishSimulation = () => {
+    if (simulationId) finishRoutineStep(api, simulationId);
+    router.dismissTo("/home");
+  };
 
   if (state.status === "loading" || (state.status === "ready" && simulationId && !simulation)) {
     return <RoutineSetupSkeleton />;
@@ -109,8 +115,11 @@ export default function RoutineSetup() {
       onBack={close}
       onSubmit={async (config) => {
         await updateRoutine(routine.id, { config }, range);
-        close();
+        // From a simulation whose product is already on the schedule: this ends its flow too.
+        if (simulationId) finishSimulation();
+        else close();
       }}
+      onSkip={simulationId ? finishSimulation : undefined}
       status={{
         paused,
         busy: pausing,

@@ -1,5 +1,6 @@
 // Server-only, pure: the Neem Assistant's instructions, tool schemas and argument parsing.
 import type { AssistantActionStatus } from "../assistant-types.ts";
+import { PLUS_DAILY_SIMULATIONS } from "../simulation-allowance.ts";
 import type { FunctionTool, ResponseItem } from "./openai.ts";
 import type { Locale } from "./simulation-prompts.ts";
 
@@ -25,7 +26,26 @@ export type AssistantContext = {
   scans: number;
   routines: number;
   simulations: number;
+  /** Neem Plus's simulations right now (see simulation-allowance); null when unknown. */
+  allowance: { limit: number; remaining: number; nextAt: string | null } | null;
+  /** The time the instructions are written, to say how soon the next simulation frees up. */
+  now?: Date;
 };
+
+/** "about 2 h 10 min" until `iso` (time-zone free: the model doesn't know the user's clock). */
+export function untilWords(iso: string, now: Date) {
+  const minutes = Math.max(1, Math.ceil((new Date(iso).getTime() - now.getTime()) / 60_000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `about ${h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min`}`;
+}
+
+/** The account line's part about the day's simulations. */
+function allowanceWords(allowance: AssistantContext["allowance"], now: Date) {
+  if (!allowance) return "simulations left in the last 24 hours: unknown";
+  const next = allowance.nextAt ? `; the next one frees up in ${untilWords(allowance.nextAt, now)}` : "";
+  return `simulations left in the last 24 hours: ${allowance.remaining} of ${allowance.limit}${allowance.remaining < allowance.limit ? next : ""}`;
+}
 
 /**
  * The assistant's standing instructions. The short account summary lets it skip lookups that would
@@ -59,6 +79,7 @@ export function assistantInstructions(context: AssistantContext) {
     "- To simulate a product the user hasn't scanned (or whose label couldn't be read), call suggest_scan and tell them to scan it.",
     "- A simulation uses the user's current confirmed skin profile and chosen face. You can't change the profile or face: they edit them from the Skin Profile card. You never change saved simulations.",
     "- Starting a simulation takes about a minute; its result is saved to History automatically.",
+    `- Neem Plus includes up to ${PLUS_DAILY_SIMULATIONS} new simulations in any rolling 24 hours: each one frees its place 24 hours after it started (not at midnight). A simulation that fails doesn't count, and only one runs at a time. The menu and the Profile page show how many are left. When the user asks how many they have left or when they can simulate again, answer from the Account line below. With none left, don't call propose_simulation: say when the next one frees up.`,
     "- When the user asks for a report, summary document, PDF or export of their skincare, skin profile, products, routine or journey, call prepare_report: kind \"complete\" for their whole history, or \"period\" with days 7, 30 or 90 when they name a time span (use the closest one; 30 when they say \"recent\" or \"this month\"). It shows a card: the user taps it and the PDF is made on their phone from their own records, ready to save or share. Say so in one short sentence; don't list or summarize the report's contents yourself, and don't call other tools for it.",
     "- If a tool returns an error, explain it simply and say what the user can do.",
     "",
@@ -66,7 +87,7 @@ export function assistantInstructions(context: AssistantContext) {
     "",
     "Style: answer only what was asked, directly, in 1 to 3 short sentences (a short list only when the user asks for several things). No greeting or preamble, no restating the question, no extra tips, caveats or follow-up offers the user didn't ask for. Warm and calm. Plain text only: no headings, tables, bold or links; short lines starting with \"• \" are fine for lists. Never use dashes (—, –, -) as punctuation or in number ranges (write \"2 to 3 times\" in the reply's language) and never underscores; write concern names as words (\"dark spots\", not dark_spots). Keep ingredient and product names exactly as printed. Don't repeat what a card already shows.",
     "",
-    `Account: ${context.firstName ? `first name ${context.firstName}; ` : ""}today is ${context.today}; skin profile ${context.hasProfile ? "confirmed" : "not set up yet"}; ${context.scans} scanned product(s); ${context.routines} routine(s); ${context.simulations} simulation(s).`,
+    `Account: ${context.firstName ? `first name ${context.firstName}; ` : ""}today is ${context.today}; skin profile ${context.hasProfile ? "confirmed" : "not set up yet"}; ${context.scans} scanned product(s); ${context.routines} routine(s); ${context.simulations} simulation(s); ${allowanceWords(context.allowance, context.now ?? new Date())}.`,
   ].join("\n");
 }
 

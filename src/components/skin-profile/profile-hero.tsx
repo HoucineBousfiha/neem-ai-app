@@ -74,8 +74,10 @@ export function ProfileHero({
   const originalPath = face?.originalPath ?? imagePath;
   const original: ImageSource | null = originalPath ? { uri: remoteImages.faceModel(originalPath, width) } : null;
   const personalized = face?.status === "ready" && face.url ? signedSource(face.url) : null;
-  const shown = personalized ?? original;
   const working = phase === "reading" || phase === "applying";
+  // While the skin is applied, the edit as it takes shape (under the scan line), then the result.
+  const preview = phase === "applying" && face?.status === "pending" && face.previewUrl ? signedSource(face.previewUrl) : null;
+  const shown = personalized ?? preview ?? original;
 
   // Full width when the head fits; otherwise smaller, so the whole head (hair to chin) shows with
   // a little air around it, in the photo's own studio color.

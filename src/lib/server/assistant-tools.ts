@@ -8,10 +8,10 @@ import { assistantActions, faceModels, productScans, simulationFrames, simulatio
 import type { AssistantActionInput, AssistantAttachment } from "@/lib/assistant-types";
 import { normalizedProductKey } from "@/lib/product-analysis";
 import { addDays, canCompleteTask, dueTasks, isUuid, routineWeekdays } from "@/lib/routine-schedule";
-import { MAX_ATTACHMENTS, type ToolCall } from "@/lib/server/assistant-prompts";
+import { MAX_ATTACHMENTS, type ToolCall, untilWords } from "@/lib/server/assistant-prompts";
 import { canSimulate, findScan } from "@/lib/server/product-scans";
 import { findRoutine, listCompletions, listRoutines } from "@/lib/server/routines";
-import { findSimulation } from "@/lib/server/simulations";
+import { findSimulation, plusAllowance } from "@/lib/server/simulations";
 import type { Locale } from "@/lib/server/simulation-prompts";
 
 export type ToolContext = {
@@ -328,6 +328,17 @@ async function proposeSimulation(ctx: ToolContext, scanId: string, confirmRepeat
   if (running) {
     attach(ctx, { type: "simulation", simulationId: running.id });
     return { error: "simulation_in_progress", simulationId: running.id, hint: "Only one simulation runs at a time; this one should be ready in about a minute." };
+  }
+
+  // The day's simulations are used: no card that would fail on Confirm (starting it checks again).
+  const allowance = await plusAllowance(ctx.userId);
+  if (allowance.remaining === 0) {
+    return {
+      error: "daily_limit",
+      limit: allowance.limit,
+      nextFreesUpIn: allowance.nextAt ? untilWords(allowance.nextAt, new Date()) : null,
+      hint: `Neem Plus allows ${allowance.limit} new simulations in any 24 hours. Say when the next one frees up; the menu and Profile show it too.`,
+    };
   }
 
   if (!confirmRepeat) {

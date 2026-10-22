@@ -120,7 +120,7 @@ const sections: LegalSection[] = [
         <h3>Neem Plus subscriptions</h3>
         <p>
           Neem Plus is an optional paid subscription, offered on a monthly or yearly basis. It includes the full Day 0, 30, 60 and 90 timeline,
-          additional simulations subject to the fair-use limits below, the ability to create a new skin profile at any time, the Neem
+          up to 5 new simulations in any 24 hours (see Fair use below), the ability to create a new skin profile at any time, the Neem
           Assistant, comparing two of your simulations side by side, and the Skincare Report (including the report of a single simulation).
           Every simulation you make is saved to your history, with or without Neem Plus. The features included may change over time; we will not materially reduce the core features of a subscription
           period you have already paid for.
@@ -157,11 +157,12 @@ const sections: LegalSection[] = [
         </ul>
         <h3 id="fair-use">Fair use</h3>
         <p>
-          To keep the Service available and sustainable for everyone, simulations are subject to reasonable usage limits, including a maximum
-          number of simulations and image generations per day and per month, one simulation in progress at a time, and a maximum number of
-          messages to the Neem Assistant per day. “Unlimited” in our offers
-          means unlimited within these limits for normal personal use. We may adjust the limits to protect the Service, and we will not set them
-          in a way that prevents normal personal use of Neem Plus.
+          To keep the Service available and sustainable for everyone, Neem Plus includes up to 5 new simulations in any rolling 24-hour
+          period: each simulation counts from the moment it starts and frees up its place 24 hours later. A simulation that fails does not
+          count, and completing the locked days of your free simulation is not a new simulation. The app shows how many simulations you have
+          left and when the next one becomes available. Other reasonable limits also apply: one simulation in progress at a time, a maximum
+          number of image generations per simulation, and a maximum number of messages to the Neem Assistant per day. We may adjust these
+          limits to protect the Service, and we will not set them in a way that prevents normal personal use of Neem Plus.
         </p>
       </>
     ),

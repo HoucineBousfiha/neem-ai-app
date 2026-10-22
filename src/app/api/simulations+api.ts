@@ -9,7 +9,6 @@ const STATUS: Record<string, number> = {
   simulation_in_progress: 409,
   account_not_ready: 409,
   daily_limit: 429,
-  monthly_limit: 429,
 };
 
 /** `?which=saved`: History. `?which=open`: the latest unsaved simulation, to resume after a relaunch. */
@@ -42,7 +41,9 @@ export async function POST(request: Request) {
     locale: localeOf(body.locale),
   });
   if ("error" in result) {
-    return error(result.error, STATUS[result.error] ?? 422, result.simulationId ? { simulationId: result.simulationId } : undefined);
+    // The daily limit says when the next simulation frees up; in progress, which one it is.
+    const extra = result.simulationId ? { simulationId: result.simulationId } : result.nextAt ? { nextAt: result.nextAt } : undefined;
+    return error(result.error, STATUS[result.error] ?? 422, extra);
   }
 
   const { simulation } = result;

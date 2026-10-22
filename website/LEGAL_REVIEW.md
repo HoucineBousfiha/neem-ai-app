@@ -51,6 +51,7 @@ the existing Sentry user feedback.
 | Actions run only after the user confirms; same code paths and limits as the app (Plus, fair use, one run at a time); offers expire after 24 h; never edits the skin profile or saved simulations | `src/lib/server/assistant.ts` (`decideAction`, `execute`), `src/lib/server/assistant-tools.ts` (`ACTION_TTL_MS`) |
 | Skincare-only scope, general information, not medical advice | `src/lib/server/assistant-prompts.ts` (`assistantInstructions`: Scope, Safety) |
 | Fair use: 80 messages per rolling day; at most 4 model turns and 10 lookups per message | `src/lib/server/assistant-prompts.ts` (`DAILY_MESSAGE_CAP`, `MAX_TOOL_ROUNDS`, `MAX_TOOL_CALLS`) |
+| Neem Plus simulations: at most 5 new ones in any rolling 24 h (failed ones and unlocking the free simulation's days don't count), no monthly cap; shown in the app with when the next one frees up (Terms, Fair use) | `src/lib/simulation-allowance.ts`, `src/lib/server/simulations.ts` (`plusAllowance`, `createSimulation`, `retrySimulation`) |
 | Clear: an unsaved conversation is deleted with its messages and actions; a saved one is archived; saved ones can be removed | `src/lib/server/assistant.ts` (`clearConversation`, `deleteSavedConversation`) |
 | Account deletion removes assistant conversations, messages and actions | `src/lib/server/account-deletion.ts` |
 | Sentry: AI usage and cost per call; assistant logs carry counts and outcomes, never message content | `src/lib/server/sentry.ts` (`aiSpan`), `src/lib/server/assistant.ts` (`serverLog`) |

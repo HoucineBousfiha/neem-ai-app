@@ -307,6 +307,20 @@ export async function retrySimulation(api: Api, id: string, widths: { full: numb
 }
 
 /**
+ * The routine step is behind the user (routine saved, or skipped): from now on History opens the
+ * timeline only. Shown at once (the copy the app keeps says so); the request goes out in the
+ * background, once more if it fails (saving a routine records it on the server too).
+ */
+export function finishRoutineStep(api: Api, id: string) {
+  const current = known.get(id);
+  if (current) known.set(id, { ...current, routineStepDone: true });
+  const send = () => api(`/api/simulations/${id}/routine-step`, { method: "POST" });
+  send()
+    .catch(() => new Promise((resolve) => setTimeout(resolve, 1500)).then(send))
+    .catch((err) => console.warn("Recording the routine step failed:", err));
+}
+
+/**
  * "Notify me when it's ready": a push goes to the user's devices when this simulation completes.
  * Resolves false when there is nothing left to wait for (it already finished).
  */

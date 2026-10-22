@@ -6,8 +6,8 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TextLink } from "@/components/auth/form-bits";
+import { NeemLoader } from "@/components/brand/neem-loader";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { WelcomeIllustration } from "@/components/welcome/welcome-illustration";
 import { useAccount } from "@/lib/account";
 import { remoteImages } from "@/lib/remote-images";
 import { displayFirstName } from "@/lib/user-name";
@@ -16,9 +16,8 @@ import { useMotion } from "@/theme/motion";
 
 /**
  * The hand-off right after sign-in (and on a launch whose account takes long to load): a short
- * welcome by name over an illustration of their space being set up, while the server creates the
- * account and decides the free credit. The root layout's guards leave this screen as soon as the
- * account is ready.
+ * welcome by name under the Neem loader, while the server creates the account and decides the free
+ * credit. The root layout's guards leave this screen as soon as the account is ready.
  */
 export default function AccountLoading() {
   const { t } = useTranslation();
@@ -45,7 +44,7 @@ export default function AccountLoading() {
       <View className="flex-1 px-8" style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }}>
         <View className="flex-1 items-center justify-center" accessibilityLiveRegion="polite">
           <Animated.View entering={motion.fadeIn}>
-            <WelcomeIllustration size={artSize} still={failed} />
+            <NeemLoader size={artSize} still={failed} />
           </Animated.View>
           <Animated.View entering={motion.rise(200)} className="self-stretch">
             <Text className="mt-4 text-center font-display text-h2 text-heading">

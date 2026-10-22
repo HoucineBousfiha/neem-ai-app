@@ -384,6 +384,9 @@ export const simulations = pgTable(
     errorCode: text("error_code"),
     savedAt: timestamp("saved_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    // The flow's last step (routine setup) is behind the user: its routine saved, or skipped. Until
+    // then, opening the simulation goes on to that step; after, History shows the timeline only.
+    routineStepAt: timestamp("routine_step_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -464,12 +467,15 @@ export const personalizedFaces = pgTable(
     // pending → ready | failed; superseded when the profile changed before it was made.
     status: text("status").$type<"pending" | "ready" | "failed" | "superseded">().notNull().default("pending"),
     imagePath: text("image_path"),
+    // The edit's latest partial image while it is being made (unchecked: shown only while pending).
+    previewPath: text("preview_path"),
     check: jsonb("check").$type<Record<string, unknown>>(),
     errorCode: text("error_code"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [unique("personalized_faces_user_key_unique").on(table.userId, table.key)],
+  // By key alone: an identical face and profile another user already has is reused (copied).
+  (table) => [unique("personalized_faces_user_key_unique").on(table.userId, table.key), index("personalized_faces_key_idx").on(table.key)],
 );
 
 export type PersonalizedFace = typeof personalizedFaces.$inferSelect;

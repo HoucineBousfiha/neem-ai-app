@@ -216,7 +216,7 @@ const sections: LegalSection[] = [
       <>
         <h3>What does Neem Plus include?</h3>
         <p>
-          Unlimited simulations (subject to fair-use limits), the full Day 0 to Day 90 timeline, the Neem AI assistant, your Skincare Report
+          Up to 5 simulations in any 24 hours (each one frees up 24 hours after it starts; the menu and your profile show how many are left), the full Day 0 to Day 90 timeline, the Neem AI assistant, your Skincare Report
           (and the report of any single simulation) as a PDF, and comparing two simulations side by side. You can choose a monthly or yearly plan.
         </p>
         <h3>How do I cancel?</h3>

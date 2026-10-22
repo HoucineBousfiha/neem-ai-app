@@ -12,6 +12,7 @@ import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { Cascade } from "@/components/motion/cascade";
+import { SimulationAllowanceMeter } from "@/components/profile/simulation-allowance-meter";
 import { UserAvatar } from "@/components/profile/user-avatar";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
 import { PrimaryButton } from "@/components/welcome/primary-button";
@@ -22,6 +23,7 @@ import { usePlus } from "@/lib/purchases";
 import { appVersion, rateApp, reviewUrl, shareApp } from "@/lib/support";
 import { displayFullName, isPrivateRelayEmail } from "@/lib/user-name";
 import { useAccountLanguage } from "@/lib/use-account-language";
+import { useSimulationAllowance } from "@/lib/use-simulation-allowance";
 import { useAppearanceSetting } from "@/theme/appearance";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -60,6 +62,8 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
   }, [drawerOpen, reloadInbox]);
   const isPro = usePlus();
   const colors = useThemeColors();
+  // Loaded again each time the menu opens.
+  const allowance = useSimulationAllowance(isPro, opens);
 
   // A real name, else a readable email; Apple relay addresses are left out.
   const email = user?.primaryEmailAddress?.emailAddress;
@@ -116,7 +120,12 @@ export function MenuPanel({ navigation }: DrawerContentComponentProps) {
             />
           </ListGroup>
 
-          {/* Plus members have nothing to upgrade to. */}
+          {/* Plus members have nothing to upgrade to: they see their simulations for the day instead. */}
+          {isPro && allowance !== null && (
+            <GlassSurface radius={24} className="mt-4 px-5 py-4">
+              <SimulationAllowanceMeter allowance={allowance} />
+            </GlassSurface>
+          )}
           {!isPro && (
             <GlassSurface radius={24} className="mt-4 px-5 pb-5 pt-[18px]">
               {/* A large, faint Plus symbol bleeding off the top corner (the end side, so it stays

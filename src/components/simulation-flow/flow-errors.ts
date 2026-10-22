@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { Alert } from "react-native";
 
+import { allowanceWhen } from "@/components/profile/simulation-allowance-meter";
 import { ApiError } from "@/lib/api";
 
 const MESSAGES = {
@@ -14,7 +15,6 @@ const MESSAGES = {
   locked: "simulationFlow.errors.profileLocked",
   simulation_in_progress: "simulationFlow.errors.inProgress",
   daily_limit: "simulationFlow.errors.dailyLimit",
-  monthly_limit: "simulationFlow.errors.monthlyLimit",
   attempt_limit: "simulationFlow.errors.attemptLimit",
   product_not_usable: "simulationFlow.errors.productNotUsable",
   no_face_model: "simulationFlow.errors.noFaceModel",
@@ -32,5 +32,9 @@ export function flowErrorMessage(err: unknown) {
 /** Shows what went wrong, in the app language; the screen stays as it was so the user can try again. */
 export function alertFlowError(t: TFunction, err: unknown, area: string) {
   if (!(err instanceof ApiError) || err.status >= 500) console.warn(`Simulation flow (${area}) failed:`, err);
-  Alert.alert(t("simulationFlow.errors.title"), t(flowErrorMessage(err)), [{ text: t("simulation.ok") }]);
+  // The daily limit says when the next simulation frees up.
+  const nextAt = err instanceof ApiError && err.code === "daily_limit" ? err.details.nextAt : null;
+  const message =
+    typeof nextAt === "string" ? t("simulationFlow.errors.dailyLimitAt", { when: allowanceWhen(t, nextAt) }) : t(flowErrorMessage(err));
+  Alert.alert(t("simulationFlow.errors.title"), message, [{ text: t("simulation.ok") }]);
 }

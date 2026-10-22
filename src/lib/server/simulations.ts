@@ -1,5 +1,5 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
-import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -22,6 +22,9 @@ import { isUuid, type LabelDirections } from "@/lib/routine-schedule";
 import { buildSimulationPlan, type GeneratedDay, GENERATED_DAYS, type SimulationPlan } from "@/lib/simulation-plan";
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { hasPlus } from "@/lib/server/entitlements";
+import { alignment, blendPng, decodePng } from "@/lib/server/frame-blend";
+import { stopwatch } from "@/lib/server/timing";
+import { ALLOWANCE_WINDOW_MS, allowanceFrom, type SimulationAllowance } from "@/lib/simulation-allowance";
 import { downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import {
   EDIT_INPUT,
@@ -41,6 +44,7 @@ import {
   type Correction,
   editPrompt,
   evaluateChange,
+  type FinalMeasure,
   finishFor,
   FRAME_CHECK_SCHEMA,
   holdToFinal,
@@ -52,6 +56,7 @@ import {
   isLocale,
   type Locale,
   parseFrameCheck,
+  shareOfFinal,
   SUMMARIES_SCHEMA,
   summariesInput,
   summariesInstructions,
@@ -61,9 +66,6 @@ import {
 export const MAX_FRAME_ATTEMPTS = 5;
 /** Generations per frame in one run: the first, plus up to two more with a correction when the check fails. */
 export const ATTEMPTS_PER_RUN = 3;
-/** Fair use for Plus (PLAN.md): new simulations per rolling day and month. */
-const DAILY_CAP = 10;
-const MONTHLY_CAP = 100;
 
 const ACTIVE = ["queued", "planning", "generating"] as const;
 
@@ -123,6 +125,12 @@ export type SimulationDto = {
    * flow never waits on, or gets stuck behind, the extra days.
    */
   canSave: boolean;
+  /**
+   * The flow is finished: the routine step is behind the user (saved or skipped), or this is the
+   * free simulation (its own flow ends with routine setup). Until then, opening it goes on to that
+   * step; after, History stops at the timeline.
+   */
+  routineStepDone: boolean;
   faceModel: { id: string; gender: "female" | "male"; imagePath: string; framing: FaceFraming | null };
   frames: FrameDto[];
   /** The skin profile it was made with: a new simulation (another product) can start from it. */
@@ -221,6 +229,7 @@ export function simulationDto(loaded: Loaded, widths: Widths): SimulationDto {
     locked: loaded.frames.some((f) => f.status === "locked"),
     notifyWhenReady: sim.notifyWhenReady,
     canSave: hasFinalDay(loaded.frames),
+    routineStepDone: sim.usedFreeCredit || sim.routineStepAt !== null,
     faceModel: { id: face.id, gender: face.gender, imagePath: sim.referenceImagePath, framing: parseFaceFraming(face.framing) },
     frames: [
       // Day 0: the user's personalized face (the face model's own photo if it couldn't be made).
@@ -319,11 +328,35 @@ type CreateError =
   | "no_face_model"
   | "plus_required"
   | "daily_limit"
-  | "monthly_limit"
   | "simulation_in_progress"
   | "account_not_ready";
 
-export type CreateResult = { simulation: Simulation; created: boolean } | { error: CreateError; simulationId?: string };
+export type CreateResult =
+  | { simulation: Simulation; created: boolean }
+  | { error: CreateError; simulationId?: string; nextAt?: string | null };
+
+/**
+ * A Neem Plus member's simulations right now (see simulation-allowance): those started with Plus
+ * in the last 24 hours that didn't fail. The free simulation doesn't count, nor does unlocking its
+ * days. Read from the rows themselves, so there is no counter to drift or double-count.
+ */
+export async function plusAllowance(userId: string, now = new Date()): Promise<SimulationAllowance> {
+  const rows = await db
+    .select({ createdAt: simulations.createdAt })
+    .from(simulations)
+    .where(
+      and(
+        eq(simulations.userId, userId),
+        eq(simulations.usedFreeCredit, false),
+        ne(simulations.status, "failed"),
+        gt(simulations.createdAt, new Date(now.getTime() - ALLOWANCE_WINDOW_MS)),
+      ),
+    );
+  return allowanceFrom(
+    rows.map((r) => r.createdAt),
+    now,
+  );
+}
 
 const isUniqueViolation = (err: unknown) => {
   const e = err as { code?: string; cause?: { code?: string } };
@@ -384,15 +417,12 @@ export async function createSimulation(
   const pro = await hasPlus(userId);
   let usedFreeCredit = false;
   if (pro) {
-    const [{ day, month }] = await db
-      .select({
-        day: sql<number>`count(*) filter (where ${simulations.createdAt} > now() - interval '1 day')`.mapWith(Number),
-        month: sql<number>`count(*)`.mapWith(Number),
-      })
-      .from(simulations)
-      .where(and(eq(simulations.userId, userId), gte(simulations.createdAt, sql`now() - interval '30 days'`), ne(simulations.status, "failed")));
-    if (day >= DAILY_CAP) return { error: "daily_limit" };
-    if (month >= MONTHLY_CAP) return { error: "monthly_limit" };
+    // Race-free with the insert below: a simulation stays in progress for tens of seconds, and the
+    // database allows one in progress per user, so two requests counted at the same moment can't
+    // both be recorded; once one is, every later count includes it. A repeated request
+    // (same requestId) returned above, before counting: a double tap never uses two.
+    const allowance = await plusAllowance(userId);
+    if (allowance.remaining === 0) return { error: "daily_limit", nextAt: allowance.nextAt };
   } else {
     const creditOpen = user.freeCreditStatus === "granted" && user.freeCredits > 0 && user.freeSimulationCompletedAt === null;
     if (!creditOpen) return { error: "plus_required" };
@@ -464,7 +494,9 @@ export async function createSimulation(
   return { simulation, created: true };
 }
 
-type RetryResult = { simulation: Simulation; days: GeneratedDay[] } | { error: "not_found" | "not_failed" | "attempt_limit" | "simulation_in_progress" };
+type RetryResult =
+  | { simulation: Simulation; days: GeneratedDay[] }
+  | { error: "not_found" | "not_failed" | "attempt_limit" | "simulation_in_progress" | "daily_limit"; nextAt?: string | null };
 
 /**
  * Retry after a failure: only frames that aren't completed are queued again; finished frames stay
@@ -478,6 +510,11 @@ export async function retrySimulation(userId: string, id: unknown): Promise<Retr
   const days = toGenerate(frames);
   if (frames.some((f) => days.includes(f.day as GeneratedDay) && f.attempts >= MAX_FRAME_ATTEMPTS)) {
     return { error: "attempt_limit" };
+  }
+  // A failed Plus simulation gave its slot back; retrying it within the day takes one again.
+  if (!sim.usedFreeCredit && sim.createdAt.getTime() > Date.now() - ALLOWANCE_WINDOW_MS) {
+    const allowance = await plusAllowance(userId);
+    if (allowance.remaining === 0) return { error: "daily_limit", nextAt: allowance.nextAt };
   }
   try {
     const [updated] = await db
@@ -544,6 +581,20 @@ const hasFinalDay = (frames: Pick<SimulationFrame, "day" | "status">[]) => frame
 export async function findSavableSimulation(userId: string, id: unknown) {
   const sim = await findSimulation(userId, id);
   return sim && (await isSavable(sim.id)) ? sim : null;
+}
+
+/**
+ * The routine step is behind the user (its routine saved, or skipped): History then stops at the
+ * timeline. Only once its result exists; the first time stays. False when it isn't theirs.
+ */
+export async function finishRoutineStep(userId: string, id: unknown) {
+  const sim = await findSavableSimulation(userId, id);
+  if (!sim) return false;
+  await db
+    .update(simulations)
+    .set({ routineStepAt: sql`coalesce(${simulations.routineStepAt}, now())` })
+    .where(eq(simulations.id, sim.id));
+  return true;
 }
 
 /** The usage plan product analysis worked out for a simulation's product; null when it has none. */
@@ -647,13 +698,17 @@ export async function planSimulation(simulationId: string) {
   // Without an inventory (the vision call failed) the plan falls back to general instructions.
   // The two are independent model calls (usually both cached already), so they run side by side.
   const dayZero = dayZeroOf(sim);
+  const timing = stopwatch("plan", { simulationId, relevanceCached: scanRow.relevance !== null && scanRow.relevanceProfileId === profile.id });
   const [scan, inventory] = await Promise.all([
-    ensureRelevance(scanRow, profile, locale),
-    withRetries(() => ensureInventory(dayZero, modelUrl(sim, dayZero, INVENTORY_INPUT))).catch((err) => {
-      console.warn("Reference inventory unavailable; planning without it:", err instanceof Error ? err.message : err);
-      return null;
-    }),
+    timing.stage("relevance", () => ensureRelevance(scanRow, profile, locale)),
+    timing.stage("inventory", () =>
+      withRetries(() => ensureInventory(dayZero, modelUrl(sim, dayZero, INVENTORY_INPUT))).catch((err) => {
+        console.warn("Reference inventory unavailable; planning without it:", err instanceof Error ? err.message : err);
+        return null;
+      }),
+    ),
   ]);
+  timing.done();
   const relevance = scan.relevance!;
   const plan = buildSimulationPlan(profile.concerns, relevance, inventory);
 
@@ -785,33 +840,84 @@ export async function generateFrameAttempt(
   const plan: SimulationPlan = sim.plan;
   // Day 30 and 60 follow the finished Day 90 (the end of the timeline) when it exists.
   const finalPath = day === 90 ? null : await finalDayImage(sim);
-  const [reference, final] = await Promise.all([
-    downloadImage(modelUrl(sim, dayZeroOf(sim), EDIT_INPUT)),
-    finalPath ? downloadImage(signedOriginalUrl(finalPath, EDIT_INPUT)) : Promise.resolve(null),
-  ]);
+  const timing = stopwatch("frame_attempt", { simulationId, day, attempt, correction, model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize });
   try {
+    const [reference, final] = await timing.stage("reference", () =>
+      Promise.all([
+        downloadImage(modelUrl(sim, dayZeroOf(sim), EDIT_INPUT)),
+        finalPath ? downloadImage(signedOriginalUrl(finalPath, EDIT_INPUT)) : Promise.resolve(null),
+      ]),
+    );
     const request = {
       image: reference,
       guides: final ? [final] : [],
-      prompt: editPrompt(plan.days[day], plan.conservative, correction, final !== null),
+      prompt: editPrompt(plan.days[day], plan.conservative, correction, final !== null, shareOfFinal(plan.days[day], plan.days[90])),
     };
-    const result = await editImage({ ...request, task: "timeline_frame", model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize }).catch((err) => {
+    const result = await timing.stage("generate", () => editImage({ ...request, task: "timeline_frame", model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize }).catch((err) => {
       // A Plus model that turns the request down (a parameter it doesn't take, a renamed model)
       // must not fail the frame: the free settings are known to work, at the same size.
       const fallback = IMAGE_TIERS.free;
       if (!(err instanceof ProviderError && err.code === "rejected") || sim.imageModel === fallback.model) throw err;
       console.warn(`Image model ${sim.imageModel} rejected the edit; using ${fallback.model}:`, err.message);
       return editImage({ ...request, ...fallback });
-    });
+    }));
     // A new file per attempt: nothing is ever overwritten, least of all the reference.
-    const path = await uploadPrivateFile(
-      `${userFolder(sim.userId)}/simulations/${sim.id}/day-${day}-a${frame.attempts}-${attempt}.png`,
-      result.image,
+    const path = await timing.stage("store", () =>
+      uploadPrivateFile(`${userFolder(sim.userId)}/simulations/${sim.id}/day-${day}-a${frame.attempts}-${attempt}.png`, result.image),
     );
+    timing.done({ ok: true });
     return { ok: true, imagePath: path, usage: result.usage };
   } catch (err) {
+    timing.done({ ok: false, error: err instanceof ProviderError ? err.code : "error" });
     if (err instanceof ProviderError && !err.retryable) return { ok: false, code: `provider_${err.code}` };
     throw err;
+  }
+}
+
+/**
+ * Day 30 or 60 as a step between Day 0 and the finished Day 90 (see frame-blend), at the day's
+ * planned share of Day 90's change: unpaid and at once, and always between the two. Not blended
+ * ("generate") when there is no generated Day 90 yet, or the two photos don't line up; the day is
+ * then generated as before.
+ */
+export async function blendFrame(simulationId: string, day: Exclude<GeneratedDay, 90>): Promise<"blended" | "generate"> {
+  const [sim] = await db.select().from(simulations).where(eq(simulations.id, simulationId));
+  if (!sim?.plan) return "generate";
+  const finalPath = await finalDayImage(sim);
+  if (!finalPath) return "generate";
+  const timing = stopwatch("frame_blend", { simulationId, day });
+  try {
+    const [from, to] = await timing.stage("reference", () =>
+      Promise.all([downloadImage(modelUrl(sim, dayZeroOf(sim), EDIT_INPUT)), downloadImage(signedOriginalUrl(finalPath, EDIT_INPUT))]),
+    );
+    const [dayZero, final] = [decodePng(from), decodePng(to)];
+    const shift = alignment(dayZero, final);
+    if (!shift.aligned) {
+      timing.done({ blended: false, dx: shift.dx, dy: shift.dy });
+      return "generate";
+    }
+    const weight = shareOfFinal(sim.plan.days[day], sim.plan.days[90]) ?? day / 90;
+    const image = blendPng(dayZero, final, weight, shift.dx, shift.dy);
+    const path = await timing.stage("store", () => uploadPrivateFile(`${userFolder(sim.userId)}/simulations/${sim.id}/day-${day}-blend.png`, image));
+    const measured = await finalDayMeasure(sim.id);
+    await completeFrame(
+      simulationId,
+      day,
+      path,
+      {
+        blended: { weight: Math.round(weight * 100) / 100, dx: shift.dx, dy: shift.dy },
+        // By construction: the day's share of what Day 90 showed.
+        ...(measured && { change: { planned: Math.round(measured.planned * weight * 100) / 100, observed: Math.round(measured.observed * weight * 100) / 100, verdict: "ok" } }),
+      },
+      null,
+    );
+    timing.done({ blended: true, weight: Math.round(weight * 100) / 100, dx: shift.dx, dy: shift.dy });
+    return "blended";
+  } catch (err) {
+    // Not a PNG, a download that failed…: generating the day still works.
+    console.warn(`Blending Day ${day} failed; generating it:`, err instanceof Error ? err.message : err);
+    timing.done({ blended: false, error: "error" });
+    return "generate";
   }
 }
 
@@ -825,14 +931,14 @@ async function finalDayImage(sim: Simulation) {
   return path && path !== dayZeroOf(sim) ? path : null;
 }
 
-/** How much Day 90 faded from Day 0, as its own check measured it; null when unmeasured. */
-async function finalDayObserved(simulationId: string) {
+/** How much Day 90 was planned to fade and did fade from Day 0, as its own check measured it; null when unmeasured. */
+async function finalDayMeasure(simulationId: string): Promise<FinalMeasure | null> {
   const [frame] = await db
     .select({ check: simulationFrames.check })
     .from(simulationFrames)
     .where(and(eq(simulationFrames.simulationId, simulationId), eq(simulationFrames.day, 90), eq(simulationFrames.status, "completed")));
-  const observed = (frame?.check?.change as { observed?: unknown } | undefined)?.observed;
-  return typeof observed === "number" ? observed : null;
+  const change = frame?.check?.change as { observed?: unknown; planned?: unknown } | undefined;
+  return typeof change?.observed === "number" && typeof change.planned === "number" ? { planned: change.planned, observed: change.observed } : null;
 }
 
 export type FrameVerdict = {
@@ -859,11 +965,13 @@ export async function checkFrame(simulationId: string, day: GeneratedDay, imageP
     // The face model's photo has its measured size; a personalized Day 0 has the generated size.
     const framing = parseFaceFraming(face?.framing);
     const dayZeroSize = dayZero === sim.referenceImagePath ? (framing && { w: framing.width, h: framing.height }) : sizeOf(sim.imageSize);
-    const answer = await structuredResponse({
+    const conservative = sim.plan.conservative;
+    const timing = stopwatch("frame_check", { simulationId, day });
+    const answer = await timing.stage("check", () => structuredResponse({
       name: "frame_check",
       instructions: frameCheckInstructions(),
       content: [
-        { type: "input_text", text: frameCheckInput(dayPlan, finishFor(dayPlan, sim.plan.conservative)) },
+        { type: "input_text", text: frameCheckInput(dayPlan, finishFor(dayPlan, conservative)) },
         // Both at the same size and detail, so the two are rated on the same scale.
         { type: "input_image", image_url: modelUrl(sim, dayZero, "w-1024,f-jpg,q-90"), detail: "high" },
         { type: "input_image", image_url: signedOriginalUrl(imagePath, "w-1024,f-jpg,q-90"), detail: "high" },
@@ -874,11 +982,12 @@ export async function checkFrame(simulationId: string, day: GeneratedDay, imageP
         ),
       ],
       schema: FRAME_CHECK_SCHEMA,
-    });
+    }));
+    timing.done();
     const check = parseFrameCheck(answer.json);
     if (!check) return unmeasured("invalid_answer");
     // A middle day may not look further along than Day 90.
-    const change = day === 90 ? evaluateChange(dayPlan, check) : holdToFinal(evaluateChange(dayPlan, check), await finalDayObserved(sim.id));
+    const change = day === 90 ? evaluateChange(dayPlan, check) : holdToFinal(evaluateChange(dayPlan, check), await finalDayMeasure(sim.id));
     return {
       identityOk: identityHolds(check),
       verdict: change.verdict,
@@ -923,10 +1032,22 @@ function targetCrops(plan: SimulationPlan["days"][GeneratedDay], before: Sized, 
 }
 
 export async function completeFrame(simulationId: string, day: GeneratedDay, imagePath: string, check: Record<string, unknown>, usage: Usage) {
-  await db
+  const [frame] = await db
     .update(simulationFrames)
     .set({ status: "completed", imagePath, check, usage: (usage ?? {}) as Record<string, unknown>, errorCode: null, updatedAt: new Date() })
-    .where(and(eq(simulationFrames.simulationId, simulationId), eq(simulationFrames.day, day)));
+    .where(and(eq(simulationFrames.simulationId, simulationId), eq(simulationFrames.day, day)))
+    .returning({ attempts: simulationFrames.attempts });
+  await logSinceCreated(simulationId, `frame_${day}_ready`, { attempts: frame?.attempts, offTarget: check.accepted_off_target === true });
+}
+
+/** How long the user has waited for a milestone: from the simulation's creation (queue included). */
+async function logSinceCreated(simulationId: string, task: string, extra: Record<string, unknown> = {}) {
+  const [sim] = await db.select({ createdAt: simulations.createdAt, imageModel: simulations.imageModel }).from(simulations).where(eq(simulations.id, simulationId));
+  if (!sim) return;
+  const fields = Object.entries({ simulationId, model: sim.imageModel, ...extra, sinceCreatedMs: Date.now() - sim.createdAt.getTime() })
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${k}=${v}`);
+  console.info(`[timing] task=${task} ${fields.join(" ")}`);
 }
 
 export async function failFrame(simulationId: string, day: GeneratedDay, errorCode: string, check?: Record<string, unknown>) {
@@ -952,6 +1073,7 @@ export async function finalizeSimulation(simulationId: string) {
       updatedAt: new Date(),
     })
     .where(eq(simulations.id, simulationId));
+  await logSinceCreated(simulationId, "simulation_total", { status: done ? "completed" : "failed" });
   return done ? "completed" : "failed";
 }
 

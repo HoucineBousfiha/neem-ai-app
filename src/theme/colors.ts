@@ -110,22 +110,13 @@ const light = {
   // Neem Plus (logo system): honey marks Plus only, never the free experience.
   plusHoney: "#C8A45A",
   plusText: "#8E6E26",
-  // Welcome illustration on Account loading (design/neem-welcome-illustration.svg).
-  artInk: "#1F4A33",
-  artMid: "#3D6B47",
-  artSage: "#A9C29A",
-  artHalo: "rgba(169, 194, 154, 0.22)",
-  artBand: "#1F4A33",
-  artShirt: "#A9C29A",
-  artSpark: "#3D6B47",
-  // The skin-analysis scene: the scan sweep, the analysis points and the second Neem form.
-  artScan: "#B9CC9F",
-  artPoint: "#FAF8F2",
-  artCapB: "#A9C29A",
-  // Same in both appearances: the face's features, blush and the skin tones it cycles through.
-  artFeature: "#3A2418",
-  artBlush: "#E58A76",
-  artSkinTones: ["#F1CFB4", "#E0AD88", "#B97A52", "#8D5A3B", "#CC9268"],
+  // Neem loader on Account loading (design/neem-loading.svg): the mark's forms at 30 / 60 / 100%
+  // over the halo, which also fills the leaf's gap, its vein and the progress track.
+  loaderHalo: "#E3EBD7",
+  loaderFormFaint: "#A8BBA6",
+  loaderFormSoft: "#6D8A75",
+  loaderForm: "#1F4A33",
+  loaderLeaf: "#1F4A33",
 };
 
 export type ThemeColors = typeof light;
@@ -213,19 +204,11 @@ const dark: ThemeColors = {
   analysisStage: "#111A15",
   plusHoney: "#E3C98A",
   plusText: "#E3C98A",
-  artInk: "#F5EEDC",
-  artMid: "#8FB08A",
-  artSage: "#B9CC9F",
-  artHalo: "rgba(185, 204, 159, 0.12)",
-  artBand: "#B9CC9F",
-  artShirt: "#3D6B47",
-  artSpark: "#B9CC9F",
-  artScan: "#D7E3C8",
-  artPoint: "#FAF8F2",
-  artCapB: "#8FB08A",
-  artFeature: "#3A2418",
-  artBlush: "#E58A76",
-  artSkinTones: ["#F1CFB4", "#E0AD88", "#B97A52", "#8D5A3B", "#CC9268"],
+  loaderHalo: "#22402C",
+  loaderFormFaint: "#4F6A4F",
+  loaderFormSoft: "#7D9471",
+  loaderForm: "#B9CC9F",
+  loaderLeaf: "#F5EEDC",
 };
 
 export const palette = { light, dark };

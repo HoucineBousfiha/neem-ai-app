@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   ASSISTANT_TOOLS,
   assistantInstructions,
+  untilWords,
   cleanReply,
   HISTORY_MESSAGES,
   historyInput,
@@ -82,17 +83,38 @@ describe("historyInput", () => {
 
 describe("assistantInstructions", () => {
   it("asks for the user's language and states the account summary", () => {
-    const text = assistantInstructions({ locale: "ar", firstName: null, today: "2026-10-19", hasProfile: false, scans: 2, routines: 0, simulations: 1 });
+    const text = assistantInstructions({ locale: "ar", firstName: null, today: "2026-10-19", hasProfile: false, scans: 2, routines: 0, simulations: 1, allowance: null });
     assert.match(text, /Always answer in Modern Standard Arabic/);
     assert.match(text, /skin profile not set up yet; 2 scanned product\(s\); 0 routine\(s\); 1 simulation\(s\)/);
     assert.match(text, /not medical advice/);
   });
 
   it("keeps the assistant to skincare and the user's Neem data", () => {
-    const text = assistantInstructions({ locale: "fr", firstName: null, today: "2026-10-19", hasProfile: true, scans: 0, routines: 0, simulations: 0 });
+    const text = assistantInstructions({ locale: "fr", firstName: null, today: "2026-10-19", hasProfile: true, scans: 0, routines: 0, simulations: 0, allowance: null });
     assert.match(text, /Everything else is out of scope/);
     assert.match(text, /don't answer it, don't ask what they meant, don't call tools/);
     assert.match(text, /reply only with a short apology in French/);
+  });
+});
+
+describe("assistant and the daily simulations", () => {
+  const base = { locale: "en" as const, firstName: null, today: "2026-10-22", hasProfile: true, scans: 1, routines: 1, simulations: 6 };
+  const now = new Date("2026-10-22T12:00:00Z");
+
+  it("knows the rule: 5 in any rolling 24 hours, and not to propose one with none left", () => {
+    const text = assistantInstructions({ ...base, allowance: null });
+    assert.match(text, /up to 5 new simulations in any rolling 24 hours/);
+    assert.match(text, /With none left, don't call propose_simulation/);
+  });
+
+  it("is told how many are left and how soon the next one frees up", () => {
+    const left = assistantInstructions({ ...base, allowance: { limit: 5, remaining: 3, nextAt: "2026-10-22T14:10:00Z" }, now });
+    assert.match(left, /simulations left in the last 24 hours: 3 of 5; the next one frees up in about 2 h 10 min/);
+    const none = assistantInstructions({ ...base, allowance: { limit: 5, remaining: 0, nextAt: "2026-10-22T12:45:00Z" }, now });
+    assert.match(none, /0 of 5; the next one frees up in about 45 min/);
+    // Nothing used: no "next one" to mention.
+    assert.match(assistantInstructions({ ...base, allowance: { limit: 5, remaining: 5, nextAt: null }, now }), /5 of 5\./);
+    assert.equal(untilWords("2026-10-22T15:00:00Z", now), "about 3 h");
   });
 });
 

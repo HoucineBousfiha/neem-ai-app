@@ -105,6 +105,20 @@ export async function uploadPrivateFile(path: string, bytes: Uint8Array) {
   return file.filePath.replace(/^\//, "");
 }
 
+/** Copies a file into `folder` under the same name (server side, nothing downloaded); returns its path. */
+export async function copyFile(path: string, folder: string) {
+  const { privateKey } = config();
+  const source = path.replace(/^\//, "");
+  const response = await fetch("https://api.imagekit.io/v1/files/copy", {
+    method: "POST",
+    headers: { Authorization: basicAuth(privateKey), "Content-Type": "application/json" },
+    body: JSON.stringify({ sourceFilePath: `/${source}`, destinationPath: `/${folder.replace(/^\/|\/$/g, "")}/`, includeFileVersions: false }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error(`ImageKit copy failed: ${response.status}`);
+  return `${folder.replace(/^\/|\/$/g, "")}/${source.slice(source.lastIndexOf("/") + 1)}`;
+}
+
 /** A file's stored path and size, by its ImageKit file id; null when it doesn't exist. */
 export async function fileDetails(fileId: string) {
   const { privateKey } = config();
