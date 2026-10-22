@@ -17,6 +17,7 @@ import { imageWidthBucket } from "@/lib/imagekit";
 import { usePlus } from "@/lib/purchases";
 import type { SkinConcern } from "@/lib/skin-concerns";
 import type { ProfileEdit } from "@/lib/skin-profile";
+import { requestWidgetRefresh } from "@/lib/widgets/refresh";
 
 export type { ProductScanDto, SimulationDto, SkinProfileDto };
 
@@ -281,6 +282,8 @@ export async function scanRelevance(api: Api, scanId: string, skinProfileId: str
 // once (then refreshes it) instead of waiting for its own first request.
 const known = new Map<string, SimulationDto>();
 const remember = (simulation: SimulationDto) => {
+  // Saved just now (seen while it was being made): the simulations widget shows it.
+  if (simulation.savedAt && known.get(simulation.id)?.savedAt === null) requestWidgetRefresh();
   known.set(simulation.id, simulation);
   return simulation;
 };
