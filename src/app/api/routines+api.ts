@@ -19,7 +19,10 @@ import { listCompletions, listRoutines, resolveProduct, type RoutinesResponse } 
 // My Schedule asks for a week or two at a time.
 const MAX_RANGE_DAYS = 62;
 
-/** The user's routines, and their completed tasks from `from` to `to` (local days, inclusive). */
+/**
+ * The user's routines, and their completed tasks from `from` to `to` (local days, inclusive).
+ * `pw` asks for the product photos at a smaller width (the widgets' thumbnails).
+ */
 export async function GET(request: Request) {
   const userId = await authenticate(request);
   if (!userId) return unauthorized();
@@ -31,7 +34,11 @@ export async function GET(request: Request) {
     return Response.json({ error: "invalid_range" }, { status: 400 });
   }
 
-  const [routines, completions] = await Promise.all([listRoutines(userId), listCompletions(userId, from, to)]);
+  const photoWidth = Number(params.get("pw"));
+  const [routines, completions] = await Promise.all([
+    listRoutines(userId, Number.isFinite(photoWidth) && photoWidth > 0 ? photoWidth : undefined),
+    listCompletions(userId, from, to),
+  ]);
   const body: RoutinesResponse = { routines, completions };
   return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }

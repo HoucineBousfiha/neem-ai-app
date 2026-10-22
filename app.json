@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.houcine-expo.neem-ai-app",
+      "deploymentTarget": "17.0",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true
       },
@@ -103,7 +104,127 @@
         }
       ],
       "@react-native-firebase/app",
-      "@react-native-firebase/messaging"
+      "@react-native-firebase/messaging",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.houcine-expo.neem-ai-app",
+          "widgets": [
+            {
+              "name": "NeemRoutine",
+              "displayName": "Neem Routine",
+              "description": "Today’s skincare steps, ticked off from your Home Screen.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ]
+              },
+              "android": null
+            },
+            {
+              "name": "NeemQuickActions",
+              "displayName": "Neem Quick Actions",
+              "description": "Ask Neem AI or scan a product in one tap.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ],
+                "configuration": {
+                  "title": "Neem Quick Actions",
+                  "description": "The action a small or Lock Screen widget opens.",
+                  "parameters": {
+                    "action": {
+                      "title": "Action",
+                      "type": "enum",
+                      "values": [
+                        {
+                          "name": "Scan a product",
+                          "value": "scan"
+                        },
+                        {
+                          "name": "Ask Neem AI",
+                          "value": "assistant"
+                        }
+                      ],
+                      "default": "scan"
+                    }
+                  }
+                }
+              },
+              "android": null
+            },
+            {
+              "name": "NeemSimulations",
+              "displayName": "Neem Simulations",
+              "description": "Your latest AI skin simulation and your Skincare Report.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              },
+              "android": null
+            }
+          ]
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/playfair-display/600SemiBold/PlayfairDisplay_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "NeemRoutine",
+              "label": "@string/widget_neemroutine_label",
+              "description": "Today’s skincare steps, ticked off from your home screen.",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "640dp",
+              "maxResizeHeight": "480dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "NeemQuickActions",
+              "label": "@string/widget_neemquickactions_label",
+              "description": "Ask Neem AI or scan a product in one tap.",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "maxResizeWidth": "400dp",
+              "maxResizeHeight": "200dp",
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|keyguard"
+            },
+            {
+              "name": "NeemSimulations",
+              "label": "@string/widget_neemsimulations_label",
+              "description": "Your latest AI skin simulation and your Skincare Report.",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "640dp",
+              "maxResizeHeight": "400dp",
+              "resizeMode": "horizontal|vertical"
+            }
+          ]
+        }
+      ],
+      "./plugins/with-widget-strings"
     ],
     "experiments": {
       "typedRoutes": true,

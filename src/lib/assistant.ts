@@ -11,6 +11,7 @@ import type {
 } from "@/lib/assistant-types";
 import { toDateKey } from "@/lib/routine-schedule";
 import { newRequestId } from "@/lib/simulation-client";
+import { requestWidgetRefresh } from "@/lib/widgets/refresh";
 
 export type * from "@/lib/assistant-types";
 
@@ -165,6 +166,8 @@ export function useAssistant(enabled: boolean) {
         });
         const updated = (await response.json()) as AssistantActionDto;
         replaceAction(updated);
+        // A ticked task or a paused routine shows on the Daily Routine widget too.
+        if (decision === "confirm") requestWidgetRefresh();
         return updated;
       } catch (err) {
         if (err instanceof ApiError && err.code === "expired") replaceAction({ ...action, status: "expired" });

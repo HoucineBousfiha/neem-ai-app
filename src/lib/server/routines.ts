@@ -36,8 +36,15 @@ export type RoutineDto = ScheduledRoutine & {
 // Wide enough for the product card on My Schedule on any phone (served at most at its own size).
 const PHOTO_WIDTH = 768;
 
-/** Adds each routine's product photo from the user's own scans, where the product has no image. */
-async function withPhotos<T extends { productId: string | null; productImagePath: string | null }>(userId: string, rows: T[]) {
+/**
+ * Adds each routine's product photo from the user's own scans, where the product has no image,
+ * `width` pixels wide (the widgets ask for small copies).
+ */
+async function withPhotos<T extends { productId: string | null; productImagePath: string | null }>(
+  userId: string,
+  rows: T[],
+  width = PHOTO_WIDTH,
+) {
   const ids = [...new Set(rows.filter((r) => r.productId && !r.productImagePath).map((r) => r.productId!))];
   const latest = new Map<string, string>();
   if (ids.length > 0) {
@@ -50,7 +57,7 @@ async function withPhotos<T extends { productId: string | null; productImagePath
   }
   return rows.map((row) => {
     const path = !row.productImagePath && row.productId ? latest.get(row.productId) : undefined;
-    return { ...row, productPhotoUrl: path ? signedImageUrl(path, PHOTO_WIDTH) : null };
+    return { ...row, productPhotoUrl: path ? signedImageUrl(path, width) : null };
   });
 }
 
@@ -89,15 +96,18 @@ function withPlan<T extends { usagePlan: LabelDirections | null; productDirectio
   return { ...row, label: routinePlan(usagePlan, productDirections, row.productCategory) };
 }
 
-/** The user's routines, oldest first, so products keep their place on My Schedule. */
-export async function listRoutines(userId: string): Promise<RoutineDto[]> {
+/**
+ * The user's routines, oldest first, so products keep their place on My Schedule. `photoWidth`
+ * sizes the user's own product photos (see withPhotos).
+ */
+export async function listRoutines(userId: string, photoWidth?: number): Promise<RoutineDto[]> {
   const rows = await db
     .select(routineColumns)
     .from(routines)
     .leftJoin(products, eq(products.id, routines.productId))
     .where(eq(routines.userId, userId))
     .orderBy(asc(routines.createdAt));
-  return withPhotos(userId, rows.map(withPlan));
+  return withPhotos(userId, rows.map(withPlan), photoWidth);
 }
 
 /** One of the user's routines, or null when it doesn't exist or belongs to someone else. */

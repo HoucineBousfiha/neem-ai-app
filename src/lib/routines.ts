@@ -8,6 +8,7 @@ import type { SimulationDto } from "@/lib/simulation-client";
 import { ApiError, useApi } from "@/lib/api";
 import { remoteImages } from "@/lib/remote-images";
 import { sameData } from "@/lib/same-data";
+import { requestWidgetRefresh } from "@/lib/widgets/refresh";
 import {
   categoryUsagePlan,
   completionKey,
@@ -207,6 +208,7 @@ export function useRoutines(range: RoutineRange) {
  * resolve, with fresh data for `range`. Every attempt has its own request id: repeats are harmless
  * on the server (one routine per product), and a failed attempt never blocks the next one.
  * Ticking a task is written at once by its route (setTask): the screen shows it before it lands.
+ * Every confirmed change also refreshes the home screen widgets.
  */
 export function useRoutineActions() {
   const api = useApi();
@@ -244,7 +246,9 @@ export function useRoutineActions() {
           startsOn: today,
         },
       });
-      return confirm(range, (data) => data.routines.some((routine) => routine.lastRequestId === requestId));
+      const data = await confirm(range, (data) => data.routines.some((routine) => routine.lastRequestId === requestId));
+      requestWidgetRefresh();
+      return data;
     },
     [api, confirm],
   );
@@ -257,9 +261,11 @@ export function useRoutineActions() {
     ) => {
       const requestId = randomUUID();
       await api(`/api/routines/${routineId}`, { method: "PATCH", json: { requestId, ...change } });
-      return confirm(range, (data) =>
+      const data = await confirm(range, (data) =>
         data.routines.some((routine) => routine.id === routineId && routine.lastRequestId === requestId),
       );
+      requestWidgetRefresh();
+      return data;
     },
     [api, confirm],
   );
@@ -281,6 +287,8 @@ export function useRoutineActions() {
         await new Promise((resolve) => setTimeout(resolve, TASK_RETRY_MS));
         await send();
       }
+      // The Daily Routine widget shows the tick too.
+      requestWidgetRefresh();
     },
     [api],
   );

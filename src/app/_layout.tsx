@@ -25,8 +25,10 @@ import { useApi } from "@/lib/api";
 import { preloadFaceModels } from "@/lib/face-models";
 import { useReminderNotifications } from "@/lib/notifications/push";
 import { useNotificationTaps } from "@/lib/notifications/simulation-ready";
-import { PurchasesProvider } from "@/lib/purchases";
+import { PurchasesProvider, usePlus } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
+import { useWidgetLinks } from "@/lib/widgets/intents";
+import { useWidgetSync } from "@/lib/widgets/sync";
 import { SCREEN_TRANSITIONS } from "@/theme/transitions";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
@@ -169,6 +171,11 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const freeSimulation = accountReady && account.account.freeSimulation;
   // A notification tap opens what it's about: the ready simulation, or Home for a routine reminder.
   useNotificationTaps(!!isSignedIn && accountReady && ready, freeSimulation);
+  // Home screen and lock screen widgets: kept in step with the account (cleared on sign-out), and
+  // their taps opened once the app's screens are (after sign-in when it was needed).
+  const plus = usePlus();
+  useWidgetSync(!!isSignedIn && accountReady);
+  useWidgetLinks(appOpen && ready, freeSimulation, plus);
 
   // The launch animation hides the native splash and covers the app until both are done.
   return (
