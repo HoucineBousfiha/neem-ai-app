@@ -242,7 +242,9 @@ const sections: LegalSection[] = [
         <ul>
           <li>
             <strong>Output is illustrative.</strong> Simulated images show a synthetic face model, not you. They are generated from your
-            description and the product information, and do not reproduce or predict the results of any real person or clinical study.
+            description and the product information, and do not reproduce or predict the results of any real person or clinical study. To
+            show a gradual change, Day 30 and Day 60 are usually composed from the Day 0 and Day 90 images, and a Day 0 image already made for
+            the same face model and the same skin concerns may be reused.
           </li>
           <li>
             <strong>Output may be inaccurate.</strong> AI can misread a label, misidentify a product, or produce content that is incomplete,

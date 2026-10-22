@@ -75,8 +75,9 @@ const sections: LegalSection[] = [
             <tr>
               <td>Simulation content</td>
               <td>
-                The face model you choose, the images generated for you (your personalized Day 0 and the Day 30, 60 and 90 frames), relevance
-                scores, timeline summaries and the history of your saved simulations.
+                The face model you choose, the images generated for you (your personalized Day 0, the previews shown while it is being made,
+                and the Day 30, 60 and 90 frames), relevance scores, timeline summaries and the history of your saved simulations. Day 30 and 60
+                are usually composed on our servers from your Day 0 and Day 90 images, without an AI request.
               </td>
             </tr>
             <tr>
@@ -211,7 +212,10 @@ const sections: LegalSection[] = [
         <ul>
           <li>your skin description and selected concerns, to build your skin profile;</li>
           <li>your product photos, to identify the product and read its label;</li>
-          <li>the face model image and your skin concerns, to generate and check your personalized Day 0 and later frames;</li>
+          <li>
+            the face model image and your skin concerns, to generate and check your personalized Day 0 and your Day 90 frame (and Day 30 and 60
+            when they can’t be composed from those two);
+          </li>
           <li>
             for the Neem Assistant: your message, the last few messages of the conversation, your first name, the app language and date, a
             short summary of your account (for example how many products you have scanned), and only the parts of your Neem data a question
@@ -226,6 +230,13 @@ const sections: LegalSection[] = [
         <p>
           When a product is identified with high confidence, its brand, name and category are added to a shared product catalog that helps
           recognize the same product for other users. Your photo and your identity are never added to it.
+        </p>
+        <p>
+          A personalized Day 0 shows only one of our synthetic face models with the skin concerns of a skin profile. When another user has
+          already had the same face model shown with exactly the same concerns, we may give you a copy of that image instead of generating a
+          new one, and a Day 0 made for you may be copied for another user in the same way. The copy is stored in that user’s own private
+          folder. It never contains a photo of you, your description, your name or anything else that identifies you, and the other user
+          never learns that it came from another account.
         </p>
         <h3>The Neem Assistant</h3>
         <ul>
