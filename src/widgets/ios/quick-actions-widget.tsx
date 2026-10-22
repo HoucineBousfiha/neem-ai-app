@@ -1,5 +1,17 @@
 import { AccessoryWidgetBackground, HStack, Image, Label, Link, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
-import { background, containerBackground, font, foregroundStyle, frame, lineLimit, padding, shapes, widgetURL } from "@expo/ui/swift-ui/modifiers";
+import {
+  aspectRatio,
+  background,
+  containerBackground,
+  font,
+  foregroundStyle,
+  frame,
+  lineLimit,
+  padding,
+  resizable,
+  shapes,
+  widgetURL,
+} from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
 import type { QuickActionsConfiguration, QuickActionsWidgetProps } from "./types";
@@ -57,6 +69,8 @@ const QuickActionsWidget = (props: QuickActionsWidgetProps, environment: WidgetE
   }
 
   const canvas = containerBackground(c.canvas, "widget");
+  // The Neem symbol marks Ask Neem: cream on the forest tile and on the dark canvas, forest on cream.
+  const logoOn = (forest: boolean) => (props.logo ? (forest || dark ? props.logo.dark : props.logo.light) : "");
 
   const tile = (action: typeof scanAction, primary: boolean) => (
     <VStack
@@ -68,7 +82,11 @@ const QuickActionsWidget = (props: QuickActionsWidgetProps, environment: WidgetE
         background(primary ? c.brand : c.card, shapes.roundedRectangle({ cornerRadius: 20, roundedCornerStyle: "continuous" })),
       ]}
     >
-      <Image systemName={action.icon as "leaf"} size={22} color={primary ? c.onBrand : c.mark} />
+      {action === assistantAction && logoOn(primary) ? (
+        <Image uiImage={logoOn(primary)} modifiers={[resizable(), aspectRatio({ contentMode: "fit" }), frame({ width: 28, height: 28 })]} />
+      ) : (
+        <Image systemName={action.icon as "leaf"} size={22} color={primary ? c.onBrand : c.mark} />
+      )}
       <Spacer />
       <Text modifiers={[font({ size: 15, weight: "semibold", design: "serif" }), foregroundStyle(primary ? c.onBrand : c.heading), lineLimit(2)]}>{action.long}</Text>
     </VStack>

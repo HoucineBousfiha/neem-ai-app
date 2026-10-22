@@ -1,8 +1,10 @@
 import { widgetColors } from "@/lib/widgets/colors";
-import { routineView, type WidgetSnapshot, widgetUrl } from "@/lib/widgets/model";
+import { routineView, type WidgetLogo, type WidgetSnapshot, widgetUrl } from "@/lib/widgets/model";
 import { fill, formatWidgetDate, formatWidgetDay, isRtl, type WidgetLanguage, widgetStrings } from "@/lib/widgets/strings";
 
 import type { QuickActionsWidgetProps, RoutineWidgetProps, SimulationsWidgetProps } from "./types";
+
+const logoProps = (logo: WidgetLogo | undefined) => ({ light: logo?.light ?? "", dark: logo?.dark ?? "" });
 
 const urls = {
   home: widgetUrl({ kind: "home" }),
@@ -22,6 +24,7 @@ export function routineProps(
   const s = widgetStrings(language);
   const view = routineView(snapshot, at, ticks);
   const base = {
+    logo: logoProps(snapshot.logo),
     userId: snapshot.userId,
     rtl: isRtl(language),
     colors: widgetColors,
@@ -63,9 +66,10 @@ export function routineProps(
   }
 }
 
-export function quickActionsProps(language: WidgetLanguage): QuickActionsWidgetProps {
+export function quickActionsProps(language: WidgetLanguage, logo: WidgetLogo | undefined): QuickActionsWidgetProps {
   const s = widgetStrings(language);
   return {
+    logo: logoProps(logo),
     rtl: isRtl(language),
     colors: widgetColors,
     labels: { assistant: s.assistant, askNeem: s.askNeem, scan: s.scan, scanProduct: s.scanProduct },
@@ -81,6 +85,7 @@ export function simulationsProps(snapshot: WidgetSnapshot, language: WidgetLangu
   const [latest, earlier] = snapshot.simulations;
   const signedOut = snapshot.userId === null;
   return {
+    logo: logoProps(snapshot.logo),
     state: signedOut ? "signedOut" : latest ? "ready" : "empty",
     rtl: isRtl(language),
     colors: widgetColors,

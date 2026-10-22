@@ -43,6 +43,14 @@ const RoutineWidget = (props: RoutineWidgetProps, environment: WidgetEnvironment
   const fill = frame({ maxWidth: 10000, maxHeight: 10000, alignment: rtl ? "topTrailing" : "topLeading" });
   const canvas = containerBackground(c.canvas, "widget");
   const small = family === "systemSmall";
+  // The Neem symbol, forest on cream and cream on the dark canvas; the SF leaf until it's downloaded.
+  const logo = props.logo ? (dark ? props.logo.dark : props.logo.light) : "";
+  const mark = (size: number, key = "logo") =>
+    logo ? (
+      <Image key={key} uiImage={logo} modifiers={[resizable(), aspectRatio({ contentMode: "fit" }), frame({ width: size, height: size })]} />
+    ) : (
+      <Image key={key} systemName="leaf.fill" size={size * 0.8} color={c.mark} />
+    );
 
   if (!props.state) {
     return (
@@ -53,11 +61,11 @@ const RoutineWidget = (props: RoutineWidgetProps, environment: WidgetEnvironment
     );
   }
 
-  const action = (systemName: string, label: string, url: string) => (
+  const action = (systemName: string | null, label: string, url: string) => (
     <Link destination={url}>
       <HStack spacing={5} modifiers={[padding({ horizontal: 10, vertical: 6 }), background(c.card, shapes.capsule())]}>
         {ordered([
-          <Image key="icon" systemName={systemName as "leaf"} size={12} color={c.mark} />,
+          systemName ? <Image key="icon" systemName={systemName as "leaf"} size={12} color={c.mark} /> : mark(14, "icon"),
           <Text key="label" modifiers={[font({ size: 12, weight: "medium" }), foregroundStyle(c.heading), lineLimit(1)]}>
             {label}
           </Text>,
@@ -68,7 +76,7 @@ const RoutineWidget = (props: RoutineWidgetProps, environment: WidgetEnvironment
   const actions = (
     <HStack spacing={8}>
       {ordered([
-        <ZStack key="assistant">{action("leaf.fill", props.labels.assistant, props.urls.assistant)}</ZStack>,
+        <ZStack key="assistant">{action(null, props.labels.assistant, props.urls.assistant)}</ZStack>,
         <ZStack key="scan">{action("barcode.viewfinder", props.labels.scan, props.urls.scan)}</ZStack>,
         <Spacer key="spacer" />,
       ])}
@@ -76,10 +84,9 @@ const RoutineWidget = (props: RoutineWidgetProps, environment: WidgetEnvironment
   );
 
   if (props.state !== "steps") {
-    const icon = props.state === "rest" ? "sparkles" : props.state === "stale" ? "arrow.clockwise" : "leaf";
     return (
       <VStack alignment={align} spacing={6} modifiers={[canvas, fill, widgetURL(props.urls.open)]}>
-        <Image systemName={icon} size={18} color={c.mark} />
+        {mark(26)}
         <Spacer />
         <Text modifiers={[font({ size: small ? 15 : 17, weight: "semibold", design: "serif" }), foregroundStyle(c.heading), multilineTextAlignment(align), lineLimit(2)]}>
           {props.title}
@@ -155,7 +162,7 @@ const RoutineWidget = (props: RoutineWidgetProps, environment: WidgetEnvironment
   const header = (
     <HStack spacing={5}>
       {ordered([
-        <Image key="icon" systemName={props.slot === "morning" ? "sun.max.fill" : "moon.stars.fill"} size={13} color={c.warm} />,
+        mark(small ? 18 : 20, "icon"),
         <Text key="title" modifiers={[font({ size: small ? 13 : 15, weight: "semibold", design: "serif" }), foregroundStyle(c.heading), lineLimit(1)]}>
           {props.title}
         </Text>,
@@ -173,8 +180,9 @@ const RoutineWidget = (props: RoutineWidgetProps, environment: WidgetEnvironment
 
   const allDone = doneCount === total;
   const status = (
-    <HStack spacing={6}>
+    <HStack spacing={5}>
       {ordered([
+        <Image key="slot" systemName={props.slot === "morning" ? "sun.max.fill" : "moon.stars.fill"} size={11} color={c.warm} />,
         <Text key="progress" modifiers={[font({ size: 11, weight: "medium" }), foregroundStyle(allDone ? c.mark : c.muted), lineLimit(1)]}>
           {allDone ? props.labels.allDone : progress}
         </Text>,

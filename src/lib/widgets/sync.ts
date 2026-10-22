@@ -13,7 +13,7 @@ import type { RoutinesResponse } from "@/lib/server/routines";
 import { listSimulations } from "@/lib/simulation-client";
 
 import { clearWidgetFiles, pruneWidgetImages, readSnapshotFile, widgetImage } from "./files";
-import { signedOutSnapshot, snapshotDays, WIDGET_SIMULATIONS, type WidgetSimulation, type WidgetSnapshot } from "./model";
+import { signedOutSnapshot, snapshotDays, WIDGET_SIMULATIONS, type WidgetLogo, type WidgetSimulation, type WidgetSnapshot } from "./model";
 import { publishWidgets, readWidgetTicks } from "./publish";
 import { onWidgetRefreshRequest } from "./refresh";
 
@@ -33,6 +33,18 @@ const stable = (url: string) => url.split("?")[0];
 const FOREGROUND_MIN_MS = 60_000;
 // Changes in the app (a tick, a routine edit) often come in bursts: one sync after them.
 const REFRESH_DEBOUNCE_MS = 1_500;
+
+// The Neem symbol (assets/Neem-Logo-Assets/…/04_Symbol, color versions): forest on the cream
+// canvas, cream on the dark one.
+const LOGO = { light: "neem/brand/neem-symbol-light-v1.png", dark: "neem/brand/neem-symbol-dark-v1.png" };
+
+/** The Neem symbol as widget files (downloaded once, then kept). */
+async function readLogo(): Promise<WidgetLogo> {
+  const [light, dark] = await Promise.all(
+    [LOGO.light, LOGO.dark].map((path) => widgetImage(`${path}#${TRANSFORM}`, publicThumb(path))),
+  );
+  return { light, dark };
+}
 
 /**
  * Sends the ticks made on the widget, through the same route as Home's ticks. A tick the server
@@ -100,11 +112,12 @@ async function syncWidgets(api: Api, userId: string, current: () => boolean) {
 
   const today = toDateKey(new Date());
   const range = { from: today, to: addDays(today, 1) };
-  const [routinesResponse, simulations] = await Promise.all([
+  const [routinesResponse, simulations, logo] = await Promise.all([
     api(`${routinesPath(range)}&pw=${THUMB_PX}`, { headers: { "Cache-Control": "no-cache" } }).then(
       (response) => response.json() as Promise<RoutinesResponse>,
     ),
     readSimulations(api),
+    readLogo(),
   ]);
   const { routines, completions } = routinesResponse;
 
@@ -135,6 +148,7 @@ async function syncWidgets(api: Api, userId: string, current: () => boolean) {
     days: snapshotDays(routines, today, images),
     completed: completions.map((c) => completionKey(c.routineId, c.date, c.slot)),
     simulations: simulations ?? (previous?.userId === userId ? previous.simulations : []),
+    logo,
   };
 
   // Ticks made on the widget while this ran are still to send; the ones just sent are now in `completed`.
@@ -145,13 +159,18 @@ async function syncWidgets(api: Api, userId: string, current: () => boolean) {
   pruneWidgetImages([
     ...snapshot.days.flatMap((day) => day.steps.map((step) => step.image)),
     ...snapshot.simulations.flatMap((simulation) => [simulation.before, simulation.after]),
+    logo.light,
+    logo.dark,
   ]);
 }
 
-/** Signed out: the widgets keep nothing of the account (photos, routine, unsent ticks). */
-async function clearWidgets() {
+/** Signed out: the widgets keep nothing of the account (photos, routine, unsent ticks), only the Neem symbol. */
+async function clearWidgets(current: () => boolean) {
   clearWidgetFiles();
   await publishWidgets(signedOutSnapshot(), {});
+  // Offline, the widgets keep the SF Symbol / line-icon fallback until the next sync.
+  const logo = await readLogo();
+  if ((logo.light || logo.dark) && current()) await publishWidgets(signedOutSnapshot(logo), {});
 }
 
 /**
@@ -169,10 +188,13 @@ export function useWidgetSync(enabled: boolean) {
 
   useEffect(() => {
     if (Platform.OS !== "ios" && Platform.OS !== "android") return;
-    if (isLoaded && !isSignedIn) {
-      state.current.lastAt = 0;
-      void clearWidgets().catch((err: unknown) => console.warn("Clearing the widgets failed:", err));
-    }
+    if (!isLoaded || isSignedIn) return;
+    let active = true;
+    state.current.lastAt = 0;
+    void clearWidgets(() => active).catch((err: unknown) => console.warn("Clearing the widgets failed:", err));
+    return () => {
+      active = false;
+    };
   }, [isLoaded, isSignedIn]);
 
   useEffect(() => {

@@ -88,7 +88,11 @@ export type WidgetSnapshot = {
   completed: string[];
   /** The latest saved simulations, newest first. */
   simulations: WidgetSimulation[];
+  /** The Neem symbol as local files, for light and dark (null until downloaded once). */
+  logo?: WidgetLogo;
 };
+
+export type WidgetLogo = { light: string | null; dark: string | null };
 
 /** How many saved simulations the widgets keep (one shown, one more as history on larger sizes). */
 export const WIDGET_SIMULATIONS = 2;
@@ -117,7 +121,7 @@ export function snapshotDays(routines: RoutineRecord[], today: DateKey, images: 
   }));
 }
 
-export const signedOutSnapshot = (now = Date.now()): WidgetSnapshot => ({
+export const signedOutSnapshot = (logo?: WidgetLogo, now = Date.now()): WidgetSnapshot => ({
   version: 1,
   userId: null,
   updatedAt: now,
@@ -125,6 +129,7 @@ export const signedOutSnapshot = (now = Date.now()): WidgetSnapshot => ({
   days: [],
   completed: [],
   simulations: [],
+  logo,
 });
 
 export function isWidgetSnapshot(value: unknown): value is WidgetSnapshot {

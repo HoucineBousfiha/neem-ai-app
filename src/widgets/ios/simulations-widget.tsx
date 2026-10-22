@@ -38,6 +38,14 @@ const SimulationsWidget = (props: SimulationsWidgetProps, environment: WidgetEnv
   const canvas = containerBackground(c.canvas, "widget");
   const fill = frame({ maxWidth: 10000, maxHeight: 10000, alignment: rtl ? "topTrailing" : "topLeading" });
   const small = family === "systemSmall";
+  // The Neem symbol, forest on cream and cream on the dark canvas; an SF Symbol until it's downloaded.
+  const logo = props.logo ? (dark ? props.logo.dark : props.logo.light) : "";
+  const mark = (size: number, key = "logo") =>
+    logo ? (
+      <Image key={key} uiImage={logo} modifiers={[resizable(), aspectRatio({ contentMode: "fit" }), frame({ width: size, height: size })]} />
+    ) : (
+      <Image key={key} systemName="sparkles" size={size * 0.8} color={c.mark} />
+    );
 
   if (!props.state) {
     return (
@@ -51,7 +59,7 @@ const SimulationsWidget = (props: SimulationsWidgetProps, environment: WidgetEnv
   if (props.state !== "ready" || !props.latest) {
     return (
       <VStack alignment={align} spacing={6} modifiers={[canvas, fill, widgetURL(props.urls.open)]}>
-        <Image systemName="sparkles" size={18} color={c.mark} />
+        {mark(26)}
         <Spacer />
         <Text modifiers={[font({ size: small ? 15 : 17, weight: "semibold", design: "serif" }), foregroundStyle(c.heading), multilineTextAlignment(align), lineLimit(2)]}>
           {props.title}
@@ -87,7 +95,14 @@ const SimulationsWidget = (props: SimulationsWidgetProps, environment: WidgetEnv
           </HStack>
           <ZStack modifiers={[padding({ all: 5 })]}>{chip}</ZStack>
         </ZStack>
-        <Text modifiers={[font({ size: 12, weight: "medium" }), foregroundStyle(c.text), lineLimit(1)]}>{latest.product}</Text>
+        <HStack spacing={4}>
+          {ordered([
+            mark(14),
+            <Text key="product" modifiers={[font({ size: 12, weight: "medium" }), foregroundStyle(c.text), lineLimit(1)]}>
+              {latest.product}
+            </Text>,
+          ])}
+        </HStack>
         <Text modifiers={[font({ size: 10 }), foregroundStyle(c.muted), lineLimit(1)]}>{latest.date}</Text>
       </VStack>
     );
@@ -119,7 +134,14 @@ const SimulationsWidget = (props: SimulationsWidgetProps, environment: WidgetEnv
 
   const details = (
     <VStack key="details" alignment={align} spacing={3} modifiers={[fill]}>
-      <Text modifiers={[font({ size: 15, weight: "semibold", design: "serif" }), foregroundStyle(c.heading), lineLimit(1)]}>{props.title}</Text>
+      <HStack spacing={5}>
+        {ordered([
+          mark(18),
+          <Text key="title" modifiers={[font({ size: 15, weight: "semibold", design: "serif" }), foregroundStyle(c.heading), lineLimit(1)]}>
+            {props.title}
+          </Text>,
+        ])}
+      </HStack>
       <Text modifiers={[font({ size: 12, weight: "medium" }), foregroundStyle(c.text), lineLimit(1), multilineTextAlignment(align)]}>{latest.product}</Text>
       <HStack spacing={6}>
         {ordered([

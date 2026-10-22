@@ -7,6 +7,9 @@ import type { Slot } from "@/lib/routine-schedule";
 
 type Palette = { light: WidgetColors; dark: WidgetColors };
 
+/** The Neem symbol as App Group files for light and dark ("" until downloaded: an SF Symbol stands in). */
+type Logo = { light: string; dark: string };
+
 export type RoutineWidgetStep = {
   /** Completion key (routine|date|slot): also the tick button's target. */
   key: string;
@@ -21,6 +24,7 @@ export type RoutineWidgetStep = {
 };
 
 export type RoutineWidgetProps = {
+  logo: Logo;
   /** The account the entry belongs to: another account's unsent ticks are never sent. */
   userId: string | null;
   state: RoutineView["state"];
@@ -39,6 +43,7 @@ export type RoutineWidgetProps = {
 };
 
 export type QuickActionsWidgetProps = {
+  logo: Logo;
   rtl: boolean;
   colors: Palette;
   labels: { assistant: string; askNeem: string; scan: string; scanProduct: string };
@@ -49,6 +54,7 @@ export type QuickActionsWidgetProps = {
 export type QuickActionsConfiguration = { action?: "scan" | "assistant" };
 
 export type SimulationsWidgetProps = {
+  logo: Logo;
   state: "signedOut" | "empty" | "ready";
   rtl: boolean;
   colors: Palette;

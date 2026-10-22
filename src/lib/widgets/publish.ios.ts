@@ -35,7 +35,7 @@ export async function publishWidgets(snapshot: WidgetSnapshot, ticks: Record<str
   const language = widgetLanguage();
   const times = snapshot.userId ? routineTimeline(snapshot, new Date()) : [new Date()];
   RoutineWidget.updateTimeline(times.map((date) => ({ date, props: routineProps(snapshot, date, ticks, language) })));
-  QuickActionsWidget.updateSnapshot(quickActionsProps(language));
+  QuickActionsWidget.updateSnapshot(quickActionsProps(language, snapshot.logo));
   SimulationsWidget.updateSnapshot(simulationsProps(snapshot, language));
   // Kept for the next sync: the simulations stay on the widget if they can't be read then.
   writeSnapshotFile(snapshot);

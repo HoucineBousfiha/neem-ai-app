@@ -1,7 +1,8 @@
 import { Image, type ImageSource } from "expo-image";
 import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -12,13 +13,14 @@ import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import type { FaceGeometry } from "@/components/simulation/compare-viewer";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { useApi } from "@/lib/api";
 import { usePlus } from "@/lib/purchases";
 import { remoteImages } from "@/lib/remote-images";
 import { sameData } from "@/lib/same-data";
-import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
+import { listSimulations, type SimulationDto, useImageWidths, useSimulation } from "@/lib/simulation-client";
+import { flowPath } from "@/lib/simulation-flow";
 import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
 import { LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
@@ -31,10 +33,23 @@ const HEAD_WIDTH = 0.72;
 // The newest simulation wears a "New" badge for this long after it was saved.
 const NEW_FOR_MS = 48 * 60 * 60 * 1000;
 
+/** Label text read off the pack often comes all in capitals: shown in title case ("Bright Anti-Acne Serum"). */
+const readable = (text: string | null) =>
+  text && /[A-Z]/.test(text) && text === text.toUpperCase()
+    ? text.toLowerCase().replace(/(^|[\s\-/(])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
+    : text;
+
+/** What the card is about: the product's name (its brand when the name wasn't read). */
+const cardTitle = (t: TFunction, product: SimulationDto["product"]) => readable(product.name ?? product.brand) ?? t("history.cardTitle");
+
+/** The product row names the brand (the product itself is in the title); just its photo when none was read. */
+const brandOf = (product: SimulationDto["product"]) => readable(product.brand);
+
 /**
- * History tab: saved simulations, newest first. Each card reopens its timeline and downloads its own
- * report (the Skincare Report's template, for that one simulation); the button at the top end makes
- * the full Skincare Report. Both are Neem Plus: Neem Free sees the plans.
+ * History tab: saved simulations, newest first, under the one still being made (if any). Each card
+ * reopens its timeline and downloads its own report (the Skincare Report's template, for that one
+ * simulation); the button at the top end makes the full Skincare Report. Both are Neem Plus: Neem
+ * Free sees the plans.
  */
 export default function History() {
   const { t } = useTranslation();
@@ -55,10 +70,21 @@ export default function History() {
   >({
     status: "loading",
   });
+  // The simulation still being made (Neem Plus can leave it running): followed here until it's saved.
+  const [runningId, setRunningId] = useState<string | null>(null);
+  const running = useSimulation(runningId ?? undefined).simulation;
+  const finished = !!running && running.id === runningId && (!!running.savedAt || running.status === "completed");
 
   const load = useCallback(async () => {
     try {
-      const simulations = await listSimulations(api, "saved", widths);
+      const [simulations, open] = await Promise.all([
+        listSimulations(api, "saved", widths),
+        // Only for the card on top: History still shows when this fails.
+        listSimulations(api, "open", widths).catch((): SimulationDto[] => []),
+      ]);
+      // It may be saved already while the days unlocked with Neem Plus are made: its own card shows it.
+      // Not listed (it finished or failed): kept, so a failed run stays shown.
+      if (open[0]) setRunningId(open[0].savedAt ? null : open[0].id);
       const now = Date.now();
       // Coming back to the tab with nothing new: keep the cards shown (refreshed hourly for "New").
       setState((current) =>
@@ -77,6 +103,16 @@ export default function History() {
       void load();
     }, [load]),
   );
+
+  // Its result exists: its saved card takes its place.
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [finished, load]);
+
+  // Failed runs stay shown, so the user can open them and retry.
+  const runningCard = running && running.id === runningId && !finished ? running : null;
 
   return (
     <View className="flex-1 bg-canvas">
@@ -123,12 +159,17 @@ export default function History() {
               </SkeletonGroup>
             )}
             {state.status === "error" && <ErrorState onRetry={() => void load()} />}
+            {state.status === "ready" && runningCard && (
+              <Animated.View key={runningCard.id} entering={motion.stagger(0, 120, 80)}>
+                <RunningSimulation simulation={runningCard} />
+              </Animated.View>
+            )}
             {state.status === "ready" &&
               (state.simulations.length === 0 ? (
-                <EmptyState />
+                !runningCard && <EmptyState />
               ) : (
                 state.simulations.map((simulation, i) => (
-                  <Animated.View key={simulation.id} entering={motion.stagger(Math.min(i, 6), 120, 80)}>
+                  <Animated.View key={simulation.id} entering={motion.stagger(Math.min(i + (runningCard ? 1 : 0), 6), 120, 80)}>
                     <SavedSimulation simulation={simulation} latest={i === 0} now={state.loadedAt} plus={plus} />
                   </Animated.View>
                 ))
@@ -184,11 +225,11 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
   const isNew = latest && savedAt !== null && now - savedAt.getTime() < NEW_FOR_MS;
   const savedOn = savedAt?.toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
   // The concerns it was made for, strongest first: what the simulation is about.
-  const concerns = [...simulation.profile]
+  const concernNames = [...simulation.profile]
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
-    .map((c) => t(`skinConcerns.${c.concern}`))
-    .join(I18nManager.isRTL ? "، " : ", ");
+    .map((c) => t(`skinConcerns.${c.concern}`));
+  const concerns = concernNames.join(I18nManager.isRTL ? "، " : ", ");
   const open = () => router.push({ pathname: "/simulate/simulation", params: { simulationId: simulation.id, from: "history" } });
   const download = () => router.push(plus ? { pathname: "/skincare-report", params: { simulationId: simulation.id } } : "/paywall");
 
@@ -230,41 +271,26 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
             <View className="mt-3.5 flex-row items-center gap-3.5">
               <SplitThumb before={sources[0] ?? null} after={sources[LAST_FRAME] ?? null} geometry={geometry} />
               <View className="flex-1">
-                <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left font-display text-[18px] leading-[23px] text-heading">
-                  {t("history.cardTitle")}
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+                  {cardTitle(t, simulation.product)}
                 </Text>
-                {concerns ? (
-                  <Text maxFontSizeMultiplier={1.3} numberOfLines={2} className="mt-1 text-left font-sans text-[14px] leading-[19px] text-foreground-muted">
-                    {concerns}
-                  </Text>
-                ) : null}
+                {/* One badge per concern (glass-lite: the card is glass already). */}
+                {concernNames.length > 0 && (
+                  <View className="mt-2 flex-row flex-wrap gap-1.5">
+                    {concernNames.map((name) => (
+                      <View key={name} className={`h-6 justify-center rounded-full px-2.5 ${GLASS_LITE}`}>
+                        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="font-sans-medium text-[12px] text-heading">
+                          {name}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
               <Chevron />
             </View>
 
-            {/* The product used: the user's own photo of it and its name. */}
-            <View className="mx-1 mt-3.5 h-px bg-accent/30 dark:bg-glass-edge/40" />
-            <View className="mt-3 flex-row items-center gap-2.5 px-1">
-              <SymbolView name={{ ios: "drop", android: "water_drop" }} size={14} tintColor={colors.foregroundMuted} />
-              <Text maxFontSizeMultiplier={1.3} className="font-sans text-[13px] text-foreground-muted">
-                {t("history.productUsed")}
-              </Text>
-              <View className="flex-1 flex-row items-center justify-end gap-2">
-                <View className={`overflow-hidden rounded-[8px] ${GLASS_LITE}`} style={{ width: PRODUCT, height: PRODUCT }}>
-                  <Image
-                    // Signed URL that changes daily: cached under its stable file path.
-                    source={{ uri: imageUrl, cacheKey: imageUrl.split("?")[0] }}
-                    style={{ width: PRODUCT, height: PRODUCT }}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                    transition={200}
-                  />
-                </View>
-                <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="shrink text-left font-sans-medium text-[13px] text-heading">
-                  {product}
-                </Text>
-              </View>
-            </View>
+            <ProductUsed imageUrl={imageUrl} name={brandOf(simulation.product)} />
           </View>
         )}
       </Pressable>
@@ -277,6 +303,126 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
           onPress={download}
         />
       </View>
+    </GlassSurface>
+  );
+}
+
+/** The product used: the user's own photo of it and its brand, under a hairline. */
+function ProductUsed({ imageUrl, name }: { imageUrl: string; name: string | null }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  return (
+    <>
+      <View className="mx-1 mt-3.5 h-px bg-accent/30 dark:bg-glass-edge/40" />
+      <View className="mt-3 flex-row items-center gap-2.5 px-1">
+        <SymbolView name={{ ios: "drop", android: "water_drop" }} size={14} tintColor={colors.foregroundMuted} />
+        <Text maxFontSizeMultiplier={1.3} className="font-sans text-[13px] text-foreground-muted">
+          {t("history.productUsed")}
+        </Text>
+        <View className="flex-1 flex-row items-center justify-end gap-2">
+          <View className={`overflow-hidden rounded-[8px] ${GLASS_LITE}`} style={{ width: PRODUCT, height: PRODUCT }}>
+            <Image
+              // Signed URL that changes daily: cached under its stable file path.
+              source={{ uri: imageUrl, cacheKey: imageUrl.split("?")[0] }}
+              style={{ width: PRODUCT, height: PRODUCT }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={200}
+            />
+          </View>
+          {name && (
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="shrink text-left font-sans-medium text-[13px] text-heading">
+              {name}
+            </Text>
+          )}
+        </View>
+      </View>
+    </>
+  );
+}
+
+/**
+ * The simulation still being made (Neem Plus can leave Preparing while it runs): the saved card's
+ * shape, its result still a skeleton, with what's happening, the days made so far and the product.
+ * Opens Preparing, which follows the run (or offers to retry the missing days when it failed).
+ */
+function RunningSimulation({ simulation }: { simulation: SimulationDto }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const failed = simulation.status === "failed";
+  const product = simulation.product.name ?? simulation.product.brand ?? t("history.latestName");
+  // Days locked behind Neem Plus (the free simulation's Day 30 and 60) aren't made in this run.
+  const generated = simulation.frames.filter((f) => f.day !== 0 && f.status !== "locked");
+  const ready = generated.filter((f) => f.status === "completed").length;
+  const progress = t("preparing.daysReady", { ready, total: generated.length });
+  // Only a free simulation has locked days.
+  const flow = simulation.locked ? "free" : "plus";
+  const open = () => router.push({ pathname: flowPath(flow, "preparing"), params: { simulationId: simulation.id } });
+
+  return (
+    <GlassSurface radius={26} className="px-4 pb-4 pt-4">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[t(failed ? "history.failedLabel" : "history.runningLabel", { product }), progress].join(", ")}
+        accessibilityState={{ busy: !failed }}
+        onPress={open}
+      >
+        {({ pressed }) => (
+          <SkeletonGroup style={{ opacity: pressed ? 0.8 : 1 }}>
+            <View className="flex-row items-center justify-between gap-3 px-1">
+              <View className="shrink flex-row items-center gap-1.5">
+                <SymbolView name={{ ios: "clock", android: "schedule" }} size={14} tintColor={colors.foregroundMuted} />
+                <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="shrink font-sans-medium text-[13px] text-foreground-muted">
+                  {progress}
+                </Text>
+              </View>
+              {failed ? (
+                // The theme's danger color at 15%.
+                <View className="h-6 justify-center rounded-full px-2.5" style={{ backgroundColor: `${colors.danger}26` }}>
+                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: colors.danger }}>
+                    {t("history.failedBadge")}
+                  </Text>
+                </View>
+              ) : (
+                <View className="h-6 flex-row items-center gap-1.5 rounded-full bg-accent/25 px-2.5 dark:bg-accent/30">
+                  <PulseDots size={4} />
+                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-mark">
+                    {t("history.running")}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <View className="mt-3.5 flex-row items-center gap-3.5">
+              {failed ? (
+                <View className={`items-center justify-center rounded-[20px] ${GLASS_LITE}`} style={{ width: THUMB, height: THUMB }}>
+                  <SymbolView name={{ ios: "exclamationmark.arrow.circlepath", android: "sync_problem" }} size={26} tintColor={colors.danger} />
+                </View>
+              ) : (
+                <Skeleton width={THUMB} height={THUMB} radius={20} />
+              )}
+              <View className="flex-1">
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+                  {t(failed ? "history.failedTitle" : "history.runningTitle")}
+                </Text>
+                <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[19px] text-foreground-muted">
+                  {t(failed ? "history.failedBody" : "history.runningBody")}
+                </Text>
+              </View>
+              <Chevron />
+            </View>
+
+            <ProductUsed imageUrl={simulation.product.imageUrl} name={brandOf(simulation.product)} />
+
+            {/* Where its report button will be. */}
+            {!failed && (
+              <View className="mt-3.5">
+                <Skeleton height={56} radius={28} />
+              </View>
+            )}
+          </SkeletonGroup>
+        )}
+      </Pressable>
     </GlassSurface>
   );
 }

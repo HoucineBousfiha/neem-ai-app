@@ -47,6 +47,10 @@ type Layout = {
   mirror: boolean;
   width: number;
   height: number;
+  /** The Neem symbol for this color scheme (a local file), or null until downloaded. */
+  logo: string | null;
+  /** The cream symbol, for the forest tile. */
+  logoOnForest: string | null;
 };
 
 const RTL_LOCALES = /^(ar|fa|he|iw|ur)\b/;
@@ -70,12 +74,22 @@ function Label({ l, text, size, color, font = SANS, lines = 1 }: { l: Layout; te
   );
 }
 
+/** The Neem symbol; the line leaf until its file is downloaded. */
+function Logo({ l, size, onForest = false }: { l: Layout; size: number; onForest?: boolean }) {
+  const uri = onForest ? l.logoOnForest : l.logo;
+  return uri ? (
+    <ImageWidget image={file(uri)} imageWidth={size} imageHeight={size} resizeMode="contain" />
+  ) : (
+    <Icon name="leaf" color={onForest ? l.c.onBrand : l.c.mark} size={size} />
+  );
+}
+
 function Icon({ name, color, size, onColor }: { name: IconName; color: string; size: number; onColor?: string }) {
   return <SvgWidget svg={icon(name, color, onColor)} style={{ width: size, height: size }} />;
 }
 
 /** A secondary (card) or primary (forest) capsule that opens `uri`. */
-function Capsule({ l, iconName, text, uri, primary = false }: { l: Layout; iconName: IconName; text: string; uri: string; primary?: boolean }) {
+function Capsule({ l, iconName, text, uri, primary = false }: { l: Layout; iconName: IconName | null; text: string; uri: string; primary?: boolean }) {
   const ink = primary ? l.c.onBrand : l.c.heading;
   return (
     <FlexWidget
@@ -93,7 +107,11 @@ function Capsule({ l, iconName, text, uri, primary = false }: { l: Layout; iconN
       }}
     >
       {ordered(l, [
-        <Icon key="icon" name={iconName} color={primary ? l.c.onBrand : l.c.mark} size={13} />,
+        iconName ? (
+          <Icon key="icon" name={iconName} color={primary ? l.c.onBrand : l.c.mark} size={13} />
+        ) : (
+          <Logo key="icon" l={l} size={15} onForest={primary} />
+        ),
         <TextWidget key="text" text={text} maxLines={1} truncate="END" style={{ fontSize: 12, color: ink, fontFamily: SANS_MEDIUM }} />,
       ])}
     </FlexWidget>
@@ -101,7 +119,7 @@ function Capsule({ l, iconName, text, uri, primary = false }: { l: Layout; iconN
 }
 
 /** A widget that only has something to say (signed out, nothing yet, out of date), opening `uri`. */
-function Message({ l, iconName, title, body, uri }: { l: Layout; iconName: IconName; title: string; body: string; uri: string }) {
+function Message({ l, title, body, uri }: { l: Layout; title: string; body: string; uri: string }) {
   return (
     <FlexWidget
       {...open(uri)}
@@ -116,7 +134,7 @@ function Message({ l, iconName, title, body, uri }: { l: Layout; iconName: IconN
         justifyContent: "space-between",
       }}
     >
-      <Icon name={iconName} color={l.c.mark} size={20} />
+      <Logo l={l} size={26} />
       <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: 2 }}>
         <Label l={l} text={title} size={16} color={l.c.heading} font={SERIF} lines={2} />
         <Label l={l} text={body} size={12} color={l.c.muted} lines={3} />
@@ -162,13 +180,13 @@ function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnap
   const home = widgetUrl({ kind: "home" });
   switch (view.state) {
     case "signedOut":
-      return <Message l={l} iconName="leaf" title={s.signedOutTitle} body={s.signedOutBody} uri={home} />;
+      return <Message l={l} title={s.signedOutTitle} body={s.signedOutBody} uri={home} />;
     case "noRoutine":
-      return <Message l={l} iconName="leaf" title={s.noRoutineTitle} body={s.noRoutineBody} uri={home} />;
+      return <Message l={l} title={s.noRoutineTitle} body={s.noRoutineBody} uri={home} />;
     case "stale":
-      return <Message l={l} iconName="refresh" title={s.staleTitle} body={s.staleBody} uri={home} />;
+      return <Message l={l} title={s.staleTitle} body={s.staleBody} uri={home} />;
     case "rest":
-      return <Message l={l} iconName="sparkles" title={s.restTitle} body={s.restBody} uri={home} />;
+      return <Message l={l} title={s.restTitle} body={s.restBody} uri={home} />;
   }
 
   const compact = l.width < 200;
@@ -195,7 +213,7 @@ function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnap
     >
       <FlexWidget {...open(home)} style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: 6 }}>
         {ordered(l, [
-          <Icon key="icon" name={view.slot === "morning" ? "sun" : "moon"} color={c.warm} size={15} />,
+          <Logo key="icon" l={l} size={18} />,
           <FlexWidget key="title" style={{ flex: 1 }}>
             <Label l={l} text={view.slot === "morning" ? s.morning : s.evening} size={15} color={c.heading} font={SERIF} />
           </FlexWidget>,
@@ -204,8 +222,9 @@ function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnap
             : [<TextWidget key="date" text={formatWidgetDay(view.date, l.language)} maxLines={1} style={{ fontSize: 11, color: c.muted, fontFamily: SANS }} />]),
         ])}
       </FlexWidget>
-      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: 5 }}>
         {ordered(l, [
+          <Icon key="slot" name={view.slot === "morning" ? "sun" : "moon"} color={c.warm} size={12} />,
           <FlexWidget key="progress" style={{ flex: 1 }}>
             <Label
               l={l}
@@ -224,7 +243,7 @@ function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnap
       {withActions ? (
         <FlexWidget style={{ width: "match_parent", flexDirection: "row", justifyContent: start(l), flexGap: 8, marginTop: 2 }}>
           {ordered(l, [
-            <Capsule key="assistant" l={l} iconName="leaf" text={s.assistant} uri={widgetUrl({ kind: "assistant" })} />,
+            <Capsule key="assistant" l={l} iconName={null} text={s.assistant} uri={widgetUrl({ kind: "assistant" })} />,
             <Capsule key="scan" l={l} iconName="scan" text={s.scan} uri={widgetUrl({ kind: "scan" })} />,
           ])}
         </FlexWidget>
@@ -242,7 +261,7 @@ function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnap
 function QuickActionsWidget({ l }: { l: Layout }) {
   const { c, s } = l;
   const tall = l.height >= 100;
-  const tile = (key: string, iconName: IconName, text: string, uri: string, primary: boolean) => (
+  const tile = (key: string, iconName: IconName | null, text: string, uri: string, primary: boolean) => (
     <FlexWidget
       key={key}
       {...open(uri)}
@@ -260,7 +279,11 @@ function QuickActionsWidget({ l }: { l: Layout }) {
         ...(primary ? {} : { borderWidth: 1, borderColor: c.rim }),
       }}
     >
-      <Icon name={iconName} color={primary ? c.onBrand : c.mark} size={tall ? 24 : 18} />
+      {iconName ? (
+        <Icon name={iconName} color={primary ? c.onBrand : c.mark} size={tall ? 24 : 18} />
+      ) : (
+        <Logo l={l} size={tall ? 28 : 20} onForest={primary} />
+      )}
       <TextWidget
         text={text}
         maxLines={tall ? 2 : 1}
@@ -280,7 +303,7 @@ function QuickActionsWidget({ l }: { l: Layout }) {
       style={{ width: "match_parent", height: "match_parent", backgroundColor: c.canvas, borderRadius: 24, padding: 6, flexDirection: "row", flexGap: 6 }}
     >
       {ordered(l, [
-        tile("assistant", "leaf", tall ? s.askNeem : s.assistant, widgetUrl({ kind: "assistant" }), false),
+        tile("assistant", null, tall ? s.askNeem : s.assistant, widgetUrl({ kind: "assistant" }), false),
         tile("scan", "scan", tall ? s.scanProduct : s.scan, widgetUrl({ kind: "scan" }), true),
       ])}
     </FlexWidget>
@@ -302,9 +325,9 @@ function Face({ l, uri, width }: { l: Layout; uri: string | null; width: number 
 
 function SimulationsWidget({ l, snapshot }: { l: Layout; snapshot: WidgetSnapshot | null }) {
   const { c, s } = l;
-  if (!snapshot?.userId) return <Message l={l} iconName="sparkles" title={s.signedOutTitle} body={s.signedOutBody} uri={widgetUrl({ kind: "home" })} />;
+  if (!snapshot?.userId) return <Message l={l} title={s.signedOutTitle} body={s.signedOutBody} uri={widgetUrl({ kind: "home" })} />;
   const [latest, earlier] = snapshot.simulations;
-  if (!latest) return <Message l={l} iconName="sparkles" title={s.noSimulationsTitle} body={s.noSimulationsBody} uri={widgetUrl({ kind: "scan" })} />;
+  if (!latest) return <Message l={l} title={s.noSimulationsTitle} body={s.noSimulationsBody} uri={widgetUrl({ kind: "scan" })} />;
 
   const compact = l.width < 240;
   const face = compact ? 40 : 46;
@@ -319,7 +342,14 @@ function SimulationsWidget({ l, snapshot }: { l: Layout; snapshot: WidgetSnapsho
             {ordered(l, [<Face key="before" l={l} uri={latest.before} width={face} />, <Face key="after" l={l} uri={latest.after} width={face} />])}
           </FlexWidget>,
           <FlexWidget key="details" style={{ flex: 1, flexDirection: "column", flexGap: 2 }}>
-            <Label l={l} text={s.simulationsTitle} size={15} color={c.heading} font={SERIF} />
+            <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: 5 }}>
+              {ordered(l, [
+                <Logo key="logo" l={l} size={18} />,
+                <FlexWidget key="title" style={{ flex: 1 }}>
+                  <Label l={l} text={s.simulationsTitle} size={15} color={c.heading} font={SERIF} />
+                </FlexWidget>,
+              ])}
+            </FlexWidget>
             <Label l={l} text={product} size={12} color={c.text} font={SANS_MEDIUM} />
             <Label l={l} text={formatWidgetDate(latest.createdAt, l.language)} size={11} color={c.muted} />
             {/* Simulations are always labelled as AI illustrations, as in the app. */}
@@ -368,11 +398,12 @@ export function renderNeemWidget(name: string, info: Pick<WidgetInfo, "width" | 
   const language = widgetLanguage();
   const rtl = isRtl(language);
   const base = { s: widgetStrings(language), language, rtl, mirror: rtl !== phoneIsRtl(), width: info.width, height: info.height };
-  const draw = (c: WidgetColors) => {
-    const l: Layout = { ...base, c: c as Palette };
+  const logo = snapshot?.logo;
+  const draw = (c: WidgetColors, dark: boolean) => {
+    const l: Layout = { ...base, c: c as Palette, logo: (dark ? logo?.dark : logo?.light) ?? null, logoOnForest: logo?.dark ?? null };
     if (name === ANDROID_WIDGETS.quickActions) return <QuickActionsWidget l={l} />;
     if (name === ANDROID_WIDGETS.simulations) return <SimulationsWidget l={l} snapshot={snapshot} />;
     return <RoutineWidget l={l} snapshot={snapshot} ticks={ticks} />;
   };
-  return { light: draw(widgetColors.light), dark: draw(widgetColors.dark) };
+  return { light: draw(widgetColors.light, false), dark: draw(widgetColors.dark, true) };
 }
