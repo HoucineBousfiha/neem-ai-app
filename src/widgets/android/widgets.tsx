@@ -1,0 +1,378 @@
+"use no memo";
+// The widget tree is read as plain data (react-native-android-widget calls these functions itself),
+// so the React Compiler must leave this file alone.
+
+import {
+  type ColorProp,
+  FlexWidget,
+  ImageWidget,
+  type ImageWidgetSource,
+  SvgWidget,
+  TextWidget,
+  type WidgetInfo,
+  type WidgetRepresentation,
+} from "react-native-android-widget";
+
+import { type WidgetColors, widgetColors } from "@/lib/widgets/colors";
+import { readPendingFile, readSnapshotFile } from "@/lib/widgets/files";
+import { routineView, type RoutineStepView, type WidgetSnapshot, widgetUrl } from "@/lib/widgets/model";
+import { fill, formatWidgetDate, formatWidgetDay, isRtl, type WidgetLanguage, widgetLanguage, type WidgetStrings, widgetStrings } from "@/lib/widgets/strings";
+
+import { icon, type IconName } from "./icons";
+
+/** Widget names: app.json's react-native-android-widget entries use the same ones. */
+export const ANDROID_WIDGETS = { routine: "NeemRoutine", quickActions: "NeemQuickActions", simulations: "NeemSimulations" } as const;
+
+/** Click action of a step's tick (handled in the background, see task-handler.ts). */
+export const TOGGLE_STEP = "TOGGLE_STEP";
+
+// Bundled by the plugin (app.json `fonts`), named after their files.
+const SERIF = "PlayfairDisplay_600SemiBold";
+const SANS = "Inter_400Regular";
+const SANS_MEDIUM = "Inter_500Medium";
+
+// The theme's hex and rgba() colors, in the library's color type.
+type Palette = { [K in keyof WidgetColors]: ColorProp };
+
+type Layout = {
+  c: Palette;
+  s: WidgetStrings;
+  language: WidgetLanguage;
+  /** The app is in Arabic: text sits on the right. */
+  rtl: boolean;
+  /**
+   * Rows run the other way round from how the launcher lays them out. Android mirrors widget rows
+   * itself when the phone is in a right-to-left language; Neem's language can differ from the phone's.
+   */
+  mirror: boolean;
+  width: number;
+  height: number;
+};
+
+const RTL_LOCALES = /^(ar|fa|he|iw|ur)\b/;
+const phoneIsRtl = () => RTL_LOCALES.test(Intl.DateTimeFormat().resolvedOptions().locale);
+
+const ordered = (l: Layout, items: React.JSX.Element[]) => (l.mirror ? [...items].reverse() : items);
+/** The app's start side, in the launcher's relative gravity. */
+const start = (l: Layout) => (l.mirror ? "flex-end" : "flex-start");
+const open = (uri: string) => ({ clickAction: "OPEN_URI", clickActionData: { uri } });
+// Files are supported at runtime (BitmapFactory.decodeFile); the type only lists remote sources.
+const file = (uri: string) => uri as ImageWidgetSource;
+
+function Label({ l, text, size, color, font = SANS, lines = 1 }: { l: Layout; text: string; size: number; color: ColorProp; font?: string; lines?: number }) {
+  return (
+    <TextWidget
+      text={text}
+      maxLines={lines}
+      truncate="END"
+      style={{ width: "match_parent", fontSize: size, color, fontFamily: font, textAlign: l.rtl ? "right" : "left" }}
+    />
+  );
+}
+
+function Icon({ name, color, size, onColor }: { name: IconName; color: string; size: number; onColor?: string }) {
+  return <SvgWidget svg={icon(name, color, onColor)} style={{ width: size, height: size }} />;
+}
+
+/** A secondary (card) or primary (forest) capsule that opens `uri`. */
+function Capsule({ l, iconName, text, uri, primary = false }: { l: Layout; iconName: IconName; text: string; uri: string; primary?: boolean }) {
+  const ink = primary ? l.c.onBrand : l.c.heading;
+  return (
+    <FlexWidget
+      {...open(uri)}
+      accessibilityLabel={text}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        flexGap: 5,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderRadius: 999,
+        backgroundColor: primary ? l.c.brand : l.c.card,
+        ...(primary ? {} : { borderWidth: 1, borderColor: l.c.rim }),
+      }}
+    >
+      {ordered(l, [
+        <Icon key="icon" name={iconName} color={primary ? l.c.onBrand : l.c.mark} size={13} />,
+        <TextWidget key="text" text={text} maxLines={1} truncate="END" style={{ fontSize: 12, color: ink, fontFamily: SANS_MEDIUM }} />,
+      ])}
+    </FlexWidget>
+  );
+}
+
+/** A widget that only has something to say (signed out, nothing yet, out of date), opening `uri`. */
+function Message({ l, iconName, title, body, uri }: { l: Layout; iconName: IconName; title: string; body: string; uri: string }) {
+  return (
+    <FlexWidget
+      {...open(uri)}
+      style={{
+        width: "match_parent",
+        height: "match_parent",
+        backgroundColor: l.c.canvas,
+        borderRadius: 22,
+        padding: 16,
+        flexDirection: "column",
+        alignItems: start(l),
+        justifyContent: "space-between",
+      }}
+    >
+      <Icon name={iconName} color={l.c.mark} size={20} />
+      <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: 2 }}>
+        <Label l={l} text={title} size={16} color={l.c.heading} font={SERIF} lines={2} />
+        <Label l={l} text={body} size={12} color={l.c.muted} lines={3} />
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
+// ---- Daily Routine --------------------------------------------------------------------------------
+
+function StepRow({ l, step, compact }: { l: Layout; step: RoutineStepView; compact: boolean }) {
+  const { c, s } = l;
+  const thumb = 32;
+  const photo = step.image ? (
+    <ImageWidget key="photo" image={file(step.image)} imageWidth={thumb} imageHeight={thumb} radius={9} resizeMode="cover" />
+  ) : (
+    <FlexWidget key="photo" style={{ width: thumb, height: thumb, borderRadius: 9, backgroundColor: c.studio, alignItems: "center", justifyContent: "center" }}>
+      <Icon name="drop" color={c.accent} size={14} />
+    </FlexWidget>
+  );
+  const items = [
+    <FlexWidget
+      key="tick"
+      clickAction={TOGGLE_STEP}
+      clickActionData={{ key: step.key, done: step.done }}
+      accessibilityLabel={fill(step.done ? s.markNotDone : s.markDone, { name: step.name })}
+      style={{ padding: 6 }}
+    >
+      {step.done ? <Icon name="check" color={c.mark} onColor={c.canvas} size={22} /> : <Icon name="circle" color={c.subtle} size={22} />}
+    </FlexWidget>,
+    ...(compact ? [] : [photo]),
+    <FlexWidget key="text" {...open(widgetUrl({ kind: "routine", routineId: step.routineId }))} style={{ flex: 1, flexDirection: "column" }}>
+      <Label l={l} text={step.name} size={13} color={step.done ? c.muted : c.text} font={SANS_MEDIUM} />
+      {!compact && step.brand ? <Label l={l} text={step.brand} size={11} color={c.muted} /> : <FlexWidget style={{ height: 0 }} />}
+    </FlexWidget>,
+  ];
+  return <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: 6 }}>{ordered(l, items)}</FlexWidget>;
+}
+
+function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnapshot | null; ticks: Record<string, boolean> }) {
+  const { c, s } = l;
+  const view = routineView(snapshot, new Date(), ticks);
+  const home = widgetUrl({ kind: "home" });
+  switch (view.state) {
+    case "signedOut":
+      return <Message l={l} iconName="leaf" title={s.signedOutTitle} body={s.signedOutBody} uri={home} />;
+    case "noRoutine":
+      return <Message l={l} iconName="leaf" title={s.noRoutineTitle} body={s.noRoutineBody} uri={home} />;
+    case "stale":
+      return <Message l={l} iconName="refresh" title={s.staleTitle} body={s.staleBody} uri={home} />;
+    case "rest":
+      return <Message l={l} iconName="sparkles" title={s.restTitle} body={s.restBody} uri={home} />;
+  }
+
+  const compact = l.width < 200;
+  // Tasks come first: the actions only join once a 4×2 widget is stretched taller.
+  const withActions = !compact && l.height >= 220;
+  // Padding ~28dp, header and progress ~48dp with their gaps, the actions ~44dp; each task row ~42dp.
+  const rows = Math.max(1, Math.min(6, Math.floor((l.height - 28 - 48 - (withActions ? 44 : 0)) / 42)));
+  // The next tasks first, so a tick never hides what's left; then the ticked ones, while they fit.
+  const shown = [...view.steps.filter((step) => !step.done), ...view.steps.filter((step) => step.done)].slice(0, rows);
+  const hidden = view.total - shown.length;
+  const allDone = view.done === view.total;
+
+  return (
+    <FlexWidget
+      style={{
+        width: "match_parent",
+        height: "match_parent",
+        backgroundColor: c.canvas,
+        borderRadius: 22,
+        padding: 14,
+        flexDirection: "column",
+        flexGap: 6,
+      }}
+    >
+      <FlexWidget {...open(home)} style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: 6 }}>
+        {ordered(l, [
+          <Icon key="icon" name={view.slot === "morning" ? "sun" : "moon"} color={c.warm} size={15} />,
+          <FlexWidget key="title" style={{ flex: 1 }}>
+            <Label l={l} text={view.slot === "morning" ? s.morning : s.evening} size={15} color={c.heading} font={SERIF} />
+          </FlexWidget>,
+          ...(compact
+            ? []
+            : [<TextWidget key="date" text={formatWidgetDay(view.date, l.language)} maxLines={1} style={{ fontSize: 11, color: c.muted, fontFamily: SANS }} />]),
+        ])}
+      </FlexWidget>
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
+        {ordered(l, [
+          <FlexWidget key="progress" style={{ flex: 1 }}>
+            <Label
+              l={l}
+              text={allDone ? s.allDone : fill(s.progress, { done: view.done, total: view.total })}
+              size={11}
+              color={allDone ? c.mark : c.muted}
+              font={SANS_MEDIUM}
+            />
+          </FlexWidget>,
+          ...(hidden > 0 ? [<TextWidget key="more" text={fill(s.more, { count: hidden })} style={{ fontSize: 11, color: c.muted, fontFamily: SANS }} />] : []),
+        ])}
+      </FlexWidget>
+      {shown.map((step) => (
+        <StepRow key={step.key} l={l} step={step} compact={compact} />
+      ))}
+      {withActions ? (
+        <FlexWidget style={{ width: "match_parent", flexDirection: "row", justifyContent: start(l), flexGap: 8, marginTop: 2 }}>
+          {ordered(l, [
+            <Capsule key="assistant" l={l} iconName="leaf" text={s.assistant} uri={widgetUrl({ kind: "assistant" })} />,
+            <Capsule key="scan" l={l} iconName="scan" text={s.scan} uri={widgetUrl({ kind: "scan" })} />,
+          ])}
+        </FlexWidget>
+      ) : null}
+    </FlexWidget>
+  );
+}
+
+// ---- Quick Actions --------------------------------------------------------------------------------
+
+/**
+ * Neem AI and Scan side by side: tiles with the icon above the words when there's room, compact
+ * capsules on a one-row widget (and on the lock screen of the phones that allow widgets there).
+ */
+function QuickActionsWidget({ l }: { l: Layout }) {
+  const { c, s } = l;
+  const tall = l.height >= 100;
+  const tile = (key: string, iconName: IconName, text: string, uri: string, primary: boolean) => (
+    <FlexWidget
+      key={key}
+      {...open(uri)}
+      accessibilityLabel={text}
+      style={{
+        flex: 1,
+        height: "match_parent",
+        backgroundColor: primary ? c.brand : c.card,
+        borderRadius: tall ? 20 : 999,
+        padding: tall ? 12 : 8,
+        flexDirection: tall ? "column" : "row",
+        alignItems: tall ? start(l) : "center",
+        justifyContent: tall ? "space-between" : "center",
+        flexGap: 6,
+        ...(primary ? {} : { borderWidth: 1, borderColor: c.rim }),
+      }}
+    >
+      <Icon name={iconName} color={primary ? c.onBrand : c.mark} size={tall ? 24 : 18} />
+      <TextWidget
+        text={text}
+        maxLines={tall ? 2 : 1}
+        truncate="END"
+        style={{
+          ...(tall ? { width: "match_parent" as const } : {}),
+          fontSize: tall ? 15 : 13,
+          color: primary ? c.onBrand : c.heading,
+          fontFamily: tall ? SERIF : SANS_MEDIUM,
+          textAlign: l.rtl ? "right" : "left",
+        }}
+      />
+    </FlexWidget>
+  );
+  return (
+    <FlexWidget
+      style={{ width: "match_parent", height: "match_parent", backgroundColor: c.canvas, borderRadius: 24, padding: 6, flexDirection: "row", flexGap: 6 }}
+    >
+      {ordered(l, [
+        tile("assistant", "leaf", tall ? s.askNeem : s.assistant, widgetUrl({ kind: "assistant" }), false),
+        tile("scan", "scan", tall ? s.scanProduct : s.scan, widgetUrl({ kind: "scan" }), true),
+      ])}
+    </FlexWidget>
+  );
+}
+
+// ---- Simulations & Report -------------------------------------------------------------------------
+
+function Face({ l, uri, width }: { l: Layout; uri: string | null; width: number }) {
+  const height = Math.round(width * 1.2);
+  return uri ? (
+    <ImageWidget image={file(uri)} imageWidth={width} imageHeight={height} radius={12} resizeMode="cover" />
+  ) : (
+    <FlexWidget style={{ width, height, borderRadius: 12, backgroundColor: l.c.studio, alignItems: "center", justifyContent: "center" }}>
+      <Icon name="person" color={l.c.muted} size={16} />
+    </FlexWidget>
+  );
+}
+
+function SimulationsWidget({ l, snapshot }: { l: Layout; snapshot: WidgetSnapshot | null }) {
+  const { c, s } = l;
+  if (!snapshot?.userId) return <Message l={l} iconName="sparkles" title={s.signedOutTitle} body={s.signedOutBody} uri={widgetUrl({ kind: "home" })} />;
+  const [latest, earlier] = snapshot.simulations;
+  if (!latest) return <Message l={l} iconName="sparkles" title={s.noSimulationsTitle} body={s.noSimulationsBody} uri={widgetUrl({ kind: "scan" })} />;
+
+  const compact = l.width < 240;
+  const face = compact ? 40 : 46;
+  const product = [latest.productBrand, latest.productName].filter(Boolean).join(" ");
+  return (
+    <FlexWidget
+      style={{ width: "match_parent", height: "match_parent", backgroundColor: c.canvas, borderRadius: 22, padding: 14, flexDirection: "column", justifyContent: "space-between" }}
+    >
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", flexGap: 12 }}>
+        {ordered(l, [
+          <FlexWidget key="picture" {...open(widgetUrl({ kind: "simulation", simulationId: latest.id }))} style={{ flexDirection: "row", flexGap: 2 }}>
+            {ordered(l, [<Face key="before" l={l} uri={latest.before} width={face} />, <Face key="after" l={l} uri={latest.after} width={face} />])}
+          </FlexWidget>,
+          <FlexWidget key="details" style={{ flex: 1, flexDirection: "column", flexGap: 2 }}>
+            <Label l={l} text={s.simulationsTitle} size={15} color={c.heading} font={SERIF} />
+            <Label l={l} text={product} size={12} color={c.text} font={SANS_MEDIUM} />
+            <Label l={l} text={formatWidgetDate(latest.createdAt, l.language)} size={11} color={c.muted} />
+            {/* Simulations are always labelled as AI illustrations, as in the app. */}
+            <FlexWidget style={{ width: "match_parent", flexDirection: "row", justifyContent: start(l) }}>
+              <TextWidget
+                text={s.aiIllustration}
+                style={{ fontSize: 9, color: c.warm, fontFamily: SANS_MEDIUM, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, borderWidth: 1, borderColor: c.rim }}
+              />
+            </FlexWidget>
+            {earlier && !compact ? (
+              <FlexWidget
+                {...open(widgetUrl({ kind: "simulation", simulationId: earlier.id }))}
+                style={{ width: "match_parent", flexDirection: "row", justifyContent: start(l), alignItems: "center", flexGap: 4 }}
+              >
+                {ordered(l, [
+                  earlier.after ? (
+                    <ImageWidget key="thumb" image={file(earlier.after)} imageWidth={16} imageHeight={16} radius={8} resizeMode="cover" />
+                  ) : (
+                    <Icon key="thumb" name="history" color={c.muted} size={12} />
+                  ),
+                  <TextWidget key="label" text={s.earlier} style={{ fontSize: 11, color: c.muted, fontFamily: SANS }} />,
+                ])}
+              </FlexWidget>
+            ) : null}
+          </FlexWidget>,
+        ])}
+      </FlexWidget>
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", justifyContent: start(l), flexGap: 8 }}>
+        {ordered(l, [
+          <Capsule key="report" l={l} iconName="report" text={compact ? s.report : s.downloadReport} uri={widgetUrl({ kind: "report" })} primary />,
+          <Capsule key="history" l={l} iconName="history" text={s.viewHistory} uri={widgetUrl({ kind: "history" })} />,
+        ])}
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
+// ---- Entry ----------------------------------------------------------------------------------------
+
+/** Draws one of Neem's widgets from the snapshot the app last wrote, in light and dark. */
+export function renderNeemWidget(name: string, info: Pick<WidgetInfo, "width" | "height">): WidgetRepresentation {
+  const snapshot = readSnapshotFile();
+  const pending = readPendingFile();
+  // Only the snapshot's own account's unsent ticks.
+  const ticks = snapshot?.userId && pending?.userId === snapshot.userId ? pending.ticks : {};
+  const language = widgetLanguage();
+  const rtl = isRtl(language);
+  const base = { s: widgetStrings(language), language, rtl, mirror: rtl !== phoneIsRtl(), width: info.width, height: info.height };
+  const draw = (c: WidgetColors) => {
+    const l: Layout = { ...base, c: c as Palette };
+    if (name === ANDROID_WIDGETS.quickActions) return <QuickActionsWidget l={l} />;
+    if (name === ANDROID_WIDGETS.simulations) return <SimulationsWidget l={l} snapshot={snapshot} />;
+    return <RoutineWidget l={l} snapshot={snapshot} ticks={ticks} />;
+  };
+  return { light: draw(widgetColors.light), dark: draw(widgetColors.dark) };
+}
