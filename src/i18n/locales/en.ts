@@ -875,11 +875,12 @@ const en = {
   compare: {
     open: "Compare with another simulation",
     pickTitle: "Compare with…",
-    pickSubtitle: "Choose another product simulated on the same face, to see it next to {{product}}.",
+    pickSubtitle: "Choose another simulation to see it next to {{product}}.",
     pickLabel: "Compare with {{product}}",
     emptyTitle: "Nothing to compare yet",
-    emptyBody: "Simulate another product on this face, then compare the two here.",
+    emptyBody: "Simulate another product, then compare the two here.",
     scan: "Scan a product",
+    differentFace: "Different face",
     title: "Compare simulations",
     heading: "Explore the progress",
     subtitle: "Slide to see how each product could change your skin over time.",
@@ -894,6 +895,8 @@ const en = {
     about: "About this comparison",
     aboutBody:
       "Both simulations use the same face, so what differs is the product. They’re AI-generated previews, not a diagnosis or medical advice.",
+    aboutBodyOtherFace:
+      "These simulations use different faces, so some differences come from the face, not only the product. They’re AI-generated previews, not a diagnosis or medical advice.",
   },
   timelineSummary: {
     reportProblem: "Report a problem with this summary",

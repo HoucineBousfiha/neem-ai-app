@@ -20,9 +20,9 @@ import { productTitle } from "./pair-compare";
 const PHOTO = 56;
 
 /**
- * Compare side by side, first step (Neem Plus): the user's other saved simulations of the same face,
- * the only ones the comparison holds up for (the same face, only the product changes). Picking one
- * opens the comparison in this screen's place; with none, the way to make one.
+ * Compare side by side, first step (Neem Plus): the user's other saved simulations, on any face (those
+ * on another face are marked, since the face then differs too). Picking one opens the comparison in
+ * this screen's place; with none, the way to make one.
  */
 export function ComparePickScreen() {
   const { t } = useTranslation();
@@ -54,10 +54,7 @@ export function ComparePickScreen() {
   }, [api, widths.full, widths.thumb, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const a = current.simulation;
-  const choices =
-    state.status === "ready" && a
-      ? state.simulations.filter((s) => s.id !== a.id && s.faceModel.id === a.faceModel.id && !isActive(s.status))
-      : null;
+  const choices = state.status === "ready" && a ? state.simulations.filter((s) => s.id !== a.id && !isActive(s.status)) : null;
   const pick = (b: SimulationDto) => router.replace({ pathname: "/simulate/compare", params: { a: simulationId, b: b.id } });
 
   return (
@@ -100,16 +97,27 @@ export function ComparePickScreen() {
             </View>
           </GlassSurface>
         ) : (
-          choices.map((simulation) => <Choice key={simulation.id} simulation={simulation} onPress={() => pick(simulation)} />)
+          choices.map((simulation) => (
+            <Choice
+              key={simulation.id}
+              simulation={simulation}
+              otherFace={simulation.faceModel.id !== a?.faceModel.id}
+              onPress={() => pick(simulation)}
+            />
+          ))
         )}
       </View>
     </Subpage>
   );
 }
 
-/** One simulation to compare with: the product photo the user took, its name and brand, when it was saved. */
-function Choice({ simulation, onPress }: { simulation: SimulationDto; onPress: () => void }) {
+/**
+ * One simulation to compare with: the product photo the user took, its name and brand, when it was
+ * saved, and a "Different face" note when it was simulated on another face than the first one.
+ */
+function Choice({ simulation, otherFace, onPress }: { simulation: SimulationDto; otherFace: boolean; onPress: () => void }) {
   const { t, i18n } = useTranslation();
+  const colors = useThemeColors();
   const { name, brand, imageUrl } = simulation.product;
   const title = productTitle(simulation.product, t("history.latestName"));
   const savedOn = simulation.savedAt
@@ -117,7 +125,11 @@ function Choice({ simulation, onPress }: { simulation: SimulationDto; onPress: (
     : null;
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[t("compare.pickLabel", { product: title }), savedOn].filter(Boolean).join(", ")} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[t("compare.pickLabel", { product: title }), otherFace && t("compare.differentFace"), savedOn].filter(Boolean).join(", ")}
+      onPress={onPress}
+    >
       {({ pressed }) => (
         <GlassSurface radius={24} className="flex-row items-center gap-3.5 p-3.5" style={{ opacity: pressed ? 0.85 : 1 }}>
           <View className={`overflow-hidden rounded-[16px] ${GLASS_LITE}`} style={{ width: PHOTO, height: PHOTO }}>
@@ -143,6 +155,14 @@ function Choice({ simulation, onPress }: { simulation: SimulationDto; onPress: (
               <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="mt-0.5 text-left font-sans text-[12px] text-foreground-muted">
                 {t("history.savedOn", { date: savedOn })}
               </Text>
+            )}
+            {otherFace && (
+              <View className="mt-1 flex-row items-center gap-1">
+                <SymbolView name={{ ios: "person.crop.circle", android: "face" }} size={12} tintColor={colors.foregroundMuted} />
+                <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans text-[12px] text-foreground-muted">
+                  {t("compare.differentFace")}
+                </Text>
+              </View>
             )}
           </View>
           <ChevronEnd />

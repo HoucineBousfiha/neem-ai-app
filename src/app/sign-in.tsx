@@ -1,5 +1,6 @@
-import { useSSO } from "@clerk/expo";
+import { isClerkAPIResponseError, useSSO } from "@clerk/expo";
 import { useSignInWithApple } from "@clerk/expo/apple";
+import * as Sentry from "@sentry/react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -14,13 +15,16 @@ import { AuthBackdrop } from "@/components/auth/auth-backdrop";
 import { AuthButton } from "@/components/auth/auth-button";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
-import { authErrorMessageKey } from "@/lib/auth-errors";
+import { authErrorMessageKey, clerkErrorCode } from "@/lib/auth-errors";
 import { MINIMUM_AGE, openLegalPage } from "@/lib/legal";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
 type Strategy = "oauth_google" | "oauth_apple";
+
+// Time for the native Apple sheet to finish its dismissal before another sheet can be presented.
+const APPLE_SHEET_DISMISS_MS = 700;
 
 export default function SignIn() {
   const { t } = useTranslation();
@@ -39,12 +43,22 @@ export default function SignIn() {
   // signs the user in, or creates the account; the root layout's guards then move on.
   // Native Apple sign-in, or the browser when this device or build can't offer it (a build made
   // before Sign in with Apple was added, or a simulator not signed in to an Apple Account).
+  // Clerk refusing the native token (401/403, "not authorized") means this Clerk instance doesn't list
+  // the iOS app under Native applications (App ID Prefix + Bundle ID): the browser still signs in.
   const signInWithApple = async () => {
     try {
       return await startAppleAuthenticationFlow();
     } catch (err) {
       if (err instanceof Error && /not available/i.test(err.message)) {
         console.warn("Native Apple sign-in unavailable, using the browser:", err.message);
+        return startSSOFlow({ strategy: "oauth_apple" });
+      }
+      if (isClerkAPIResponseError(err) && (err.status === 401 || err.status === 403)) {
+        const code = clerkErrorCode(err);
+        Sentry.captureException(err, { tags: { auth: "apple_native_rejected", clerk_code: code } });
+        console.warn(`Clerk refused the native Apple token (${err.status} ${code}), using the browser:`, err.message);
+        // Apple's sheet is still closing: iOS can't present the browser sheet until it has gone.
+        await new Promise((resolve) => setTimeout(resolve, APPLE_SHEET_DISMISS_MS));
         return startSSOFlow({ strategy: "oauth_apple" });
       }
       throw err;

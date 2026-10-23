@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -12,6 +13,7 @@ import { BeforeAfterPreview } from "@/components/welcome/before-after-preview";
 import { FeatureRow } from "@/components/welcome/feature-row";
 import { LanguageMenu } from "@/components/welcome/language-menu";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { WelcomeHint } from "@/components/welcome/welcome-hint";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -24,6 +26,9 @@ export default function Welcome() {
   const motion = useMotion();
   // The content enters as the launch splash lifts (it renders underneath it until then).
   const revealed = useSplashDone();
+  // Where the first-launch hint points: the language pill, then the demo button.
+  const languageRef = useRef<View>(null);
+  const demoRef = useRef<View>(null);
 
   return (
     <View className="flex-1 bg-canvas">
@@ -50,7 +55,9 @@ export default function Welcome() {
       {revealed && (
         <View className="flex-1" style={{ paddingTop: insets.top + 3, paddingBottom: insets.bottom + 8 }}>
           <Animated.View entering={motion.fadeIn} className="items-center">
-            <LanguageMenu />
+            <View ref={languageRef} collapsable={false}>
+              <LanguageMenu />
+            </View>
           </Animated.View>
 
           {/* Above the face, which reaches up under the copy: the demo button must win its taps. Only the
@@ -75,7 +82,9 @@ export default function Welcome() {
             </Animated.View>
             {/* A quiet way to see the app before signing up: the animated tour, under the pitch. */}
             <Animated.View entering={motion.rise(320)} className="mt-4 self-start">
-              <DemoButton label={t("demo.open")} hint={t("demo.openHint")} beckon />
+              <View ref={demoRef} collapsable={false}>
+                <DemoButton label={t("demo.open")} hint={t("demo.openHint")} beckon />
+              </View>
             </Animated.View>
           </View>
 
@@ -94,6 +103,7 @@ export default function Welcome() {
           </View>
         </View>
       )}
+      {revealed && <WelcomeHint language={languageRef} demo={demoRef} />}
     </View>
   );
 }

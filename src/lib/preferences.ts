@@ -9,6 +9,8 @@ type Preferences = {
   skipPreScan?: boolean;
   /** The language the user last spoke in to the assistant (voice input), whatever the app's language. */
   voiceLanguage?: string;
+  /** The first-launch hand on Welcome (language, demo) has been shown. */
+  welcomeHintSeen?: boolean;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

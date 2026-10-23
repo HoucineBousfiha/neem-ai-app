@@ -27,8 +27,8 @@ import { type CompareMode, PairCompare } from "./pair-compare";
 const ROOMY_HEIGHT = 760;
 
 /**
- * Compare side by side (Neem Plus): two simulations of the same face, A (the one it was opened from)
- * and B (picked next). The faces fill the room left between the title and the timeline, so the
+ * Compare side by side (Neem Plus): two simulations, A (the one it was opened from) and B (picked
+ * next), usually of the same face; on two different faces it opens Side by side, not Overlay. The faces fill the room left between the title and the timeline, so the
  * screen never scrolls; Overlay puts them on either side of a divider, Side by side next to each
  * other, and the day slider moves both through the 90 days together.
  */
@@ -51,7 +51,8 @@ export function CompareScreen() {
     if (free) router.replace("/paywall");
   }, [free]);
 
-  const [mode, setMode] = useState<CompareMode>("overlay");
+  // The user's choice of view; until then Overlay, or Side by side for two different faces.
+  const [chosenMode, setMode] = useState<CompareMode | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const progress = useSharedValue(0);
   const [index, setIndex] = useState(0);
@@ -64,6 +65,9 @@ export function CompareScreen() {
 
   // Arrival: both journeys play once, Day 0 → Day 90, like the simulation screen.
   const loaded = a.simulation !== null && b.simulation !== null;
+  // Two different faces: half of one face against half of another reads oddly, so start Side by side.
+  const otherFace = loaded && a.simulation?.faceModel.id !== b.simulation?.faceModel.id;
+  const mode = chosenMode ?? (otherFace ? "sideBySide" : "overlay");
   useEffect(() => {
     if (!loaded) return;
     progress.set(reduceMotion ? LAST_FRAME : withDelay(600, withTiming(LAST_FRAME, { duration: 2400, easing: Easing.inOut(Easing.cubic) })));
@@ -145,7 +149,7 @@ export function CompareScreen() {
         </View>
       </View>
 
-      {aboutOpen && <AboutSheet title={t("compare.about")} body={t("compare.aboutBody")} onClose={() => setAboutOpen(false)} />}
+      {aboutOpen && <AboutSheet title={t("compare.about")} body={t(otherFace ? "compare.aboutBodyOtherFace" : "compare.aboutBody")} onClose={() => setAboutOpen(false)} />}
     </View>
   );
 }

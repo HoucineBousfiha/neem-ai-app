@@ -876,11 +876,12 @@ const fr: Translation = {
   compare: {
     open: "Comparer avec une autre simulation",
     pickTitle: "Comparer avec…",
-    pickSubtitle: "Choisissez un autre produit simulé sur le même visage, pour le voir à côté de {{product}}.",
+    pickSubtitle: "Choisissez une autre simulation pour la voir à côté de {{product}}.",
     pickLabel: "Comparer avec {{product}}",
     emptyTitle: "Rien à comparer pour l’instant",
-    emptyBody: "Simulez un autre produit sur ce visage, puis comparez les deux ici.",
+    emptyBody: "Simulez un autre produit, puis comparez les deux ici.",
     scan: "Scanner un produit",
+    differentFace: "Autre visage",
     title: "Comparer les simulations",
     heading: "Explorez les progrès",
     subtitle: "Faites glisser pour voir comment chaque produit pourrait changer votre peau au fil du temps.",
@@ -895,6 +896,8 @@ const fr: Translation = {
     about: "À propos de cette comparaison",
     aboutBody:
       "Les deux simulations utilisent le même visage : seul le produit change. Ce sont des aperçus générés par l’IA, pas un diagnostic ni un avis médical.",
+    aboutBodyOtherFace:
+      "Ces simulations utilisent des visages différents : certaines différences viennent du visage, pas seulement du produit. Ce sont des aperçus générés par IA, pas un diagnostic ni un avis médical.",
   },
   timelineSummary: {
     reportProblem: "Signaler un problème avec ce résumé",

@@ -34,7 +34,7 @@ export function productTitle(product: SimulationDto["product"], fallback: string
 }
 
 /**
- * Two simulations of the same face, in a rounded card. Overlay: simulation A on the start side of
+ * Two simulations (usually of the same face), in a rounded card. Overlay: simulation A on the start side of
  * a divider and B on the end side, the divider dragged anywhere across the face (like the
  * simulation's own compare). Side by side: the two faces next to each other. `progress` (0…3)
  * crossfades both sides through the days together. Fills the space it's given.
