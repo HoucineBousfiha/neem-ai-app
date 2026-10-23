@@ -1,6 +1,9 @@
+"use client";
+
 import { useId } from "react";
 
 import { CheckIcon } from "@/components/icons";
+import { useLocale } from "@/components/locale";
 import { Reveal, WordReveal } from "@/components/motion";
 
 import { AmberArt, JarArt, PumpArt, ScanGlyph, SerumArt, Sparkles, TubeArt } from "./product-art";
@@ -8,31 +11,24 @@ import { AmberArt, JarArt, PumpArt, ScanGlyph, SerumArt, Sparkles, TubeArt } fro
 // The app's Home Screen widgets (Neem Routine, Neem Quick Actions, Neem Simulations), on iPhone
 // and Android. Wording follows the widgets' gallery descriptions in app.json.
 
-const WIDGETS = [
-  { title: "Routine", body: "Today’s steps, ticked off" },
-  { title: "Scan", body: "Check a product in one tap" },
-  { title: "Ask Neem", body: "Your skincare assistant" },
-  { title: "Simulations", body: "Latest result and report" },
-];
-
 export function Widgets() {
+  const { t } = useLocale();
   return (
     <section id="widgets" className="relative scroll-mt-6 overflow-hidden py-20 sm:py-24">
       <div className="relative mx-auto grid max-w-[1180px] items-center gap-12 px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-tagline">Widgets</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-tagline">{t.widgets.eyebrow}</p>
           <h2 className="mt-3 font-display text-[34px] font-semibold leading-[1.1] tracking-[-0.015em] text-heading sm:text-[44px]">
-            <WordReveal text={"Neem, right on\nyour Home Screen."} />
+            <WordReveal text={t.widgets.title} />
           </h2>
           <Reveal delay={0.3} y={16}>
             <p className="mt-4 max-w-[440px] text-[15.5px] leading-relaxed text-foreground-muted">
-              Tick off today’s routine, scan a product or ask Neem without opening the app. Your latest simulation and report stay
-              one tap away.
+              {t.widgets.body}
             </p>
           </Reveal>
           <Reveal delay={0.4} y={16}>
             <ul className="mt-8 grid max-w-[440px] grid-cols-2 gap-3">
-              {WIDGETS.map(({ title, body }) => (
+              {t.widgets.items.map(({ title, body }) => (
                 <li key={title} className="glass-lite rounded-[18px] px-4 py-3.5">
                   <p className="flex items-center gap-1.5 text-[14px] font-semibold text-heading">
                     <CheckIcon size={14} className="text-mark" />
@@ -44,7 +40,7 @@ export function Widgets() {
             </ul>
           </Reveal>
           <Reveal delay={0.5} y={16}>
-            <p className="mt-6 text-[12.5px] text-foreground-subtle">On iPhone and Android, in small and medium sizes.</p>
+            <p className="mt-6 text-[12.5px] text-foreground-subtle">{t.widgets.note}</p>
           </Reveal>
         </div>
 
@@ -56,8 +52,9 @@ export function Widgets() {
   );
 }
 
-const PLAYFAIR = "var(--font-playfair), 'Playfair Display', Georgia, serif";
-const INTER = "var(--font-inter), Inter, sans-serif";
+// Arabic letters fall through to the Arabic face (loaded on /ar pages).
+const PLAYFAIR = "var(--font-playfair), 'Playfair Display', var(--font-arabic, Georgia), Georgia, serif";
+const INTER = "var(--font-inter), Inter, var(--font-arabic, sans-serif), sans-serif";
 
 /** A routine step: check ring (ticks in on the loop), product tile, name and detail bars. */
 function Step({ y, n, art, name, detail }: { y: number; n: 1 | 2 | 3 | 4; art: React.ReactNode; name: number; detail: number }) {
@@ -104,6 +101,7 @@ const LEAF = "M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z";
  * colors in both themes, like a screenshot; the halo and sparkles follow the theme.
  */
 function HomeScreenIllustration() {
+  const { t } = useLocale();
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const screen = `screen-${id}`;
   const port = `port-${id}`;
@@ -113,8 +111,10 @@ function HomeScreenIllustration() {
     <svg
       viewBox="0 0 600 720"
       className="mx-auto block h-auto w-full max-w-[520px]"
+      // A picture of a phone: its layout stays as drawn in every language.
+      direction="ltr"
       role="img"
-      aria-label="A phone Home Screen with the Neem routine, scan and simulations widgets, surrounded by skincare products">
+      aria-label={t.widgets.label}>
       <defs>
         <clipPath id={screen}>
           <rect x={122} y={22} width={356} height={676} rx={52} />
@@ -142,7 +142,7 @@ function HomeScreenIllustration() {
         <rect x={140} y={56} width={320} height={300} rx={32} fill="#F7F2E6" />
         <WidgetMark x={160} y={74} size={22} />
         <text x={188} y={91} fontFamily={PLAYFAIR} fontWeight={600} fontSize={17} fill="#1F4A33">
-          Morning routine
+          {t.widgets.morningRoutine}
         </text>
         <rect x={402} y={81} width={40} height={7} rx={3.5} fill="#C9C3B4" />
         <rect x={160} y={106} width={110} height={6} rx={3} fill="#E4DECF" />
@@ -175,10 +175,10 @@ function HomeScreenIllustration() {
         </g>
         <text fontFamily={PLAYFAIR} fontWeight={600} fontSize={15} fill="#F5EEDC">
           <tspan x={154} y={498}>
-            Scan a
+            {t.widgets.scanLines[0]}
           </tspan>
           <tspan x={154} y={514}>
-            product
+            {t.widgets.scanLines[1]}
           </tspan>
         </text>
 
@@ -218,17 +218,17 @@ function HomeScreenIllustration() {
           <line x1={204} y1={558} x2={204} y2={664} stroke="#FAF8F2" strokeWidth={1.5} />
         </g>
         <text x={266} y={582} fontFamily={PLAYFAIR} fontWeight={600} fontSize={15} fill="#1F4A33">
-          Your simulations
+          {t.features.simulations.yours}
         </text>
         <rect x={266} y={594} width={150} height={7} rx={3.5} fill="#17251C" opacity={0.75} />
         <rect x={266} y={608} width={80} height={6} rx={3} fill="#8A968E" opacity={0.6} />
         <rect x={266} y={630} width={104} height={28} rx={14} fill="#1F4A33" />
         <text x={318} y={648} textAnchor="middle" fontFamily={INTER} fontWeight={600} fontSize={10.5} fill="#FAF8F2">
-          Download report
+          {t.features.simulations.download}
         </text>
         <rect x={378} y={630} width={68} height={28} rx={14} fill="#FFFFFF" />
         <text x={412} y={648} textAnchor="middle" fontFamily={INTER} fontWeight={600} fontSize={10.5} fill="#1F4A33">
-          History
+          {t.features.simulations.history}
         </text>
       </g>
 

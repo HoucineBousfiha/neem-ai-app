@@ -301,7 +301,7 @@ export const productScans = pgTable(
       .notNull()
       .references(() => users.id),
     requestId: uuid("request_id").notNull(),
-    // Private ImageKit paths under neem/users/<userId>/scans.
+    // Private ImageKit paths under neem/users/<userId>/scans (the front one a small copy after 30 days).
     frontImagePath: text("front_image_path").notNull(),
     labelImagePath: text("label_image_path"),
     status: productScanStatus("status").notNull(),
@@ -312,6 +312,9 @@ export const productScans = pgTable(
     relevance: jsonb("relevance").$type<Relevance>(),
     relevanceProfileId: uuid("relevance_profile_id").references(() => skinProfiles.id),
     model: text("model"),
+    // Set once the photos are past the 30 days they're kept: the label photo deleted, the front
+    // photo replaced by a small copy (see photo-retention.ts).
+    photosTrimmedAt: timestamp("photos_trimmed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -587,7 +590,8 @@ export type AssistantAction = typeof assistantActions.$inferSelect;
 
 export type InboxNotificationData =
   | { kind: "routine_reminder"; routineId: string; date: string; slot: "morning" | "evening"; productName: string }
-  | { kind: "simulation_ready"; simulationId: string; productName: string | null };
+  | { kind: "simulation_ready"; simulationId: string; productName: string | null }
+  | { kind: "simulation_failed"; simulationId: string; productName: string | null };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,
@@ -613,3 +617,54 @@ export const notifications = pgTable(
 );
 
 export type InboxNotification = typeof notifications.$inferSelect;
+
+/**
+ * Funnel and abuse metrics, written by the server at each step it can vouch for (sign-up, skin
+ * described, product scanned, simulation started and finished, routine saved, Plus started and
+ * ended) and by the app for what only it sees (the paywall shown). `key` keeps a retried step from
+ * counting twice. Not linked to `users`: deleting an account clears `user_id` and keeps the counts.
+ * Never holds personal data (no email, no text the user wrote).
+ */
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id"),
+    name: text("name").notNull(),
+    props: jsonb("props").$type<Record<string, string | number | boolean | null>>().notNull().default({}),
+    key: text("key").unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("events_name_idx").on(table.name, table.createdAt), index("events_user_idx").on(table.userId)],
+);
+
+/**
+ * One paid AI reading the user asked for directly (a product photo, a label photo, a typed product
+ * name, a skin description) or one photo upload, counted against a rolling 24-hour limit (see
+ * usage-limits.ts). A
+ * reading that fails gives its slot back. Deleted with the account.
+ */
+export const aiReads = pgTable(
+  "ai_reads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    // "upload": a signed photo upload, counted the same way (usage-limits.ts).
+    kind: text("kind").$type<"product" | "skin" | "upload">().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ai_reads_user_idx").on(table.userId, table.kind, table.createdAt)],
+);
+
+/**
+ * Settings that change without a deploy: switches that pause the paid AI features and the daily
+ * limits (see app-config-values.ts for the keys and their defaults). One row per key; a missing
+ * row or an invalid value keeps the default. Edited with `npm run config`.
+ */
+export const appConfig = pgTable("app_config", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

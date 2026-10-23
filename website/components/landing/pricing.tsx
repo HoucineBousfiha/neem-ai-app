@@ -4,36 +4,30 @@ import { motion } from "motion/react";
 import Link from "next/link";
 
 import { ArrowRightIcon, CheckIcon } from "@/components/icons";
+import { useLocale } from "@/components/locale";
 import { Reveal, riseChild, staggerInView, TiltCard } from "@/components/motion";
 
 import { SectionHeading } from "./parts";
 
 // Follows the app's Free vs Plus table (paywall), in the same order: the site only lists what the app
 // does today. Prices come from the App Store / Google Play in the user's currency, so the site doesn't
-// quote them.
-const FREE = ["1 AI skin simulation", "Day 0 & Day 90 preview", "Skin profile and product analysis", "Routines and reminders"];
-const PLUS = [
-  "Up to 5 simulations a day",
-  "Full timeline: Day 0, 30, 60 & 90",
-  "Neem AI skincare assistant",
-  "Skincare Report as a PDF",
-  "Compare simulations side by side",
-];
-
+// quote them. The lists: pricing in lib/i18n/dict.
 export function Pricing() {
+  const { t, href } = useLocale();
+  const p = t.pricing;
   return (
     <section id="pricing" className="relative scroll-mt-6 py-20 sm:py-24">
       <div className="mx-auto max-w-[1180px] px-6">
-        <SectionHeading title="Simple plans. Real value." subtitle="Start free. Upgrade when you want the full journey." />
+        <SectionHeading title={p.title} subtitle={p.subtitle} />
 
         <motion.div className="mx-auto mt-14 grid max-w-[880px] gap-5 md:grid-cols-2" {...staggerInView(0.16)}>
           <motion.div variants={riseChild} className="reveal">
             <TiltCard max={5}>
               <article className="glass glass-sheen flex h-full flex-col rounded-[28px] p-8">
-                <h3 className="font-display text-[24px] font-semibold text-heading">Free</h3>
-                <p className="mt-1 text-[13.5px] text-foreground-muted">Your first simulation, on us.</p>
+                <h3 className="font-display text-[24px] font-semibold text-heading">{p.free.name}</h3>
+                <p className="mt-1 text-[13.5px] text-foreground-muted">{p.free.tagline}</p>
                 <ul className="mt-7 space-y-3.5">
-                  {FREE.map((item) => (
+                  {p.free.items.map((item) => (
                     <li key={item} className="flex items-start gap-3 text-[14px] text-foreground">
                       <CheckIcon size={17} className="mt-0.5 shrink-0 text-mark" />
                       {item}
@@ -41,9 +35,9 @@ export function Pricing() {
                   ))}
                 </ul>
                 <Link
-                  href="/#download"
+                  href={href("/#download")}
                   className="glass mt-auto flex items-center justify-center gap-2 rounded-full py-3 text-[14px] font-semibold text-heading transition-transform [margin-top:2.5rem] active:scale-[0.98]">
-                  Get started <ArrowRightIcon size={16} />
+                  {p.free.cta} <ArrowRightIcon size={16} className="rtl:-scale-x-100" />
                 </Link>
               </article>
             </TiltCard>
@@ -66,15 +60,15 @@ export function Pricing() {
                 />
                 <div className="relative flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-[24px] font-semibold">Neem Plus</h3>
-                    <p className="mt-1 text-[13.5px] text-[#F7F2E8]/75">Monthly · Annual</p>
+                    <h3 className="font-display text-[24px] font-semibold">{p.plus.name}</h3>
+                    <p className="mt-1 text-[13.5px] text-[#F7F2E8]/75">{p.plus.billing}</p>
                   </div>
                   <span className="rounded-full border border-[#E3C98A]/40 bg-[#163A27]/60 px-3 py-1 text-[11px] font-semibold text-[#E3C98A]">
-                    Annual: best value
+                    {p.plus.badge}
                   </span>
                 </div>
                 <ul className="relative mt-7 space-y-3.5">
-                  {PLUS.map((item) => (
+                  {p.plus.items.map((item) => (
                     <li key={item} className="flex items-start gap-3 text-[14px]">
                       <CheckIcon size={17} className="mt-0.5 shrink-0 text-[#B9CC9F]" />
                       {item}
@@ -82,9 +76,9 @@ export function Pricing() {
                   ))}
                 </ul>
                 <Link
-                  href="/#download"
+                  href={href("/#download")}
                   className="relative mt-10 flex items-center justify-center gap-2 rounded-full bg-[#F7F2E8] py-3 text-[14px] font-semibold text-[#062E1A] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] transition-transform active:scale-[0.98]">
-                  Choose plan <ArrowRightIcon size={16} />
+                  {p.plus.cta} <ArrowRightIcon size={16} className="rtl:-scale-x-100" />
                 </Link>
               </article>
             </TiltCard>
@@ -93,8 +87,7 @@ export function Pricing() {
 
         <Reveal delay={0.3} y={12}>
           <p className="mx-auto mt-6 max-w-xl text-center text-[12.5px] leading-relaxed text-foreground-subtle">
-            Prices are shown in the app in your local currency. Neem Plus is billed through the App Store or Google Play and renews
-            automatically until cancelled. Cancel anytime in your store account settings.
+            {p.note}
           </p>
         </Reveal>
       </div>

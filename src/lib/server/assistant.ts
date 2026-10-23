@@ -32,7 +32,6 @@ import {
   ASSISTANT_TOOLS,
   assistantInstructions,
   cleanReply,
-  DAILY_MESSAGE_CAP,
   HISTORY_MESSAGES,
   historyInput,
   MAX_TOOL_CALLS,
@@ -41,6 +40,7 @@ import {
   toolOutput,
 } from "@/lib/server/assistant-prompts";
 import { ACTION_TTL_MS, confirmedProfile, runTool, type ToolContext } from "@/lib/server/assistant-tools";
+import { getAppConfig, isPaused } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
 import { signedImageUrl } from "@/lib/server/imagekit";
 import { functionCalls, outputText, ProviderError, type ResponseItem, toolTurn } from "@/lib/server/openai";
@@ -281,7 +281,7 @@ async function accountSummary(userId: string) {
   return { firstName: user?.firstName ?? null, hasProfile: profiles > 0, scans, routines: routineCount, simulations: sims, allowance };
 }
 
-type ReplyError = "plus_required" | "daily_limit" | "reply_in_progress" | "account_not_ready";
+type ReplyError = "plus_required" | "daily_limit" | "reply_in_progress" | "account_not_ready" | "ai_paused";
 
 /**
  * Answers one user message. `requestId` makes it safe to resend: an answered message returns its
@@ -308,6 +308,8 @@ export async function replyTo(
   }
   // Every answer is paid for: Neem Plus is checked now, whatever the app showed.
   if (!(await hasPlus(userId))) return { error: "plus_required" };
+  // Switched off in app_config (an answer already given above still comes back).
+  if (await isPaused("assistant")) return { error: "ai_paused" };
   if (existing) {
     message = existing;
   } else {
@@ -317,7 +319,7 @@ export async function replyTo(
       assistantMessages,
       and(eq(assistantMessages.userId, userId), eq(assistantMessages.role, "user"), gte(assistantMessages.createdAt, sql`now() - interval '1 day'`)),
     );
-    if (sent >= DAILY_MESSAGE_CAP) return { error: "daily_limit" };
+    if (sent >= (await getAppConfig()).assistantDailyMessages) return { error: "daily_limit" };
     const conversation = await ensureConversation(userId);
     const [row] = await db
       .insert(assistantMessages)

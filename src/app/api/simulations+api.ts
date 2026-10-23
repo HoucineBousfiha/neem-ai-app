@@ -9,6 +9,7 @@ const STATUS: Record<string, number> = {
   simulation_in_progress: 409,
   account_not_ready: 409,
   daily_limit: 429,
+  ai_paused: 503,
 };
 
 /** `?which=saved`: History. `?which=open`: the latest unsaved simulation, to resume after a relaunch. */

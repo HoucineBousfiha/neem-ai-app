@@ -4,6 +4,7 @@ import { and, asc, between, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { productScans, products, routineCompletions, routines, simulations } from "@/db/schema";
 import type { RoutineProduct } from "@/inngest/client";
+import { trackEvent } from "@/lib/server/events";
 import { signedImageUrl } from "@/lib/server/imagekit";
 import {
   type DateKey,
@@ -243,6 +244,7 @@ export async function upsertRoutine(data: {
       .set({ routineStepAt: sql`coalesce(${simulations.routineStepAt}, now())` })
       .where(and(eq(simulations.id, simulationId), eq(simulations.userId, userId)));
   }
+  await trackEvent(userId, "routine_saved", { fromSimulation: simulationId !== null }, `routine_saved:${requestId}`);
   return row.id;
 }
 

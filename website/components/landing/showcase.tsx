@@ -3,6 +3,7 @@
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { useRef } from "react";
 
+import { useLocale } from "@/components/locale";
 import { Reveal, WordReveal } from "@/components/motion";
 import { images } from "@/lib/imagekit";
 
@@ -14,6 +15,7 @@ import { Backdrop, GlassLink } from "./parts";
  * upright, drifts the leaves behind it, and plays the face from Day 0 to Day 90.
  */
 export function Showcase() {
+  const { t } = useLocale();
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
@@ -31,23 +33,26 @@ export function Showcase() {
     <section ref={ref} className="relative overflow-hidden bg-[#0C2417]">
       {/* Already a dark photo: shown as is in both themes. */}
       <motion.div className="absolute -inset-y-16 inset-x-0" style={{ y: bgY }}>
-        <Backdrop src={images.showcaseBackdrop} dim={false} imageClassName="object-cover object-right" />
+        <Backdrop src={images.showcaseBackdrop} dim={false} className="rtl:-scale-x-100" imageClassName="object-cover object-right" />
       </motion.div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0A2015]/85 via-[#0A2015]/35 to-transparent" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0A2015]/85 via-[#0A2015]/35 to-transparent rtl:bg-gradient-to-l"
+      />
 
       <div className="relative mx-auto grid max-w-[1180px] items-center gap-12 px-6 py-20 lg:grid-cols-[0.85fr_1.4fr] lg:py-28">
         <div>
           <h2 className="font-display text-[38px] leading-[1.08] font-semibold tracking-[-0.015em] text-[#F5F2E7] sm:text-[50px]">
-            <WordReveal text={"See your skin’s\npossible future."} />
+            <WordReveal text={t.showcase.title} />
           </h2>
           <Reveal delay={0.35}>
             <p className="mt-5 max-w-[400px] text-[16px] leading-relaxed text-[#F5F2E7]/80">
-              Explore realistic AI simulations and compare how your skin could look over time — with the right product.
+              {t.showcase.body}
             </p>
           </Reveal>
           <Reveal delay={0.5} className="mt-8">
             <GlassLink href="/#download" onPhoto>
-              Try it now
+              {t.showcase.cta}
             </GlassLink>
           </Reveal>
         </div>
@@ -57,7 +62,7 @@ export function Showcase() {
           <div className="rounded-[32px] border border-white/25 bg-[#0E2A19]/35 p-3 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.3)] backdrop-blur-2xl sm:p-4">
             <TimelineViewer scrollProgress={dayProgress} />
             <p className="px-1 pt-3 text-[11.5px] text-white/60">
-              Illustration. AI-generated preview, not medical advice. Real results vary.
+              {t.showcase.note}
             </p>
           </div>
         </motion.div>

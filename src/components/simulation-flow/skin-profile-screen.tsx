@@ -30,7 +30,7 @@ import type { ProfileConcern, ProfileEdit } from "@/lib/skin-profile";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
-import { alertFlowError, flowErrorMessage } from "./flow-errors";
+import { alertFlowError, flowErrorMessage, flowErrorText, isTryLater } from "./flow-errors";
 
 // The face never gets shorter than this: with many concerns, the list scrolls inside the panel instead.
 const MIN_HERO = 300;
@@ -207,9 +207,9 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
               // Reading the description failed: try again, or (when nothing was found) change it.
               <GlassSurface radius={22} elevated={false} className="mx-4 my-3">
                 <View accessibilityLiveRegion="polite" className="items-center gap-3 px-6 py-6">
-                  <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">{t(flowErrorMessage(reading.error))}</Text>
+                  <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">{flowErrorText(t, reading.error)}</Text>
                   <View className="flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
-                    {!isNoConcerns(reading.error) && <TextLink label={t("chooseModel.retry")} onPress={draft.readProfile} />}
+                    {!isNoConcerns(reading.error) && !isTryLater(reading.error) && <TextLink label={t("chooseModel.retry")} onPress={draft.readProfile} />}
                     <TextLink label={t("skinProfile.editDescription")} onPress={goBack} />
                   </View>
                 </View>

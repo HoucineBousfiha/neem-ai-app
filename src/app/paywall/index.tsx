@@ -9,6 +9,7 @@ import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-frame";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { useScreenEvent } from "@/lib/events";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
@@ -39,6 +40,7 @@ export default function PaywallFeatures() {
   const { t } = useTranslation();
   const motion = useMotion();
   const close = useClosePaywall();
+  useScreenEvent("paywall_viewed", { step: "features" });
   const compact = useWindowDimensions().height < COMPACT_HEIGHT;
   // Letter spacing breaks the joins between Arabic letters, so tracked labels stay untracked in RTL.
   const tracked = I18nManager.isRTL ? "" : "uppercase tracking-[2px]";

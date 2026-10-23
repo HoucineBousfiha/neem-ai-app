@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";

@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import * as ImagePicker from "expo-image-picker";
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";

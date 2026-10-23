@@ -4,17 +4,15 @@ import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "mo
 import { useRef } from "react";
 
 import { FlaskIcon, SparklesIcon, UserIcon } from "@/components/icons";
+import { useLocale } from "@/components/locale";
 import { EASE_OUT, useIntroDone, WordReveal } from "@/components/motion";
+import { dirOf, fmt } from "@/lib/i18n";
 
 import { SplitCompare } from "./face-compare";
 import { HeroLeaves } from "./hero-leaves";
 import { StoreBadges } from "./parts";
 
-const FEATURES = [
-  { Icon: UserIcon, label: ["Realistic", "faces"] },
-  { Icon: SparklesIcon, label: ["AI-powered", "simulation"] },
-  { Icon: FlaskIcon, label: ["Science", "inspired"] },
-];
+const FEATURE_ICONS = [UserIcon, SparklesIcon, FlaskIcon];
 
 const rise = (delay: number) => ({
   initial: { opacity: 0, y: 26, filter: "blur(8px)" },
@@ -28,6 +26,7 @@ const rise = (delay: number) => ({
  * speeds: leaves drift, the copy lifts and fades, the phone rises and turns away.
  */
 export function Hero() {
+  const { t } = useLocale();
   const play = useIntroDone();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
@@ -68,13 +67,13 @@ export function Hero() {
       <div className="relative mx-auto grid w-full max-w-[1180px] items-center gap-14 px-6 pt-36 pb-20 sm:pt-40 lg:grid-cols-[1.25fr_1fr] lg:gap-4 lg:pt-28 lg:pb-12">
         <motion.div style={{ y: copyY, opacity: copyOpacity }}>
           <h1 className="font-display text-[46px] leading-[1.02] font-semibold tracking-[-0.025em] text-heading sm:text-[64px] lg:text-[70px] xl:text-[76px]">
-            <WordReveal text={"Real results.\nPreviewed with AI."} play={play} delay={0.15} stagger={0.09} />
+            <WordReveal text={t.hero.headline} play={play} delay={0.15} stagger={0.09} />
           </h1>
           <motion.p
             className="reveal mt-6 max-w-[430px] text-[17px] leading-[1.6] text-foreground sm:text-[19px]"
             {...rise(0.75)}
             animate={show}>
-            See how a skincare product could work for your skin — before you start.
+            {t.hero.subtitle}
           </motion.p>
 
           <motion.div className="reveal" {...rise(0.95)} animate={show}>
@@ -82,7 +81,9 @@ export function Hero() {
           </motion.div>
 
           <ul className="mt-12 flex max-w-[460px] items-stretch">
-            {FEATURES.map(({ Icon, label }, i) => (
+            {t.hero.features.map((label, i) => {
+              const Icon = FEATURE_ICONS[i];
+              return (
               <motion.li
                 key={label[0]}
                 className="reveal flex flex-1 items-center gap-2 sm:gap-3"
@@ -104,7 +105,8 @@ export function Hero() {
                   {label[1]}
                 </span>
               </motion.li>
-            ))}
+              );
+            })}
           </ul>
         </motion.div>
 
@@ -118,6 +120,9 @@ export function Hero() {
 
 /** An iPhone drawn in CSS, showing the Day 0 / Day 90 compare from the app's welcome screen. */
 function PhoneMockup({ play }: { play: boolean }) {
+  const { locale, t } = useLocale();
+  // The day labels slide in from outside the phone: mirrored in Arabic, where Day 0 sits on the right.
+  const side = dirOf(locale) === "rtl" ? -1 : 1;
   return (
     <div className="relative mx-auto w-full max-w-[420px] lg:me-0" style={{ perspective: 1400 }}>
       <motion.div
@@ -127,18 +132,18 @@ function PhoneMockup({ play }: { play: boolean }) {
         transition={{ type: "spring", stiffness: 60, damping: 16, mass: 1.1, delay: 0.35 }}>
         {/* Glass day labels over the phone's edges, layered above it, as in the design. */}
         <motion.span
-          className="glass reveal absolute top-[22%] -left-10 z-20 rounded-full px-4 py-1.5 text-[13px] font-semibold text-heading sm:-left-12"
-          initial={{ opacity: 0, scale: 0.6, x: 24 }}
+          className="glass reveal absolute top-[22%] -start-10 z-20 rounded-full px-4 py-1.5 text-[13px] font-semibold text-heading sm:-start-12"
+          initial={{ opacity: 0, scale: 0.6, x: 24 * side }}
           animate={play ? { opacity: 1, scale: 1, x: 0 } : undefined}
           transition={{ type: "spring", stiffness: 220, damping: 16, delay: 1.25 }}>
-          Day 0
+          {fmt(t.day, { n: 0 })}
         </motion.span>
         <motion.span
-          className="glass reveal absolute top-[22%] -right-10 z-20 rounded-full px-4 py-1.5 text-[13px] font-semibold text-heading sm:-right-12"
-          initial={{ opacity: 0, scale: 0.6, x: -24 }}
+          className="glass reveal absolute top-[22%] -end-10 z-20 rounded-full px-4 py-1.5 text-[13px] font-semibold text-heading sm:-end-12"
+          initial={{ opacity: 0, scale: 0.6, x: -24 * side }}
           animate={play ? { opacity: 1, scale: 1, x: 0 } : undefined}
           transition={{ type: "spring", stiffness: 220, damping: 16, delay: 1.4 }}>
-          Day 90
+          {fmt(t.day, { n: 90 })}
         </motion.span>
         <div>
           <div className="rounded-[54px] bg-gradient-to-b from-[#2a2d30] to-[#121416] p-[9px] shadow-[0_36px_70px_-38px_rgba(11,58,36,0.4),0_14px_30px_-18px_rgba(0,0,0,0.22),inset_0_0_0_1.5px_rgba(255,255,255,0.12)]">

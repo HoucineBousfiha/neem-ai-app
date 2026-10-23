@@ -4,44 +4,36 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/rea
 import { useEffect, useRef, useState } from "react";
 
 import { BellIcon, CalendarIcon, CheckIcon, MoonIcon, SparklesIcon, SunIcon } from "@/components/icons";
+import { useLocale } from "@/components/locale";
 import { Reveal, riseChild, staggerInView, WordReveal } from "@/components/motion";
+
+import { fmt } from "@/lib/i18n";
 
 import { CleanserArt, PumpArt, TubeArt } from "./product-art";
 
 // The app's My Schedule (Home): today's routine steps, morning and evening, checked off one by one,
 // with reminders that can be snoozed. Sample products; wording follows the app.
 
-const POINTS = [
-  {
-    Icon: SparklesIcon,
-    title: "Built from the label",
-    body: "Neem AI reads the product’s directions and suggests when and how often to use it.",
-  },
-  {
-    Icon: CalendarIcon,
-    title: "Your times, your days",
-    body: "Morning, evening or both, every day or the days you choose. Pause anytime.",
-  },
-  { Icon: BellIcon, title: "Gentle reminders", body: "A notification at the time you pick. Snooze it for 15 minutes or an hour." },
-  { Icon: CheckIcon, title: "Check it off", body: "Tick each step and watch your day and week fill in." },
-];
+// Titles and text per language: routine.points in lib/i18n/dict.
+const POINT_ICONS = [SparklesIcon, CalendarIcon, BellIcon, CheckIcon];
 
 type Slot = "morning" | "evening";
+type Product = "cleanser" | "spf" | "serum";
 // Each step shows a generic product drawing for its type (no brands), as the widgets do.
-const TASKS: { id: string; product: string; kind: string; slot: Slot; Art: typeof CleanserArt }[] = [
-  { id: "cleanser-am", product: "Gentle Cleanser", kind: "Cleanser", slot: "morning", Art: CleanserArt },
-  { id: "spf-am", product: "SPF 50 Sunscreen", kind: "Sunscreen", slot: "morning", Art: TubeArt },
-  { id: "cleanser-pm", product: "Gentle Cleanser", kind: "Cleanser", slot: "evening", Art: CleanserArt },
-  { id: "serum-pm", product: "Niacinamide Serum", kind: "Serum", slot: "evening", Art: PumpArt },
+const TASKS: { id: string; product: Product; slot: Slot; Art: typeof CleanserArt }[] = [
+  { id: "cleanser-am", product: "cleanser", slot: "morning", Art: CleanserArt },
+  { id: "spf-am", product: "spf", slot: "morning", Art: TubeArt },
+  { id: "cleanser-pm", product: "cleanser", slot: "evening", Art: CleanserArt },
+  { id: "serum-pm", product: "serum", slot: "evening", Art: PumpArt },
 ];
 // The demo ticks these, then the reminder arrives for the last step.
 const AUTO = ["cleanser-am", "spf-am", "cleanser-pm"];
 const REMINDER_TASK = "serum-pm";
 
-const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
 const TODAY = 3; // an illustrative Thursday
 
 export function Routine() {
+  const { t } = useLocale();
   return (
     <section id="routine" className="relative scroll-mt-6 py-20 sm:py-24">
       <div
@@ -50,18 +42,20 @@ export function Routine() {
       />
       <div className="relative mx-auto grid max-w-[1180px] items-center gap-12 px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-tagline">My Schedule</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-tagline">{t.routine.eyebrow}</p>
           <h2 className="mt-3 font-display text-[34px] font-semibold leading-[1.1] tracking-[-0.015em] text-heading sm:text-[44px]">
-            <WordReveal text={"From scan\nto daily routine."} />
+            <WordReveal text={t.routine.title} />
           </h2>
           <Reveal delay={0.3} y={16}>
             <p className="mt-4 max-w-[440px] text-[15.5px] leading-relaxed text-foreground-muted">
-              Liked what you saw? Neem turns the product into a simple routine, reminds you when it’s time, and keeps track of every step.
+              {t.routine.body}
             </p>
           </Reveal>
 
           <motion.ul className="mt-9 grid gap-5 sm:grid-cols-2" {...staggerInView(0.1, 0.2)}>
-            {POINTS.map(({ Icon, title, body }) => (
+            {t.routine.points.map(({ title, body }, i) => {
+              const Icon = POINT_ICONS[i];
+              return (
               <motion.li key={title} variants={riseChild} className="reveal flex gap-3.5">
                 <span className="glass-lite flex size-10 shrink-0 items-center justify-center rounded-full text-mark">
                   <Icon size={18} />
@@ -71,10 +65,11 @@ export function Routine() {
                   <p className="mt-1 text-[13px] leading-relaxed text-foreground-muted">{body}</p>
                 </div>
               </motion.li>
-            ))}
+              );
+            })}
           </motion.ul>
           <p className="mt-7 text-[11.5px] text-foreground-subtle">
-            Routines are guidance, not medical advice. Always check the product label.
+            {t.routine.note}
           </p>
         </div>
 
@@ -88,6 +83,8 @@ export function Routine() {
 
 /** The interactive Today card: week strip, progress ring, tasks, and a reminder that slides in. */
 function TodayCard() {
+  const { t } = useLocale();
+  const r = t.routine;
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -20% 0px" });
   const reduce = useReducedMotion();
@@ -123,7 +120,7 @@ function TodayCard() {
   const total = TASKS.length;
   const count = done.length;
   const next = TASKS.find((t) => !done.includes(t.id));
-  const status = next ? `Next up: ${next.product} · ${next.slot === "morning" ? "Morning" : "Evening"}` : "All done. Your skin thanks you.";
+  const status = next ? fmt(r.nextUp, { product: r.products[next.product], slot: r[next.slot] }) : r.allDone;
 
   return (
     <div ref={ref} className="relative pt-24 sm:pt-12">
@@ -131,8 +128,8 @@ function TodayCard() {
         {/* Header: title, status and the day's progress ring. */}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground-subtle">Thursday</p>
-            <h3 className="mt-1 font-display text-[24px] font-semibold text-heading">Today’s tasks</h3>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground-subtle">{r.weekday}</p>
+            <h3 className="mt-1 font-display text-[24px] font-semibold text-heading">{r.today}</h3>
             <motion.p
               key={status}
               className="mt-1 text-[12.5px] text-foreground-muted"
@@ -146,8 +143,8 @@ function TodayCard() {
         </div>
 
         {/* Week strip. */}
-        <ol className="mt-5 grid grid-cols-7 gap-1.5" aria-label="This week">
-          {WEEK.map((d, i) => {
+        <ol className="mt-5 grid grid-cols-7 gap-1.5" aria-label={r.thisWeek}>
+          {r.week.map((d, i) => {
             const isToday = i === TODAY;
             const past = i < TODAY;
             return (
@@ -172,7 +169,7 @@ function TodayCard() {
           <div key={slot} className="mt-5">
             <p className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground-muted">
               {slot === "morning" ? <SunIcon size={14} className="text-mark" /> : <MoonIcon size={14} className="text-mark" />}
-              {slot === "morning" ? "Morning" : "Evening"}
+              {r[slot]}
             </p>
             <ul className="mt-2 space-y-2">
               {TASKS.filter((t) => t.slot === slot).map((t) => (
@@ -188,7 +185,7 @@ function TodayCard() {
         {reminder && !done.includes(REMINDER_TASK) && (
           <motion.div
             role="status"
-            className="liquid-glass absolute left-1 right-1 top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] p-2.5 sm:left-16 sm:right-2 sm:flex-nowrap"
+            className="liquid-glass absolute inset-x-1 top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] p-2.5 sm:start-16 sm:end-2 sm:flex-nowrap"
             initial={{ opacity: 0, y: -18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.97 }}
@@ -197,22 +194,22 @@ function TodayCard() {
               <BellIcon size={17} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12.5px] font-semibold text-heading">Time for your evening routine</p>
-              <p className="truncate text-[11.5px] text-foreground-muted">Niacinamide Serum · now</p>
+              <p className="truncate text-[12.5px] font-semibold text-heading">{r.reminder}</p>
+              <p className="truncate text-[11.5px] text-foreground-muted">{fmt(r.reminderBody, { product: r.products.serum })}</p>
             </div>
             <div className="flex w-full gap-2 sm:w-auto">
               <button
                 type="button"
                 onClick={snooze}
                 className="glass-lite flex-1 shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-heading transition-transform active:scale-[0.97]">
-                Snooze 15 min
+                {r.snooze}
               </button>
               <button
                 type="button"
                 onClick={() => toggle(REMINDER_TASK)}
-                aria-label="Mark Niacinamide Serum as done"
+                aria-label={fmt(r.markDone, { product: r.products.serum })}
                 className="btn-primary flex flex-1 shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-transform active:scale-[0.97]">
-                <CheckIcon size={12} /> Done
+                <CheckIcon size={12} /> {r.done}
               </button>
             </div>
           </motion.div>
@@ -223,14 +220,16 @@ function TodayCard() {
 }
 
 function TaskRow({ task, checked, onToggle }: { task: (typeof TASKS)[number]; checked: boolean; onToggle: () => void }) {
-  const slot = task.slot === "morning" ? "morning" : "evening";
+  const { t } = useLocale();
+  const r = t.routine;
+  const product = r.products[task.product];
   return (
     <li>
       <button
         type="button"
         onClick={onToggle}
         aria-pressed={checked}
-        aria-label={`${checked ? "Mark as not done" : "Mark as done"}: ${task.product}, ${slot}`}
+        aria-label={fmt(checked ? r.toggleUndone : r.toggleDone, { product, slot: r[task.slot] })}
         className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-start transition-colors duration-300 ${
           checked ? "border-mark/25 bg-highlight/70" : "border-line bg-surface/70 hover:bg-surface dark:bg-surface/50"
         }`}>
@@ -240,9 +239,9 @@ function TaskRow({ task, checked, onToggle }: { task: (typeof TASKS)[number]; ch
         <span className="min-w-0 flex-1">
           <span
             className={`block truncate text-[13.5px] font-semibold ${checked ? "text-foreground-muted line-through decoration-mark/40" : "text-heading"}`}>
-            {task.product}
+            {product}
           </span>
-          <span className="block text-[11.5px] text-foreground-subtle">{task.kind}</span>
+          <span className="block text-[11.5px] text-foreground-subtle">{r.kinds[task.product]}</span>
         </span>
         {/* The check fills like the app's water fill. */}
         <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-mark/40">
@@ -271,10 +270,11 @@ function TaskRow({ task, checked, onToggle }: { task: (typeof TASKS)[number]; ch
 }
 
 function ProgressRing({ done, total }: { done: number; total: number }) {
+  const { t } = useLocale();
   const r = 26;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative size-[68px] shrink-0" role="img" aria-label={`${done} of ${total} routine steps done today`}>
+    <div className="relative size-[68px] shrink-0" role="img" aria-label={fmt(t.routine.ring, { done, total })}>
       <svg viewBox="0 0 64 64" className="size-full -rotate-90">
         <circle cx="32" cy="32" r={r} fill="none" stroke="currentColor" strokeWidth="6" className="text-mark/12" />
         <motion.circle

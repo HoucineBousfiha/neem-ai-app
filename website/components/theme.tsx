@@ -3,8 +3,10 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import { THEME_KEY } from "@/lib/head-scripts";
+import { dirOf } from "@/lib/i18n";
 
 import { MonitorIcon, MoonIcon, SunIcon } from "./icons";
+import { useLocale } from "./locale";
 
 // Light, Dark or System, like the app's Appearance setting. The choice is kept in localStorage;
 // themeScript (lib/head-scripts.ts) applies it before the first paint.
@@ -34,15 +36,18 @@ function setTheme(theme: Theme) {
   listeners.forEach((l) => l());
 }
 
-const OPTIONS: { value: Theme; label: string; Icon: typeof SunIcon }[] = [
-  { value: "system", label: "System", Icon: MonitorIcon },
-  { value: "light", label: "Light", Icon: SunIcon },
-  { value: "dark", label: "Dark", Icon: MoonIcon },
+const OPTIONS: { value: Theme; Icon: typeof SunIcon }[] = [
+  { value: "system", Icon: MonitorIcon },
+  { value: "light", Icon: SunIcon },
+  { value: "dark", Icon: MoonIcon },
 ];
 
 /** Segmented glass control: System · Light · Dark. The options share the track equally (it may stretch
  * to full width, as in the mobile menu), so the pill, a third of the track, always lines up. */
 export function ThemeSwitcher() {
+  const { locale, t } = useLocale();
+  // The pill slides toward the end edge: leftward in Arabic.
+  const step = dirOf(locale) === "rtl" ? -100 : 100;
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
 
   // On System, follow the device when it switches between light and dark.
@@ -57,13 +62,13 @@ export function ThemeSwitcher() {
   const index = OPTIONS.findIndex((o) => o.value === theme);
 
   return (
-    <div role="radiogroup" aria-label="Appearance" className="glass-lite relative flex rounded-full p-1">
+    <div role="radiogroup" aria-label={t.theme.appearance} className="glass-lite relative flex rounded-full p-1">
       <span
         aria-hidden="true"
-        className="btn-primary absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.5,1)]"
-        style={{ transform: `translateX(${index * 100}%)` }}
+        className="btn-primary absolute top-1 bottom-1 start-1 w-[calc((100%-8px)/3)] rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.5,1)]"
+        style={{ transform: `translateX(${index * step}%)` }}
       />
-      {OPTIONS.map(({ value, label, Icon }) => {
+      {OPTIONS.map(({ value, Icon }) => {
         const selected = value === theme;
         return (
           <button
@@ -75,7 +80,7 @@ export function ThemeSwitcher() {
               selected ? "text-on-brand" : "text-foreground-muted hover:text-heading"
             }`}>
             <Icon size={14} />
-            {label}
+            {t.theme[value]}
           </button>
         );
       })}

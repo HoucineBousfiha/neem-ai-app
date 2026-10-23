@@ -16,6 +16,8 @@ const MESSAGES = {
   simulation_in_progress: "simulationFlow.errors.inProgress",
   daily_limit: "simulationFlow.errors.dailyLimit",
   attempt_limit: "simulationFlow.errors.attemptLimit",
+  read_limit: "simulationFlow.errors.readLimit",
+  ai_paused: "simulationFlow.errors.aiPaused",
   product_not_usable: "simulationFlow.errors.productNotUsable",
   no_face_model: "simulationFlow.errors.noFaceModel",
 } as const;
@@ -29,12 +31,27 @@ export function flowErrorMessage(err: unknown) {
   return "simulationFlow.errors.generic";
 }
 
+// Limits that say when the next slot frees up.
+const MESSAGES_AT = {
+  daily_limit: "simulationFlow.errors.dailyLimitAt",
+  read_limit: "simulationFlow.errors.readLimitAt",
+} as const;
+
+/** What went wrong, in the app language; a limit says when to try again when the server knows. */
+export function flowErrorText(t: TFunction, err: unknown) {
+  const code = err instanceof ApiError ? err.code : null;
+  const nextAt = code && code in MESSAGES_AT ? (err as ApiError).details.nextAt : null;
+  return typeof nextAt === "string"
+    ? t(MESSAGES_AT[code as keyof typeof MESSAGES_AT], { when: allowanceWhen(t, nextAt) })
+    : t(flowErrorMessage(err));
+}
+
+/** No use trying again at once: a limit for the next hours, or the AI is switched off for now. */
+export const isTryLater = (err: unknown) => err instanceof ApiError && !!err.code && (err.code in MESSAGES_AT || err.code === "ai_paused");
+
 /** Shows what went wrong, in the app language; the screen stays as it was so the user can try again. */
 export function alertFlowError(t: TFunction, err: unknown, area: string) {
   if (!(err instanceof ApiError) || err.status >= 500) console.warn(`Simulation flow (${area}) failed:`, err);
-  // The daily limit says when the next simulation frees up.
-  const nextAt = err instanceof ApiError && err.code === "daily_limit" ? err.details.nextAt : null;
-  const message =
-    typeof nextAt === "string" ? t("simulationFlow.errors.dailyLimitAt", { when: allowanceWhen(t, nextAt) }) : t(flowErrorMessage(err));
-  Alert.alert(t("simulationFlow.errors.title"), message, [{ text: t("simulation.ok") }]);
+  const paused = err instanceof ApiError && err.code === "ai_paused";
+  Alert.alert(t(paused ? "simulationFlow.errors.pausedTitle" : "simulationFlow.errors.title"), flowErrorText(t, err), [{ text: t("simulation.ok") }]);
 }

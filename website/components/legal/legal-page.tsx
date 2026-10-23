@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Footer } from "@/components/footer";
 import { Backdrop } from "@/components/landing/parts";
 import { Navbar } from "@/components/navbar";
+import { Rich } from "@/components/rich";
+import { fmt, formatDate, getDict, localeHref, type Locale } from "@/lib/i18n";
 import { images } from "@/lib/imagekit";
 import { legal } from "@/lib/site";
 
@@ -10,26 +12,36 @@ import { TableOfContents } from "./toc";
 
 export type LegalSection = { id: string; title: string; content: React.ReactNode };
 
-/**
- * A legal document: a quiet header over the leaves, a sticky glass table of contents, and the text
- * on a solid surface (glass never sits behind long body text).
- */
-export function LegalPage({
-  eyebrow,
-  title,
-  intro,
-  highlights,
-  sections,
-  effectiveDate = true,
-}: {
+/** One legal or help document in one language (content/legal/<page>/<locale>.tsx). */
+export type LegalDoc = {
+  metaTitle: string;
+  metaDescription: string;
   eyebrow: string;
   title: string;
   intro: React.ReactNode;
   highlights?: { title: string; body: string }[];
   sections: LegalSection[];
+};
+
+/**
+ * A legal document: a quiet header over the leaves, a sticky glass table of contents, and the text
+ * on a solid surface (glass never sits behind long body text).
+ */
+export function LegalPage({
+  locale,
+  path,
+  doc: { eyebrow, title, intro, highlights, sections },
+  effectiveDate = true,
+}: {
+  locale: Locale;
+  /** The page's language-free path, for the link to its English version. */
+  path: string;
+  doc: LegalDoc;
   /** Agreements show when they take effect; help pages only their last update. */
   effectiveDate?: boolean;
 }) {
+  const t = getDict(locale);
+  const updated = fmt(t.legal.lastUpdated, { date: formatDate(locale, legal.lastUpdated) });
   return (
     <>
       <Navbar />
@@ -45,16 +57,33 @@ export function LegalPage({
             </h1>
             <div className="mt-5 max-w-[620px] text-[16px] leading-relaxed text-foreground-muted">{intro}</div>
             <div className="mt-7 flex flex-wrap gap-2.5 text-[12.5px]">
-              <span className="glass-lite rounded-full px-3.5 py-1.5 font-medium text-heading">Last updated {legal.lastUpdated}</span>
+              <span className="glass-lite rounded-full px-3.5 py-1.5 font-medium text-heading">{updated}</span>
               {effectiveDate && (
-                <span className="glass-lite rounded-full px-3.5 py-1.5 font-medium text-foreground-muted">Effective {legal.effectiveDate}</span>
+                <span className="glass-lite rounded-full px-3.5 py-1.5 font-medium text-foreground-muted">
+                  {fmt(t.legal.effective, { date: legal.effectiveDate })}
+                </span>
               )}
             </div>
+            {/* A translation: the English text prevails, one tap away. */}
+            {t.legal.translation && (
+              <p className="mt-5 max-w-[620px] text-[13px] leading-relaxed text-foreground-subtle">
+                <Rich
+                  text={t.legal.translation}
+                  tags={{
+                    link: (text) => (
+                      <Link href={path} hrefLang="en" className="font-medium text-mark underline underline-offset-2">
+                        {text}
+                      </Link>
+                    ),
+                  }}
+                />
+              </p>
+            )}
           </div>
         </header>
 
         {highlights && (
-          <section aria-label="At a glance" className="mx-auto max-w-[1180px] px-6">
+          <section aria-label={t.legal.atAGlance} className="mx-auto max-w-[1180px] px-6">
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {highlights.map((h) => (
                 <li key={h.title} className="glass glass-sheen rounded-[24px] p-5">
@@ -84,16 +113,16 @@ export function LegalPage({
               </section>
             ))}
             <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8 text-[13px]">
-              <span className="text-foreground-subtle">Last updated {legal.lastUpdated}</span>
-              <span className="flex gap-5">
-                <Link href="/terms" className="!no-underline">
-                  Terms of Service
+              <span className="text-foreground-subtle">{updated}</span>
+              <span className="flex flex-wrap gap-5">
+                <Link href={localeHref(locale, "/terms")} className="!no-underline">
+                  {t.footer.terms}
                 </Link>
-                <Link href="/privacy" className="!no-underline">
-                  Privacy Policy
+                <Link href={localeHref(locale, "/privacy")} className="!no-underline">
+                  {t.footer.privacy}
                 </Link>
-                <Link href="/support" className="!no-underline">
-                  Help &amp; Support
+                <Link href={localeHref(locale, "/support")} className="!no-underline">
+                  {t.footer.support}
                 </Link>
               </span>
             </div>

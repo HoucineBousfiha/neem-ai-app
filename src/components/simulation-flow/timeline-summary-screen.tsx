@@ -3,18 +3,19 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { I18nManager, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FacePreview, PreviewEyeButton } from "@/components/free-simulation/face-preview";
 import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
-import { GlassSurface } from "@/components/glass/glass-surface";
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { openAiReport } from "@/lib/ai-report";
+import { usePlus } from "@/lib/purchases";
 import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { frameSources, lockedFrames, simulationGeometry, summaryFor } from "@/lib/simulation-frames";
@@ -62,6 +63,7 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
   const [timelineHeight, setTimelineHeight] = useState(0);
   // The day opened full screen with the eye.
   const [preview, setPreview] = useState<{ source: ImageSource; label: string } | null>(null);
+  const plus = usePlus();
   const viewport = useWindowDimensions();
 
   // Opened from a link or after a reload there is no history: go to the previous step instead.
@@ -201,6 +203,29 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
               </Text>
             </View>
           </GlassSurface>
+          {/* Detailed insights (Neem Plus): each concern, day by day. Neem Free sees the lock and the plans. */}
+          {simulation?.planned && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("insights.open")}
+              accessibilityHint={plus ? t("insights.openHint") : t("timelineSummary.lockedHint")}
+              onPress={() => router.push(plus ? { pathname: "/simulate/insights", params: { simulationId: simulation.id } } : "/paywall")}
+              className={`mt-2 h-11 flex-row items-center gap-2.5 rounded-full px-4 ${GLASS_LITE}`}
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            >
+              <SymbolView name={{ ios: "chart.bar.doc.horizontal", android: "insights" }} size={18} tintColor={colors.mark} />
+              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="flex-1 text-left font-sans-medium text-[14px] text-heading">
+                {t("insights.open")}
+              </Text>
+              {!plus && <SymbolView name={{ ios: "lock.fill", android: "lock" }} size={14} tintColor={colors.foregroundMuted} />}
+              <SymbolView
+                name={{ ios: "chevron.right", android: "chevron_right" }}
+                size={13}
+                tintColor={colors.foregroundMuted}
+                style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+              />
+            </Pressable>
+          )}
         </Animated.View>
         {/* The day lines are written by AI: they can be reported from here. */}
         {simulation && (

@@ -14,6 +14,39 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * No answer within the time allowed. A TypeError, like fetch's own "no connection" error, so every
+ * screen shows it the same way (check your connection, Try again). Resending is safe: the slow
+ * calls are idempotent (request ids, cached readings).
+ */
+export class RequestTimeout extends TypeError {}
+
+/** Most calls answer in well under a second; this long means the connection is failing. */
+const DEFAULT_TIMEOUT_MS = 20_000;
+/** AI readings (product, skin, relevance): the server reads with a model for up to about a minute. */
+export const READING_TIMEOUT_MS = 90_000;
+
+/** Aborts after `ms`, or when `outer` aborts; `timedOut` tells the two apart. */
+export function timeoutSignal(ms: number, outer?: AbortSignal | null) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, ms);
+  const forward = () => controller.abort();
+  outer?.addEventListener("abort", forward, { once: true });
+  if (outer?.aborted) controller.abort();
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    clear: () => {
+      clearTimeout(timer);
+      outer?.removeEventListener("abort", forward);
+    },
+  };
+}
+
 // When the app's requests last failed for lack of a connection (null once one gets an answer).
 let offlineSince: number | null = null;
 
@@ -35,13 +68,16 @@ export function useApi() {
   });
 
   return useCallback(
-    async (path: `/api/${string}`, init: Omit<RequestInit, "body"> & { json?: unknown } = {}) => {
-      const { json, headers, ...rest } = init;
+    async (path: `/api/${string}`, init: Omit<RequestInit, "body"> & { json?: unknown; timeoutMs?: number } = {}) => {
+      const { json, headers, timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...rest } = init;
       const token = await getTokenRef.current();
+      // A request on a failing connection can otherwise wait forever, with the screen waiting on it.
+      const timeout = timeoutSignal(timeoutMs, signal);
       let response: Response;
       try {
         response = await fetch(path, {
           ...rest,
+          signal: timeout.signal,
           headers: {
             ...(json !== undefined && { "Content-Type": "application/json" }),
             ...(token && { Authorization: `Bearer ${token}` }),
@@ -50,9 +86,12 @@ export function useApi() {
           body: json !== undefined ? JSON.stringify(json) : undefined,
         });
       } catch (err) {
+        if (timeout.timedOut()) throw new RequestTimeout(`${init.method ?? "GET"} ${path} timed out after ${timeoutMs} ms`);
         // No answer at all: the connection is down (fetch rejects with a TypeError then).
         if (err instanceof TypeError) offlineSince ??= Date.now();
         throw err;
+      } finally {
+        timeout.clear();
       }
       // Any answer, even an error, means the server is reachable again.
       offlineSince = null;

@@ -24,7 +24,10 @@ const PACE: Record<"fast" | "medium" | "slow", Record<GeneratedDay, number>> = {
   slow: { 30: 0.25, 60: 0.6, 90: 1 },
 };
 
-const CONCERN_PACE: Record<SkinConcern, keyof typeof PACE> = {
+export type Pace = keyof typeof PACE;
+
+/** How quickly a concern's appearance tends to respond (shown in the timeline insights too). */
+export const CONCERN_PACE: Record<SkinConcern, Pace> = {
   excess_oil: "fast",
   dryness: "fast",
   flaking: "fast",

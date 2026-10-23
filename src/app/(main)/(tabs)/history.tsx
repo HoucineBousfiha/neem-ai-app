@@ -1,4 +1,5 @@
-import { Image, type ImageSource } from "expo-image";
+import type { ImageSource } from "expo-image";
+import { Image } from "@/components/app-image";
 import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";

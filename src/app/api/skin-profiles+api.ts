@@ -1,5 +1,5 @@
 import { authenticate, unauthorized } from "@/lib/server/clerk";
-import { error, jsonBody, localeOf, noStore, providerFailure } from "@/lib/server/http";
+import { error, jsonBody, localeOf, noStore, providerFailure, readBlocked } from "@/lib/server/http";
 import { createSkinProfile, parseDescribeRequest } from "@/lib/server/skin-profiles";
 
 /**
@@ -16,6 +16,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await createSkinProfile(userId, { ...input, locale: localeOf(body?.locale) });
+    if ("error" in result && (result.error === "read_limit" || result.error === "ai_paused")) return readBlocked(result.error, result.nextAt);
     if ("error" in result) return error(result.error, result.error === "account_not_ready" ? 409 : 422);
     return Response.json(result.profile, { status: 201, headers: noStore });
   } catch (err) {

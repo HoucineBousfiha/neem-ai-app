@@ -28,7 +28,7 @@ import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
 import { AnalysisLoader } from "./analysis-loader";
-import { alertFlowError, flowErrorMessage } from "./flow-errors";
+import { alertFlowError, flowErrorText, isTryLater } from "./flow-errors";
 import { ProductCard, ReportLink, SecondaryButton, SectionTitle, StatusPill } from "./parts";
 
 /** "Good match" and friends, from the 0–10 relevance score. */
@@ -197,7 +197,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
                 <GlassSurface radius={22} className="mt-5 items-center px-6 py-6">
                   <SymbolView name={{ ios: "exclamationmark.triangle", android: "warning" }} size={26} tintColor={colors.mark} />
                   <Text maxFontSizeMultiplier={1.3} className="mt-3 text-center font-sans text-[15px] leading-[22px] text-foreground">
-                    {t(flowErrorMessage(failure))}
+                    {flowErrorText(t, failure)}
                   </Text>
                 </GlassSurface>
               </Animated.View>
@@ -320,7 +320,10 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
         </ScrollView>
 
         <View className="gap-3" style={{ paddingHorizontal: STEP_PADDING_X, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
-          {failure !== null ? (
+          {isTryLater(failure) ? (
+            // Reading again now would be refused the same way: only the way back.
+            <SecondaryButton label={t("simulationFlow.back")} onPress={retake} />
+          ) : failure !== null ? (
             <>
               <PrimaryButton label={t("simulationFlow.tryAgain")} onPress={() => void analyze()} />
               <SecondaryButton label={t("scanProduct.retake")} onPress={retake} />

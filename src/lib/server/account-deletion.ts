@@ -3,6 +3,7 @@ import { eq, inArray, like } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
+  aiReads,
   assistantActions,
   assistantConversations,
   assistantMessages,
@@ -19,6 +20,7 @@ import {
   skinProfiles,
   users,
 } from "@/db/schema";
+import { unlinkUserEvents } from "@/lib/server/events";
 import { deleteFolder, userFolder } from "@/lib/server/imagekit";
 
 // Deleting an account removes everything that belongs to the user. Only `free_credit_claims`
@@ -50,8 +52,10 @@ export async function deleteUserRows(userId: string) {
     db.delete(productScans).where(eq(productScans.userId, userId)),
     db.delete(skinProfiles).where(eq(skinProfiles.userId, userId)),
     db.delete(entitlements).where(eq(entitlements.userId, userId)),
+    db.delete(aiReads).where(eq(aiReads.userId, userId)),
     db.delete(referenceInventories).where(userInventories(userId)),
     db.delete(users).where(eq(users.id, userId)),
+    unlinkUserEvents(userId),
   ]);
 }
 

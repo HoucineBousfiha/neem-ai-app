@@ -1,6 +1,6 @@
 import { useUser } from "@clerk/expo";
 import * as Sentry from "@sentry/react-native";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";

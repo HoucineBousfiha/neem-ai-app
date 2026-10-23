@@ -3,7 +3,7 @@ import { authenticate, unauthorized } from "@/lib/server/clerk";
 import { error, noStore } from "@/lib/server/http";
 import { getSimulation, parseWidths, unlockSimulation } from "@/lib/server/simulations";
 
-const STATUS = { not_found: 404, plus_required: 402, not_finished: 409, simulation_in_progress: 409 } as const;
+const STATUS = { not_found: 404, plus_required: 402, not_finished: 409, simulation_in_progress: 409, ai_paused: 503 } as const;
 
 /**
  * Neem Plus unlocks the free simulation's full timeline: queues its locked days (Day 30 and 60)

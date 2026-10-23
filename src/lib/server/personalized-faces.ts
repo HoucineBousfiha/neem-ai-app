@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { faceModels, personalizedFaces, referenceInventories, skinProfiles, users, type PersonalizedFace, type SkinProfileRow } from "@/db/schema";
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { inngest, personalizedFaceRequested } from "@/inngest/client";
+import { getAppConfig } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
 import { copyFile, downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import { EDIT_INPUT, editImage, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, ProviderError, structuredResponse, type Usage } from "@/lib/server/openai";
@@ -34,9 +35,6 @@ export const PERSONALIZE_ATTEMPTS = 2;
  * until the end, for about 170 more output tokens (~$0.005).
  */
 const PREVIEW_PARTIALS = 2;
-/** Different skin states one user can have rendered per rolling day (each is a paid edit). */
-const DAILY_CAP = 30;
-
 /** Same photo and same concerns (in any order) → same key. */
 export function faceKey(referenceImagePath: string, concerns: ProfileConcern[]) {
   const normalized = [...concerns]
@@ -91,7 +89,8 @@ export async function requestPersonalizedFace(
         gte(personalizedFaces.createdAt, sql`now() - interval '1 day'`),
       ),
     );
-  const overCap = today >= DAILY_CAP;
+  // Different skin states one user can have rendered per rolling day (each is a paid edit).
+  const overCap = today >= (await getAppConfig()).dayZeroDailyCap;
   const outcome = reused
     ? { status: "ready" as const, imagePath: reused.imagePath, check: reused.check, errorCode: null, previewPath: null }
     : { status: overCap ? ("failed" as const) : ("pending" as const), errorCode: overCap ? "daily_limit" : null, previewPath: null };

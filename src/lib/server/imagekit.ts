@@ -133,6 +133,59 @@ export async function fileDetails(fileId: string) {
   return { path: file.filePath.replace(/^\//, ""), size: file.size, fileType: file.fileType ?? null, width: file.width ?? null, height: file.height ?? null };
 }
 
+/**
+ * Deletes one file, with every version ImageKit kept of it; a missing file counts as deleted.
+ * ImageKit deletes by id, so the file is looked up in its folder by name first.
+ */
+export async function deleteFile(path: string) {
+  const { privateKey } = config();
+  const filePath = `/${path.replace(/^\//, "")}`;
+  const slash = filePath.lastIndexOf("/");
+  const query = new URLSearchParams({
+    path: filePath.slice(0, slash) || "/",
+    searchQuery: `name = ${JSON.stringify(filePath.slice(slash + 1))}`,
+    fileType: "all",
+  });
+  const list = await fetch(`https://api.imagekit.io/v1/files?${query}`, {
+    headers: { Authorization: basicAuth(privateKey) },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!list.ok) throw new Error(`ImageKit file lookup failed: ${list.status}`);
+  const files = (await list.json()) as { fileId: string; filePath: string }[];
+  for (const file of files.filter((f) => f.filePath === filePath)) {
+    const response = await fetch(`https://api.imagekit.io/v1/files/${file.fileId}`, {
+      method: "DELETE",
+      headers: { Authorization: basicAuth(privateKey) },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok && response.status !== 404) throw new Error(`ImageKit file delete failed: ${response.status}`);
+  }
+}
+
+/** One page of files matching an ImageKit search query (e.g. `path : "/neem/" AND createdAt < "1d"`). */
+export async function searchFiles(searchQuery: string, skip: number, limit: number) {
+  const { privateKey } = config();
+  const query = new URLSearchParams({ searchQuery, skip: String(skip), limit: String(limit) });
+  const response = await fetch(`https://api.imagekit.io/v1/files?${query}`, {
+    headers: { Authorization: basicAuth(privateKey) },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) throw new Error(`ImageKit file search failed: ${response.status}`);
+  const files = (await response.json()) as { fileId: string; filePath: string }[];
+  return files.map((f) => ({ fileId: f.fileId, path: f.filePath.replace(/^\//, "") }));
+}
+
+/** Deletes one file by its ImageKit id; a missing file counts as deleted. */
+export async function deleteFileById(fileId: string) {
+  const { privateKey } = config();
+  const response = await fetch(`https://api.imagekit.io/v1/files/${fileId}`, {
+    method: "DELETE",
+    headers: { Authorization: basicAuth(privateKey) },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok && response.status !== 404) throw new Error(`ImageKit file delete failed: ${response.status}`);
+}
+
 /** Deletes a folder and everything in it; a missing folder counts as deleted. */
 export async function deleteFolder(path: string) {
   const { privateKey } = config();

@@ -4,6 +4,8 @@ import { animate, motion, useInView, useMotionValue, useMotionValueEvent, useRed
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+import { useLocale } from "@/components/locale";
+import { fmt } from "@/lib/i18n";
 import { images } from "@/lib/imagekit";
 
 const STOPS = [0, 30, 60, 90];
@@ -16,9 +18,11 @@ const CROP = "object-cover object-[50%_28%]";
 /**
  * "See Day 0 – 90": a small timeline that plays on its own. The face (the app's aligned Day 0 and
  * Day 90 faces, crossfaded between) changes as the thumb travels the track, resting at each stop.
- * Plays only while on screen; with Reduce Motion it shows Day 90, still.
+ * Plays only while on screen; with Reduce Motion it shows Day 90, still. The track runs from the start
+ * edge, so right to left in Arabic.
  */
 export function DayPreview() {
+  const { t } = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "0px 0px -10% 0px" });
   const reduce = useReducedMotion();
@@ -50,7 +54,7 @@ export function DayPreview() {
           <Image src={images.faceDay90} alt="" fill sizes="160px" className={CROP} />
         </motion.div>
         <span className="absolute inset-x-0 bottom-1.5 mx-auto w-max rounded-full border border-white/70 bg-white/60 px-2 py-0.5 text-[10px] font-semibold text-[#0B3A24] tabular-nums backdrop-blur-md">
-          Day {shown}
+          {fmt(t.day, { n: shown })}
         </span>
       </div>
 
@@ -58,29 +62,32 @@ export function DayPreview() {
       <div className="mx-auto mt-5 w-[88%]">
         <div className="relative h-4">
           <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-mark/15" />
-          <motion.div className="absolute inset-x-0 top-1/2 h-[3px] origin-left -translate-y-1/2 rounded-full bg-mark" style={{ scaleX: fill }} />
+          <motion.div
+            className="absolute inset-x-0 top-1/2 h-[3px] origin-left -translate-y-1/2 rounded-full bg-mark rtl:origin-right"
+            style={{ scaleX: fill }}
+          />
           {STOPS.map((d, i) => (
             <span
               key={d}
-              className={`absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-300 ${
+              className={`absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-300 rtl:translate-x-1/2 ${
                 i <= stop ? "bg-mark" : "bg-mark/30"
               }`}
-              style={{ left: `${(d / 90) * 100}%` }}
+              style={{ insetInlineStart: `${(d / 90) * 100}%` }}
             />
           ))}
           <motion.span
-            className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark shadow-[0_2px_8px_rgba(11,58,36,0.4)] ring-[3px] ring-[var(--surface)]"
-            style={{ left: thumb }}
+            className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark shadow-[0_2px_8px_rgba(11,58,36,0.4)] ring-[3px] ring-[var(--surface)] rtl:translate-x-1/2"
+            style={{ insetInlineStart: thumb }}
           />
         </div>
         <div className="relative mt-1.5 h-4">
           {STOPS.map((d, i) => (
             <span
               key={d}
-              className={`absolute -translate-x-1/2 text-[10.5px] font-semibold tabular-nums transition-colors duration-300 ${
+              className={`absolute -translate-x-1/2 text-[10.5px] font-semibold tabular-nums transition-colors duration-300 rtl:translate-x-1/2 ${
                 i === stop ? "text-mark" : "text-foreground-subtle"
               }`}
-              style={{ left: `${(d / 90) * 100}%` }}>
+              style={{ insetInlineStart: `${(d / 90) * 100}%` }}>
               {d}
             </span>
           ))}

@@ -217,7 +217,7 @@ function TypingText({ text, onDone }: { text: string; onDone: () => void }) {
 }
 
 const failedKey = (code: string) =>
-  code === "unanswered" || code === "network" || code === "ai_unavailable" || code === "daily_limit" ? code : "generic";
+  code === "unanswered" || code === "network" || code === "ai_unavailable" || code === "daily_limit" || code === "ai_paused" ? code : "generic";
 
 /**
  * A plain message from Neem, outside the stored conversation (the welcome). With `onTyped` it is

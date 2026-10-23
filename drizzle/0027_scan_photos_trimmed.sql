@@ -1,0 +1,1 @@
+ALTER TABLE "product_scans" ADD COLUMN "photos_trimmed_at" timestamp with time zone;

@@ -4,17 +4,14 @@ import { AnimatePresence, motion, type MotionValue, motionValue, useMotionValueE
 import Image from "next/image";
 import { useRef, useState } from "react";
 
+import { useLocale } from "@/components/locale";
+import { fmt } from "@/lib/i18n";
 import { imageKitUrl, images } from "@/lib/imagekit";
 
 // The app's welcome faces (1024×1229), Day 0 and Day 90 aligned pixel for pixel. Days in between
 // are a crossfade of the two, like the app's viewer between neighbouring frames. An illustration,
-// not a user's result.
-const STOPS = [
-  { day: 0, label: "Day 0", note: "Your starting point" },
-  { day: 30, label: "Day 30", note: "Redness starts to calm" },
-  { day: 60, label: "Day 60", note: "Fewer active breakouts" },
-  { day: 90, label: "Day 90", note: "Clearer, more even tone" },
-];
+// not a user's result. Each stage's note: showcase.stops in lib/i18n/dict.
+const STOPS = [0, 30, 60, 90];
 
 // Same crop everywhere (viewer, loupe, thumbnails) so the faces line up.
 const CROP = "object-cover object-[50%_32%]";
@@ -29,6 +26,7 @@ const NO_SCROLL = motionValue(0);
  * with a mouse shows a glass loupe that magnifies the skin.
  */
 export function TimelineViewer({ scrollProgress }: { scrollProgress?: MotionValue<number> }) {
+  const { t } = useLocale();
   const [day, setDay] = useState(0);
   const [manual, setManual] = useState(false);
   const current = Math.round(day / 30);
@@ -51,10 +49,10 @@ export function TimelineViewer({ scrollProgress }: { scrollProgress?: MotionValu
         {/* Day counter */}
         <div className="flex items-end justify-between">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.16em] text-[#B9CC9F] uppercase">Simulation timeline</p>
+            <p className="text-[11px] font-semibold tracking-[0.16em] text-[#B9CC9F] uppercase">{t.showcase.timeline}</p>
             <p className="mt-1 font-display text-[40px] leading-none font-semibold text-[#F5F2E7] tabular-nums">
-              Day {Math.round(day)}
-              <span className="ms-1.5 font-sans text-[13px] font-medium text-[#F5F2E7]/55">of 90</span>
+              {fmt(t.day, { n: Math.round(day) })}
+              <span className="ms-1.5 font-sans text-[13px] font-medium text-[#F5F2E7]/55">{t.showcase.of90}</span>
             </p>
           </div>
           <span className="mb-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-[#F5F2E7]/85 tabular-nums">
@@ -63,18 +61,18 @@ export function TimelineViewer({ scrollProgress }: { scrollProgress?: MotionValu
         </div>
 
         {/* The four stages on a rail that fills with time. */}
-        <ol className="relative mt-6 flex-1 space-y-2.5" aria-label="Simulation days">
-          <span aria-hidden="true" className="absolute top-7 bottom-7 left-[25px] w-[2px] rounded-full bg-white/12">
+        <ol className="relative mt-6 flex-1 space-y-2.5" aria-label={t.showcase.days}>
+          <span aria-hidden="true" className="absolute top-7 bottom-7 start-[25px] w-[2px] rounded-full bg-white/12">
             <span className="block w-full rounded-full bg-gradient-to-b from-[#B9CC9F] to-[#7FB08D]" style={{ height: `${(day / 90) * 100}%` }} />
           </span>
           {STOPS.map((stop, i) => {
             const active = i === current;
-            const reached = day >= stop.day - 0.5;
+            const reached = day >= stop - 0.5;
             return (
-              <li key={stop.day}>
+              <li key={stop}>
                 <button
                   type="button"
-                  onClick={() => choose(stop.day)}
+                  onClick={() => choose(stop)}
                   aria-pressed={active}
                   className={`relative flex w-full items-center gap-3.5 rounded-2xl p-1.5 pe-3 text-start transition-colors duration-300 ${
                     active ? "bg-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" : "hover:bg-white/6"
@@ -84,11 +82,13 @@ export function TimelineViewer({ scrollProgress }: { scrollProgress?: MotionValu
                       active ? "ring-2 ring-[#B9CC9F] ring-offset-2 ring-offset-[#14321F]" : reached ? "ring-1 ring-white/40" : "opacity-60 ring-1 ring-white/20"
                     }`}>
                     <Image src={images.faceDay0} alt="" fill sizes="80px" className={CROP} />
-                    <Image src={images.faceDay90} alt="" fill sizes="80px" className={CROP} style={{ opacity: stop.day / 90 }} />
+                    <Image src={images.faceDay90} alt="" fill sizes="80px" className={CROP} style={{ opacity: stop / 90 }} />
                   </span>
                   <span className="min-w-0">
-                    <span className={`block text-[13.5px] font-semibold ${active ? "text-[#F5F2E7]" : "text-[#F5F2E7]/75"}`}>{stop.label}</span>
-                    <span className={`block truncate text-[12px] ${active ? "text-[#F5F2E7]/75" : "text-[#F5F2E7]/45"}`}>{stop.note}</span>
+                    <span className={`block text-[13.5px] font-semibold ${active ? "text-[#F5F2E7]" : "text-[#F5F2E7]/75"}`}>
+                      {fmt(t.day, { n: stop })}
+                    </span>
+                    <span className={`block truncate text-[12px] ${active ? "text-[#F5F2E7]/75" : "text-[#F5F2E7]/45"}`}>{t.showcase.stops[i]}</span>
                   </span>
                 </button>
               </li>
@@ -102,6 +102,7 @@ export function TimelineViewer({ scrollProgress }: { scrollProgress?: MotionValu
 
 /** The face at `day`, with the glass loupe on hover. */
 function FaceViewer({ day, smooth }: { day: number; smooth: boolean }) {
+  const { t } = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   const [lens, setLens] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const fade = { opacity: day / 90, transition: smooth ? "opacity 600ms ease" : undefined };
@@ -121,14 +122,21 @@ function FaceViewer({ day, smooth }: { day: number; smooth: boolean }) {
       onPointerLeave={() => setLens(null)}
       className={`relative aspect-[4/5] overflow-hidden rounded-[22px] bg-[#EAE3D6] ${lens ? "cursor-none" : ""}`}>
       <Image src={images.faceDay0} alt="" fill sizes="(min-width: 1024px) 340px, 90vw" className={CROP} />
-      <Image src={images.faceDay90} alt={`Simulated skin on day ${Math.round(day)}`} fill sizes="(min-width: 1024px) 340px, 90vw" className={CROP} style={fade} />
+      <Image
+        src={images.faceDay90}
+        alt={fmt(t.showcase.alt, { n: Math.round(day) })}
+        fill
+        sizes="(min-width: 1024px) 340px, 90vw"
+        className={CROP}
+        style={fade}
+      />
 
       {/* Current stage, in glass over the photo. */}
-      <div className="pointer-events-none absolute top-3 left-3 rounded-full border border-white/60 bg-white/45 px-3 py-1 text-[12px] font-semibold text-[#0B3A24] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md">
-        {stop.label}
+      <div className="pointer-events-none absolute top-3 start-3 rounded-full border border-white/60 bg-white/45 px-3 py-1 text-[12px] font-semibold text-[#0B3A24] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md">
+        {fmt(t.day, { n: stop })}
       </div>
-      <div className="pointer-events-none absolute right-3 bottom-3 hidden rounded-full [@media(hover:hover)_and_(pointer:fine)]:block border border-white/50 bg-white/35 px-2.5 py-1 text-[10.5px] font-medium text-[#0B3A24]/80 backdrop-blur-md">
-        Hover to inspect the skin
+      <div className="pointer-events-none absolute end-3 bottom-3 hidden rounded-full [@media(hover:hover)_and_(pointer:fine)]:block border border-white/50 bg-white/35 px-2.5 py-1 text-[10.5px] font-medium text-[#0B3A24]/80 backdrop-blur-md">
+        {t.showcase.hover}
       </div>
 
       <AnimatePresence>

@@ -1,4 +1,4 @@
-// Server-only. The FCM message saying a simulation is ready, in the device's language. Imports use
+// Server-only. The FCM message saying a simulation is ready (or couldn't finish), in the device's language. Imports use
 // relative .ts paths, not "@/" aliases, so Node's test runner can load this file directly.
 import ar from "../../i18n/locales/ar.ts";
 import en from "../../i18n/locales/en.ts";
@@ -9,8 +9,9 @@ import type { FcmMessage } from "./fcm.ts";
 const STRINGS = { en: en.notifications, fr: fr.notifications, ar: ar.notifications };
 
 /** The push's text in the device's app language (English when it's unknown). */
-export function simulationReadyText(locale: string, productName: string | null) {
+export function simulationReadyText(locale: string, productName: string | null, failed = false) {
   const strings = STRINGS[locale as keyof typeof STRINGS] ?? STRINGS.en;
+  if (failed) return { title: strings.simulationFailedTitle, body: strings.simulationFailedBody };
   return {
     title: strings.simulationReadyTitle,
     body: productName ? strings.simulationReadyBody.replace("{{product}}", productName) : strings.simulationReadyBodyGeneric,
@@ -27,10 +28,10 @@ const READY_TTL_SECONDS = 24 * 60 * 60;
  */
 export function simulationReadyMessage(
   device: { token: string; platform: "ios" | "android"; locale: string },
-  simulation: { id: string; productName: string | null },
+  simulation: { id: string; productName: string | null; failed?: boolean },
 ): FcmMessage {
-  const { title, body } = simulationReadyText(device.locale, simulation.productName);
-  const data: SimulationReadyData = { type: "simulation-ready", simulationId: simulation.id };
+  const { title, body } = simulationReadyText(device.locale, simulation.productName, simulation.failed);
+  const data: SimulationReadyData = { type: "simulation-ready", simulationId: simulation.id, ...(simulation.failed && { failed: "1" as const }) };
 
   if (device.platform === "android") {
     return { token: device.token, data: { ...data, title, body }, android: { priority: "HIGH", ttl: `${READY_TTL_SECONDS}s` } };
@@ -42,7 +43,7 @@ export function simulationReadyMessage(
       headers: {
         "apns-push-type": "alert",
         "apns-priority": "10",
-        // One "ready" notice per simulation, even if it were sent twice.
+        // One notice per simulation, even if it were sent twice (a later "ready" replaces "couldn't finish").
         "apns-collapse-id": `simulation-${simulation.id}`,
       },
       payload: {

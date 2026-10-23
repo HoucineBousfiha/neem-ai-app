@@ -1,7 +1,7 @@
 import { isClerkAPIResponseError, useSSO } from "@clerk/expo";
 import { useSignInWithApple } from "@clerk/expo/apple";
 import * as Sentry from "@sentry/react-native";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";

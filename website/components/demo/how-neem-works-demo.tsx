@@ -2,8 +2,15 @@
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
+import { useLocale } from "@/components/locale";
+import { dirOf, type Locale } from "@/lib/i18n";
+
 import { buildDemoHtml } from "./demo-html";
+import { DEMO_STRINGS_AR } from "./demo-strings-ar";
 import { DEMO_STRINGS_EN } from "./demo-strings-en";
+import { DEMO_STRINGS_FR } from "./demo-strings-fr";
+
+const STRINGS: Record<Locale, Record<string, string>> = { en: DEMO_STRINGS_EN, fr: DEMO_STRINGS_FR, ar: DEMO_STRINGS_AR };
 
 // Dark mode follows the `dark` class on <html> (components/theme.tsx).
 function subscribeTheme(listener: () => void) {
@@ -16,10 +23,12 @@ const readDark = () => document.documentElement.classList.contains("dark");
 const readDarkOnServer = () => null;
 
 /**
- * The app's animated "How Neem works" tour (the same page the app shows), in a sandboxed frame.
- * It waits until it is scrolled into view to start, and pauses when it leaves.
+ * The app's animated "How Neem works" tour (the same page the app shows), in a sandboxed frame, in the
+ * page's language (right to left in Arabic). It waits until it is scrolled into view to start, and
+ * pauses when it leaves.
  */
 export function HowNeemWorksDemo({ className = "" }: { className?: string }) {
+  const { locale, t } = useLocale();
   const frame = useRef<HTMLIFrameElement>(null);
   const dark = useSyncExternalStore(subscribeTheme, readDark, readDarkOnServer);
 
@@ -27,8 +36,15 @@ export function HowNeemWorksDemo({ className = "" }: { className?: string }) {
     () =>
       dark === null
         ? null
-        : buildDemoHtml({ strings: DEMO_STRINGS_EN, dark, rtl: false, lang: "en", insets: { top: 20, bottom: 20 }, autoplay: false }),
-    [dark],
+        : buildDemoHtml({
+            strings: STRINGS[locale],
+            dark,
+            rtl: dirOf(locale) === "rtl",
+            lang: locale,
+            insets: { top: 20, bottom: 20 },
+            autoplay: false,
+          }),
+    [dark, locale],
   );
 
   useEffect(() => {
@@ -57,7 +73,7 @@ export function HowNeemWorksDemo({ className = "" }: { className?: string }) {
       {html && (
         <iframe
           ref={frame}
-          title="How Neem works: an animated tour of the app's six steps"
+          title={t.blog.demoTitle}
           srcDoc={html}
           sandbox="allow-scripts"
           loading="lazy"

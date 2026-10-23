@@ -26,7 +26,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 10. **Simulation viewer**: 4 frames. Dragging the slider crossfades between neighbouring frames and snaps to 0/30/60/90. Before/after split-line compare against Day 0. Disclaimer chip.
 11. **Timeline summary**: a short text line for each day.
 12. **Saved automatically** to History once Day 90 exists. Then "Set up my routine", for every simulation (pre-filled, and editing it, when the product is already on the schedule); saving or skipping it finishes the simulation's flow. A new simulation → paywall if the user has no credits and no Plus.
-13. **History / Compare** (Plus): list of saved simulations; side-by-side compare of 2 simulations on the same face and profile (same cached Day 0).
+13. **History / Compare** (Plus): list of saved simulations; side-by-side compare of 2 saved simulations (any face; one on another face is marked "Different face" and its About text says the face differs too).
 14. **Profile/Settings**: language, subscription management, restore purchases, **delete account** (App Store requirement).
 
 ## 3. Monetization
@@ -50,6 +50,7 @@ Expo app (src/app, Expo Router)
               ├─ /api/webhooks/revenuecat → entitlement mirror
               ├─ /api/webhooks/clerk      → user created/deleted
               ├─ /api/app-version         → minimum store version per platform (public; older installs must update)
+              ├─ /api/health              → uptime check: database + paused features (public, no data)
               ├─ Apple: Sign in with Apple token revocation on account deletion (src/lib/server/apple.ts)
               └─ Sentry (server): errors, logs, AI spans with cost per call (src/lib/server/sentry.ts)
 
@@ -66,7 +67,7 @@ website/ (separate Next.js project, static export on Cloudflare Workers)
   5. Day 90 first (the only day of the free simulation, until Plus unlocks the rest): an edit of the Day 0 photo with its day's plan (no mask), checked against Day 0 by a vision model, with corrected tries if the check fails. Day 30 and 60 are then steps between Day 0 and Day 90: blended from the two at the day's planned share of Day 90's change (`frame-blend.ts`; unpaid, at once, always in order, a 1–3 px shift of the edit undone first), or, when the two don't line up, generated with Day 90 as a guide and held to their step of what Day 90 showed (`holdToFinal`). A day with no planned change shows Day 0 (unpaid).
   6. Upload each frame to ImageKit (private) and update its row. Finalize: completed when all three frames exist; otherwise failed, keeping finished frames (Retry regenerates only the missing ones). The free credit is used when the free simulation is saved and its routine step finished (unchanged).
 - **Entitlement source of truth:** RevenueCat. The DB mirrors it via webhook. The server also falls back to the RevenueCat REST API when the mirror says "not Plus" (covers the moments right after a purchase).
-- **Funnel metrics:** no analytics vendor. Write an `events` table on the server, plus RevenueCat charts and Sentry.
+- **Funnel metrics:** no analytics vendor. An `events` table written by the server (`src/lib/server/events.ts`; the app reports only paywall views through `POST /api/events`), read with `npm run db:funnel`, plus RevenueCat charts and Sentry.
 - **Observability (Sentry, org `imhcndev`):** `neem-app` (React Native: errors, tracing, masked replays, logs, user feedback) and `neem-server` (API routes + Inngest: errors, logs, AI spans). Every OpenAI call is a `gen_ai` span with model, task, tokens and a cost in USD computed from our price table (Sentry doesn't price image generation). Billing events are logged with `area:billing`.
 
 ## 5. Data model (Neon)
@@ -93,18 +94,23 @@ As built (`src/db/schema.ts`, migrations in `drizzle/`):
 | `assistant_messages` | id, conversation_id, user_id, role, content, request_id (user messages, idempotent), reply_to (one reply each), attachments jsonb (references to actions, simulations, products, a scan button) |
 | `assistant_actions` | id, user_id, conversation_id, message_id, kind (start_simulation/pause_routine/resume_routine/complete_task), input jsonb, status (proposed/running/completed/failed/cancelled/expired), result (simulationId), error_code |
 
-Planned, not built yet: `events` (id, user_id, name, props jsonb, created_at) for funnel metrics, and `app_config` (caps, prompt versions, feature flags; the caps are constants in `src/lib/server/simulations.ts` for now).
+| `events` | id, user_id (no foreign key; set to null when the account is deleted), name, props jsonb, key (unique, so a retried write counts once), created_at. Funnel steps (signed up, skin described, product scanned, simulation started/completed/failed, free credit used, paywall viewed, Plus started/renewed/cancelled/ended, routine saved) |
+
+`product_scans.photos_trimmed_at`: set when the 30-day photo trim ran (assumption 9).
+
+| `ai_reads` | id, user_id, kind (product/skin), created_at (one row per paid reading, for the rolling 24-hour limits; swept nightly, deleted with the account) |
+| `app_config` | key PK, value jsonb, updated_at (switches and daily limits changed without a deploy; defaults in `src/lib/server/app-config-values.ts`; `npm run config`) |
 
 Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, uneven_tone, redness, dryness, uneven_texture, large_pores} (the chips), plus {flaking, dullness} read only from the description; severity ∈ {mild, moderate, high}.
 
 ## Progress checklist
-Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-23: lint, typecheck and the unit tests (201) pass.
+Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-23: lint, typecheck, the unit tests (213) and expo-doctor (21/21) pass; EN, FR and AR have the same 1,248 strings.
 
 **M0 — Foundations**
 - [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
 - [x] Project setup: design tokens (`global.css`, `tailwind.config.js`, `src/theme/colors.ts`, light + dark), fonts (Playfair Display / Inter), base UI components, luxury glass primitives (`src/components/glass/`)
 - [x] i18n (EN/FR/AR) + RTL handling + language picker on welcome (also in the side menu)
-- [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0022`)
+- [x] Neon + Drizzle schema & migrations (`drizzle/0000`–`0029`)
 - [x] Local backend: Expo API routes + Inngest Dev Server wiring
 - [x] Sentry (client + API routes), org `imhcndev`: the app reports to `neem-app` (`src/app/_layout.tsx`); API routes and Inngest functions report to `neem-server` (`src/lib/server/sentry.ts`, runtime-neutral `@sentry/core`, works in Node and on EAS Hosting). Still needed: an `imhcndev` org token as `SENTRY_AUTH_TOKEN` for source maps
 
@@ -112,12 +118,15 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Clerk: Apple, Google, email (verified), with password reset
 - [x] Clerk webhook → `users` row; the 1 free credit is granted once per person (`free_credit_claims`)
 - [x] Welcome / sign-in / sign-up screens
+- [x] "How Neem works" demo (`src/app/demo.tsx`, `src/components/demo/`): a short animated tour of the six steps (face, skin description, AI analysis, product scan, Day 0–90 simulation, routine), opened from Welcome before signing in and from the profile's Demo button; skeleton until drawn; EN/FR/AR. The same tour is embedded in the website's blog
+- [x] First-launch hint on Welcome (`welcome-hint.tsx`): a faint hand taps the language pill, then the demo button, once (`welcomeHintSeen` in preferences); takes no touches
 
 **M2 — Face & skin**
 - [x] Face models seeded from ImageKit into `face_models` (`npm run db:seed`): 18 active faces (9 women, 9 men), each tab ordered from the lightest to the deepest skin (seed list order)
 - [x] Choose model screen (Women/Men tabs)
-- [x] Describe skin (text + chips) → OpenAI structured parse. The mic there dictates like the assistant (same live text, waveform and EN/FR/AR language pill, shared in `src/components/voice/`)
+- [x] Describe skin (text + chips, up to 500 characters with a counter near the limit) → OpenAI structured parse. The mic there dictates like the assistant (same live text, waveform and EN/FR/AR language pill, shared in `src/components/voice/`)
 - [x] Skin profile review + edit
+- [x] Changing the face without Plus once the skin is described offers Neem Plus instead (`face-plus-sheet.tsx`: "Get Neem Plus" or "Keep my face"); the server refuses the change too (`/api/me/face-model`)
 - [x] Personalized Day 0: the face edited to show the user's skin, made in the background as soon as the profile exists (`personalize-face`), cached per face + concerns (`personalized_faces`), with an original-vs-yours compare
 
 **M3 — Product**
@@ -128,7 +137,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Brand logos next to product names (`src/lib/brand-logos.ts`)
 
 **M4 — Simulation**
-- [x] Inngest `simulation/requested` pipeline (free-credit/Plus checks, personalized Day 0 from the immutable face photo, independent Day 30/60/90 edits, retry of missing frames)
+- [x] Inngest `simulation/requested` pipeline (free-credit/Plus checks, personalized Day 0 from the immutable face photo, Day 90 edit with Day 30/60 blended between Day 0 and Day 90, retry of missing frames)
 - [x] Fair-use cap + 1 concurrent generation per user
 - [x] Neem Plus: 5 simulations per rolling 24 h (`src/lib/simulation-allowance.ts`), enforced on start and on retry from the simulation rows themselves (no counter; one run in progress per user and the request id make it race- and double-tap-safe), checked before product analysis on the Scan screen, and shown as a 5-segment meter in the menu and the profile (left, when the next one frees up); paywall, upgrade copy, website pricing/FAQ/support and Terms say 5 a day; the Neem Assistant knows the rule, gets the live count each turn (left, and how soon the next one frees up) and won't propose a simulation with none left
 - [x] Preparing-simulation screen (polling, progressive frames), redesigned from `design/ai-simulation-screen` for both the free and the Plus flow (`preparing-view.tsx`): the Neem lockup, the face in a glowing neon ring with drifting light points and a sweeping arc, the product in its own glowing bubble (`scan-orb.tsx`), the run's real steps as a timeline (skin analysis = Day 0, product analysis = the plan, simulation = the days, results; `journey-steps.tsx`), the liquid-glass Notify me capsule with a switch (`notify-ready.tsx`) and "Advanced care. Personalized for you."; Neem Plus has Go home at the top end. Still with Reduce Motion; light, dark and RTL checked on the simulator with sample data (no simulation run). Neem Plus moves on to the result as soon as Day 90 exists (about 35 s); Day 30 and 60 fill in on the viewer
@@ -139,8 +148,8 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Save result + History list (every simulation is saved automatically once Day 90 exists)
 - [x] History: a simulation whose flow is finished (routine saved or skipped; `simulations.routine_step_at`) is view-only: its timeline, then its summary, where the user can only go back or return to History and the other simulations (no routine step); one whose routine step is still ahead (e.g. the user left while it was made) goes on from the timeline to the summary and routine setup, from History, the ready push or Neem AI links alike
 - [x] History redesign (design/History-screen-ui): no greeting header or menu; Back (to Home) and the full Skincare Report at the top end. Each card: date with New/Completed, Day 0 | Day 90 split thumbnail, the concerns it was made for, the product used with the user's photo, and "Download PDF": that simulation's own report (Neem Plus), in the Skincare Report's template (`selectSimulationReport`; cover, the simulation, its product, that product's routine), made at once in the report sheet
-- [x] Compare two simulations (Plus): the button under the simulation's info button (Neem Free: the paywall) → pick another saved simulation of the same face → Compare simulations: Overlay (drag the divider) or Side by side, both moved through the days by the shared day slider, product chips with the user's photo; fits the screen without scrolling (`src/components/compare/`)
-- [ ] Detailed timeline insights (Plus): not built, and no longer listed in the paywall's Free vs Plus table (owner to decide: drop or schedule)
+- [x] Compare two simulations (Plus): the button under the simulation's info button (Neem Free: the paywall) → pick another saved simulation (any face; one on another face is marked "Different face", and the About text then says part of the difference comes from the face) → Compare simulations: Overlay (drag the divider) or Side by side, both moved through the days by the shared day slider, product chips with the user's photo; fits the screen without scrolling (`src/components/compare/`)
+- [x] Detailed timeline insights (Plus): "Detailed insights" under the timeline summary (a lock and the paywall on Free) → `simulate/insights`: for each concern its expected pace, the change by Day 30/60/90 and when it shows, from the simulation's own plan (`src/lib/timeline-insights.ts`, unit-tested; `GET /api/simulations/[id]/insights`, 402 on Free); EN/FR/AR; the paywall's timeline row mentions it again. Checked on the simulator in light mode; dark and Arabic still to check
 - [x] Free simulation = Day 0 + Day 90 only; Day 30/60 locked and blurred, unlocked by Plus from the paywall's Free vs Plus table
 
 **M6 — Monetization**
@@ -151,14 +160,15 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] RevenueCat webhook → `entitlements` mirror (`sync-entitlement`) + REST fallback
 
 **M6b — My Schedule (routines)** (not in the original spec)
-- [x] Routine setup and edit: morning/evening, "Follow product recommendations" or my own days, pause and resume
+- [x] Routine setup and edit: morning/evening, "Follow product recommendations" or my own days, pause and resume; the product shows the user's own photo from its scan or simulation
 - [x] Home: today's tasks card, week strip, tasks per time of day with check-off, product shelf
 - [x] Routine reminders: push notifications (Firebase Cloud Messaging) at the chosen times, with snooze; sent by `send-routine-reminders`
 - [x] Notification inbox (`notifications` table, `/api/notifications`, `src/app/notifications.tsx`): every reminder and "simulation ready" push is kept once per user (facts only, written in the app's language); "Notifications" in the menu with an unread badge; read all and clear all at the bottom, and per notification open (marks read), mark read, delete, or swipe it away (either direction) to delete
 
 **M7 — Settings & compliance**
 - [x] Profile/settings: language and appearance (Light/Dark/System) in the side menu; subscription details, manage and restore on the profile; delete account (data + ImageKit images, `delete-user`)
-- [ ] `events` funnel logging: no `events` table yet
+- [x] `events` funnel logging (migration 0026): server-side events at each funnel step, Plus events from the RevenueCat sync, paywall views from the app; unlinked on account deletion; `npm run db:funnel` prints the funnel by day and the abuse signals (sign-ups per email domain, disposable domains, free credits used without a return)
+- [x] Product photos trimmed after 30 days (migration 0027, Inngest cron `trim-scan-photos`, daily 03:30 UTC): the label photo is deleted and the front photo replaced by a 640 px copy, which simulations and routines then point to; safe to rerun. Privacy Policy and the privacy center say so
 - [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done; Terms, Privacy Policy and Help & Support hosted on the website and linked from the app (`EXPO_PUBLIC_TERMS_URL` / `_PRIVACY_URL` / `_SUPPORT_URL`). Kept in step with the app (Skincare Report and single-simulation reports, voice input in the assistant and the skin description, AI-content reporting, Compare side by side, the History redesign; `website/LEGAL_REVIEW.md` audited 2026-10-21 and 2026-10-23 (age, medical acknowledgement, Apple revocation, update screen); iOS microphone and speech prompts in EN/FR/AR name both voice uses). Still needed: legal placeholders filled (entity, address, governing law, retention; `website/lib/site.ts`), attorney review, App Store privacy labels / Play Data safety (incl. how to declare on-device speech recognition), store metadata
 - [x] Profile: change or remove the profile photo (stored by Clerk) and edit the name, shown at once while Clerk saves (`src/lib/profile-edits.ts`, `edit-profile`)
 - [x] Menu: Support (Help & Support, Report a problem, Rate Neem, Share Neem), Privacy & legal, app version. "Rate Neem" opens the store's review page (hidden on iOS until `EXPO_PUBLIC_APP_STORE_ID` is set)
@@ -187,7 +197,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Lint, typecheck, unit tests (`src/lib/widgets/model.test.ts`); iOS widget layouts executed in a stub of the widget runtime and Android layouts through the library's tree builder (all sizes, light/dark, LTR/RTL); `expo prebuild` in a copy of the project, then an iOS simulator build (app + `ExpoWidgetsTarget.appex`) and an Android debug APK (three widget receivers) both succeeded
 - [x] Signed out (or never signed in), every widget shows a welcome instead of an empty message: the routine header's leaf photo (sunlit in light mode, the night version in dark; cropped by ImageKit to its top square and mirrored in Arabic) under a canvas scrim, the Neem symbol, its own title and line, **Sign in** (`neemaiapp://widget/signin`, straight to the sign-in screen) and **Discover Neem** (the app's welcome); the large Daily Routine lists what Neem does; small sizes are one Sign in tap; Lock Screen and Android 2×1 become a "Sign in to Neem" line. The photo and symbol live in a `brand` folder that signing out keeps. iOS widgets run with `contentMarginsDisabled` (the other layouts pad 16pt themselves). Lint, typecheck, unit tests; iOS and Android layouts executed in stubs (all sizes, light/dark, with and without the photo, LTR/RTL)
 - [ ] On a device or simulator: add each widget (iOS Home Screen and Lock Screen, Android home screen), tick a task and see it on Home after opening the app, every tap's destination, light/dark, Arabic (rows mirrored by hand on iOS; on Android mirrored when Neem's and the phone's directions differ); signed out: the welcome's photo fills the widget edge to edge, Sign in opens sign-in, and the signed-in layouts keep their margins
-- [ ] App Store / Play: the App Group must exist for the app id (EAS syncs it on the next `eas build`); iOS widget gallery names and the Quick Actions option names are English only (the extension has no localizations yet)
+- [ ] App Store / Play: the App Group must exist for the app id (EAS syncs it on the next `eas build`); iOS widget gallery names and the Quick Actions option names are localized EN/FR/AR (`plugins/with-widget-strings.js` adds `Localizable.strings` to the extension; checked with a prebuild); needs a rebuild
 
 **M8 — Release readiness**
 - [x] Crash screen: a render crash anywhere (providers included) goes to Sentry and shows a calm full-screen card with Try again (restarts the JavaScript), instead of a blank app (`Sentry.ErrorBoundary` in `src/app/_layout.tsx`, `src/components/states/blocking-screens.tsx`; EN/FR/AR)
@@ -200,6 +210,27 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [ ] EAS Build profiles + device QA (iOS/Android × EN/FR/AR): no `eas.json` yet
 - [ ] GitHub + CodeRabbit + CI (lint, typecheck, tests): GitHub repo and pull requests in use; no CI workflow yet (`.github/workflows/`)
 - [ ] Store submission
+
+**Cost control** (not in the original spec)
+- [x] Reading limits (migration 0028, `src/lib/server/usage-limits.ts`): product readings (photo, label photo, typed name) and skin-description readings count against a rolling 24 hours per user (Free 15 / Plus 40 products, Free 5 / Plus 20 descriptions); the slot is taken before the model call and given back when it fails; `read_limit` (429, with when the next one frees up) shows a calm "try again {{when}}" in EN/FR/AR on the product analysis (only Back) and skin profile (no Retry) screens; old slots swept by `trim-scan-photos`
+- [x] Remote settings and kill switch (migration 0029, `app_config`, `src/lib/server/app-config.ts`, 30 s cache, last known settings kept when the table can't be read): `simulationsPaused` (new simulations, retries, unlocks and the assistant's offers), `readingsPaused`, `assistantPaused`, `plusDailySimulations`, `readLimits`, `dayZeroDailyCap` (0 pauses Day 0), `assistantDailyMessages`; changed with `npm run config` (`set`, `reset`, list). Paused answers `ai_paused` (503): "A short break" message in EN/FR/AR, also from the Scan tab's check before a photo is sent; the assistant gets the live limit in its prompt. The "used your simulations" messages no longer say 5. Unit-tested (`app-config-values.test.ts`). Lowering `plusDailySimulations` is an emergency lever: the paywall, website and Terms still say 5
+- [x] In-app review prompt (`expo-store-review`, `src/lib/review-prompt.ts`): the store's rating sheet once per install, about 2 s after a simulation's routine is saved (free and Plus flows), never from a button (`reviewAsked` in preferences); not shown on TestFlight. Needs a rebuild
+- [ ] On a device: the limit and paused messages in Light, Dark and Arabic; the review sheet after saving a routine (development builds show it on iOS; Android shows it only for builds installed from Play)
+
+**Stability** (not in the original spec)
+- [x] Stuck runs recovered (`recover-stalled-runs`, Inngest cron every 5 min, `src/lib/server/stalled-runs.ts`): a simulation in queued/planning/generating with no progress on it or its frames for 15 min (the run never started, e.g. `inngest.send` failed after the insert, or died without `onFailure`) is ended as failed (`stalled`): finished frames kept, Retry offered, the free credit given back, "one at a time" no longer blocks; a late run of it is cancelled (`simulation/stalled` in run-simulation's `cancelOn`) so it can't race a Retry; each one reported to Sentry (`area:simulation`). Personalized faces pending for 15 min are ended the same way (Day 0 then uses the face photo)
+- [x] Request timeouts in the app (`src/lib/api.ts`): every `useApi` call gives up after 20 s, AI readings (product, label, typed name, relevance, skin) after 90 s, assistant replies after 150 s (shown as "No reply yet", Try again picks the reply up), the ImageKit photo upload after 60 s; a timeout is a `RequestTimeout` (a TypeError), so screens show their usual "check your connection" with Try again, and resending is safe (request ids)
+- [x] Orphaned uploads deleted (nightly, `trim-scan-photos`): product photos in `neem/users/<id>/scans/` 1 to 7 days old that no scan, simulation or routine points to (an abandoned or refused scan) are deleted from ImageKit; the server's own copies and every other folder are never touched
+- [x] "Couldn't finish" push (`notifySimulationOutcome`, `src/lib/server/simulation-notifications.ts`): with Notify me on, a simulation that fails (its run failed, frames incomplete, or ended as stalled) sends "Your simulation couldn't finish. Tap to try again. It doesn't count against your simulations." (EN/FR/AR) instead of nothing; same push type and tap as "ready" (`failed: "1"`), so it opens the simulation on its Retry; kept in the inbox as `simulation_failed` (retry icon). Unit-tested
+- [x] Images that fail to load (`src/components/app-image.tsx`, used by every in-app image instead of expo-image's): one more try after 1.5 s, then the image keeps its place and shape filled with the studio tone (light and dark) instead of a blank hole; same props and statics as expo-image's. Widgets keep their own images
+- [x] `GET /api/health` (public, no user data, no-store): 200 with the database answering within 5 s and which AI features are paused in app_config, else 503; for an uptime monitor
+- [x] Dependencies: `npx expo install --fix` brought 10 Expo packages to the SDK's patch versions and removed the second `@expo/ui` (it was installed twice, which a native build can't hold); `expo-doctor` passes 21/21. Needs a rebuild
+- [x] `/api/inngest` guarded (`src/app/api/inngest+api.ts`): a production build answers 503 to every request, and logs why, when `INNGEST_DEV` is set or `INNGEST_SIGNING_KEY` is missing, so a dev-mode flag on a deployed server can't let anyone run functions (account deletion included)
+- [x] Upload cap (`uploadSlot`, `/api/uploads/auth`): signed photo uploads count per user over 24 hours like the readings (`ai_reads` kind `upload`), at twice the product-reading limit (front and label photo per reading), from `readLimits` in app_config; refused while readings are paused; the app shows the same "try again {{when}}" message
+- [x] Android permissions trimmed (`android.blockedPermissions` in `app.json`): storage read/write and "draw over other apps" removed (`tools:node="remove"`, so a library can't add them back); the app asks only for camera, microphone (voice input), internet and vibration, plus what libraries' notification and widget parts merge in. Needs `npx expo prebuild --clean` and a rebuild
+- [x] Not-found screen (`src/app/+not-found.tsx`): an unknown route shows Neem's calm "This page doesn't exist" card (EN/FR/AR, light/dark, the leaf backdrop) with "Go to Home", which leads to the welcome when signed out, the free simulation while it's open, else Home
+- [x] iOS export compliance: `ios.config.usesNonExemptEncryption: false` (`ITSAppUsesNonExemptEncryption` in Info.plist; Neem only uses HTTPS)
+- [ ] On a device: a request on a throttled connection (Network Link Conditioner) shows the network message, then Try again works; a simulation whose run is stopped in the Inngest Dev Server is ended after 15 min with Retry and, with Notify me on, the "couldn't finish" push (tap opens Retry; inbox row in Light, Dark and Arabic); an image that fails (airplane mode on a fresh screen) shows the studio fill
 
 **App-wide UX**
 - [x] Motion system shared with the website (`src/theme/motion.ts`, `src/components/motion/`): rise-in entrances, cascades, spring presses, count-ups; entrances start as the launch splash lifts; off with Reduce Motion. Entrances start at 3 % opacity, never 0, because Liquid Glass doesn't render under a fully transparent parent
@@ -221,11 +252,19 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, `assistant`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
 
 **Website** (`website/`, not in the original spec)
-- [x] Next.js static site on Cloudflare Workers (`neem-website.neemai.workers.dev`, `npm run deploy`): landing page with liquid-glass navbar, app splash intro, animated hero leaves, scroll motion; EN only, light/dark/system; images from ImageKit
+- [x] Next.js static site on Cloudflare Workers (`neem-website.neemai.workers.dev`, `npm run deploy`): landing page with liquid-glass navbar, app splash intro, animated hero leaves, scroll motion; light/dark/system; images from ImageKit
 - [x] Legal and help pages: Terms of Service, Privacy Policy, Help & Support, Contact us (opens the mail app), About us; drafts traced to the code in `website/LEGAL_REVIEW.md`
 - [x] Landing and legal pages in step with the app (2026-10-21): Plus lists Compare side by side; FAQ, Support, Terms and Privacy cover the single-simulation report, comparing simulations, the new History layout and speaking the skin description
 - [x] Pre-launch work in step (2026-10-23): Terms (age confirmed at sign-up, the one-time medical acknowledgement, Apple revocation on deletion, required app updates), Privacy (acknowledgement date kept on the account, Apple revocation on deletion), Help & Support (minimum age, the medical acknowledgement, Apple confirmation when deleting, "The app asks me to update", the crash screen), minimum age 16 filled in; landing FAQ says 18 face models from fair to deep skin, and the face carousel shows the three new faces
-- [ ] Custom domain, and French/Arabic versions of the site
+- [x] Blog (`website/app/(en)/blog`, posts in `website/lib/blog/posts/`): 26 English skincare guides (ingredients, routines, sunscreen, skin types, AI and privacy), topic pages and RSS; "How Neem works" embedded in the AI simulation post
+- [x] French and Arabic site (`/fr`, `/ar`; English stays at `/`): every page, the landing demos, the legal pages (the English version prevails; attorney review covers the translations) and all 26 blog posts; Arabic right to left with IBM Plex Sans Arabic; language menu in the navbar keeps the page and section; hreflang, canonical and the sitemap list every language; the RSS feed stays English (`website/lib/i18n/`, `website/app/[locale]/`, translations in `website/lib/blog/posts/{fr,ar}/`)
+- [ ] Custom domain
+
+**Proposed for v1** (reviewed 2026-10-23; not started, waiting for the owner's go)
+- [ ] Automatic cost guard: an Inngest cron sums the day's AI cost (the `gen_ai` cost already computed per call) and sets `simulationsPaused` in `app_config` past a daily budget, with a Sentry alert; resets the next day
+- [ ] Wrong product in the shared cache: a "Report a problem with this product analysis" on a cached product flags it, and a flagged product stops being reused for other users until checked (risk 9)
+- [ ] Self-serve data export: "Request a copy of my data" in the privacy center makes a JSON + images ZIP in the background and emails a private link, instead of a manual email request
+- [ ] Over-the-air updates during a session: with `expo-updates`, check for an update on return to the foreground and apply it at the next calm moment (today an update only applies on the next cold launch)
 
 **v1.1**
 - [x] Push notification "your result is ready": the Notify me capsule on the Preparing screen turns it on or off (`/api/simulations/[id]/notify` POST/DELETE, `notify_when_ready`). Preparing has no way back (no back button, swipe or Android back); Neem Plus gets "Go home" while the run continues
@@ -248,10 +287,10 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 6. Severity scale is mild/moderate/high (matches the mockup).
 7. Skin parsing and product analysis run synchronously. Only the simulation runs in Inngest.
 8. Only high-confidence products are written to the shared `products` cache. User corrections stay on that user's scan.
-9. Raw product photos are deleted after 30 days. Extracted data and the product thumbnail are kept. *(Not built: photos are kept until the account is deleted, which is what the Privacy Policy says.)*
+9. Raw product photos are deleted after 30 days. Extracted data and a 640 px copy of the front photo are kept (built: `trim-scan-photos`).
 10. Neem Plus: 5 simulations per rolling 24 h, no monthly cap. Example prices: $49.99/yr and $9.99/mo (final prices are set in the stores).
 11. Custom paywall UI rather than RevenueCat's prebuilt paywall.
-12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights). *(Compare is built; detailed insights aren't; see M5.)*
+12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights). *(Both are built; see M5.)*
 13. A "not medical advice" disclaimer appears on relevance, the simulation and the save screen, plus a one-time acknowledgement before the first simulation. *(Both are built; see M8.)*
 
 ## OPEN RISKS
@@ -267,3 +306,4 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 10. **RTL edge cases**: slider direction, the split-compare handle, mixed Latin/Arabic text in product names.
 11. **Sentry on EAS Hosting**: errors that are only logged may not finish sending if the worker stops right after the response. AI spans, billing errors and feedback wait for delivery. Check once deployed.
 12. **Legal documents are drafts** with placeholders (entity, address, governing law, retention periods) and need an attorney's review before publication.
+13. **Stalled-run recovery under heavy load**: `recover-stalled-runs` ends a simulation after 15 minutes with no progress. At a very large backlog (well over 100 simulations waiting on the global limit of 9 image steps), a run still queued in Inngest could be ended too early (the user sees Retry). Watch the Sentry "Simulation stalled" reports after launch; raise `STALLED_AFTER_MS` or the concurrency if they appear without an outage.

@@ -11,12 +11,20 @@ type Known = SimulationAllowance | null | undefined;
 // The last answer, so the menu and profile draw at once when they open again (then refresh).
 let last: Known;
 
+/**
+ * Neem Plus's simulations for the next 24 hours, from the server (which enforces them), and whether
+ * new simulations or product readings are paused for now (app_config).
+ */
+export async function fetchSimulationCheck(api: Api): Promise<{ allowance: SimulationAllowance | null; paused: boolean }> {
+  const response = await api("/api/me/simulation-allowance", { headers: { "Cache-Control": "no-cache" } });
+  const { allowance, paused } = (await response.json()) as { allowance: SimulationAllowance | null; paused?: boolean };
+  last = allowance;
+  return { allowance, paused: paused === true };
+}
+
 /** Neem Plus's simulations for the next 24 hours, from the server (which enforces them). */
 export async function fetchSimulationAllowance(api: Api): Promise<SimulationAllowance | null> {
-  const response = await api("/api/me/simulation-allowance", { headers: { "Cache-Control": "no-cache" } });
-  const { allowance } = (await response.json()) as { allowance: SimulationAllowance | null };
-  last = allowance;
-  return allowance;
+  return (await fetchSimulationCheck(api)).allowance;
 }
 
 /**

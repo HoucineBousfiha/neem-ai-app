@@ -11,6 +11,8 @@ type Preferences = {
   voiceLanguage?: string;
   /** The first-launch hand on Welcome (language, demo) has been shown. */
   welcomeHintSeen?: boolean;
+  /** The store's rating prompt has been asked for (once per install; review-prompt.ts). */
+  reviewAsked?: boolean;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

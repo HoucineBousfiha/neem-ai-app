@@ -4,13 +4,14 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/rea
 import { useEffect, useRef, useState } from "react";
 
 import { CheckIcon, SparklesIcon } from "@/components/icons";
+import { useLocale } from "@/components/locale";
+import { fmt } from "@/lib/i18n";
 
-// Concern chips from the app's describe-skin screen.
-const CHIPS = ["Acne", "Dark spots", "Excess oil", "Redness"];
-// Sample descriptions and the concerns the AI would pick out of each (indexes into CHIPS).
-const SCRIPTS = [
-  { text: "Oily T-zone and breakouts on my forehead", found: [2, 0] },
-  { text: "Dark spots on my cheeks, a bit of redness", found: [1, 3] },
+// Concern chips from the app's describe-skin screen (how.chips), and for each sample description
+// (how.scripts) the concerns the AI would pick out of it (indexes into the chips).
+const FOUND = [
+  [2, 0],
+  [1, 3],
 ];
 
 type Phase = "typing" | "reading" | "found" | "clearing";
@@ -27,6 +28,8 @@ const CLEAR_MS = 450;
  * descriptions while on screen; with Reduce Motion it shows the first one's result, still.
  */
 export function DescribeDemo() {
+  const { t } = useLocale();
+  const SCRIPTS = t.how.scripts.map((text, i) => ({ text, found: FOUND[i] }));
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "0px 0px -10% 0px" });
   const reduce = useReducedMotion();
@@ -51,7 +54,7 @@ export function DescribeDemo() {
           : setTimeout(() => setPhase("clearing"), HOLD_MS);
     } else {
       timer = setTimeout(() => {
-        setScript((s) => (s + 1) % SCRIPTS.length);
+        setScript((s) => (s + 1) % FOUND.length);
         setTyped(0);
         setLit([]);
         setPhase("typing");
@@ -93,7 +96,7 @@ export function DescribeDemo() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}>
               <SparklesIcon size={13} className="text-mark" />
-              Neem AI is reading
+              {t.how.reading}
               <span className="flex gap-[3px]" aria-hidden="true">
                 {[0, 1, 2].map((i) => (
                   <motion.span
@@ -114,7 +117,7 @@ export function DescribeDemo() {
               animate={{ opacity: clearing ? 0 : 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}>
               <CheckIcon size={13} />
-              {found.length} concerns found
+              {fmt(t.how.found, { n: found.length })}
             </motion.span>
           )}
         </AnimatePresence>
@@ -122,7 +125,7 @@ export function DescribeDemo() {
 
       {/* The concern chips: the ones the AI picked out switch on. */}
       <div className="mt-2.5 flex flex-wrap gap-2">
-        {CHIPS.map((chip, i) => {
+        {t.how.chips.map((chip, i) => {
           const on = lit.includes(i) && !clearing;
           return (
             <motion.span

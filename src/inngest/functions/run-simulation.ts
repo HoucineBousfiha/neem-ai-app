@@ -3,7 +3,7 @@ import { RetryAfterError } from "inngest";
 import { type GeneratedDay } from "@/lib/simulation-plan";
 import { runFrame } from "@/lib/server/frame-runner";
 import { ProviderError, type Usage } from "@/lib/server/openai";
-import { notifySimulationReady } from "@/lib/server/simulation-notifications";
+import { notifySimulationOutcome } from "@/lib/server/simulation-notifications";
 import {
   ATTEMPTS_PER_RUN,
   blendFrame,
@@ -21,7 +21,7 @@ import {
   writeSummaries,
 } from "@/lib/server/simulations";
 
-import { cancelOnUserDeletion, inngest, simulationRequested } from "../client";
+import { cancelOnUserDeletion, inngest, simulationRequested, simulationStalled } from "../client";
 
 /** Checks for the personalized Day 0 (2 s apart, so a ready face is picked up quickly): about 4 minutes before going on without it. */
 const DAY_ZERO_POLLS = 120;
@@ -52,7 +52,8 @@ export const runSimulation = inngest.createFunction(
   {
     id: "run-simulation",
     triggers: [simulationRequested],
-    cancelOn: cancelOnUserDeletion,
+    // Also cancelled once recover-stalled-runs has ended the simulation, so a late run can't race a Retry.
+    cancelOn: [...cancelOnUserDeletion, { event: simulationStalled, match: "data.simulationId" }],
     retries: 2,
     concurrency: [
       // One user's three frames run side by side (one simulation per user is enforced by the database)…
@@ -62,6 +63,8 @@ export const runSimulation = inngest.createFunction(
     ],
     onFailure: async ({ event, step }) => {
       await step.run("mark-failed", () => failSimulation(event.data.event.data.simulationId, "pipeline_failed"));
+      // "Notify me" was on: tell them it couldn't finish, rather than leave them waiting.
+      await step.run("notify-failed", () => notifySimulationOutcome(event.data.event.data.simulationId));
     },
   },
   async ({ event, step }) => {
@@ -125,8 +128,8 @@ export const runSimulation = inngest.createFunction(
     await Promise.all([step.run("summaries", () => writeSummaries(simulationId)), frames()]);
 
     const status = await step.run("finalize", () => finalizeSimulation(simulationId));
-    // "Notify me when it's ready": the push goes out now (only if the user asked).
-    if (status === "completed") await step.run("notify-ready", () => notifySimulationReady(simulationId));
+    // "Notify me when it's ready": the push goes out now, ready or couldn't finish (only if the user asked).
+    await step.run("notify-ready", () => notifySimulationOutcome(simulationId));
     return { simulationId, status };
   },
 );

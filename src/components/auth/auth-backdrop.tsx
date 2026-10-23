@@ -1,5 +1,5 @@
 import MaskedView from "@react-native-masked-view/masked-view";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { I18nManager, useWindowDimensions, View } from "react-native";
 
 import { authBackdropSize, remoteImages } from "@/lib/remote-images";

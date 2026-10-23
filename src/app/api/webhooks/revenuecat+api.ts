@@ -13,6 +13,15 @@ type WebhookEvent = {
   environment?: string;
   purchased_at_ms?: number;
   expiration_at_ms?: number | null;
+  event_timestamp_ms?: number;
+  period_type?: string;
+  transaction_id?: string;
+  price_in_purchased_currency?: number | null;
+  currency?: string | null;
+  cancel_reason?: string;
+  expiration_reason?: string;
+  new_product_id?: string;
+  grace_period_expiration_at_ms?: number | null;
 };
 
 /** Constant-time comparison of the Authorization header with the shared secret. */
@@ -68,6 +77,15 @@ export async function POST(request: Request) {
         environment: event.environment ?? null,
         purchasedAtMs: event.purchased_at_ms ?? null,
         expirationAtMs: event.expiration_at_ms ?? null,
+        // For the billing email (receipt, cancellation, billing issue).
+        eventAtMs: event.event_timestamp_ms ?? null,
+        periodType: event.period_type ?? null,
+        transactionId: event.transaction_id ?? null,
+        price: event.price_in_purchased_currency ?? null,
+        currency: event.currency ?? null,
+        endReason: event.cancel_reason ?? event.expiration_reason ?? null,
+        newProductId: event.new_product_id ?? null,
+        gracePeriodEndsAtMs: event.grace_period_expiration_at_ms ?? null,
       },
       { id: `revenuecat-${event.id}` },
     ),

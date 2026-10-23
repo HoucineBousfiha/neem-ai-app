@@ -14,9 +14,11 @@ import {
   type UnverifiedField,
 } from "@/lib/product-analysis";
 import { isUuid } from "@/lib/routine-schedule";
+import { trackEvent } from "@/lib/server/events";
 import { fileDetails, signedImageUrl, signedOriginalUrl, userFolder } from "@/lib/server/imagekit";
 import { type InputContent, structuredResponse } from "@/lib/server/openai";
 import { stopwatch } from "@/lib/server/timing";
+import { paidRead } from "@/lib/server/usage-limits";
 import {
   type Locale,
   manualProductInstructions,
@@ -115,7 +117,11 @@ async function catalogProduct(extraction: ProductExtraction) {
   return row.id;
 }
 
-type ScanResult = { scan: ProductScan } | { error: "invalid_upload" | "analysis_failed" };
+type ScanResult =
+  | { scan: ProductScan }
+  | { error: "invalid_upload" | "analysis_failed" }
+  // Too many readings in 24 hours (when the next one frees up), or readings are paused.
+  | { error: "read_limit" | "ai_paused"; nextAt: string | null };
 
 /**
  * Upload-and-analyze for a new product photo. `requestId` makes it idempotent: the same request
@@ -134,7 +140,9 @@ export async function createScan(
   const path = await ownedUpload(userId, input.fileId);
   if (!path) return { error: "invalid_upload" };
 
-  const { extraction, model } = await readLabel([path], input.locale);
+  const read = await paidRead(userId, "product", () => readLabel([path], input.locale));
+  if ("blocked" in read) return { error: read.blocked, nextAt: read.nextAt ?? null };
+  const { extraction, model } = read.value;
   if (!extraction) return { error: "analysis_failed" };
   const productId = await catalogProduct(extraction);
 
@@ -160,6 +168,7 @@ export async function createScan(
       .where(and(eq(productScans.userId, userId), eq(productScans.requestId, input.requestId)));
     return { scan: winner };
   }
+  await trackEvent(userId, "product_scanned", { status: row.status, verified: row.verified }, `product_scanned:${row.id}`);
   return { scan: row };
 }
 
@@ -167,7 +176,9 @@ export async function createScan(
 export async function addLabelPhoto(scan: ProductScan, fileId: unknown, locale: Locale): Promise<ScanResult> {
   const path = await ownedUpload(scan.userId, fileId);
   if (!path) return { error: "invalid_upload" };
-  const { extraction, model } = await readLabel([scan.frontImagePath, path], locale);
+  const read = await paidRead(scan.userId, "product", () => readLabel([scan.frontImagePath, path], locale));
+  if ("blocked" in read) return { error: read.blocked, nextAt: read.nextAt ?? null };
+  const { extraction, model } = read.value;
   if (!extraction) return { error: "analysis_failed" };
   const productId = await catalogProduct(extraction);
   const [row] = await db
@@ -198,12 +209,16 @@ export async function enterManually(
   input: { brand: string | null; name: string },
   locale: Locale,
 ): Promise<ScanResult> {
-  const answer = await structuredResponse({
-    name: "product_manual",
-    instructions: manualProductInstructions(locale),
-    content: [{ type: "input_text", text: JSON.stringify({ brand: input.brand, name: input.name }) }],
-    schema: PRODUCT_EXTRACTION_SCHEMA,
-  });
+  const read = await paidRead(scan.userId, "product", () =>
+    structuredResponse({
+      name: "product_manual",
+      instructions: manualProductInstructions(locale),
+      content: [{ type: "input_text", text: JSON.stringify({ brand: input.brand, name: input.name }) }],
+      schema: PRODUCT_EXTRACTION_SCHEMA,
+    }),
+  );
+  if ("blocked" in read) return { error: read.blocked, nextAt: read.nextAt ?? null };
+  const answer = read.value;
   const parsed = parseProductExtraction(answer.json, "manual");
   // Whatever the model returned, the typed name stands, and nothing from a label is claimed.
   const extraction: ProductExtraction = {

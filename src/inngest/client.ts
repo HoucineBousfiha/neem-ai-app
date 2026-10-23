@@ -49,6 +49,18 @@ export const revenueCatEventReceived = eventType("revenuecat/event.received", {
     environment: string | null;
     purchasedAtMs: number | null;
     expirationAtMs: number | null;
+    // Optional: events queued before these fields existed don't carry them.
+    eventAtMs?: number | null;
+    /** TRIAL, INTRO, NORMAL, PROMOTIONAL or PREPAID. */
+    periodType?: string | null;
+    transactionId?: string | null;
+    /** Price in the purchase currency: 0 for a trial, negative for a refund. */
+    price?: number | null;
+    currency?: string | null;
+    /** cancel_reason (CANCELLATION) or expiration_reason (EXPIRATION). */
+    endReason?: string | null;
+    newProductId?: string | null;
+    gracePeriodEndsAtMs?: number | null;
   }>(),
 });
 
@@ -135,4 +147,9 @@ export const personalizedFaceRequested = eventType("personalized-face/requested"
 
 export const simulationRequested = eventType("simulation/requested", {
   schema: staticSchema<{ userId: string; simulationId: string; run: string }>(),
+});
+
+/** A simulation ended as stalled (recover-stalled-runs): cancels any run of it still alive. */
+export const simulationStalled = eventType("simulation/stalled", {
+  schema: staticSchema<{ simulationId: string }>(),
 });

@@ -10,6 +10,7 @@ import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { showBillingFailure } from "@/lib/billing-alerts";
+import { useScreenEvent } from "@/lib/events";
 import { openLegalPage } from "@/lib/legal";
 import { formatPrice, type PlanId, yearlySaving } from "@/lib/pro-plans";
 import { type Plan, usePurchases } from "@/lib/purchases";
@@ -25,6 +26,7 @@ export default function PaywallPlans() {
   const motion = useMotion();
   const colors = useThemeColors();
   const close = useClosePaywall();
+  useScreenEvent("paywall_viewed", { step: "plans" });
   const { offer, reloadOffer, purchase, restore } = usePurchases();
   const [choice, setChoice] = useState<PlanId>("yearly");
   const [busy, setBusy] = useState<"purchase" | "restore" | null>(null);

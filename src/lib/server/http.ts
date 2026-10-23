@@ -29,4 +29,11 @@ export function providerFailure(err: unknown, area: string) {
   return error("server_error", 500);
 }
 
+/** A paid AI feature switched off in app_config: the app shows its calm "paused" message. */
+export const aiPaused = () => error("ai_paused", 503);
+
+/** A reading usage-limits.ts stopped: paused, or too many in 24 hours (the app says when to try again). */
+export const readBlocked = (code: "read_limit" | "ai_paused", nextAt: string | null) =>
+  code === "ai_paused" ? aiPaused() : error("read_limit", 429, { nextAt });
+
 export const noStore = { "Cache-Control": "no-store" };

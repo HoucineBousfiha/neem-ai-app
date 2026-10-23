@@ -16,7 +16,10 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -26,7 +29,12 @@
         "monochromeImage": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/android/neem_adaptive_monochrome_432.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.houcineexpo.neemaiapp"
+      "package": "com.houcineexpo.neemaiapp",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "bundler": "metro",

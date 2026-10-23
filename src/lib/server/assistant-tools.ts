@@ -8,6 +8,7 @@ import { assistantActions, faceModels, productScans, simulationFrames, simulatio
 import type { AssistantActionInput, AssistantAttachment } from "@/lib/assistant-types";
 import { normalizedProductKey } from "@/lib/product-analysis";
 import { addDays, canCompleteTask, dueTasks, isUuid, routineWeekdays } from "@/lib/routine-schedule";
+import { isPaused } from "@/lib/server/app-config";
 import { MAX_ATTACHMENTS, type ToolCall, untilWords } from "@/lib/server/assistant-prompts";
 import { canSimulate, findScan } from "@/lib/server/product-scans";
 import { findRoutine, listCompletions, listRoutines } from "@/lib/server/routines";
@@ -328,6 +329,11 @@ async function proposeSimulation(ctx: ToolContext, scanId: string, confirmRepeat
   if (running) {
     attach(ctx, { type: "simulation", simulationId: running.id });
     return { error: "simulation_in_progress", simulationId: running.id, hint: "Only one simulation runs at a time; this one should be ready in about a minute." };
+  }
+
+  // Switched off in app_config: no card that would fail on Confirm.
+  if (await isPaused("simulations")) {
+    return { error: "simulations_paused", hint: "New simulations are paused for a short while. Say so calmly; their saved simulations and routines are unaffected. Suggest trying again later." };
   }
 
   // The day's simulations are used: no card that would fail on Confirm (starting it checks again).

@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import type { ReactNode } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

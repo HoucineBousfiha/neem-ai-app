@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { useId } from "react";
+
+import { useLocale } from "./locale";
 
 // Same geometry as the app's NeemMark (src/components/brand/neem-mark.tsx): two forms, skin and
 // product, meeting around a neem leaf. Colors come from CSS variables, so it follows the theme.
@@ -40,9 +44,10 @@ export function NeemLeaf({ size = 16 }: { size?: number }) {
 }
 
 export function BrandLockup({ size = "md", reversed = false }: { size?: "sm" | "md"; reversed?: boolean }) {
+  const { t, href } = useLocale();
   const sm = size === "sm";
   return (
-    <Link href="/" className="group flex items-center gap-2.5" aria-label="Neem home">
+    <Link href={href("/")} className="group flex items-center gap-2.5" aria-label={t.brand.home}>
       <span className="transition-transform duration-500 group-hover:-rotate-6">
         <NeemMark size={sm ? 30 : 38} reversed={reversed} />
       </span>
@@ -57,7 +62,7 @@ export function BrandLockup({ size = "md", reversed = false }: { size?: "sm" | "
           className={`mt-1 font-sans font-medium uppercase tracking-[0.16em] ${sm ? "text-[7.5px]" : "text-[8.5px]"} ${
             reversed ? "text-[#B9CC9F]" : "text-tagline"
           }`}>
-          AI Skincare Simulator
+          {t.brand.tagline}
         </span>
       </span>
     </Link>

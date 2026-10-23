@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { router, useNavigation } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";

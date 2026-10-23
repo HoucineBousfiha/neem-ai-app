@@ -11,11 +11,9 @@ export const site = {
   playStoreUrl: process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? "#download",
 };
 
-/** The person behind Neem (About us). */
+/** The person behind Neem (About us; role and city per language in lib/i18n/dict). */
 export const maker = {
   name: "Houcine Bousfiha",
-  role: "Independent full-stack developer",
-  location: "Casablanca, Morocco",
   email: "bousfihahoucine9@gmail.com",
   github: "https://github.com/HoucineBousfiha",
   linkedin: "https://www.linkedin.com/in/houcine-bousfiha",
@@ -23,7 +21,8 @@ export const maker = {
 };
 
 export const legal = {
-  lastUpdated: "23 October 2026",
+  // ISO date, written out in each language on the pages.
+  lastUpdated: "2026-10-23",
   effectiveDate: "[Effective date]",
   entityName: "[Legal entity name]",
   entityAddress: "[Registered address]",
@@ -35,11 +34,12 @@ export const legal = {
   dataHostingRegion: "[Region of the Neon database and Expo hosting]",
 };
 
+// Labels per language: nav.items in lib/i18n/dict.
 export const nav = [
-  { href: "/#how-it-works", id: "how-it-works", label: "How it works" },
-  { href: "/#features", id: "features", label: "Features" },
-  { href: "/#routine", id: "routine", label: "Routine" },
-  { href: "/#pricing", id: "pricing", label: "Pricing" },
-  { href: "/#faq", id: "faq", label: "FAQ" },
-  { href: "/blog", id: "blog", label: "Blog" },
-];
+  { href: "/#how-it-works", id: "how-it-works" },
+  { href: "/#features", id: "features" },
+  { href: "/#routine", id: "routine" },
+  { href: "/#pricing", id: "pricing" },
+  { href: "/#faq", id: "faq" },
+  { href: "/blog", id: "blog" },
+] as const;

@@ -4,6 +4,7 @@ import { RoutineSetupScreen, RoutineSetupSkeleton } from "@/components/routine/r
 import { FIRST_WEEKDAY } from "@/components/routine/routine-text";
 import { useAccount } from "@/lib/account";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
+import { askForReviewSoon } from "@/lib/review-prompt";
 import { DEFAULT_ROUTINE_CONFIG, toDateKey, weekOf } from "@/lib/routine-schedule";
 import { simulationProduct, useRoutineActions } from "@/lib/routines";
 import { useSimulation } from "@/lib/simulation-client";
@@ -38,6 +39,8 @@ export default function FreeSimulationRoutineSetup() {
         // Resolves once the routine is in the database; then Home (My Schedule) takes over.
         await createRoutine(product, config, today, { from: week[0], to: week[6] }, simulation.id);
         finishFreeSimulation();
+        // The first result, planned around: the moment to ask for a rating.
+        askForReviewSoon();
       }}
       onSkip={finishFreeSimulation}
     />

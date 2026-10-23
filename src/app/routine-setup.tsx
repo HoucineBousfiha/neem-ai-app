@@ -9,6 +9,7 @@ import { ErrorScreen } from "@/components/states/error-state";
 import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf, WEEKDAYS } from "@/lib/routine-schedule";
 import { routineForProduct, RoutineSaveTimeout, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
 import { useApi } from "@/lib/api";
+import { askForReviewSoon } from "@/lib/review-prompt";
 import { finishRoutineStep, useSimulation } from "@/lib/simulation-client";
 
 // Opened from a link or after a reload there is nothing under it: land on My Schedule instead.
@@ -67,8 +68,10 @@ export default function RoutineSetup() {
         onBack={close}
         onSubmit={async (config) => {
           await createRoutine(product, config, today, range, simulation?.id);
-          if (simulationId) finishSimulation();
-          else close();
+          if (simulationId) {
+            finishSimulation();
+            askForReviewSoon();
+          } else close();
         }}
         onSkip={simulationId ? finishSimulation : close}
       />
@@ -116,8 +119,10 @@ export default function RoutineSetup() {
       onSubmit={async (config) => {
         await updateRoutine(routine.id, { config }, range);
         // From a simulation whose product is already on the schedule: this ends its flow too.
-        if (simulationId) finishSimulation();
-        else close();
+        if (simulationId) {
+          finishSimulation();
+          askForReviewSoon();
+        } else close();
       }}
       onSkip={simulationId ? finishSimulation : undefined}
       status={{

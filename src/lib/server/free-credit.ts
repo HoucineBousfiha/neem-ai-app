@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { freeCreditClaims, users } from "@/db/schema";
+import { emailDomain, trackEvent } from "@/lib/server/events";
 
 /**
  * One mailbox, one key: lowercase, no "+tag" (most providers deliver plus-addresses to the same
@@ -73,20 +74,26 @@ export async function decidePendingFreeCredit(userId: string, emailHashes: strin
       updatedAt: sql`now()`,
     })
     .where(and(eq(users.id, userId), eq(users.freeCreditStatus, "pending")))
-    .returning(accountColumns);
+    .returning({ ...accountColumns, email: users.email });
 
+  let row;
   if (eligible || hashes.length === 0) {
-    const [row] = await decide;
-    return row ?? null;
+    [row] = await decide;
+  } else {
+    // This account gets no credit, so drop the claims it just took: the table only records grants.
+    const [rows] = await db.batch([
+      decide,
+      db
+        .delete(freeCreditClaims)
+        .where(and(eq(freeCreditClaims.userId, userId), inArray(freeCreditClaims.emailHash, hashes))),
+    ]);
+    [row] = rows;
   }
-  // This account gets no credit, so drop the claims it just took: the table only records grants.
-  const [rows] = await db.batch([
-    decide,
-    db
-      .delete(freeCreditClaims)
-      .where(and(eq(freeCreditClaims.userId, userId), inArray(freeCreditClaims.emailHash, hashes))),
-  ]);
-  return rows[0] ?? null;
+  if (!row) return null;
+  // Decided once per account, so this is the sign-up. "ineligible" is a returning email.
+  await trackEvent(userId, "signed_up", { freeCredit: row.freeCreditStatus, emailDomain: emailDomain(row.email) }, `signed_up:${userId}`);
+  const { email: _email, ...account } = row;
+  return account;
 }
 
 /**
@@ -141,7 +148,7 @@ export function hasFreeSimulation(user: {
  * until then saving the result stands in for a successful simulation.)
  */
 export async function completeFreeSimulation(userId: string) {
-  await db
+  const used = await db
     .update(users)
     .set({
       freeSimulationCompletedAt: sql`now()`,
@@ -155,5 +162,7 @@ export async function completeFreeSimulation(userId: string) {
         isNull(users.freeSimulationCompletedAt),
         eq(users.freeCreditStatus, "granted"),
       ),
-    );
+    )
+    .returning({ id: users.id });
+  if (used.length > 0) await trackEvent(userId, "free_credit_used", {}, `free_credit_used:${userId}`);
 }

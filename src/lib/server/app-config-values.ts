@@ -1,0 +1,61 @@
+// The settings in `app_config` (see app-config.ts): their defaults and how a stored value is read.
+// Pure: no database, so it is unit-tested and shared with the `npm run config` script.
+
+export type ReadLimits = { product: { free: number; plus: number }; skin: { free: number; plus: number } };
+
+export type AppConfig = {
+  /** No new simulation, retry or unlock (the app and the assistant say so); runs already going finish. */
+  simulationsPaused: boolean;
+  /** No product or skin readings. */
+  readingsPaused: boolean;
+  /** The Neem Assistant answers no new message. */
+  assistantPaused: boolean;
+  /** Neem Plus's new simulations per rolling 24 hours. The paywall, website and Terms say 5. */
+  plusDailySimulations: number;
+  /** Product and skin readings per rolling 24 hours (usage-limits.ts). */
+  readLimits: ReadLimits;
+  /** Personalized Day 0 faces made per user per rolling 24 hours; 0 pauses them. */
+  dayZeroDailyCap: number;
+  /** Messages a member can send the Neem Assistant per rolling 24 hours. */
+  assistantDailyMessages: number;
+};
+
+/** What runs when nothing is stored: the values the app shipped with. */
+export const DEFAULT_APP_CONFIG: AppConfig = {
+  simulationsPaused: false,
+  readingsPaused: false,
+  assistantPaused: false,
+  plusDailySimulations: 5,
+  // Generous next to real use (finding one product to simulate, a few description changes), small
+  // next to what a loop could cost.
+  readLimits: { product: { free: 15, plus: 40 }, skin: { free: 5, plus: 20 } },
+  dayZeroDailyCap: 30,
+  assistantDailyMessages: 80,
+};
+
+export const APP_CONFIG_KEYS = Object.keys(DEFAULT_APP_CONFIG) as (keyof AppConfig)[];
+
+const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 10_000;
+
+const isTier = (value: unknown): value is { free: number; plus: number } =>
+  typeof value === "object" && value !== null && isCount((value as { free?: unknown }).free) && isCount((value as { plus?: unknown }).plus);
+
+/** Whether a stored value fits its key; one that doesn't is ignored (the default stays). */
+export function isValidValue(key: keyof AppConfig, value: unknown) {
+  const fallback = DEFAULT_APP_CONFIG[key];
+  if (typeof fallback === "boolean") return typeof value === "boolean";
+  if (typeof fallback === "number") return isCount(value);
+  const limits = value as Partial<ReadLimits> | null;
+  return typeof limits === "object" && limits !== null && isTier(limits.product) && isTier(limits.skin);
+}
+
+/** The settings from the stored rows: each valid row replaces its default; unknown keys are ignored. */
+export function appConfigFrom(rows: { key: string; value: unknown }[]): { config: AppConfig; ignored: string[] } {
+  const config: Record<string, unknown> = { ...DEFAULT_APP_CONFIG };
+  const ignored: string[] = [];
+  for (const { key, value } of rows) {
+    if ((APP_CONFIG_KEYS as string[]).includes(key) && isValidValue(key as keyof AppConfig, value)) config[key] = value;
+    else ignored.push(key);
+  }
+  return { config: config as AppConfig, ignored };
+}

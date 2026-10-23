@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion, ZoomIn, ZoomOut } from "react-native-reanimated";

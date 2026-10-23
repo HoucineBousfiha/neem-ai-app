@@ -3,10 +3,14 @@
 import { useReducedMotion } from "motion/react";
 import { useId } from "react";
 
+import { useLocale } from "@/components/locale";
+import { fmt } from "@/lib/i18n";
+
 import { AmberArt, SerumArt, Sparkles } from "./product-art";
 
-const PLAYFAIR = "var(--font-playfair), 'Playfair Display', Georgia, serif";
-const INTER = "var(--font-inter), Inter, sans-serif";
+// Arabic letters fall through to the Arabic face (loaded on /ar pages).
+const PLAYFAIR = "var(--font-playfair), 'Playfair Display', var(--font-arabic, Georgia), Georgia, serif";
+const INTER = "var(--font-inter), Inter, var(--font-arabic, sans-serif), sans-serif";
 const EASE_IN_OUT = "0.42 0 0.58 1;0.42 0 0.58 1";
 const SKIN = "M112 182C110 146 132 132 160 132C188 132 210 146 208 182C196 160 124 160 112 182Z";
 
@@ -18,6 +22,8 @@ const SKIN = "M112 182C110 146 132 132 160 132C188 132 210 146 208 182C196 160 1
  * light colors in both themes, dimmed a little in dark mode; the halo and sparkles follow the theme.
  */
 export function SimulationsIllustration() {
+  const { t } = useLocale();
+  const s = t.features.simulations;
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const portrait = `portrait-${id}`;
   const wipe = `wipe-${id}`;
@@ -28,8 +34,10 @@ export function SimulationsIllustration() {
     <svg
       viewBox="0 0 600 420"
       className="block h-auto w-full select-none dark:brightness-[0.9]"
+      // A picture of the widget: its layout stays as drawn in every language.
+      direction="ltr"
       role="img"
-      aria-label="The Neem simulations widget: an illustrated face with a Day 0 to Day 90 slider, a timeline and report buttons">
+      aria-label={s.label}>
       <defs>
         <clipPath id={portrait}>
           <rect x={60} y={104} width={200} height={214} rx={28} />
@@ -102,20 +110,20 @@ export function SimulationsIllustration() {
 
         <rect x={72} y={116} width={100} height={24} rx={12} fill="#FAF8F2" opacity={0.94} />
         <text x={122} y={132} textAnchor="middle" fontFamily={INTER} fontWeight={600} fontSize={11} fill="#1F4A33">
-          AI illustration
+          {s.aiIllustration}
         </text>
         <rect x={72} y={286} width={52} height={22} rx={11} fill="#17251C" opacity={0.55} />
         <text x={98} y={301} textAnchor="middle" fontFamily={INTER} fontWeight={600} fontSize={11} fill="#FAF8F2">
-          Day 0
+          {fmt(t.day, { n: 0 })}
         </text>
         <rect x={196} y={286} width={52} height={22} rx={11} fill="#1F4A33" />
         <text x={222} y={301} textAnchor="middle" fontFamily={INTER} fontWeight={600} fontSize={11} fill="#FAF8F2">
-          Day 90
+          {fmt(t.day, { n: 90 })}
         </text>
       </g>
 
       <text x={288} y={140} fontFamily={PLAYFAIR} fontWeight={600} fontSize={26} fill="#1F4A33">
-        Your simulations
+        {s.yours}
       </text>
       <rect x={288} y={156} width={210} height={10} rx={5} fill="#17251C" opacity={0.8} />
       <rect x={288} y={176} width={120} height={8} rx={4} fill="#8A968E" opacity={0.6} />
@@ -128,7 +136,7 @@ export function SimulationsIllustration() {
       ))}
       <g fontFamily={INTER} fontSize={11} fill="#5C6B61">
         <text x={288} y={242}>
-          Day 0
+          {fmt(t.day, { n: 0 })}
         </text>
         <text x={370} y={242} textAnchor="middle">
           30
@@ -137,7 +145,7 @@ export function SimulationsIllustration() {
           60
         </text>
         <text x={534} y={242} textAnchor="end">
-          Day 90
+          {fmt(t.day, { n: 90 })}
         </text>
       </g>
 
@@ -151,13 +159,13 @@ export function SimulationsIllustration() {
         strokeLinejoin="round"
       />
       <text x={326} y={292} fontFamily={INTER} fontWeight={600} fontSize={13} fill="#FAF8F2">
-        Download report
+        {s.download}
       </text>
       <rect x={454} y={266} width={96} height={42} rx={21} fill="#FFFFFF" stroke="#ECE6D8" />
       <circle cx={475} cy={287} r={7.5} fill="none" stroke="#1F4A33" strokeWidth={1.6} />
       <path d="M475 283V287.5L478 289.5" fill="none" stroke="#1F4A33" strokeWidth={1.6} strokeLinecap="round" />
       <text x={489} y={292} fontFamily={INTER} fontWeight={600} fontSize={13} fill="#1F4A33">
-        History
+        {s.history}
       </text>
 
       {/* Report ready */}

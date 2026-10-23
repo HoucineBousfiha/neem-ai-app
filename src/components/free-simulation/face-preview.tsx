@@ -1,4 +1,5 @@
-import { Image, type ImageSource } from "expo-image";
+import type { ImageSource } from "expo-image";
+import { Image } from "@/components/app-image";
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, useWindowDimensions, View } from "react-native";

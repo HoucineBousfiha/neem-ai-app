@@ -1,12 +1,16 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 
 import { AppleLogo, ArrowRightIcon, GooglePlayLogo } from "@/components/icons";
+import { useLocale } from "@/components/locale";
 import { Reveal, WordReveal } from "@/components/motion";
 import { site } from "@/lib/site";
 
 /** App Store and Google Play badges, drawn in the store style (black capsule, white type). */
 export function StoreBadges({ className = "", onDark = false }: { className?: string; onDark?: boolean }) {
+  const { t } = useLocale();
   const badge = `group flex h-[52px] items-center gap-2.5 rounded-[14px] ps-3.5 pe-5 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 active:scale-[0.98]`;
   return (
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>
@@ -15,8 +19,8 @@ export function StoreBadges({ className = "", onDark = false }: { className?: st
         className={`${badge} bg-[#0B1A12] text-white shadow-[0_12px_28px_-14px_rgba(11,58,36,0.8)] ring-1 ring-white/10 dark:bg-white dark:text-[#0B1A12]`}>
         <AppleLogo size={26} />
         <span className="flex flex-col leading-none">
-          <span className="text-[9.5px] font-medium opacity-80">Download on the</span>
-          <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">App Store</span>
+          <span className="text-[9.5px] font-medium opacity-80">{t.stores.appStoreTop}</span>
+          <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">{t.stores.appStore}</span>
         </span>
       </a>
       <a
@@ -28,8 +32,8 @@ export function StoreBadges({ className = "", onDark = false }: { className?: st
         }`}>
         <GooglePlayLogo size={24} />
         <span className="flex flex-col leading-none">
-          <span className="text-[9.5px] font-medium tracking-[0.06em] uppercase opacity-75">Get it on</span>
-          <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">Google Play</span>
+          <span className="text-[9.5px] font-medium tracking-[0.06em] uppercase opacity-75">{t.stores.playTop}</span>
+          <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">{t.stores.play}</span>
         </span>
       </a>
     </div>
@@ -83,29 +87,31 @@ export function SectionHeading({ title, subtitle, className = "" }: { title: str
   );
 }
 
-/** Secondary action: a glass capsule (the primary one stays the solid forest gradient). */
+/** Secondary action: a glass capsule (the primary one stays the solid forest gradient). `href` is a site path, in the page's language. */
 export function GlassLink({ href, children, onPhoto = false }: { href: string; children: React.ReactNode; onPhoto?: boolean }) {
+  const { href: localize } = useLocale();
   return (
     <Link
-      href={href}
+      href={localize(href)}
       className={`group inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold transition-transform duration-300 active:scale-[0.98] ${
         onPhoto
           ? "border border-white/35 bg-white/12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-xl hover:bg-white/20"
           : "glass text-heading"
       }`}>
       {children}
-      <ArrowRightIcon size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+      <ArrowRightIcon size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
     </Link>
   );
 }
 
 export function PrimaryLink({ href, children }: { href: string; children: React.ReactNode }) {
+  const { href: localize } = useLocale();
   return (
     <Link
-      href={href}
+      href={localize(href)}
       className="btn-primary group inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold transition-[filter,transform] duration-300 hover:brightness-110 active:scale-[0.98]">
       {children}
-      <ArrowRightIcon size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+      <ArrowRightIcon size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
     </Link>
   );
 }

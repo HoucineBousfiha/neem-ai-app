@@ -1,5 +1,5 @@
 import { authenticate, unauthorized } from "@/lib/server/clerk";
-import { error, jsonBody, localeOf, noStore, providerFailure } from "@/lib/server/http";
+import { error, jsonBody, localeOf, noStore, providerFailure, readBlocked } from "@/lib/server/http";
 import { ensureRelevance, enterManually, findScan, scanDto } from "@/lib/server/product-scans";
 import { parseWidths } from "@/lib/server/simulations";
 import { findSkinProfile } from "@/lib/server/skin-profiles";
@@ -21,6 +21,7 @@ export async function POST(request: Request, { id }: Record<string, string>) {
 
   try {
     const result = await enterManually(scan, { brand: clean(body?.brand, 80), name }, locale);
+    if ("error" in result && (result.error === "read_limit" || result.error === "ai_paused")) return readBlocked(result.error, result.nextAt);
     if ("error" in result) return error(result.error, 502);
     let updated = result.scan;
     const profile = body?.skinProfileId != null ? await findSkinProfile(userId, body.skinProfileId) : null;

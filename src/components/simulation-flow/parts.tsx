@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";

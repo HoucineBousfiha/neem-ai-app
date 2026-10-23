@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { router } from "expo-router";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";

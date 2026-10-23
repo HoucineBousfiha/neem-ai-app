@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 
 import { currentLanguage } from "@/i18n";
-import { ApiError, useApi } from "@/lib/api";
+import { ApiError, RequestTimeout, useApi } from "@/lib/api";
 import type {
   AssistantActionDto,
   AssistantConversationDto,
@@ -25,8 +25,12 @@ type State = { status: "loading" } | { status: "error" } | { status: "locked" } 
 
 // A message still being answered (another device, or a request cut off): ask again after a moment.
 const IN_PROGRESS_RETRY_MS = [2500, 5000, 10000];
+/** Past the server's own 2 minutes for a reply, with room for the connection. */
+const REPLY_TIMEOUT_MS = 150_000;
 
-const errorCode = (err: unknown) => (err instanceof ApiError ? (err.code ?? (err.status >= 500 ? "ai_unavailable" : "generic")) : "network");
+// A timed-out send did reach the server: "no reply yet", and Try again picks the reply up.
+const errorCode = (err: unknown) =>
+  err instanceof ApiError ? (err.code ?? (err.status >= 500 ? "ai_unavailable" : "generic")) : err instanceof RequestTimeout ? "unanswered" : "network";
 
 /**
  * The Neem Assistant's conversation (Neem Plus): loads the open conversation each time the screen
@@ -85,6 +89,8 @@ export function useAssistant(enabled: boolean) {
             const response = await api("/api/assistant/messages", {
               method: "POST",
               json: { requestId, text, locale: currentLanguage(), today: toDateKey(new Date()) },
+              // A reply takes a few model turns; the server gives it up to 2 minutes.
+              timeoutMs: REPLY_TIMEOUT_MS,
             });
             const { message, reply } = (await response.json()) as AssistantReplyDto;
             typingRef.current.add(reply.id);

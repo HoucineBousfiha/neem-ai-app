@@ -4,6 +4,9 @@ import { motion, useInView, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+import { useLocale } from "@/components/locale";
+import { fmt } from "@/lib/i18n";
+
 // The app's face models (1094×1438 studio portraits on warm cream), alternating women and men.
 const FACES = [
   "neem/face-models/women-v1-05.png",
@@ -48,6 +51,7 @@ const offsetOf = (i: number, selected: number) => {
  * face, and with Reduce Motion it stays still.
  */
 export function FaceCarousel() {
+  const { t } = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "0px 0px -10% 0px" });
   const reduce = useReducedMotion();
@@ -64,7 +68,7 @@ export function FaceCarousel() {
     <div
       ref={ref}
       role="group"
-      aria-label="Face models"
+      aria-label={t.how.faces}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className="relative h-[104px] w-full [mask-image:linear-gradient(to_right,transparent_0%,black_20%,black_80%,transparent_100%)]">
@@ -77,7 +81,7 @@ export function FaceCarousel() {
             key={src}
             type="button"
             onClick={() => setSelected(i)}
-            aria-label={`Face model ${i + 1} of ${FACES.length}`}
+            aria-label={fmt(t.how.face, { i: i + 1, n: FACES.length })}
             aria-pressed={active}
             tabIndex={Math.abs(d) <= 1 ? 0 : -1}
             className="absolute top-1/2 left-1/2 rounded-[22px]"

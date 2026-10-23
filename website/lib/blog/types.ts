@@ -1,12 +1,8 @@
 export type CategoryId = "ai-skincare" | "ingredients" | "routines" | "skin-concerns" | "sun-care" | "skin-basics";
 
+/** A topic: its label, one-liner and introduction per language are in lib/i18n/dict (blog.categories). */
 export type Category = {
   id: CategoryId;
-  label: string;
-  /** One line for chips and cards. */
-  short: string;
-  /** The topic page's introduction (also its meta description). */
-  description: string;
   cover: string;
 };
 
@@ -33,6 +29,14 @@ export type Post = {
   body: string;
   faq: { q: string; a: string }[];
   featured?: boolean;
+};
+
+/**
+ * A post in another language (lib/blog/posts/<locale>/): the text of the English post with the same
+ * slug. Its topic, dates and cover photo are the English post's, so the versions never drift apart.
+ */
+export type PostTranslation = Pick<Post, "slug" | "title" | "seoTitle" | "description" | "tags" | "takeaways" | "body" | "faq"> & {
+  coverAlt: string;
 };
 
 /** What the index and cards need: everything but the body. */

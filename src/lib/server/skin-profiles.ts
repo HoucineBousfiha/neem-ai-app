@@ -13,9 +13,11 @@ import {
   type ProfileEdit,
 } from "@/lib/skin-profile";
 import { hasPlus } from "@/lib/server/entitlements";
+import { trackEvent } from "@/lib/server/events";
 import { structuredResponse } from "@/lib/server/openai";
 import { personalizedFaceDto, personalizedFaceForProfile, type PersonalizedFaceDto } from "@/lib/server/personalized-faces";
 import { stopwatch } from "@/lib/server/timing";
+import { paidRead } from "@/lib/server/usage-limits";
 import { type Locale, SKIN_PROFILE_SCHEMA, skinProfileInput, skinProfileInstructions } from "@/lib/server/simulation-prompts";
 
 const MAX_DESCRIPTION = 500;
@@ -67,7 +69,11 @@ export function parseDescribeRequest(body: Record<string, unknown> | null) {
   return { description, chips };
 }
 
-type CreateResult = { profile: SkinProfileDto } | { error: "no_concerns_found" | "account_not_ready" };
+type CreateResult =
+  | { profile: SkinProfileDto }
+  | { error: "no_concerns_found" | "account_not_ready" }
+  // Too many readings in 24 hours (when the next one frees up), or readings are paused.
+  | { error: "read_limit" | "ai_paused"; nextAt: string | null };
 
 /**
  * Reads the description (and chips) into a profile. Without a description, the chips alone make the
@@ -112,12 +118,16 @@ export async function createSkinProfile(
   let model: string | null = null;
   if (input.description) {
     const timing = stopwatch("skin_profile_read", { userId, chips: input.chips.length });
-    const answer = await timing.stage("analyze", () => structuredResponse({
-      name: "skin_profile",
-      instructions: skinProfileInstructions(),
-      content: [{ type: "input_text", text: skinProfileInput(input.description, input.chips) }],
-      schema: SKIN_PROFILE_SCHEMA,
-    }));
+    const read = await paidRead(userId, "skin", () =>
+      timing.stage("analyze", () => structuredResponse({
+        name: "skin_profile",
+        instructions: skinProfileInstructions(),
+        content: [{ type: "input_text", text: skinProfileInput(input.description, input.chips) }],
+        schema: SKIN_PROFILE_SCHEMA,
+      })),
+    );
+    if ("blocked" in read) return { error: read.blocked, nextAt: read.nextAt ?? null };
+    const answer = read.value;
     timing.done();
     model = answer.model;
     const parsed = parseProfileConcerns((answer.json as { concerns?: unknown }).concerns);
@@ -142,6 +152,7 @@ export async function createSkinProfile(
       model,
     })
     .returning();
+  await trackEvent(userId, "skin_described", { source: row.source, concerns: concerns.length, locale: input.locale }, `skin_described:${row.id}`);
   return { profile: await toDto(userId, row, false) };
 }
 

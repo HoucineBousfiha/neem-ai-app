@@ -13,7 +13,7 @@ import { useApi } from "@/lib/api";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
-import { fetchSimulationAllowance } from "@/lib/use-simulation-allowance";
+import { fetchSimulationCheck } from "@/lib/use-simulation-allowance";
 import { latestSkinProfile, useCurrentSkinProfile } from "@/lib/simulation-client";
 
 // Opened from a link or after a reload there is nothing under it: land on Home instead.
@@ -60,9 +60,14 @@ export default function ScanProduct() {
       photoSource: photo.source,
     };
     try {
-      // The day's simulations are used: say when the next one frees up before analysing the
-      // product (paid) for a simulation that couldn't start. The server enforces it either way.
-      const [profile, allowance] = await Promise.all([latestSkinProfile(api), fetchSimulationAllowance(api).catch(() => null)]);
+      // The day's simulations are used, or simulations are paused for now: say so before analysing
+      // the product (paid) for a simulation that couldn't start. The server enforces it either way.
+      const [profile, check] = await Promise.all([latestSkinProfile(api), fetchSimulationCheck(api).catch(() => null)]);
+      if (check?.paused) {
+        Alert.alert(t("simulationFlow.errors.pausedTitle"), t("simulationFlow.errors.aiPaused"), [{ text: t("simulation.ok") }]);
+        return;
+      }
+      const allowance = check?.allowance;
       if (allowance && allowance.remaining === 0 && allowance.nextAt) {
         Alert.alert(t("simulationFlow.errors.title"), t("simulationFlow.errors.dailyLimitAt", { when: allowanceWhen(t, allowance.nextAt) }), [
           { text: t("simulation.ok") },

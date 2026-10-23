@@ -9,6 +9,7 @@ const STATUS: Record<string, number> = {
   daily_limit: 429,
   reply_in_progress: 409,
   account_not_ready: 409,
+  ai_paused: 503,
 };
 
 /**

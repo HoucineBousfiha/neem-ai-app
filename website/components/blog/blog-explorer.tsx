@@ -3,22 +3,31 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CloseIcon, SearchIcon } from "@/components/icons";
-import { categories, getCategory } from "@/lib/blog/categories";
+import { useLocale } from "@/components/locale";
+import { categories } from "@/lib/blog/categories";
 import type { CategoryId, PostSummary } from "@/lib/blog/types";
+import { fmt } from "@/lib/i18n";
 
 import { FeaturedPostCard, PostCard } from "./post-card";
 
+// Search ignores accents, and in Arabic the short vowels and the variants of alef, yaa and taa marbuta.
 const normalize = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+    .replace(/\p{M}/gu, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه");
 
 /**
  * The journal's index: search and topic chips filter the articles in place. The query and topic
  * are kept in the URL (?q=…&topic=…) so a filtered view can be shared; the page itself stays static.
  */
 export function BlogExplorer({ posts }: { posts: PostSummary[] }) {
+  const { t: dict } = useLocale();
+  const t = dict.blog;
+  const label = (id: CategoryId) => t.categories[id].label;
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<CategoryId | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,14 +68,14 @@ export function BlogExplorer({ posts }: { posts: PostSummary[] }) {
       .filter((p) => !topic || p.category === topic)
       .map((p) => {
         const title = normalize(p.title);
-        const haystack = normalize([p.title, p.description, p.tags.join(" "), getCategory(p.category).label].join(" "));
+        const haystack = normalize([p.title, p.description, p.tags.join(" "), t.categories[p.category].label].join(" "));
         if (!terms.every((t) => haystack.includes(t))) return null;
         return { p, score: terms.filter((t) => title.includes(t)).length };
       })
       .filter((r): r is { p: PostSummary; score: number } => r !== null)
       .sort((a, b) => b.score - a.score)
       .map((r) => r.p);
-  }, [posts, query, topic]);
+  }, [posts, query, topic, t]);
 
   const filtering = query.trim() !== "" || topic !== null;
   const featured = filtering ? null : posts.find((p) => p.featured);
@@ -82,21 +91,21 @@ export function BlogExplorer({ posts }: { posts: PostSummary[] }) {
       {/* Search and topics */}
       <div className="glass glass-sheen rounded-[28px] p-3 sm:p-4">
         <label className="relative block">
-          <span className="sr-only">Search articles</span>
+          <span className="sr-only">{t.search}</span>
           <SearchIcon size={20} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-mark" />
           <input
             ref={inputRef}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search: retinol, dark spots, sunscreen…"
+            placeholder={t.searchPlaceholder}
             className="h-14 w-full rounded-[20px] border border-line bg-surface/80 ps-12 pe-12 text-[15.5px] text-heading placeholder:text-foreground-subtle focus:border-mark/40 focus:outline-none dark:bg-surface/60 [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label="Clear search"
+              aria-label={t.clear}
               className="absolute end-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:text-heading">
               <CloseIcon size={16} />
             </button>
@@ -107,14 +116,14 @@ export function BlogExplorer({ posts }: { posts: PostSummary[] }) {
           )}
         </label>
 
-        <div role="group" aria-label="Filter by topic" className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-          <TopicChip active={topic === null} onClick={() => setTopic(null)} label="All topics" count={posts.length} />
+        <div role="group" aria-label={t.filter} className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <TopicChip active={topic === null} onClick={() => setTopic(null)} label={t.allTopics} count={posts.length} />
           {categories.map((c) => (
             <TopicChip
               key={c.id}
               active={topic === c.id}
               onClick={() => setTopic(topic === c.id ? null : c.id)}
-              label={c.label}
+              label={label(c.id)}
               count={posts.filter((p) => p.category === c.id).length}
             />
           ))}
@@ -129,13 +138,15 @@ export function BlogExplorer({ posts }: { posts: PostSummary[] }) {
 
       <div className="mt-12 flex items-end justify-between gap-4">
         <h2 className="font-display text-[26px] leading-tight font-semibold text-heading sm:text-[30px]">
-          {filtering ? (topic && !query.trim() ? getCategory(topic).label : "Results") : "Latest guides"}
+          {filtering ? (topic && !query.trim() ? label(topic) : t.results) : t.latest}
         </h2>
         <p aria-live="polite" className="text-[13.5px] text-foreground-muted">
-          {results.length} {results.length === 1 ? "article" : "articles"}
+          {results.length} {results.length === 1 ? t.article : t.articlesCount}
         </p>
       </div>
-      {topic && !query.trim() && <p className="mt-2 max-w-[640px] text-[14.5px] leading-relaxed text-foreground-muted">{getCategory(topic).description}</p>}
+      {topic && !query.trim() && (
+        <p className="mt-2 max-w-[640px] text-[14.5px] leading-relaxed text-foreground-muted">{t.categories[topic].description}</p>
+      )}
 
       {grid.length > 0 ? (
         <ul className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -147,13 +158,13 @@ export function BlogExplorer({ posts }: { posts: PostSummary[] }) {
         </ul>
       ) : (
         <div className="mt-7 rounded-[26px] border border-dashed border-line px-6 py-14 text-center">
-          <p className="font-display text-[22px] font-semibold text-heading">No articles match “{query.trim()}”</p>
-          <p className="mt-2 text-[14.5px] text-foreground-muted">Try another word, such as an ingredient or a skin concern.</p>
+          <p className="font-display text-[22px] font-semibold text-heading">{fmt(t.noMatch, { query: query.trim() })}</p>
+          <p className="mt-2 text-[14.5px] text-foreground-muted">{t.noMatchHint}</p>
           <button
             type="button"
             onClick={reset}
             className="glass-lite mt-6 inline-flex items-center rounded-full px-5 py-2.5 text-[13.5px] font-semibold text-heading">
-            Show all articles
+            {t.showAll}
           </button>
         </div>
       )}

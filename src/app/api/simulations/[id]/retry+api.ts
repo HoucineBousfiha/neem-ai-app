@@ -13,8 +13,7 @@ export async function POST(request: Request, { id }: Record<string, string>) {
 
   const result = await retrySimulation(userId, id);
   if ("error" in result) {
-    const status =
-      result.error === "not_found" ? 404 : result.error === "attempt_limit" ? 422 : result.error === "daily_limit" ? 429 : 409;
+    const status = { not_found: 404, attempt_limit: 422, daily_limit: 429, ai_paused: 503, not_failed: 409, simulation_in_progress: 409 }[result.error];
     return error(result.error, status, result.nextAt ? { nextAt: result.nextAt } : undefined);
   }
 

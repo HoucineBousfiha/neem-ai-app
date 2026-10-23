@@ -1,5 +1,5 @@
 import { useClerk, useUser } from "@clerk/expo";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { useTranslation } from "react-i18next";
 import { Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";

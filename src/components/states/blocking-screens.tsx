@@ -1,5 +1,5 @@
 import { reloadAppAsync } from "expo";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import * as SplashScreen from "expo-splash-screen";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";

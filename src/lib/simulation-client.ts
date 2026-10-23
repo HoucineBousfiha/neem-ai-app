@@ -9,7 +9,7 @@ import type { ProductScanDto } from "@/lib/server/product-scans";
 import type { SimulationDto } from "@/lib/server/simulations";
 import type { SkinProfileDto } from "@/lib/server/skin-profiles";
 import { currentLanguage } from "@/i18n";
-import { ApiError, useApi } from "@/lib/api";
+import { ApiError, READING_TIMEOUT_MS, RequestTimeout, timeoutSignal, useApi } from "@/lib/api";
 import { sameData } from "@/lib/same-data";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
 import { faceModelSaved } from "@/lib/face-models";
@@ -37,6 +37,8 @@ const widthQuery = (widths: { full: number; thumb: number }) => `w=${widths.full
 /** The app language the server writes AI text in. */
 const locale = () => currentLanguage();
 
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 // ---- Skin profile --------------------------------------------------------------------------------
 
 export async function createSkinProfile(api: Api, description: string, concerns: SkinConcern[]) {
@@ -45,6 +47,7 @@ export async function createSkinProfile(api: Api, description: string, concerns:
   const response = await api("/api/skin-profiles", {
     method: "POST",
     json: { description, concerns, locale: locale() },
+    timeoutMs: READING_TIMEOUT_MS,
   });
   return (await response.json()) as SkinProfileDto;
 }
@@ -219,7 +222,17 @@ export async function uploadProductPhoto(api: Api, photo: ProductPhoto) {
   form.append("folder", auth.folder);
   form.append("isPrivateFile", "true");
   form.append("useUniqueFileName", "true");
-  const response = await expoFetch("https://upload.imagekit.io/api/v1/files/upload", { method: "POST", body: form });
+  // A photo of a few MB on a slow connection: a minute, then the usual "check your connection".
+  const timeout = timeoutSignal(UPLOAD_TIMEOUT_MS);
+  let response: Awaited<ReturnType<typeof expoFetch>>;
+  try {
+    response = await expoFetch("https://upload.imagekit.io/api/v1/files/upload", { method: "POST", body: form, signal: timeout.signal });
+  } catch (err) {
+    if (timeout.timedOut()) throw new RequestTimeout("Photo upload timed out");
+    throw err;
+  } finally {
+    timeout.clear();
+  }
   if (!response.ok) throw new ApiError(`Photo upload failed: ${response.status}`, response.status, "upload_failed");
   const file = (await response.json()) as { fileId: string };
   return file.fileId;
@@ -234,6 +247,7 @@ export async function analyzeProductPhoto(
   const response = await api(`/api/product-scans?t=${input.thumb}`, {
     method: "POST",
     json: { requestId: input.requestId, fileId, skinProfileId: input.skinProfileId, locale: locale() },
+    timeoutMs: READING_TIMEOUT_MS,
   });
   return (await response.json()) as ProductScanDto;
 }
@@ -244,6 +258,7 @@ export async function addLabelPhoto(api: Api, scanId: string, photo: ProductPhot
   const response = await api(`/api/product-scans/${scanId}/label?t=${thumb}`, {
     method: "POST",
     json: { fileId, skinProfileId, locale: locale() },
+    timeoutMs: READING_TIMEOUT_MS,
   });
   return (await response.json()) as ProductScanDto;
 }
@@ -259,6 +274,7 @@ export async function enterProductManually(
   const response = await api(`/api/product-scans/${scanId}/manual?t=${thumb}`, {
     method: "POST",
     json: { ...input, skinProfileId, locale: locale() },
+    timeoutMs: READING_TIMEOUT_MS,
   });
   return (await response.json()) as ProductScanDto;
 }
@@ -272,6 +288,7 @@ export async function scanRelevance(api: Api, scanId: string, skinProfileId: str
   const response = await api(`/api/product-scans/${scanId}/relevance?t=${thumb}`, {
     method: "POST",
     json: { skinProfileId, locale: locale() },
+    timeoutMs: READING_TIMEOUT_MS,
   });
   return (await response.json()) as ProductScanDto;
 }

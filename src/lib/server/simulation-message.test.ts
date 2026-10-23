@@ -23,6 +23,17 @@ describe("simulationReadyMessage", () => {
     assert.equal((payload.body as { simulationId: string }).simulationId, sim.id);
   });
 
+  it("couldn't finish: its own text in each language, still opening the simulation", () => {
+    for (const locale of ["en", "fr", "ar"]) {
+      assert.notEqual(simulationReadyText(locale, sim.productName, true).title, simulationReadyText(locale, sim.productName).title);
+    }
+    const message = simulationReadyMessage({ token: "t", platform: "android", locale: "fr" }, { ...sim, failed: true });
+    assert.ok(isSimulationReadyData(message.data));
+    const data = message.data as Record<string, string>;
+    assert.equal(data.failed, "1");
+    assert.equal(data.title, simulationReadyText("fr", null, true).title);
+  });
+
   it("Android: data only, with its text, for the app to show", () => {
     const message = simulationReadyMessage({ token: "t", platform: "android", locale: "en" }, sim);
     assert.equal(message.apns, undefined);

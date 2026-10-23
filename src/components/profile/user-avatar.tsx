@@ -1,5 +1,5 @@
 import { useUser } from "@clerk/expo";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { SymbolView } from "expo-symbols";
 import { Text, View } from "react-native";
 

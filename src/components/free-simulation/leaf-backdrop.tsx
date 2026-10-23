@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import { useWindowDimensions } from "react-native";
 
 import { remoteImages } from "@/lib/remote-images";

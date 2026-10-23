@@ -3,7 +3,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Fragment, type ReactNode, useState } from "react";
 import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
-import { Image } from "expo-image";
+import { Image } from "@/components/app-image";
 import {
   Alert,
   I18nManager,

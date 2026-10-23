@@ -25,6 +25,9 @@ function textOf(t: TFunction, n: InboxNotificationDto) {
       body: t("notifications.body", { product: n.data.productName }),
     };
   }
+  if (n.data.kind === "simulation_failed") {
+    return { title: t("notifications.simulationFailedTitle"), body: t("notifications.simulationFailedBody") };
+  }
   return {
     title: t("notifications.simulationReadyTitle"),
     body: n.data.productName ? t("notifications.simulationReadyBody", { product: n.data.productName }) : t("notifications.simulationReadyBodyGeneric"),
@@ -34,7 +37,9 @@ function textOf(t: TFunction, n: InboxNotificationDto) {
 const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
   n.data.kind === "simulation_ready"
     ? { ios: "sparkles", android: "auto_awesome" }
-    : n.data.slot === "morning"
+    : n.data.kind === "simulation_failed"
+      ? { ios: "arrow.clockwise", android: "refresh" }
+      : n.data.slot === "morning"
       ? { ios: "sun.max", android: "wb_sunny" }
       : { ios: "moon", android: "dark_mode" };
 

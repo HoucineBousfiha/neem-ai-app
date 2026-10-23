@@ -3,7 +3,7 @@ import * as Sentry from "@sentry/react-native";
 import { createContext, type ReactNode, use, useCallback, useEffect, useState } from "react";
 
 import type { MeResponse } from "@/app/api/me+api";
-import { currentLanguage } from "@/i18n";
+import i18n, { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
 import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
 
@@ -112,6 +112,19 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
     return () => controller.abort();
   }, [isSignedIn, userId, api, fetchAccount, attempt]);
+
+  // The server writes billing emails in the app language: tell it when the language changes
+  // (English ↔ French doesn't restart the app, so the launch sync above wouldn't see it).
+  useEffect(() => {
+    if (!isSignedIn) return;
+    const onLanguageChanged = () => {
+      api("/api/me", { method: "POST", json: { locale: currentLanguage() } }).catch(() => {
+        // Not critical: the next launch syncs it.
+      });
+    };
+    i18n.on("languageChanged", onLanguageChanged);
+    return () => i18n.off("languageChanged", onLanguageChanged);
+  }, [isSignedIn, api]);
 
   const refresh = useCallback(async () => {
     if (!userId) return;

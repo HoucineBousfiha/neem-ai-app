@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { HowNeemWorksDemo } from "@/components/demo/how-neem-works-demo";
 import { SplitCompare } from "@/components/landing/face-compare";
+import { getDict, localeHref, type Locale } from "@/lib/i18n";
 
 // A small Markdown dialect for the articles (see Post.body in ./types). Server-rendered to plain
 // HTML, so the articles cost no JavaScript.
@@ -21,11 +22,14 @@ type Block =
 
 const IMAGE_LINE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/;
 
+/** A heading's anchor: lowercase words joined by "-", accents dropped (Arabic letters are kept). */
 export function slugify(text: string) {
   return text
     .toLowerCase()
     .replace(/\*|\[|\]\([^)]*\)/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
 }
 
@@ -99,7 +103,8 @@ function typo(text: string) {
     .replace(/'/g, "’");
 }
 
-function Inline({ text }: { text: string }) {
+/** Inline text; site links (starting with "/") open in the article's language. */
+function Inline({ text, locale }: { text: string; locale: Locale }) {
   const parts = text.split(INLINE).filter(Boolean);
   return (
     <>
@@ -110,7 +115,7 @@ function Inline({ text }: { text: string }) {
         if (link) {
           const [, label, href] = link;
           return href.startsWith("/") ? (
-            <Link key={i} href={href}>
+            <Link key={i} href={localeHref(locale, href)}>
               {typo(label)}
             </Link>
           ) : (
@@ -127,9 +132,9 @@ function Inline({ text }: { text: string }) {
 
 const PORTRAIT = /face-models|onboarding\/face/;
 
-const CALLOUT_LABEL = { tip: "Tip", note: "Good to know", warning: "Be careful" };
-
-export function Markdown({ body }: { body: string }) {
+// Arabic letters have no italics: emphasis is shown with weight instead (globals.css).
+export function Markdown({ body, locale }: { body: string; locale: Locale }) {
+  const t = getDict(locale).blog;
   return (
     <div className="blog-prose">
       {parse(body).map((block, i) => {
@@ -137,19 +142,19 @@ export function Markdown({ body }: { body: string }) {
           case "h2":
             return (
               <h2 key={i} id={block.id}>
-                <Inline text={block.text} />
+                <Inline text={block.text} locale={locale} />
               </h2>
             );
           case "h3":
             return (
               <h3 key={i} id={block.id}>
-                <Inline text={block.text} />
+                <Inline text={block.text} locale={locale} />
               </h3>
             );
           case "p":
             return (
               <p key={i}>
-                <Inline text={block.text} />
+                <Inline text={block.text} locale={locale} />
               </p>
             );
           case "ul":
@@ -159,7 +164,7 @@ export function Markdown({ body }: { body: string }) {
               <List key={i}>
                 {block.items.map((item, j) => (
                   <li key={j}>
-                    <Inline text={item} />
+                    <Inline text={item} locale={locale} />
                   </li>
                 ))}
               </List>
@@ -168,17 +173,17 @@ export function Markdown({ body }: { body: string }) {
           case "quote":
             return (
               <blockquote key={i}>
-                <Inline text={block.text} />
+                <Inline text={block.text} locale={locale} />
               </blockquote>
             );
           case "callout":
             return (
               <aside key={i} className={`callout callout-${block.tone}`}>
                 <p className="callout-title">
-                  <Inline text={block.title || CALLOUT_LABEL[block.tone]} />
+                  <Inline text={block.title || t.callout[block.tone]} locale={locale} />
                 </p>
                 <p>
-                  <Inline text={block.text} />
+                  <Inline text={block.text} locale={locale} />
                 </p>
               </aside>
             );
@@ -190,7 +195,7 @@ export function Markdown({ body }: { body: string }) {
                     <tr>
                       {block.head.map((h, j) => (
                         <th key={j} scope="col">
-                          <Inline text={h} />
+                          <Inline text={h} locale={locale} />
                         </th>
                       ))}
                     </tr>
@@ -200,7 +205,7 @@ export function Markdown({ body }: { body: string }) {
                       <tr key={j}>
                         {row.map((cell, k) => (
                           <td key={k}>
-                            <Inline text={cell} />
+                            <Inline text={cell} locale={locale} />
                           </td>
                         ))}
                       </tr>
@@ -239,20 +244,14 @@ export function Markdown({ body }: { body: string }) {
             return (
               <figure key={i}>
                 <SplitCompare className="relative mx-auto aspect-[1024/1229] w-full max-w-[380px] rounded-[26px] bg-surface-muted ring-1 ring-line" />
-                <figcaption>
-                  Drag the line to compare Day 0 and Day 90. An illustration of a Neem simulation on an AI face model, not a real person’s
-                  result.
-                </figcaption>
+                <figcaption>{t.compareCaption}</figcaption>
               </figure>
             );
           case "demo":
             return (
               <figure key={i}>
                 <HowNeemWorksDemo className="mx-auto aspect-[402/820] w-full max-w-[402px]" />
-                <figcaption>
-                  The six steps in Neem, illustrated: choose a face, describe your skin, AI analysis, scan a product, the Day 0 to
-                  Day 90 simulation and the routine. Tap a step to jump to it.
-                </figcaption>
+                <figcaption>{t.demoCaption}</figcaption>
               </figure>
             );
         }

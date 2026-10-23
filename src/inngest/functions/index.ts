@@ -1,11 +1,13 @@
 import { deleteUser } from "./delete-user";
 import { personalizeFace } from "./personalize-face";
+import { recoverStalledRuns } from "./recover-stalled-runs";
 import { runSimulation } from "./run-simulation";
 import { saveRoutine } from "./save-routine";
 import { sendRoutineReminders } from "./send-routine-reminders";
 import { syncClerkUser } from "./sync-clerk-user";
 import { syncEntitlement } from "./sync-entitlement";
 import { syncPushDevice } from "./sync-push-device";
+import { trimScanPhotosNightly } from "./trim-scan-photos";
 
 export const functions = [
   syncClerkUser,
@@ -16,4 +18,6 @@ export const functions = [
   sendRoutineReminders,
   runSimulation,
   personalizeFace,
+  trimScanPhotosNightly,
+  recoverStalledRuns,
 ];

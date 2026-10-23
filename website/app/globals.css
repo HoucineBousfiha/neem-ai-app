@@ -96,8 +96,9 @@
   --color-wordmark: var(--wordmark);
   --color-tagline: var(--tagline);
   --color-glass-solid: var(--glass-solid);
-  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
-  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  /* Arabic letters (not in Playfair or Inter) fall through to the Arabic face, loaded on /ar pages. */
+  --font-display: var(--font-playfair), "Playfair Display", var(--font-arabic, Georgia), Georgia, serif;
+  --font-sans: var(--font-inter), Inter, var(--font-arabic, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -649,4 +650,21 @@ html[data-intro="skip"] #intro {
   line-height: 1.55;
   color: var(--foreground-subtle);
 }
+}
+
+/* Arabic: letter-spacing breaks the joins between letters, and the tight Latin display leading
+   clips Arabic ascenders and dots. */
+html[lang="ar"] * {
+  letter-spacing: normal !important;
+}
+html[lang="ar"] .font-display,
+html[lang="ar"] .legal-prose h2,
+html[lang="ar"] .blog-prose h2,
+html[lang="ar"] .blog-prose h3 {
+  line-height: 1.35 !important;
+}
+/* Arabic script has no italics: emphasis reads as weight instead. */
+html[lang="ar"] em {
+  font-style: normal;
+  font-weight: 600;
 }

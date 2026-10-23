@@ -1,4 +1,5 @@
-import { Image, type ImageSource } from "expo-image";
+import type { ImageSource } from "expo-image";
+import { Image } from "@/components/app-image";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

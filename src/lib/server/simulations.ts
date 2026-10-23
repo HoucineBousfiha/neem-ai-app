@@ -21,7 +21,10 @@ import { type Relevance, unverifiedFields } from "@/lib/product-analysis";
 import { isUuid, type LabelDirections } from "@/lib/routine-schedule";
 import { buildSimulationPlan, type GeneratedDay, GENERATED_DAYS, type SimulationPlan } from "@/lib/simulation-plan";
 import type { ProfileConcern } from "@/lib/skin-profile";
+import { buildTimelineInsights } from "@/lib/timeline-insights";
+import { getAppConfig, isPaused } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
+import { trackEvent } from "@/lib/server/events";
 import { alignment, blendPng, decodePng } from "@/lib/server/frame-blend";
 import { logTiming, stopwatch } from "@/lib/server/timing";
 import { ALLOWANCE_WINDOW_MS, allowanceFrom, type SimulationAllowance } from "@/lib/simulation-allowance";
@@ -299,6 +302,23 @@ export async function getSimulation(userId: string, id: unknown, widths: Widths)
 }
 
 /**
+ * Detailed timeline insights (Neem Plus, checked by the route): what each concern does on Day 30,
+ * 60 and 90 and why, from the plan and relevance the simulation was made with. Null while there is
+ * no plan yet, or when the simulation isn't the user's.
+ */
+export async function simulationInsights(userId: string, id: unknown) {
+  const sim = await findSimulation(userId, id);
+  if (!sim?.plan) return null;
+  const [[profile], [scan]] = await Promise.all([
+    db.select({ concerns: skinProfiles.concerns }).from(skinProfiles).where(eq(skinProfiles.id, sim.skinProfileId)),
+    db.select({ relevance: productScans.relevance }).from(productScans).where(eq(productScans.id, sim.productScanId)),
+  ]);
+  return { ...buildTimelineInsights(profile?.concerns ?? [], sim.relevance ?? scan?.relevance ?? null, sim.plan), locale: sim.locale };
+}
+
+export type SimulationInsightsDto = NonNullable<Awaited<ReturnType<typeof simulationInsights>>>;
+
+/**
  * The user's simulations, newest first: saved ones (History: every simulation whose result
  * exists, saved automatically), or the one in progress (so the app can take the user back to it
  * after a relaunch; it may be saved already while days unlocked with Neem Plus are made).
@@ -329,7 +349,8 @@ type CreateError =
   | "plus_required"
   | "daily_limit"
   | "simulation_in_progress"
-  | "account_not_ready";
+  | "account_not_ready"
+  | "ai_paused";
 
 export type CreateResult =
   | { simulation: Simulation; created: boolean }
@@ -355,6 +376,7 @@ export async function plusAllowance(userId: string, now = new Date()): Promise<S
   return allowanceFrom(
     rows.map((r) => r.createdAt),
     now,
+    (await getAppConfig()).plusDailySimulations,
   );
 }
 
@@ -378,6 +400,8 @@ export async function createSimulation(
     .from(simulations)
     .where(and(eq(simulations.userId, userId), eq(simulations.requestId, input.requestId)));
   if (existing) return { simulation: existing, created: false };
+  // Switched off in app_config: nothing new starts (a repeated request above still answers).
+  if (await isPaused("simulations")) return { error: "ai_paused" };
 
   const [user] = await db
     .select({
@@ -491,12 +515,13 @@ export async function createSimulation(
       })),
     )
     .onConflictDoNothing();
+  await trackEvent(userId, "simulation_started", { tier: usedFreeCredit ? "free" : "plus" }, `simulation_started:${simulation.id}`);
   return { simulation, created: true };
 }
 
 type RetryResult =
   | { simulation: Simulation; days: GeneratedDay[] }
-  | { error: "not_found" | "not_failed" | "attempt_limit" | "simulation_in_progress" | "daily_limit"; nextAt?: string | null };
+  | { error: "not_found" | "not_failed" | "attempt_limit" | "simulation_in_progress" | "daily_limit" | "ai_paused"; nextAt?: string | null };
 
 /**
  * Retry after a failure: only frames that aren't completed are queued again; finished frames stay
@@ -506,6 +531,7 @@ export async function retrySimulation(userId: string, id: unknown): Promise<Retr
   const sim = await findSimulation(userId, id);
   if (!sim) return { error: "not_found" };
   if (sim.status !== "failed") return { error: "not_failed" };
+  if (await isPaused("simulations")) return { error: "ai_paused" };
   const frames = await db.select().from(simulationFrames).where(eq(simulationFrames.simulationId, sim.id));
   const days = toGenerate(frames);
   if (frames.some((f) => days.includes(f.day as GeneratedDay) && f.attempts >= MAX_FRAME_ATTEMPTS)) {
@@ -536,7 +562,7 @@ export async function retrySimulation(userId: string, id: unknown): Promise<Retr
 
 type UnlockResult =
   | { simulation: Simulation; queued: boolean }
-  | { error: "not_found" | "plus_required" | "not_finished" | "simulation_in_progress" };
+  | { error: "not_found" | "plus_required" | "not_finished" | "simulation_in_progress" | "ai_paused" };
 
 /**
  * Neem Plus unlocks the rest of a free simulation's timeline: its locked days (Day 30 and 60)
@@ -551,6 +577,7 @@ export async function unlockSimulation(userId: string, id: unknown): Promise<Unl
   // The free run is still going: its own frames come first.
   if (sim.status !== "completed" && sim.status !== "failed") return { error: "not_finished" };
   if (!(await hasPlus(userId))) return { error: "plus_required" };
+  if (await isPaused("simulations")) return { error: "ai_paused" };
   try {
     const [updated] = await db
       .update(simulations)
@@ -1071,6 +1098,7 @@ export async function finalizeSimulation(simulationId: string) {
     })
     .where(eq(simulations.id, simulationId));
   await logSinceCreated(simulationId, "simulation_total", { status: done ? "completed" : "failed" });
+  await trackSimulationEnd(simulationId, done ? "simulation_completed" : "simulation_failed", done ? null : "frames_incomplete");
   return done ? "completed" : "failed";
 }
 
@@ -1092,4 +1120,16 @@ export async function failSimulation(simulationId: string, errorCode: string) {
     .update(simulations)
     .set({ status: "failed", errorCode, ...(final && { savedAt: savedNow }), updatedAt: new Date() })
     .where(and(eq(simulations.id, simulationId), ne(simulations.status, "completed")));
+  await trackSimulationEnd(simulationId, "simulation_failed", errorCode);
+}
+
+/** A simulation's outcome, once each (a retried run that then completes adds its completion). */
+async function trackSimulationEnd(simulationId: string, name: "simulation_completed" | "simulation_failed", errorCode: string | null) {
+  const [sim] = await db
+    .select({ userId: simulations.userId, usedFreeCredit: simulations.usedFreeCredit })
+    .from(simulations)
+    .where(eq(simulations.id, simulationId));
+  if (!sim) return;
+  const props = { tier: sim.usedFreeCredit ? "free" : "plus", ...(errorCode && { error: errorCode }) };
+  await trackEvent(sim.userId, name, props, `${name}:${simulationId}`);
 }
