@@ -12,6 +12,9 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
     const intent = parseWidgetUrl(path);
     if (!intent) return path;
     holdWidgetIntent(intent);
+    // The signed-out widgets' Sign in opens sign-in directly (its guard turns it away when signed
+    // in, and the held tap then opens Home).
+    if (intent.kind === "signin") return "/sign-in";
     // A launch starts at the app's first screen; a running app ignores an empty path.
     return initial ? "/" : "";
   } catch {

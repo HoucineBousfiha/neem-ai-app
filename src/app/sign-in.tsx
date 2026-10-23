@@ -15,7 +15,7 @@ import { AuthButton } from "@/components/auth/auth-button";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { authErrorMessageKey } from "@/lib/auth-errors";
-import { openLegalPage } from "@/lib/legal";
+import { MINIMUM_AGE, openLegalPage } from "@/lib/legal";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -177,13 +177,17 @@ export default function SignIn() {
   );
 }
 
-/** Consent line under the sign-in options; the two document names open the hosted pages. */
+/**
+ * Consent line under the sign-in options: the minimum age and the two documents, whose names open
+ * the hosted pages. Every new account (Apple, Google, email) is created from this screen.
+ */
 function LegalNotice() {
   const link = "font-sans-medium text-on-photo underline";
   return (
     <Text maxFontSizeMultiplier={1.4} className="mt-[24px] px-[40px] text-center font-sans text-[12px] leading-[18px] text-on-photo/75">
       <Trans
         i18nKey="auth.legal"
+        values={{ age: MINIMUM_AGE }}
         components={{
           terms: <Text accessibilityRole="link" className={link} onPress={() => openLegalPage("terms")} />,
           privacy: <Text accessibilityRole="link" className={link} onPress={() => openLegalPage("privacy")} />,

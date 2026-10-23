@@ -176,6 +176,13 @@
       "when": 1792680992494,
       "tag": "0024_routine_step",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792750061667,
+      "tag": "0025_disclaimer_accepted",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { completionKey, DEFAULT_ROUTINE_CONFIG, type ScheduledRoutine } from "../routine-schedule.ts";
-import { parseWidgetUrl, routineTimeline, routineView, signedOutSnapshot, snapshotDays, type WidgetSnapshot, widgetUrl } from "./model.ts";
+import { parseWidgetUrl, routineTimeline, routineView, signedOutSnapshot, snapshotDays, type WidgetSnapshot, widgetUrl, withoutNulls } from "./model.ts";
 
 const ROUTINE_A = "11111111-1111-4111-8111-111111111111";
 const ROUTINE_B = "22222222-2222-4222-8222-222222222222";
@@ -40,6 +40,7 @@ describe("widget links", () => {
   it("round-trips every intent", () => {
     for (const intent of [
       { kind: "home" },
+      { kind: "signin" },
       { kind: "assistant" },
       { kind: "scan" },
       { kind: "history" },
@@ -122,5 +123,12 @@ describe("routineTimeline", () => {
       [22, 14],
       [23, 0],
     ]);
+  });
+});
+
+describe("withoutNulls", () => {
+  it("leaves out nulls at any depth, keeping everything else", () => {
+    const props = { userId: null, welcome: null, rtl: false, count: 0, title: "", latest: { before: "", earlier: null }, steps: [{ image: null, name: "Serum" }], tags: ["a", null] };
+    assert.deepEqual(withoutNulls(props), { rtl: false, count: 0, title: "", latest: { before: "" }, steps: [{ name: "Serum" }], tags: ["a"] });
   });
 });

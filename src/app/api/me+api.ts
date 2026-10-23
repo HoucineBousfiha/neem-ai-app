@@ -1,5 +1,6 @@
 import { inngest, userDeleteRequested, userSyncRequested } from "@/inngest/client";
-import { authenticate, unauthorized } from "@/lib/server/clerk";
+import { revokeAppleAuthorization } from "@/lib/server/apple";
+import { authenticate, clerk, unauthorized } from "@/lib/server/clerk";
 import { readAccount, syncUser } from "@/lib/server/user-sync";
 
 const LOCALES = ["en", "fr", "ar"];
@@ -13,6 +14,8 @@ export type MeResponse = {
   faceModelId: string | null;
   /** When the user saved their free simulation (ISO date), or null. */
   freeSimulationCompletedAt: string | null;
+  /** When the user acknowledged that simulations aren't medical advice (ISO date), or null: asked before the first one. */
+  disclaimerAcceptedAt: string | null;
   /** Neem Plus: new simulations without credits. From the RevenueCat mirror (webhook + /api/billing/sync). */
   isPro: boolean;
 };
@@ -48,10 +51,25 @@ export async function POST(request: Request) {
   return Response.json(account ?? (await readAccount(userId)), { headers: { "Cache-Control": "no-store" } });
 }
 
-/** "Delete account": Inngest removes the user from Neon and Clerk, which also ends every session. */
+/**
+ * "Delete account": Inngest removes the user from Neon and Clerk, which also ends every session.
+ * An account signed in with Apple first has its Apple grant revoked, from the fresh authorization
+ * code the app sends (`appleAuthorizationCode`); a revocation that can't happen never blocks the deletion.
+ */
 export async function DELETE(request: Request) {
   const userId = await authenticate(request);
   if (!userId) return unauthorized();
+
+  const body = (await request.json().catch(() => ({}))) as { appleAuthorizationCode?: unknown };
+  if (typeof body.appleAuthorizationCode === "string" && body.appleAuthorizationCode) {
+    // While Clerk still has the user: the Apple ID linked to this account.
+    const user = await clerk.users.getUser(userId).catch(() => null);
+    const apple = user?.externalAccounts.find((account) => account.provider.endsWith("apple"));
+    if (apple) {
+      const outcome = await revokeAppleAuthorization(body.appleAuthorizationCode, apple.providerUserId);
+      if (outcome !== "revoked") console.warn(`Apple revocation on account deletion: ${outcome}`);
+    }
+  }
 
   // One deletion per user, however many times the button is tapped.
   await inngest.send(userDeleteRequested.create({ userId }, { id: `delete-${userId}` }));

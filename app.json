@@ -7,6 +7,9 @@
     "icon": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/ios/neem_ios_1024.png",
     "scheme": "neemaiapp",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "ios": {
       "bundleIdentifier": "com.houcine-expo.neem-ai-app",
       "deploymentTarget": "17.0",
@@ -115,6 +118,7 @@
               "displayName": "Neem Routine",
               "description": "Today’s skincare steps, ticked off from your Home Screen.",
               "ios": {
+                "contentMarginsDisabled": true,
                 "supportedFamilies": [
                   "systemSmall",
                   "systemMedium",
@@ -128,6 +132,7 @@
               "displayName": "Neem Quick Actions",
               "description": "Ask Neem AI or scan a product in one tap.",
               "ios": {
+                "contentMarginsDisabled": true,
                 "supportedFamilies": [
                   "systemSmall",
                   "systemMedium",
@@ -164,6 +169,7 @@
               "displayName": "Neem Simulations",
               "description": "Your latest AI skin simulation and your Skincare Report.",
               "ios": {
+                "contentMarginsDisabled": true,
                 "supportedFamilies": [
                   "systemSmall",
                   "systemMedium"

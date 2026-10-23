@@ -2,17 +2,47 @@ import { widgetColors } from "@/lib/widgets/colors";
 import { routineView, type WidgetLogo, type WidgetSnapshot, widgetUrl } from "@/lib/widgets/model";
 import { fill, formatWidgetDate, formatWidgetDay, isRtl, type WidgetLanguage, widgetStrings } from "@/lib/widgets/strings";
 
-import type { QuickActionsWidgetProps, RoutineWidgetProps, SimulationsWidgetProps } from "./types";
+import type { QuickActionsWidgetProps, RoutineWidgetProps, SimulationsWidgetProps, WidgetWelcome } from "./types";
 
 const logoProps = (logo: WidgetLogo | undefined) => ({ light: logo?.light ?? "", dark: logo?.dark ?? "" });
 
 const urls = {
   home: widgetUrl({ kind: "home" }),
+  signIn: widgetUrl({ kind: "signin" }),
   assistant: widgetUrl({ kind: "assistant" }),
   scan: widgetUrl({ kind: "scan" }),
   history: widgetUrl({ kind: "history" }),
   report: widgetUrl({ kind: "report" }),
 };
+
+/** Signed out: the widget's welcome (its own title and line), null when signed in. */
+function welcomeProps(snapshot: WidgetSnapshot, language: WidgetLanguage, widget: "routine" | "actions" | "simulations"): WidgetWelcome | null {
+  if (snapshot.userId !== null) return null;
+  const s = widgetStrings(language);
+  const copy = {
+    routine: { title: s.signedOutTitle, body: s.signedOutBody },
+    actions: { title: s.signedOutActionsTitle, body: s.signedOutActionsBody },
+    simulations: { title: s.signedOutSimulationsTitle, body: s.signedOutSimulationsBody },
+  }[widget];
+  return {
+    ...copy,
+    signIn: s.signIn,
+    discover: s.discover,
+    short: s.signInToNeem,
+    features: [
+      { icon: "checkmark.circle", label: s.featureRoutine },
+      { icon: "sparkles", label: s.featureSimulations },
+      { icon: "bubble.left.and.text.bubble.right", label: s.featureAssistant },
+    ],
+    backdrop: {
+      square: logoProps(snapshot.backdrop?.square),
+      wide: logoProps(snapshot.backdrop?.wide),
+      tall: logoProps(snapshot.backdrop?.tall),
+    },
+    // Discover opens the app, which shows its welcome when signed out.
+    urls: { signIn: urls.signIn, discover: urls.home },
+  };
+}
 
 /** The Daily Routine widget at `at` (one timeline entry), with the widget's unsent ticks on top. */
 export function routineProps(
@@ -25,6 +55,7 @@ export function routineProps(
   const view = routineView(snapshot, at, ticks);
   const base = {
     logo: logoProps(snapshot.logo),
+    welcome: welcomeProps(snapshot, language, "routine"),
     userId: snapshot.userId,
     rtl: isRtl(language),
     colors: widgetColors,
@@ -66,10 +97,11 @@ export function routineProps(
   }
 }
 
-export function quickActionsProps(language: WidgetLanguage, logo: WidgetLogo | undefined): QuickActionsWidgetProps {
+export function quickActionsProps(snapshot: WidgetSnapshot, language: WidgetLanguage): QuickActionsWidgetProps {
   const s = widgetStrings(language);
   return {
-    logo: logoProps(logo),
+    logo: logoProps(snapshot.logo),
+    welcome: welcomeProps(snapshot, language, "actions"),
     rtl: isRtl(language),
     colors: widgetColors,
     labels: { assistant: s.assistant, askNeem: s.askNeem, scan: s.scan, scanProduct: s.scanProduct },
@@ -86,6 +118,7 @@ export function simulationsProps(snapshot: WidgetSnapshot, language: WidgetLangu
   const signedOut = snapshot.userId === null;
   return {
     logo: logoProps(snapshot.logo),
+    welcome: welcomeProps(snapshot, language, "simulations"),
     state: signedOut ? "signedOut" : latest ? "ready" : "empty",
     rtl: isRtl(language),
     colors: widgetColors,

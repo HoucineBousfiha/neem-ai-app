@@ -4,7 +4,7 @@ import RoutineWidget from "@/widgets/ios/routine-widget";
 import SimulationsWidget from "@/widgets/ios/simulations-widget";
 
 import { writeSnapshotFile } from "./files";
-import { routineTimeline, type WidgetSnapshot } from "./model";
+import { routineTimeline, type WidgetSnapshot, withoutNulls } from "./model";
 import { widgetLanguage } from "./strings";
 
 /**
@@ -34,9 +34,10 @@ export async function readWidgetTicks(userId: string): Promise<Record<string, bo
 export async function publishWidgets(snapshot: WidgetSnapshot, ticks: Record<string, boolean>) {
   const language = widgetLanguage();
   const times = snapshot.userId ? routineTimeline(snapshot, new Date()) : [new Date()];
-  RoutineWidget.updateTimeline(times.map((date) => ({ date, props: routineProps(snapshot, date, ticks, language) })));
-  QuickActionsWidget.updateSnapshot(quickActionsProps(language, snapshot.logo));
-  SimulationsWidget.updateSnapshot(simulationsProps(snapshot, language));
+  // Without nulls, which the App Group can't store (see withoutNulls).
+  RoutineWidget.updateTimeline(times.map((date) => ({ date, props: withoutNulls(routineProps(snapshot, date, ticks, language)) })));
+  QuickActionsWidget.updateSnapshot(withoutNulls(quickActionsProps(snapshot, language)));
+  SimulationsWidget.updateSnapshot(withoutNulls(simulationsProps(snapshot, language)));
   // Kept for the next sync: the simulations stay on the widget if they can't be read then.
   writeSnapshotFile(snapshot);
 }

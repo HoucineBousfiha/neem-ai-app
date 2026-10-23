@@ -49,6 +49,8 @@ Expo app (src/app, Expo Router)
               ├─ /api/inngest  → Inngest functions (durable steps, retries)
               ├─ /api/webhooks/revenuecat → entitlement mirror
               ├─ /api/webhooks/clerk      → user created/deleted
+              ├─ /api/app-version         → minimum store version per platform (public; older installs must update)
+              ├─ Apple: Sign in with Apple token revocation on account deletion (src/lib/server/apple.ts)
               └─ Sentry (server): errors, logs, AI spans with cost per call (src/lib/server/sentry.ts)
 
 website/ (separate Next.js project, static export on Cloudflare Workers)
@@ -72,7 +74,7 @@ As built (`src/db/schema.ts`, migrations in `drizzle/`):
 
 | Table | Key fields |
 |---|---|
-| `users` | id (Clerk user id) PK, email, names, image_url, locale, free_credits, free_credit_status (pending/granted/ineligible), free_simulation_completed_at, face_model_id, created_at, deleted_at |
+| `users` | id (Clerk user id) PK, email, names, image_url, locale, free_credits, free_credit_status (pending/granted/ineligible), free_simulation_completed_at, face_model_id, disclaimer_accepted_at, created_at, deleted_at |
 | `free_credit_claims` | email_hash PK, user_id, claimed_at (one free credit per person, across re-sign-ups) |
 | `entitlements` | user_id PK, is_pro, product_id, period, expires_at, store, environment, updated_at (RevenueCat mirror) |
 | `face_models` | id, slug unique, gender, skin_tone, base_image_path (ImageKit), framing, sort_order, active |
@@ -96,7 +98,7 @@ Planned, not built yet: `events` (id, user_id, name, props jsonb, created_at) fo
 Enums: concern ∈ {acne, blackheads, excess_oil, dark_spots, uneven_tone, redness, dryness, uneven_texture, large_pores} (the chips), plus {flaking, dullness} read only from the description; severity ∈ {mild, moderate, high}.
 
 ## Progress checklist
-Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-20: lint, typecheck and the unit tests (167) pass.
+Tick an item `[x]` as soon as that feature is implemented and verified (lint + typecheck pass). Implementation starts only when the owner says so. Last reviewed against the code on 2026-10-23: lint, typecheck and the unit tests (201) pass.
 
 **M0 — Foundations**
 - [x] Spike: OpenAI image-edit identity/subtlety/cost test (1 face × 3 profiles × 3 products)
@@ -112,7 +114,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Welcome / sign-in / sign-up screens
 
 **M2 — Face & skin**
-- [x] Face models seeded from ImageKit into `face_models` (`npm run db:seed`). V1 ships 2 faces (1 woman, 1 man); the ~12 curated faces are still to come
+- [x] Face models seeded from ImageKit into `face_models` (`npm run db:seed`): 18 active faces (9 women, 9 men), each tab ordered from the lightest to the deepest skin (seed list order)
 - [x] Choose model screen (Women/Men tabs)
 - [x] Describe skin (text + chips) → OpenAI structured parse. The mic there dictates like the assistant (same live text, waveform and EN/FR/AR language pill, shared in `src/components/voice/`)
 - [x] Skin profile review + edit
@@ -138,7 +140,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] History: a simulation whose flow is finished (routine saved or skipped; `simulations.routine_step_at`) is view-only: its timeline, then its summary, where the user can only go back or return to History and the other simulations (no routine step); one whose routine step is still ahead (e.g. the user left while it was made) goes on from the timeline to the summary and routine setup, from History, the ready push or Neem AI links alike
 - [x] History redesign (design/History-screen-ui): no greeting header or menu; Back (to Home) and the full Skincare Report at the top end. Each card: date with New/Completed, Day 0 | Day 90 split thumbnail, the concerns it was made for, the product used with the user's photo, and "Download PDF": that simulation's own report (Neem Plus), in the Skincare Report's template (`selectSimulationReport`; cover, the simulation, its product, that product's routine), made at once in the report sheet
 - [x] Compare two simulations (Plus): the button under the simulation's info button (Neem Free: the paywall) → pick another saved simulation of the same face → Compare simulations: Overlay (drag the divider) or Side by side, both moved through the days by the shared day slider, product chips with the user's photo; fits the screen without scrolling (`src/components/compare/`)
-- [ ] Detailed timeline insights (Plus): not built, and no longer listed in the paywall's Free vs Plus table
+- [ ] Detailed timeline insights (Plus): not built, and no longer listed in the paywall's Free vs Plus table (owner to decide: drop or schedule)
 - [x] Free simulation = Day 0 + Day 90 only; Day 30/60 locked and blurred, unlocked by Plus from the paywall's Free vs Plus table
 
 **M6 — Monetization**
@@ -157,7 +159,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 **M7 — Settings & compliance**
 - [x] Profile/settings: language and appearance (Light/Dark/System) in the side menu; subscription details, manage and restore on the profile; delete account (data + ImageKit images, `delete-user`)
 - [ ] `events` funnel logging: no `events` table yet
-- [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done; Terms, Privacy Policy and Help & Support hosted on the website and linked from the app (`EXPO_PUBLIC_TERMS_URL` / `_PRIVACY_URL` / `_SUPPORT_URL`). Kept in step with the app (Skincare Report and single-simulation reports, voice input in the assistant and the skin description, AI-content reporting, Compare side by side, the History redesign; `website/LEGAL_REVIEW.md` audited 2026-10-21; iOS microphone and speech prompts in EN/FR/AR name both voice uses). Still needed: legal placeholders filled (entity, address, governing law, retention; `website/lib/site.ts`), attorney review, App Store privacy labels / Play Data safety (incl. how to declare on-device speech recognition), store metadata
+- [ ] Privacy/disclaimer copy, store metadata: in-app disclaimers done; Terms, Privacy Policy and Help & Support hosted on the website and linked from the app (`EXPO_PUBLIC_TERMS_URL` / `_PRIVACY_URL` / `_SUPPORT_URL`). Kept in step with the app (Skincare Report and single-simulation reports, voice input in the assistant and the skin description, AI-content reporting, Compare side by side, the History redesign; `website/LEGAL_REVIEW.md` audited 2026-10-21 and 2026-10-23 (age, medical acknowledgement, Apple revocation, update screen); iOS microphone and speech prompts in EN/FR/AR name both voice uses). Still needed: legal placeholders filled (entity, address, governing law, retention; `website/lib/site.ts`), attorney review, App Store privacy labels / Play Data safety (incl. how to declare on-device speech recognition), store metadata
 - [x] Profile: change or remove the profile photo (stored by Clerk) and edit the name, shown at once while Clerk saves (`src/lib/profile-edits.ts`, `edit-profile`)
 - [x] Menu: Support (Help & Support, Report a problem, Rate Neem, Share Neem), Privacy & legal, app version. "Rate Neem" opens the store's review page (hidden on iOS until `EXPO_PUBLIC_APP_STORE_ID` is set)
 - [x] Privacy center: what Neem keeps, notifications, name and photo, request a copy of the data (email), legal documents, delete account (`privacy-center`)
@@ -183,10 +185,17 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Sync (`useWidgetSync`): on launch, on return to the foreground (at most once a minute), after routine changes, ticks, assistant actions and a newly saved simulation, and on a language change. Ticks made on the widget are kept by the widget and sent by the app through `PUT /api/routines/<id>/tasks` (iOS when the app next opens; Android at once when the app is running, else when it opens). Product photos and simulation frames are copied as 192 px thumbnails (`/api/routines?pw=`); signing out deletes them with the snapshot and any unsent ticks
 - [x] Taps (`neemaiapp://widget/…`, `src/app/+native-intent.tsx`): held until the app is open (through sign-in), then Home, the product's routine, Neem AI (paywall on Free), the Scan camera, History, a simulation, or the Skincare Report sheet over History (paywall on Free)
 - [x] Lint, typecheck, unit tests (`src/lib/widgets/model.test.ts`); iOS widget layouts executed in a stub of the widget runtime and Android layouts through the library's tree builder (all sizes, light/dark, LTR/RTL); `expo prebuild` in a copy of the project, then an iOS simulator build (app + `ExpoWidgetsTarget.appex`) and an Android debug APK (three widget receivers) both succeeded
-- [ ] On a device or simulator: add each widget (iOS Home Screen and Lock Screen, Android home screen), tick a task and see it on Home after opening the app, every tap's destination, light/dark, Arabic (rows mirrored by hand on iOS; on Android mirrored when Neem's and the phone's directions differ)
+- [x] Signed out (or never signed in), every widget shows a welcome instead of an empty message: the routine header's leaf photo (sunlit in light mode, the night version in dark; cropped by ImageKit to its top square and mirrored in Arabic) under a canvas scrim, the Neem symbol, its own title and line, **Sign in** (`neemaiapp://widget/signin`, straight to the sign-in screen) and **Discover Neem** (the app's welcome); the large Daily Routine lists what Neem does; small sizes are one Sign in tap; Lock Screen and Android 2×1 become a "Sign in to Neem" line. The photo and symbol live in a `brand` folder that signing out keeps. iOS widgets run with `contentMarginsDisabled` (the other layouts pad 16pt themselves). Lint, typecheck, unit tests; iOS and Android layouts executed in stubs (all sizes, light/dark, with and without the photo, LTR/RTL)
+- [ ] On a device or simulator: add each widget (iOS Home Screen and Lock Screen, Android home screen), tick a task and see it on Home after opening the app, every tap's destination, light/dark, Arabic (rows mirrored by hand on iOS; on Android mirrored when Neem's and the phone's directions differ); signed out: the welcome's photo fills the widget edge to edge, Sign in opens sign-in, and the signed-in layouts keep their margins
 - [ ] App Store / Play: the App Group must exist for the app id (EAS syncs it on the next `eas build`); iOS widget gallery names and the Quick Actions option names are English only (the extension has no localizations yet)
 
 **M8 — Release readiness**
+- [x] Crash screen: a render crash anywhere (providers included) goes to Sentry and shows a calm full-screen card with Try again (restarts the JavaScript), instead of a blank app (`Sentry.ErrorBoundary` in `src/app/_layout.tsx`, `src/components/states/blocking-screens.tsx`; EN/FR/AR)
+- [ ] Update control: minimum store version per platform from `GET /api/app-version` (`MIN_APP_VERSION_IOS` / `MIN_APP_VERSION_ANDROID`; unset = no minimum), checked on launch and on return to the foreground; an older install shows only "Time to update Neem" with the store link (`useUpdateRequired`, `src/lib/app-version.ts`, unit-tested). Checked on the simulator. `expo-updates` installed with `runtimeVersion: fingerprint` for EAS Update. Still needed: `eas init` + `eas update:configure` (adds the project id and `updates.url`), a rebuild, and `EXPO_PUBLIC_APP_STORE_ID` so the iOS button opens the App Store (the website until then)
+- [x] One-time "not medical advice" acknowledgement before the first simulation: a sheet on Continue of the relevance screen (free and Plus flows) and on confirming a simulation offered by the Neem Assistant; "I understand" goes on at once and is kept on the account (`users.disclaimer_accepted_at`, `POST /api/me/disclaimer`, migration `0025`), "Not now" starts nothing. Checked on the simulator in EN and AR
+- [x] Minimum age 16: the sign-in consent line has the user confirm they are 16 or older (`MINIMUM_AGE`, `src/lib/legal.ts`), the website's Terms and Privacy say 16 (`website/lib/site.ts`). Still needed at submission: App Store age rating 16+ and Google Play target audience 16+
+- [ ] Sign in with Apple revocation on account deletion (Guideline 5.1.1(v)): on iOS, an Apple-linked account confirms with the Apple sheet when deleting; `DELETE /api/me` trades the code for a token and revokes it, only for the Apple ID linked to the account, never blocking the deletion (`src/lib/server/apple.ts`, unit-tested). Still needed: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (a Sign in with Apple .p8 key) in the server env, then one deletion tested on a device
+- [ ] Skin-tone QA: a simulation on each deeper-toned face (risk 6), checking the edit keeps the person's skin tone and features
 - [ ] Decide hosting (revisit R2) + preview environment
 - [ ] EAS Build profiles + device QA (iOS/Android × EN/FR/AR): no `eas.json` yet
 - [ ] GitHub + CodeRabbit + CI (lint, typecheck, tests): GitHub repo and pull requests in use; no CI workflow yet (`.github/workflows/`)
@@ -215,14 +224,15 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Next.js static site on Cloudflare Workers (`neem-website.neemai.workers.dev`, `npm run deploy`): landing page with liquid-glass navbar, app splash intro, animated hero leaves, scroll motion; EN only, light/dark/system; images from ImageKit
 - [x] Legal and help pages: Terms of Service, Privacy Policy, Help & Support, Contact us (opens the mail app), About us; drafts traced to the code in `website/LEGAL_REVIEW.md`
 - [x] Landing and legal pages in step with the app (2026-10-21): Plus lists Compare side by side; FAQ, Support, Terms and Privacy cover the single-simulation report, comparing simulations, the new History layout and speaking the skin description
+- [x] Pre-launch work in step (2026-10-23): Terms (age confirmed at sign-up, the one-time medical acknowledgement, Apple revocation on deletion, required app updates), Privacy (acknowledgement date kept on the account, Apple revocation on deletion), Help & Support (minimum age, the medical acknowledgement, Apple confirmation when deleting, "The app asks me to update", the crash screen), minimum age 16 filled in; landing FAQ says 18 face models from fair to deep skin, and the face carousel shows the three new faces
 - [ ] Custom domain, and French/Arabic versions of the site
 
 **v1.1**
 - [x] Push notification "your result is ready": the Notify me capsule on the Preparing screen turns it on or off (`/api/simulations/[id]/notify` POST/DELETE, `notify_when_ready`). Preparing has no way back (no back button, swipe or Android back); Neem Plus gets "Go home" while the run continues
-- [ ] Android tab navigation (design pending; iOS uses native tabs)
+- [x] Android tab navigation: ships at launch with the JS glass tab bar (decided 2026-10-23; iOS uses native tabs). Device QA is part of M8
 
 ## 6. Delivery
-- **Environments:** **start local-only**: Expo dev server serving the API routes, the Inngest Dev Server, a Neon dev branch and a Clerk dev instance, with nothing deployed. Added later: preview (Neon branch, EAS Hosting preview), production. EAS Build profiles development/preview/production. EAS Update channels per environment.
+- **Environments:** **start local-only**: Expo dev server serving the API routes, the Inngest Dev Server, a Neon dev branch and a Clerk dev instance, with nothing deployed. Added later: preview (Neon branch, EAS Hosting preview), production. EAS Build profiles development/preview/production. EAS Update channels per environment. Each deployed environment needs the same keys as `.env`, including the pre-launch ones: `MIN_APP_VERSION_IOS` / `_ANDROID` (optional), `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (Apple revocation) and `EXPO_PUBLIC_APP_STORE_ID` once the app is listed.
 - **Repo:** GitHub, with CodeRabbit on PRs. CI runs `expo lint`, `tsc --noEmit` and unit tests.
 - **Quality bar / done:** the full loop works on a physical iOS and Android device in EN, FR and AR (RTL); purchase and restore work in sandbox; failures refund credits; Sentry receives client and server errors; account deletion removes the user's data and images.
 - **Team/timeline:** solo, about 6–8 weeks to store submission.
@@ -233,7 +243,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.
 2. Drizzle ORM + `@neondatabase/serverless` for DB access and migrations.
 3. i18n via `expo-localization` + i18next. Switching to or from Arabic triggers an app reload to apply RTL.
-4. ~12 synthetic faces (6 women / 6 men, diverse skin tones), generated and curated offline before launch.
+4. Synthetic faces with diverse skin tones, generated and curated offline before launch. *(18 are live: 9 women, 9 men.)*
 5. The personalized Day 0 is cached **per user**, by face + concerns (`personalized_faces`); an identical face + concerns another user already has, checked in full (same person, every concern shown), is copied into the user's folder instead of being made again. The reference inventory of a photo is cached by image path.
 6. Severity scale is mild/moderate/high (matches the mockup).
 7. Skin parsing and product analysis run synchronously. Only the simulation runs in Inngest.
@@ -241,8 +251,8 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 9. Raw product photos are deleted after 30 days. Extracted data and the product thumbnail are kept. *(Not built: photos are kept until the account is deleted, which is what the Privacy Policy says.)*
 10. Neem Plus: 5 simulations per rolling 24 h, no monthly cap. Example prices: $49.99/yr and $9.99/mo (final prices are set in the stores).
 11. Custom paywall UI rather than RevenueCat's prebuilt paywall.
-12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights). *(Compare and detailed insights aren't built yet; see M5.)*
-13. A "not medical advice" disclaimer appears on relevance, the simulation and the save screen, plus a one-time acknowledgement before the first simulation. *(The disclaimers are in; the one-time acknowledgement isn't built.)*
+12. Push notifications ship in v1 (routine reminders and "your result is ready"). Everything else in the spec ships in v1 (including Arabic, Compare and detailed insights). *(Compare is built; detailed insights aren't; see M5.)*
+13. A "not medical advice" disclaimer appears on relevance, the simulation and the save screen, plus a one-time acknowledgement before the first simulation. *(Both are built; see M8.)*
 
 ## OPEN RISKS
 1. **Identity consistency and subtlety of OpenAI image edits.** The whole product depends on it. Spike in week 1: run 1 face × 3 profiles × 3 products and judge drift, realism and cost. Without a fallback image vendor, a weak result blocks launch.

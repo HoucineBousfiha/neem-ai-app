@@ -117,6 +117,26 @@ const light = {
   loaderFormSoft: "#6D8A75",
   loaderForm: "#1F4A33",
   loaderLeaf: "#1F4A33",
+  // "Check your email" illustration (EmailCodeIllustration): the envelope, the letter with the code
+  // cells, and the mark on the letter (its forms, leaf and the rim around the leaf).
+  emailHalo: "#E3EBD6",
+  emailOrbit: "#A9C29A",
+  emailBack: "#D7E3C8",
+  emailFlap: "#C3D4AE",
+  emailPocket: "#F5EEDC",
+  emailLine: "#E4DECF",
+  emailCard: "#FFFFFF",
+  emailCell: "#F7F2E6",
+  emailInk: "#1F4A33",
+  emailSoft: "#A9C29A",
+  emailLeaf: "#A9C29A",
+  emailLeafSoft: "#C9D9B5",
+  emailShadow: "rgba(23, 37, 28, 0.08)",
+  emailAccent: "#3D6B47",
+  emailOnInk: "#FAF8F2",
+  emailMarkBack: "#A9C29A",
+  emailMarkFront: "#3D6B47",
+  emailMarkLeaf: "#1F4A33",
 };
 
 export type ThemeColors = typeof light;
@@ -209,6 +229,24 @@ const dark: ThemeColors = {
   loaderFormSoft: "#7D9471",
   loaderForm: "#B9CC9F",
   loaderLeaf: "#F5EEDC",
+  emailHalo: "rgba(185, 204, 159, 0.14)",
+  emailOrbit: "#3D6B47",
+  emailBack: "#2A4535",
+  emailFlap: "#355840",
+  emailPocket: "#1C2E23",
+  emailLine: "rgba(185, 204, 159, 0.25)",
+  emailCard: "#24392C",
+  emailCell: "#1C2E23",
+  emailInk: "#F5EEDC",
+  emailSoft: "#8FB08A",
+  emailLeaf: "#3D6B47",
+  emailLeafSoft: "#2E4A37",
+  emailShadow: "rgba(0, 0, 0, 0.3)",
+  emailAccent: "#8FB08A",
+  emailOnInk: "#1F4A33",
+  emailMarkBack: "#B9CC9F",
+  emailMarkFront: "#F5EEDC",
+  emailMarkLeaf: "#3D6B47",
 };
 
 export const palette = { light, dark };

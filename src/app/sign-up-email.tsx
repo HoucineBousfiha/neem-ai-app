@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { EmailAuthScreen } from "@/components/auth/email-auth-screen";
+import { EmailCodeIllustration } from "@/components/auth/email-code-illustration";
 import { CodeField, type FormMessage, FormMessageText, PromptLink, TextLink } from "@/components/auth/form-bits";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextField } from "@/components/auth/text-field";
@@ -85,6 +86,7 @@ export default function EmailSignUp() {
       <EmailAuthScreen
         title={t("emailAuth.verifyTitle")}
         subtitle={t("emailAuth.verifySubtitle", { email: email.trim() })}
+        illustration={<EmailCodeIllustration />}
         onBack={editDetails}
       >
         <CodeField value={code} onChangeText={setCode} onSubmit={submitCode} />

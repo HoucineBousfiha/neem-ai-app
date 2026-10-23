@@ -40,7 +40,8 @@ const OPTIONS: { value: Theme; label: string; Icon: typeof SunIcon }[] = [
   { value: "dark", label: "Dark", Icon: MoonIcon },
 ];
 
-/** Segmented glass control: System · Light · Dark. */
+/** Segmented glass control: System · Light · Dark. The options share the track equally (it may stretch
+ * to full width, as in the mobile menu), so the pill, a third of the track, always lines up. */
 export function ThemeSwitcher() {
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
 
@@ -70,7 +71,7 @@ export function ThemeSwitcher() {
             role="radio"
             aria-checked={selected}
             onClick={() => setTheme(value)}
-            className={`relative z-10 flex w-[84px] items-center justify-center gap-1.5 rounded-full py-1.5 text-[12px] font-medium transition-colors ${
+            className={`relative z-10 flex min-w-[84px] flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-[12px] font-medium transition-colors ${
               selected ? "text-on-brand" : "text-foreground-muted hover:text-heading"
             }`}>
             <Icon size={14} />

@@ -1,5 +1,8 @@
 import { openBrowserAsync } from "expo-web-browser";
 
+/** The minimum age to use Neem, as in the Terms (`website/lib/site.ts`); confirmed at sign-in. */
+export const MINIMUM_AGE = 16;
+
 // Hosted legal and support pages, set per environment in .env.
 const LEGAL_URLS = {
   terms: process.env.EXPO_PUBLIC_TERMS_URL,

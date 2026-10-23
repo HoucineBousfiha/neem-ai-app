@@ -7,6 +7,7 @@ import { CheckIcon } from "@/components/icons";
 import { CountUp, EASE_OUT, Reveal, TiltCard } from "@/components/motion";
 
 import { ScanIllustration } from "./scan-illustration";
+import { SimulationsIllustration } from "./simulations-illustration";
 import { SkinProfileIllustration } from "./skin-profile-illustration";
 
 const RELEVANCE = [
@@ -146,6 +147,33 @@ export function Features() {
                   </span>
                 </motion.div>
               </motion.div>
+            </article>
+          </TiltCard>
+        </Reveal>
+
+        {/* Simulations, History and the Skincare Report */}
+        <Reveal delay={0.1} className="lg:col-span-2">
+          <TiltCard max={3}>
+            <article className="glass glass-sheen grid h-full gap-8 overflow-hidden rounded-[28px] p-7 sm:p-9 md:grid-cols-[1.15fr_1fr] md:items-center">
+              <SimulationsIllustration />
+              <div>
+                <h3 className="font-display text-[26px] font-semibold text-heading">Your simulations, always at hand</h3>
+                <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">
+                  Every simulation stays in your History. Slide between Day 0 and Day 90, follow the timeline, and download your
+                  Skincare Report to keep.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-[14px] text-foreground">
+                  {["Before and after, side by side", "A Skincare Report for each simulation", "On your Home Screen with the Neem widget"].map(
+                    (item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <CheckIcon size={16} className="mt-0.5 shrink-0 text-mark" />
+                        {item}
+                      </li>
+                    ),
+                  )}
+                </ul>
+                <p className="mt-6 text-[10.5px] text-foreground-subtle">AI-generated previews, not medical advice. Real results vary.</p>
+              </div>
             </article>
           </TiltCard>
         </Reveal>

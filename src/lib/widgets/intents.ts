@@ -29,6 +29,8 @@ export function holdWidgetIntent(intent: WidgetIntent) {
 function open(intent: WidgetIntent, plus: boolean) {
   switch (intent.kind) {
     case "home":
+    // A signed-out widget's Sign in, tapped while signed in (before the widgets caught up).
+    case "signin":
       return router.navigate("/home");
     case "routine":
       router.navigate("/home");

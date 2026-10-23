@@ -34,16 +34,27 @@ const ICONS: Record<Exclude<ErrorReason, "auto">, SymbolViewProps["name"]> = {
  */
 export function ErrorState({
   reason = "auto",
+  title,
+  icon,
   body,
   onRetry,
+  retryLabel,
+  retryIcon,
   onBack,
   backLabel,
   bare = false,
 }: {
   reason?: ErrorReason;
+  /** Replaces the reason's default title (not offline's). */
+  title?: string;
+  /** Replaces the reason's icon (not offline's). */
+  icon?: SymbolViewProps["name"];
   /** What failed, in the screen's words; the reason's default text otherwise. */
   body?: string;
   onRetry?: () => void;
+  /** The retry button's label and icon, when it does something else (e.g. "Update Neem"). */
+  retryLabel?: string;
+  retryIcon?: SymbolViewProps["name"];
   onBack?: () => void;
   backLabel?: string;
   bare?: boolean;
@@ -60,17 +71,17 @@ export function ErrorState({
   const content = (
     <View accessibilityLiveRegion="polite" className="items-center">
       <View className="h-14 w-14 items-center justify-center rounded-full border border-glass-edge/70 bg-accent/25 dark:border-glass-edge/30 dark:bg-accent/35">
-        <SymbolView name={ICONS[kind]} size={22} weight="semibold" tintColor={colors.mark} />
+        <SymbolView name={offline ? ICONS.offline : (icon ?? ICONS[kind])} size={22} weight="semibold" tintColor={colors.mark} />
       </View>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mt-4 text-center font-display text-[21px] leading-[27px] text-heading">
-        {t(`states.${kind}Title`)}
+        {offline ? t("states.offlineTitle") : (title ?? t(`states.${kind}Title`))}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
         {offline ? t("states.offlineBody") : (body ?? t(`states.${kind}Body`))}
       </Text>
       {(onRetry || onBack) && (
         <View className="mt-5 items-center gap-2">
-          {onRetry && kind !== "notFound" && <PrimaryButton compact label={t("states.retry")} onPress={onRetry} icon={{ ios: "arrow.clockwise", android: "refresh" }} />}
+          {onRetry && kind !== "notFound" && <PrimaryButton compact label={retryLabel ?? t("states.retry")} onPress={onRetry} icon={retryIcon ?? { ios: "arrow.clockwise", android: "refresh" }} />}
           {onBack && (
             <Pressable accessibilityRole="button" onPress={onBack} hitSlop={6}>
               {({ pressed }) => (

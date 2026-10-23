@@ -34,7 +34,8 @@ const sections: LegalSection[] = [
         <h3>Is this medical advice?</h3>
         <p>
           No. Simulations, skin profiles and routines are AI-generated previews and guidance, not a diagnosis or treatment. Real results vary.
-          For a skin condition or a reaction to a product, please see a dermatologist.
+          For a skin condition or a reaction to a product, please see a dermatologist. Before your first simulation, the app asks you to
+          confirm you understand this; you only see it once.
         </p>
       </>
     ),
@@ -248,6 +249,11 @@ const sections: LegalSection[] = [
           Use the same option you signed up with (email, Apple or Google). With email, tap <strong>Forgot password?</strong> on the sign-in
           screen to reset it.
         </p>
+        <h3>How old do I need to be?</h3>
+        <p>
+          You need to be {legal.minimumAge} or older to use Neem. You confirm this when you create your account. See our{" "}
+          <Link href="/terms#eligibility">Terms of Service</Link>.
+        </p>
         <h3>How do I change the language or the appearance?</h3>
         <p>
           Open the menu: <strong>Language</strong> switches between English, French and Arabic, and <strong>Appearance</strong> between
@@ -256,8 +262,19 @@ const sections: LegalSection[] = [
         <h3>How do I delete my account?</h3>
         <p>
           Go to <strong>Profile → Delete account</strong>. Your account, skin profiles, scans, simulations, routines, assistant conversations
-          and images are permanently deleted. Remember to cancel any subscription in your store account. See our <Link href="/privacy#retention">Privacy Policy</Link> for
+          and images are permanently deleted. If you signed in with Apple on iPhone, Apple asks you to confirm, so Neem’s Sign in with Apple
+          access is removed too. Remember to cancel any subscription in your store account. See our <Link href="/privacy#retention">Privacy Policy</Link> for
           details.
+        </p>
+        <h3>The app asks me to update</h3>
+        <p>
+          Your version of Neem is too old to keep working with our service. Tap <strong>Update Neem</strong> to open the App Store or Google
+          Play, install the latest version, then open Neem again. Your account and simulations are unchanged.
+        </p>
+        <h3>Something went wrong and the app stopped</h3>
+        <p>
+          Tap <strong>Try again</strong> to restart Neem. We’re told about the problem automatically. If it keeps happening, use{" "}
+          <strong>Menu → Report a problem</strong> or contact us.
         </p>
       </>
     ),

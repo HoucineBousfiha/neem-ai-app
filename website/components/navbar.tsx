@@ -61,7 +61,10 @@ export function Navbar() {
     };
   }, [isHome]);
 
-  const activeIndex = isHome ? nav.findIndex((item) => item.id === active) : -1;
+  // Home: the section in view. Elsewhere: the page the link leads to (e.g. any /blog page).
+  const activeIndex = isHome
+    ? nav.findIndex((item) => item.id === active)
+    : nav.findIndex((item) => !item.href.includes("#") && pathname.startsWith(item.href));
   const target = hovered ?? (activeIndex >= 0 ? activeIndex : null);
 
   const measure = useCallback(() => {

@@ -9,6 +9,7 @@ import { Pricing } from "@/components/landing/pricing";
 import { Routine } from "@/components/landing/routine";
 import { Showcase } from "@/components/landing/showcase";
 import { Trust } from "@/components/landing/trust";
+import { Widgets } from "@/components/landing/widgets";
 import { Navbar } from "@/components/navbar";
 
 export default function Home() {
@@ -22,6 +23,7 @@ export default function Home() {
         <Showcase />
         <Features />
         <Routine />
+        <Widgets />
         <Trust />
         <Pricing />
         <Faq />

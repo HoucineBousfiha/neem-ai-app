@@ -40,7 +40,7 @@ function easeInOut(x: number) {
   return -(Math.cos(Math.PI * x) - 1) / 2;
 }
 /** The value at `p` (0…1) of CSS-style keyframes, eased within each step. */
-function keyframes(p: number, stops: number[], values: number[]) {
+export function keyframes(p: number, stops: number[], values: number[]) {
   "worklet";
   for (let i = 1; i < stops.length; i++) {
     if (p <= stops[i]) {

@@ -68,6 +68,16 @@ export const reviewUrl: string | null =
       ? `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}&showAllReviews=true`
       : null;
 
+/** The app's store page (for "Update Neem"); the website until the iOS listing exists. */
+export const storeUrl: string | null =
+  Platform.OS === "ios"
+    ? APP_STORE_ID
+      ? `https://apps.apple.com/app/id${APP_STORE_ID}`
+      : (WEBSITE_URL ?? null)
+    : Platform.OS === "android" && ANDROID_PACKAGE
+      ? `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`
+      : (WEBSITE_URL ?? null);
+
 export function rateApp() {
   if (reviewUrl) void Linking.openURL(reviewUrl);
 }

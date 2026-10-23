@@ -13,9 +13,10 @@ import type { RoutinesResponse } from "@/lib/server/routines";
 import { listSimulations } from "@/lib/simulation-client";
 
 import { clearWidgetFiles, pruneWidgetImages, readSnapshotFile, widgetImage } from "./files";
-import { signedOutSnapshot, snapshotDays, WIDGET_SIMULATIONS, type WidgetLogo, type WidgetSimulation, type WidgetSnapshot } from "./model";
+import { type BackdropShape, signedOutSnapshot, snapshotDays, WIDGET_SIMULATIONS, type WidgetBackdrop, type WidgetLogo, type WidgetSimulation, type WidgetSnapshot } from "./model";
 import { publishWidgets, readWidgetTicks } from "./publish";
 import { onWidgetRefreshRequest } from "./refresh";
+import { isRtl, widgetLanguage } from "./strings";
 
 type Api = ReturnType<typeof useApi>;
 
@@ -38,12 +39,36 @@ const REFRESH_DEBOUNCE_MS = 1_500;
 // canvas, cream on the dark one.
 const LOGO = { light: "neem/brand/neem-symbol-light-v1.png", dark: "neem/brand/neem-symbol-dark-v1.png" };
 
-/** The Neem symbol as widget files (downloaded once, then kept). */
-async function readLogo(): Promise<WidgetLogo> {
-  const [light, dark] = await Promise.all(
-    [LOGO.light, LOGO.dark].map((path) => widgetImage(`${path}#${TRANSFORM}`, publicThumb(path))),
-  );
-  return { light, dark };
+// The signed-out widgets' backdrop: sunlit leaves on a cream wall, and the same scene at night (the
+// routine setup header's pair, 941×1672). Cropped from the top, where the leaves hang down the end
+// edge and leave the start side clear for the words, to each widget shape: the iOS widget stretches
+// its photo to fit (an image cropped to fill would push the layout past the widget's edges), so the
+// crop has to match. Mirrored in Arabic so the leaves stay opposite the text. About 3× a widget's
+// width, small enough for WidgetKit's memory budget.
+const BACKDROP = { light: "neem/routine/edit-routine-bg-v1.png", dark: "neem/routine/edit-routine-bg-dark-v1.png" };
+const BACKDROP_CROPS: Record<BackdropShape, string> = {
+  square: "cm-extract,x-0,y-0,w-941,h-941:w-540",
+  wide: "cm-extract,x-0,y-100,w-941,h-440:w-1020",
+  tall: "cm-extract,x-0,y-0,w-941,h-985:w-1020",
+};
+
+type Brand = { logo: WidgetLogo; backdrop: WidgetBackdrop };
+
+/**
+ * The Neem symbol and the signed-out backdrop as widget files, downloaded once and kept through
+ * sign-out. `download: false` only reads the copies already on the device.
+ */
+async function readBrand(download = true): Promise<Brand> {
+  const flip = isRtl(widgetLanguage()) ? ",fl-h" : "";
+  const image = (path: string, transform: string) =>
+    widgetImage(`${path}#${transform}`, `${endpoint}/${path}?tr=${transform}`, { brand: true, download });
+  const pair = async (light: string, dark: string, transform: string): Promise<WidgetLogo> => {
+    const [l, d] = await Promise.all([image(light, transform), image(dark, transform)]);
+    return { light: l, dark: d };
+  };
+  const backdrop = (shape: BackdropShape) => pair(BACKDROP.light, BACKDROP.dark, `${BACKDROP_CROPS[shape]},q-80,f-jpg${flip}`);
+  const [logo, square, wide, tall] = await Promise.all([pair(LOGO.light, LOGO.dark, TRANSFORM), backdrop("square"), backdrop("wide"), backdrop("tall")]);
+  return { logo, backdrop: { square, wide, tall } };
 }
 
 /**
@@ -117,7 +142,7 @@ async function syncWidgets(api: Api, userId: string, current: () => boolean) {
       (response) => response.json() as Promise<RoutinesResponse>,
     ),
     readSimulations(api),
-    readLogo(),
+    readBrand().then((brand) => brand.logo),
   ]);
   const { routines, completions } = routinesResponse;
 
@@ -159,18 +184,25 @@ async function syncWidgets(api: Api, userId: string, current: () => boolean) {
   pruneWidgetImages([
     ...snapshot.days.flatMap((day) => day.steps.map((step) => step.image)),
     ...snapshot.simulations.flatMap((simulation) => [simulation.before, simulation.after]),
-    logo.light,
-    logo.dark,
   ]);
 }
 
-/** Signed out: the widgets keep nothing of the account (photos, routine, unsent ticks), only the Neem symbol. */
+/**
+ * Signed out: the widgets keep nothing of the account (photos, routine, unsent ticks) and welcome
+ * the user instead, over the leaf backdrop, with Sign in.
+ */
 async function clearWidgets(current: () => boolean) {
   clearWidgetFiles();
-  await publishWidgets(signedOutSnapshot(), {});
-  // Offline, the widgets keep the SF Symbol / line-icon fallback until the next sync.
-  const logo = await readLogo();
-  if ((logo.light || logo.dark) && current()) await publishWidgets(signedOutSnapshot(logo), {});
+  // With the brand images already on the device, so the account leaves the widgets at once.
+  const cached = await readBrand(false);
+  await publishWidgets(signedOutSnapshot(cached.logo, cached.backdrop), {});
+  const images = (brand: Brand) => [brand.logo, ...Object.values(brand.backdrop)].flatMap((image) => [image.light, image.dark]);
+  if (images(cached).every(Boolean)) return;
+  // Offline, the widgets keep the SF Symbol / line-icon mark and the plain canvas until the next launch.
+  const brand = await readBrand();
+  if (images(brand).some(Boolean) && current()) await publishWidgets(signedOutSnapshot(brand.logo, brand.backdrop), {});
+  // Earlier versions of the brand images (another crop, the other language's mirror) go once the set is complete.
+  if (images(brand).every(Boolean)) pruneWidgetImages(images(brand), { brand: true });
 }
 
 /**
@@ -195,7 +227,8 @@ export function useWidgetSync(enabled: boolean) {
     return () => {
       active = false;
     };
-  }, [isLoaded, isSignedIn]);
+    // The language is listed so the welcome switches language (and its backdrop side) with the app.
+  }, [isLoaded, isSignedIn, i18n.language]);
 
   useEffect(() => {
     if (!enabled || !userId || (Platform.OS !== "ios" && Platform.OS !== "android")) return;

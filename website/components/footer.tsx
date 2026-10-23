@@ -20,13 +20,15 @@ export function Footer() {
         <div>
           <h2 className="text-[11px] font-semibold tracking-[0.14em] text-foreground-subtle uppercase">Product</h2>
           <ul className="mt-4 space-y-2.5">
-            {nav.map((item) => (
-              <li key={item.id}>
-                <Link href={item.href} className="text-[14px] text-foreground-muted transition-colors hover:text-heading">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+            {nav
+              .filter((item) => item.href.startsWith("/#"))
+              .map((item) => (
+                <li key={item.id}>
+                  <Link href={item.href} className="text-[14px] text-foreground-muted transition-colors hover:text-heading">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
           </ul>
         </div>
 
@@ -36,6 +38,11 @@ export function Footer() {
             <li>
               <Link href="/about" className="text-[14px] text-foreground-muted transition-colors hover:text-heading">
                 About us
+              </Link>
+            </li>
+            <li>
+              <Link href="/blog" className="text-[14px] text-foreground-muted transition-colors hover:text-heading">
+                Blog
               </Link>
             </li>
             <li>

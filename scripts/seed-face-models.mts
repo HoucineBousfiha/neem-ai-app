@@ -24,8 +24,25 @@ type Framing = {
 type Seed = { slug: string; gender: "female" | "male"; skinTone?: string; image: string; framing: Framing };
 
 // The V1 faces in the ImageKit library (1094×1438 studio portraits on warm cream). Display order
-// within each gender tab follows this list.
+// within each gender tab follows this list: lightest to deepest skin, judged by eye on the photos
+// (cheek lightness measured as a check). Keep new faces in that order.
 const faces: Seed[] = [
+  // "Freckled Auburn Beauty Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "women-v1-05",
+    gender: "female",
+    skinTone: "fair",
+    image: "neem/face-models/women-v1-05.png",
+    framing: { width: 1094, height: 1438, background: "#E0D8C7", faceTop: 0.019, faceChin: 0.76 },
+  },
+  // "Minimalist East Asian Beauty Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "women-v1-03",
+    gender: "female",
+    skinTone: "light",
+    image: "neem/face-models/women-v1-03.png",
+    framing: { width: 1094, height: 1438, background: "#E8E1D3", faceTop: 0.03, faceChin: 0.745 },
+  },
   {
     slug: "women-v1-01",
     gender: "female",
@@ -38,6 +55,70 @@ const faces: Seed[] = [
       faceTop: 0.025,
       faceChin: 0.775,
     },
+  },
+  // "Natural Taupe Hijab Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "women-v1-02",
+    gender: "female",
+    skinTone: "light-medium",
+    image: "neem/face-models/women-v1-02.png",
+    framing: { width: 1094, height: 1438, background: "#E8E1D3", faceTop: 0.04, faceChin: 0.76 },
+  },
+  // "skincare_model_woman_01" in the library (curly dark hair).
+  {
+    slug: "women-v1-08",
+    gender: "female",
+    skinTone: "light-medium",
+    image: "neem/face-models/skincare_model_woman_01.png",
+    framing: { width: 1094, height: 1438, background: "#EEE8D9", faceTop: 0.043, faceChin: 0.75 },
+  },
+  // "Natural Beauty Studio Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "women-v1-04",
+    gender: "female",
+    skinTone: "medium",
+    image: "neem/face-models/women-v1-04.png",
+    framing: { width: 1094, height: 1438, background: "#E4DDCD", faceTop: 0.018, faceChin: 0.74 },
+  },
+  // "Confident South Asian Portrait with Wavy Hair" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "women-v1-07",
+    gender: "female",
+    skinTone: "medium-deep",
+    image: "neem/face-models/women-v1-07.png",
+    framing: { width: 1094, height: 1438, background: "#E1D9CB", faceTop: 0, faceChin: 0.76 },
+  },
+  // "skincare_model_woman_02" in the library (braids).
+  {
+    slug: "women-v1-09",
+    gender: "female",
+    skinTone: "deep",
+    image: "neem/face-models/skincare_model_woman_02.png",
+    framing: { width: 1094, height: 1438, background: "#F0EADD", faceTop: 0.04, faceChin: 0.76 },
+  },
+  // "Natural Afro Portrait Headshot" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "women-v1-06",
+    gender: "female",
+    skinTone: "deep",
+    image: "neem/face-models/women-v1-06.png",
+    framing: { width: 1094, height: 1438, background: "#E6DECE", faceTop: 0, faceChin: 0.75 },
+  },
+  // "Freckled Young Man Studio Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "men-v1-06",
+    gender: "male",
+    skinTone: "fair",
+    image: "neem/face-models/men-v1-06.png",
+    framing: { width: 1094, height: 1438, background: "#E5DFCF", faceTop: 0, faceChin: 0.77 },
+  },
+  // "Studio Portrait of a Young East Asian Man" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "men-v1-04",
+    gender: "male",
+    skinTone: "light",
+    image: "neem/face-models/men-v1-04.png",
+    framing: { width: 1094, height: 1438, background: "#E5DFCF", faceTop: 0.003, faceChin: 0.78 },
   },
   {
     slug: "men-v1-01",
@@ -52,61 +133,13 @@ const faces: Seed[] = [
       faceChin: 0.75,
     },
   },
-  // "Natural Taupe Hijab Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  // "Composed Young Man in Traditional Collar" in the library, copied under its slug (file names with spaces don't sign cleanly).
   {
-    slug: "women-v1-02",
-    gender: "female",
-    skinTone: "light-medium",
-    image: "neem/face-models/women-v1-02.png",
-    framing: { width: 1094, height: 1438, background: "#E8E1D3", faceTop: 0.04, faceChin: 0.76 },
-  },
-  // "Minimalist East Asian Beauty Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "women-v1-03",
-    gender: "female",
-    skinTone: "light",
-    image: "neem/face-models/women-v1-03.png",
-    framing: { width: 1094, height: 1438, background: "#E8E1D3", faceTop: 0.03, faceChin: 0.745 },
-  },
-  // "Natural Beauty Studio Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "women-v1-04",
-    gender: "female",
-    skinTone: "medium",
-    image: "neem/face-models/women-v1-04.png",
-    framing: { width: 1094, height: 1438, background: "#E4DDCD", faceTop: 0.018, faceChin: 0.74 },
-  },
-  // "Freckled Auburn Beauty Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "women-v1-05",
-    gender: "female",
-    skinTone: "fair",
-    image: "neem/face-models/women-v1-05.png",
-    framing: { width: 1094, height: 1438, background: "#E0D8C7", faceTop: 0.019, faceChin: 0.76 },
-  },
-  // "Natural Afro Portrait Headshot" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "women-v1-06",
-    gender: "female",
-    skinTone: "deep",
-    image: "neem/face-models/women-v1-06.png",
-    framing: { width: 1094, height: 1438, background: "#E6DECE", faceTop: 0, faceChin: 0.75 },
-  },
-  // "Confident South Asian Portrait with Wavy Hair" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "women-v1-07",
-    gender: "female",
-    skinTone: "medium-deep",
-    image: "neem/face-models/women-v1-07.png",
-    framing: { width: 1094, height: 1438, background: "#E1D9CB", faceTop: 0, faceChin: 0.76 },
-  },
-  // "Centered Studio Portrait of a Young Man" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "men-v1-02",
+    slug: "men-v1-07",
     gender: "male",
-    skinTone: "deep",
-    image: "neem/face-models/men-v1-02.png",
-    framing: { width: 1094, height: 1438, background: "#E9E2D3", faceTop: 0.042, faceChin: 0.78 },
+    skinTone: "medium",
+    image: "neem/face-models/men-v1-07.png",
+    framing: { width: 1094, height: 1438, background: "#E1DCCF", faceTop: 0.008, faceChin: 0.77 },
   },
   // "Photorealistic Mediterranean Headshot" in the library, copied under its slug (file names with spaces don't sign cleanly).
   {
@@ -116,13 +149,13 @@ const faces: Seed[] = [
     image: "neem/face-models/men-v1-03.png",
     framing: { width: 1094, height: 1438, background: "#E7E0D1", faceTop: 0.041, faceChin: 0.8 },
   },
-  // "Studio Portrait of a Young East Asian Man" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  // "skincare_model_man_01" in the library (short hair, stubble).
   {
-    slug: "men-v1-04",
+    slug: "men-v1-09",
     gender: "male",
-    skinTone: "light",
-    image: "neem/face-models/men-v1-04.png",
-    framing: { width: 1094, height: 1438, background: "#E5DFCF", faceTop: 0.003, faceChin: 0.78 },
+    skinTone: "medium",
+    image: "neem/face-models/skincare_model_man_01.png",
+    framing: { width: 1094, height: 1438, background: "#EFEADE", faceTop: 0.064, faceChin: 0.74 },
   },
   // "Warm-Toned Mediterranean Headshot" in the library, copied under its slug (file names with spaces don't sign cleanly).
   {
@@ -132,22 +165,6 @@ const faces: Seed[] = [
     image: "neem/face-models/men-v1-05.png",
     framing: { width: 1094, height: 1438, background: "#E4DDCE", faceTop: 0.015, faceChin: 0.78 },
   },
-  // "Freckled Young Man Studio Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "men-v1-06",
-    gender: "male",
-    skinTone: "fair",
-    image: "neem/face-models/men-v1-06.png",
-    framing: { width: 1094, height: 1438, background: "#E5DFCF", faceTop: 0, faceChin: 0.77 },
-  },
-  // "Composed Young Man in Traditional Collar" in the library, copied under its slug (file names with spaces don't sign cleanly).
-  {
-    slug: "men-v1-07",
-    gender: "male",
-    skinTone: "medium",
-    image: "neem/face-models/men-v1-07.png",
-    framing: { width: 1094, height: 1438, background: "#E1DCCF", faceTop: 0.008, faceChin: 0.77 },
-  },
   // "Warm South Asian Studio Portrait" in the library, copied under its slug (file names with spaces don't sign cleanly).
   {
     slug: "men-v1-08",
@@ -155,6 +172,14 @@ const faces: Seed[] = [
     skinTone: "medium-deep",
     image: "neem/face-models/men-v1-08.png",
     framing: { width: 1094, height: 1438, background: "#DFD7C7", faceTop: 0, faceChin: 0.79 },
+  },
+  // "Centered Studio Portrait of a Young Man" in the library, copied under its slug (file names with spaces don't sign cleanly).
+  {
+    slug: "men-v1-02",
+    gender: "male",
+    skinTone: "deep",
+    image: "neem/face-models/men-v1-02.png",
+    framing: { width: 1094, height: 1438, background: "#E9E2D3", faceTop: 0.042, faceChin: 0.78 },
   },
 ];
 

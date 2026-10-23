@@ -68,6 +68,9 @@ export const users = pgTable("users", {
   freeSimulationCompletedAt: timestamp("free_simulation_completed_at", { withTimezone: true }),
   // Face picked on the choose-model screen.
   faceModelId: uuid("face_model_id").references(() => faceModels.id),
+  // When the user acknowledged, once, that simulations are AI illustrations and not medical advice
+  // (asked before their first simulation).
+  disclaimerAcceptedAt: timestamp("disclaimer_accepted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),

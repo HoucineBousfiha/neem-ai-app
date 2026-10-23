@@ -19,7 +19,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 - The main tab bar on **iOS** uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`). Put it in a `_layout.ios.tsx` file.
 - The native bar holds Home, Assistant and History. **Scan** is an action, set apart as a round glass button floating just above the bar's end (`src/components/tabs/scan-button.tsx`), because native tabs can't separate a tab. Tab screens' `useTabBarSpace()` room already clears it (inside native tab screens the bottom safe area already includes the tab bar). On the Assistant tab the message field shares the Scan button's line and narrows (on a spring) to make room for it.
-- The **Android** navigation has not been designed yet. Don't build Android tabs; keep a minimal `_layout.tsx` next to the iOS file (Expo Router needs a non-platform fallback) until the Android design exists.
+- On **Android** (and any non-iOS fallback) the tabs are JS tabs with the floating glass tab bar in `_layout.tsx` (`src/components/tabs/glass-tab-bar.tsx`), Scan as a round button at its end. This is the Android design for launch (decided 2026-10-23); keep both layouts in step when tabs change.
 
 ## Expo has changed — do not trust your training data
 

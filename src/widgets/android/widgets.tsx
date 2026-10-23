@@ -7,6 +7,7 @@ import {
   FlexWidget,
   ImageWidget,
   type ImageWidgetSource,
+  OverlapWidget,
   SvgWidget,
   TextWidget,
   type WidgetInfo,
@@ -51,6 +52,8 @@ type Layout = {
   logo: string | null;
   /** The cream symbol, for the forest tile. */
   logoOnForest: string | null;
+  /** Signed out: the leaf photo behind the welcome for this color scheme, or null until downloaded. */
+  backdrop: string | null;
 };
 
 const RTL_LOCALES = /^(ar|fa|he|iw|ur)\b/;
@@ -143,6 +146,126 @@ function Message({ l, title, body, uri }: { l: Layout; title: string; body: stri
   );
 }
 
+// ---- Signed out -----------------------------------------------------------------------------------
+
+/** Sign in (forest, with its arrow) or Discover Neem (a light glass capsule). */
+function WelcomePill({ l, text, uri, primary, small }: { l: Layout; text: string; uri: string; primary: boolean; small: boolean }) {
+  const { c } = l;
+  return (
+    <FlexWidget
+      {...open(uri)}
+      accessibilityLabel={text}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        flexGap: 6,
+        paddingHorizontal: small ? 12 : 14,
+        paddingVertical: small ? 7 : 8,
+        borderRadius: 999,
+        backgroundColor: primary ? c.brand : c.card,
+        ...(primary ? {} : { borderWidth: 1, borderColor: c.rim }),
+      }}
+    >
+      {ordered(l, [
+        <TextWidget key="text" text={text} maxLines={1} truncate="END" style={{ fontSize: small ? 12 : 13, color: primary ? c.onBrand : c.heading, fontFamily: SANS_MEDIUM }} />,
+        ...(primary ? [<Icon key="arrow" name={l.rtl ? "arrowLeft" : "arrowRight"} color={c.onBrand} size={small ? 12 : 13} />] : []),
+      ])}
+    </FlexWidget>
+  );
+}
+
+/**
+ * Signed out (or never signed in): the widget welcomes the user over the leaf photo, sunlit or at
+ * night, and offers Sign in, with Discover Neem where there's room and what Neem does on a tall
+ * widget. A one-row widget is a single Sign in line.
+ */
+function Welcome({ l, title, body }: { l: Layout; title: string; body: string }) {
+  const { c, s } = l;
+  const signIn = widgetUrl({ kind: "signin" });
+  // Discover opens the app, which shows its welcome when signed out.
+  const discover = widgetUrl({ kind: "home" });
+  const oneRow = l.height < 100;
+  const compact = !oneRow && (l.width < 200 || l.height < 150);
+  const large = l.width >= 250 && l.height >= 280;
+  // The words sit on the start side at the bottom; the leaves hang on the other side at the top.
+  const scrim = { from: c.veil, to: c.veilClear, orientation: oneRow ? (l.rtl ? "RIGHT_LEFT" : "LEFT_RIGHT") : l.rtl ? "BR_TL" : "BL_TR" } as const;
+  const fill = { width: "match_parent", height: "match_parent", borderRadius: 22 } as const;
+
+  const content = oneRow ? (
+    <FlexWidget style={{ ...fill, flexDirection: "row", alignItems: "center", flexGap: 8, paddingHorizontal: 14 }}>
+      {ordered(l, [
+        <Logo key="logo" l={l} size={22} />,
+        <FlexWidget key="text" style={{ flex: 1 }}>
+          <Label l={l} text={s.signInToNeem} size={14} color={c.heading} font={SANS_MEDIUM} />
+        </FlexWidget>,
+        <Icon key="arrow" name={l.rtl ? "arrowLeft" : "arrowRight"} color={c.mark} size={16} />,
+      ])}
+    </FlexWidget>
+  ) : (
+    <FlexWidget style={{ ...fill, flexDirection: "column", justifyContent: "space-between", padding: 16 }}>
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", justifyContent: start(l) }}>
+        <FlexWidget style={{ flexDirection: "row", alignItems: "center", flexGap: 6 }}>
+          {ordered(l, [
+            <Logo key="logo" l={l} size={22} />,
+            <TextWidget key="name" text="Neem" style={{ fontSize: 15, color: c.heading, fontFamily: SERIF }} />,
+          ])}
+        </FlexWidget>
+      </FlexWidget>
+      <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: compact ? 6 : 8 }}>
+        <Label l={l} text={title} size={compact ? 16 : large ? 24 : 20} color={c.heading} font={SERIF} lines={compact ? 3 : 2} />
+        {compact ? <FlexWidget style={{ height: 0 }} /> : <Label l={l} text={body} size={13} color={c.muted} lines={2} />}
+        {large ? (
+          <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: 8, paddingVertical: 6 }}>
+            {(
+              [
+                ["checkCircle", s.featureRoutine],
+                ["sparkles", s.featureSimulations],
+                ["chat", s.featureAssistant],
+              ] as const
+            ).map(([name, text]) => (
+              <FlexWidget key={name} style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: 10 }}>
+                {ordered(l, [
+                  <FlexWidget
+                    key="icon"
+                    style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.card, borderWidth: 1, borderColor: c.rim, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <Icon name={name} color={c.mark} size={15} />
+                  </FlexWidget>,
+                  <FlexWidget key="text" style={{ flex: 1 }}>
+                    <Label l={l} text={text} size={14} color={c.text} font={SANS_MEDIUM} />
+                  </FlexWidget>,
+                ])}
+              </FlexWidget>
+            ))}
+          </FlexWidget>
+        ) : (
+          <FlexWidget style={{ height: 0 }} />
+        )}
+        <FlexWidget style={{ width: "match_parent", flexDirection: "row", justifyContent: start(l), flexGap: 8, marginTop: compact ? 2 : 4 }}>
+          {ordered(l, [
+            <WelcomePill key="signIn" l={l} text={s.signIn} uri={signIn} primary small={compact} />,
+            ...(compact ? [] : [<WelcomePill key="discover" l={l} text={s.discover} uri={discover} primary={false} small={false} />]),
+          ])}
+        </FlexWidget>
+      </FlexWidget>
+    </FlexWidget>
+  );
+
+  return (
+    // A small widget is one tap target: the whole widget signs in.
+    <OverlapWidget {...open(compact || oneRow ? signIn : discover)} style={{ ...fill, backgroundColor: c.canvas, overflow: "hidden" }}>
+      {l.backdrop ? (
+        <ImageWidget image={file(l.backdrop)} imageWidth={l.width} imageHeight={l.height} radius={22} resizeMode="cover" />
+      ) : (
+        // Until the photo is downloaded: a soft glow where the leaves would hang.
+        <FlexWidget style={{ ...fill, backgroundGradient: { from: c.studio, to: c.canvas, orientation: l.rtl ? "TL_BR" : "TR_BL" } }} />
+      )}
+      <FlexWidget style={{ ...fill, backgroundGradient: scrim }} />
+      {content}
+    </OverlapWidget>
+  );
+}
+
 // ---- Daily Routine --------------------------------------------------------------------------------
 
 function StepRow({ l, step, compact }: { l: Layout; step: RoutineStepView; compact: boolean }) {
@@ -180,7 +303,7 @@ function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnap
   const home = widgetUrl({ kind: "home" });
   switch (view.state) {
     case "signedOut":
-      return <Message l={l} title={s.signedOutTitle} body={s.signedOutBody} uri={home} />;
+      return <Welcome l={l} title={s.signedOutTitle} body={s.signedOutBody} />;
     case "noRoutine":
       return <Message l={l} title={s.noRoutineTitle} body={s.noRoutineBody} uri={home} />;
     case "stale":
@@ -258,8 +381,9 @@ function RoutineWidget({ l, snapshot, ticks }: { l: Layout; snapshot: WidgetSnap
  * Neem AI and Scan side by side: tiles with the icon above the words when there's room, compact
  * capsules on a one-row widget (and on the lock screen of the phones that allow widgets there).
  */
-function QuickActionsWidget({ l }: { l: Layout }) {
+function QuickActionsWidget({ l, snapshot }: { l: Layout; snapshot: WidgetSnapshot | null }) {
   const { c, s } = l;
+  if (!snapshot?.userId) return <Welcome l={l} title={s.signedOutActionsTitle} body={s.signedOutActionsBody} />;
   const tall = l.height >= 100;
   const tile = (key: string, iconName: IconName | null, text: string, uri: string, primary: boolean) => (
     <FlexWidget
@@ -325,7 +449,7 @@ function Face({ l, uri, width }: { l: Layout; uri: string | null; width: number 
 
 function SimulationsWidget({ l, snapshot }: { l: Layout; snapshot: WidgetSnapshot | null }) {
   const { c, s } = l;
-  if (!snapshot?.userId) return <Message l={l} title={s.signedOutTitle} body={s.signedOutBody} uri={widgetUrl({ kind: "home" })} />;
+  if (!snapshot?.userId) return <Welcome l={l} title={s.signedOutSimulationsTitle} body={s.signedOutSimulationsBody} />;
   const [latest, earlier] = snapshot.simulations;
   if (!latest) return <Message l={l} title={s.noSimulationsTitle} body={s.noSimulationsBody} uri={widgetUrl({ kind: "scan" })} />;
 
@@ -399,9 +523,18 @@ export function renderNeemWidget(name: string, info: Pick<WidgetInfo, "width" | 
   const rtl = isRtl(language);
   const base = { s: widgetStrings(language), language, rtl, mirror: rtl !== phoneIsRtl(), width: info.width, height: info.height };
   const logo = snapshot?.logo;
+  // The backdrop crop closest to the widget's shape (drawn to cover, so a near match is enough).
+  const ratio = info.width / Math.max(1, info.height);
+  const backdrop = snapshot?.backdrop?.[ratio >= 1.5 ? "wide" : ratio < 0.97 ? "tall" : "square"];
   const draw = (c: WidgetColors, dark: boolean) => {
-    const l: Layout = { ...base, c: c as Palette, logo: (dark ? logo?.dark : logo?.light) ?? null, logoOnForest: logo?.dark ?? null };
-    if (name === ANDROID_WIDGETS.quickActions) return <QuickActionsWidget l={l} />;
+    const l: Layout = {
+      ...base,
+      c: c as Palette,
+      logo: (dark ? logo?.dark : logo?.light) ?? null,
+      logoOnForest: logo?.dark ?? null,
+      backdrop: (dark ? backdrop?.dark : backdrop?.light) ?? null,
+    };
+    if (name === ANDROID_WIDGETS.quickActions) return <QuickActionsWidget l={l} snapshot={snapshot} />;
     if (name === ANDROID_WIDGETS.simulations) return <SimulationsWidget l={l} snapshot={snapshot} />;
     return <RoutineWidget l={l} snapshot={snapshot} ticks={ticks} />;
   };

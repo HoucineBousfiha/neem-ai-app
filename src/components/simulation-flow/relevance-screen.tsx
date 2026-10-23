@@ -16,6 +16,7 @@ import { ErrorState } from "@/components/states/error-state";
 import { currentLanguage } from "@/i18n";
 import { ApiError, useApi } from "@/lib/api";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
+import { useMedicalDisclaimer } from "@/lib/medical-disclaimer";
 import type { ConcernRelevance } from "@/lib/product-analysis";
 import {
   listSimulations,
@@ -31,6 +32,7 @@ import { useThemeColors } from "@/theme/colors";
 import { EASE_OUT, useCountUp, useMotion } from "@/theme/motion";
 
 import { alertFlowError } from "./flow-errors";
+import { MedicalDisclaimerSheet } from "./medical-disclaimer-sheet";
 import { matchLabel } from "./product-analysis-screen";
 import { ProductCard, ReportLink, SectionTitle, StatusPill } from "./parts";
 
@@ -54,6 +56,9 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
   const [starting, setStarting] = useState(false);
   // One request per scan and profile: a second tap (or a retry after a lost answer) is the same request.
   const [requestId] = useState(newRequestId);
+  // Before the first simulation: the one-time "not medical advice" acknowledgement.
+  const disclaimer = useMedicalDisclaimer();
+  const [disclaimerOpen, setDisclaimerOpen] = useState(false);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(flowPath(flow, "analysis")));
 
@@ -77,8 +82,13 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
     };
   }, [api, scanId, profileId, widths.thumb, attempt]);
 
-  const start = async () => {
+  // `acknowledged`: called from the disclaimer sheet, before the account shows it accepted.
+  const start = async (acknowledged = false) => {
     if (!scan || !profileId || starting) return;
+    if (disclaimer.needed && !acknowledged) {
+      setDisclaimerOpen(true);
+      return;
+    }
     setStarting(true);
     try {
       const simulation = await startSimulation(api, { requestId, skinProfileId: profileId, productScanId: scan.id }, widths);
@@ -206,6 +216,17 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
       <View style={{ paddingHorizontal: STEP_PADDING_X, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
         <PrimaryButton label={t("relevance.continue")} onPress={() => void start()} loading={starting} disabled={!relevance} />
       </View>
+
+      {disclaimerOpen && (
+        <MedicalDisclaimerSheet
+          onClose={() => setDisclaimerOpen(false)}
+          onAccept={() => {
+            setDisclaimerOpen(false);
+            disclaimer.accept();
+            void start(true);
+          }}
+        />
+      )}
     </View>
   );
 }

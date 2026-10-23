@@ -42,6 +42,7 @@ const PENDING_ACCOUNT: MeResponse = {
   freeSimulation: false,
   faceModelId: null,
   freeSimulationCompletedAt: null,
+  disclaimerAcceptedAt: null,
   isPro: false,
 };
 
@@ -52,6 +53,7 @@ function toAccount(user: AccountRow | undefined, isPro: boolean): MeResponse {
     ...fields,
     freeSimulation: hasFreeSimulation(user),
     freeSimulationCompletedAt: user.freeSimulationCompletedAt?.toISOString() ?? null,
+    disclaimerAcceptedAt: user.disclaimerAcceptedAt?.toISOString() ?? null,
     isPro,
   };
 }

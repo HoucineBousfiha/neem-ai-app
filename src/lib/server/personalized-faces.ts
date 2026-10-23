@@ -14,7 +14,7 @@ import type { ProfileConcern } from "@/lib/skin-profile";
 import { inngest, personalizedFaceRequested } from "@/inngest/client";
 import { copyFile, downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import { EDIT_INPUT, editImage, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, ProviderError, structuredResponse, type Usage } from "@/lib/server/openai";
-import { stopwatch } from "@/lib/server/timing";
+import { logTiming, stopwatch } from "@/lib/server/timing";
 import {
   DAY_ZERO_CHECK_SCHEMA,
   dayZeroCheckInput,
@@ -142,7 +142,7 @@ async function reuseFace(userId: string, key: string) {
     if (inventory) {
       await db.insert(referenceInventories).values({ imagePath, inventory: inventory.inventory, model: inventory.model }).onConflictDoNothing();
     }
-    console.info(`[timing] task=day0_reused source=${source.id}`);
+    logTiming("day0_reused", { source: source.id });
     return { imagePath, check: { ...source.check, reused_from: source.id } as Record<string, unknown> };
   } catch (err) {
     console.warn("Reusing a personalized face failed; making it:", err instanceof Error ? err.message : err);
@@ -306,7 +306,7 @@ export async function settlePersonalizedFace(faceId: string, imagePath: string |
     .returning({ id: personalizedFaces.id });
   // What the user waits for on the profile screen: from the request (queue and retries included) to the face.
   if (settled && requested) {
-    console.info(`[timing] task=day0_total faceId=${faceId} ready=${imagePath !== null} totalMs=${Date.now() - requested.at.getTime()}`);
+    logTiming("day0_total", { faceId, ready: imagePath !== null, totalMs: Date.now() - requested.at.getTime() });
   }
 }
 

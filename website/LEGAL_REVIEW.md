@@ -10,6 +10,12 @@ simulation's About sheet). Paths are relative to the repo root. Nothing added si
 the PDF and speech recognition run on the device, the comparison only shows the user's own saved simulations, and reports use
 the existing Sentry user feedback.
 
+Re-audited on 23 October 2026 for the pre-launch work (uncommitted on `main`): the age confirmation at sign-in, the one-time
+"not medical advice" acknowledgement, Sign in with Apple revocation on account deletion, the crash screen, the minimum-version
+update screen and three more face models (18 in all). Terms, Privacy, Help & Support and the landing page were updated to match.
+One new data point (the acknowledgement date on the account) and one new call to an existing third party (Apple, at deletion);
+no new SDK or data type. The update check (`GET /api/app-version`) sends nothing about the user.
+
 ---
 
 ## 1. Evidence inventory
@@ -20,8 +26,10 @@ the existing Sentry user feedback.
 | Sign-in with email (verified code), Apple, Google via Clerk | `src/i18n/locales/en.ts:5-40`, `app.json` (`usesAppleSignIn`, `@clerk/expo`) |
 | Server verifies the Clerk session on every API request | `src/lib/server/clerk.ts` (`authenticate`), e.g. `src/app/api/me+api.ts:21-24` |
 | Account record holds email, first/last name, profile image URL, locale | `src/db/schema.ts:53-73`, `src/lib/server/user-sync.ts:18-35, 63-77` |
-| Consent line at sign-up links Terms and Privacy | `src/i18n/locales/en.ts:11` |
-| No age gate or date-of-birth collection anywhere | (absence: no DOB field in schema or sign-up) |
+| Consent line at sign-up links Terms and Privacy and has the user confirm they are 16 or older (Apple, Google and email accounts are all created from that screen) | `src/i18n/locales/en.ts` (`auth.legal`), `src/app/sign-in.tsx` (`LegalNotice`), `src/lib/legal.ts` (`MINIMUM_AGE`) |
+| No date-of-birth collection or verification: the age is self-declared | (absence: no DOB field in schema or sign-up) |
+| One-time acknowledgement before the first simulation (AI illustration, no diagnosis or treatment, see a professional); its date is kept on the account | `src/components/simulation-flow/medical-disclaimer-sheet.tsx`, `src/lib/medical-disclaimer.ts`, `src/db/schema.ts` (`users.disclaimer_accepted_at`), `src/app/api/me/disclaimer+api.ts` |
+| An app version the server no longer supports shows only an update screen; the check sends no user data | `src/app/api/app-version+api.ts`, `src/lib/use-update-required.ts` |
 | Users never upload their own face; synthetic face models only | `src/db/schema.ts:28-45`, `PLAN.md` §1 "No face upload in v1" |
 
 ### Content users submit and AI processing
@@ -102,6 +110,7 @@ the existing Sentry user feedback.
 | Deletes Clerk user (revokes sessions), all DB rows in one transaction, RevenueCat customer, ImageKit folder after a 4-minute grace period | `src/inngest/functions/delete-user.ts:19-58`; `src/lib/server/account-deletion.ts:32-56` |
 | Only the email-hash free-credit claim is kept | `src/lib/server/account-deletion.ts:20-22` |
 | Deletion does not cancel store subscriptions | `src/inngest/functions/delete-user.ts:47-48` |
+| Sign in with Apple accounts (iOS): the user confirms with Apple, and the server revokes Neem's Apple grant before the deletion is queued, only for the Apple ID linked to the account; a failed revocation never blocks deletion. Closing the Apple sheet cancels the deletion. Inactive until the Apple key is set in the server env | `src/lib/use-delete-account.ts`, `src/app/api/me+api.ts` (`DELETE`), `src/lib/server/apple.ts` |
 | No full data export in the app: Neem Plus members can create a readable Skincare Report PDF; a complete copy for anyone stays an email request in the policy | `src/app/skincare-report.tsx`; (absence of a machine-readable export) |
 
 ### Third parties receiving data
@@ -117,7 +126,7 @@ Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or 
 
 1. **Legal entity name and registered address**: `legal.entityName`, `legal.entityAddress`.
 2. **Contact emails**: `legal.supportEmail`, `legal.privacyEmail`.
-3. **Minimum age**: drafted as **[16]** (the GDPR default for consent without a parent; also clears COPPA). Confirm, and decide whether to add an age prompt at sign-up.
+3. **Minimum age**: **16**, confirmed by the owner on 2026-10-23 (the GDPR default for consent without a parent; also clears COPPA). The app's sign-in consent line has the user confirm they are 16 or older (`MINIMUM_AGE` in `src/lib/legal.ts`). Store age ratings must say the same (App Store Connect: 16+; Google Play target audience: 16 and over).
 4. **Governing law and venue**: `legal.governingLaw`, `legal.venue`. The consumer-protection carve-outs stay whatever you choose.
 5. **Hosting region**: Neon and EAS regions (`legal.dataHostingRegion`).
 6. **Retention**: Sentry retention **[90 days]** and backup window **[35 days]** (Neon point-in-time restore) in `app/privacy/page.tsx`. Check against your actual plans.

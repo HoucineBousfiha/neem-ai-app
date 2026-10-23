@@ -15,18 +15,24 @@ const FACES = [
   "neem/face-models/women-v1-06.png",
   "neem/face-models/men-v1-05.png",
   "neem/face-models/women-v1-03.png",
+  "neem/face-models/skincare_model_man_01.png",
+  "neem/face-models/skincare_model_woman_02.png",
+  "neem/face-models/men-v1-08.png",
+  "neem/face-models/skincare_model_woman_01.png",
+  "neem/face-models/men-v1-04.png",
 ];
 
+// No blur on the neighbours: an animated blur inside the masked row draws stray lines in iOS Safari.
 // The selected face: a rounded 4:5 tile, the portraits' own shape, so the whole face fits.
 const WIDTH = 74;
 const HEIGHT = 92;
 const SLOTS = [
   // by distance from the selected face
-  { x: 0, scale: 1, opacity: 1, gray: 0, blur: 0 },
-  { x: 72, scale: 0.64, opacity: 1, gray: 1, blur: 1.2 },
-  { x: 120, scale: 0.48, opacity: 0.5, gray: 1, blur: 2 },
+  { x: 0, scale: 1, opacity: 1, gray: 0 },
+  { x: 72, scale: 0.64, opacity: 1, gray: 1 },
+  { x: 120, scale: 0.48, opacity: 0.5, gray: 1 },
 ];
-const HIDDEN = { x: 160, scale: 0.4, opacity: 0, gray: 1, blur: 2 };
+const HIDDEN = { x: 160, scale: 0.4, opacity: 0, gray: 1 };
 const INTERVAL_MS = 2400;
 
 /** Signed distance of face `i` from the selected one, wrapped into [-N/2, N/2]. */
@@ -38,7 +44,7 @@ const offsetOf = (i: number, selected: number) => {
 /**
  * "Choose a face": a horizontal carousel of the face models that rolls on its own. The selected
  * face sits in the middle in full color with the forest ring; its neighbours recede, smaller,
- * grey and slightly blurred, and fade out at the card's edges. Hover pauses it, a click selects a
+ * and grey, and fade out at the card's edges. Hover pauses it, a click selects a
  * face, and with Reduce Motion it stays still.
  */
 export function FaceCarousel() {
@@ -81,7 +87,7 @@ export function FaceCarousel() {
               x: Math.sign(d) * slot.x,
               scale: slot.scale,
               opacity: slot.opacity,
-              filter: `grayscale(${slot.gray}) blur(${slot.blur}px)`,
+              filter: `grayscale(${slot.gray})`,
             }}
             transition={{ type: "spring", stiffness: 110, damping: 20, mass: 0.9 }}>
             <span

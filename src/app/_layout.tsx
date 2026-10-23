@@ -20,8 +20,10 @@ import { useEffect, useState } from "react";
 import { Dimensions } from "react-native";
 
 import { AnimatedSplash } from "@/components/splash/animated-splash";
+import { CrashScreen, UpdateRequiredScreen } from "@/components/states/blocking-screens";
 import { AccountProvider, useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
+import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { useReminderNotifications } from "@/lib/notifications/push";
 import { useNotificationTaps } from "@/lib/notifications/simulation-ready";
@@ -97,15 +99,19 @@ function RootLayout() {
   }, [ref]);
 
   return (
-    // tokenCache keeps the session in the keychain, so users stay signed in across launches.
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <AccountProvider>
-        {/* RevenueCat, identified as the Clerk user: Neem Plus purchases and status. */}
-        <PurchasesProvider>
-          <RootStack assetsReady={ready} />
-        </PurchasesProvider>
-      </AccountProvider>
-    </ClerkProvider>
+    // A render crash anywhere below (providers included) is sent to Sentry and shows the crash
+    // screen instead of a blank app.
+    <Sentry.ErrorBoundary fallback={<CrashScreen />}>
+      {/* tokenCache keeps the session in the keychain, so users stay signed in across launches. */}
+      <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+        <AccountProvider>
+          {/* RevenueCat, identified as the Clerk user: Neem Plus purchases and status. */}
+          <PurchasesProvider>
+            <RootStack assetsReady={ready} />
+          </PurchasesProvider>
+        </AccountProvider>
+      </ClerkProvider>
+    </Sentry.ErrorBoundary>
   );
 }
 
@@ -122,6 +128,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const api = useApi();
   const [splashWaitOver, setSplashWaitOver] = useState(false);
   const [shown, setShown] = useState(false);
+  // The server no longer supports this store version: only the update screen, signed in or not.
+  const updateRequired = useUpdateRequired();
 
   // Tag errors and logs with the Clerk user ID only (no email or name; see sendDefaultPii).
   useEffect(() => {
@@ -180,7 +188,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   // The launch animation hides the native splash and covers the app until both are done.
   return (
     <AnimatedSplash ready={ready}>
-      {ready && (
+      {ready && updateRequired && <UpdateRequiredScreen />}
+      {ready && !updateRequired && (
         <>
           <StatusBar style="auto" />
           <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>

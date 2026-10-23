@@ -23,7 +23,7 @@ import { buildSimulationPlan, type GeneratedDay, GENERATED_DAYS, type Simulation
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { hasPlus } from "@/lib/server/entitlements";
 import { alignment, blendPng, decodePng } from "@/lib/server/frame-blend";
-import { stopwatch } from "@/lib/server/timing";
+import { logTiming, stopwatch } from "@/lib/server/timing";
 import { ALLOWANCE_WINDOW_MS, allowanceFrom, type SimulationAllowance } from "@/lib/simulation-allowance";
 import { downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import {
@@ -1041,13 +1041,10 @@ export async function completeFrame(simulationId: string, day: GeneratedDay, ima
 }
 
 /** How long the user has waited for a milestone: from the simulation's creation (queue included). */
-async function logSinceCreated(simulationId: string, task: string, extra: Record<string, unknown> = {}) {
+async function logSinceCreated(simulationId: string, task: string, extra: Parameters<typeof logTiming>[1] = {}) {
   const [sim] = await db.select({ createdAt: simulations.createdAt, imageModel: simulations.imageModel }).from(simulations).where(eq(simulations.id, simulationId));
   if (!sim) return;
-  const fields = Object.entries({ simulationId, model: sim.imageModel, ...extra, sinceCreatedMs: Date.now() - sim.createdAt.getTime() })
-    .filter(([, v]) => v !== undefined)
-    .map(([k, v]) => `${k}=${v}`);
-  console.info(`[timing] task=${task} ${fields.join(" ")}`);
+  logTiming(task, { simulationId, model: sim.imageModel, ...extra, sinceCreatedMs: Date.now() - sim.createdAt.getTime() });
 }
 
 export async function failFrame(simulationId: string, day: GeneratedDay, errorCode: string, check?: Record<string, unknown>) {

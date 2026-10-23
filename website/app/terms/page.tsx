@@ -73,6 +73,7 @@ const sections: LegalSection[] = [
           healthcare professional. Never disregard or delay professional advice because of something you saw in Neem. If you experience an
           adverse reaction to a product, stop using it and seek medical attention.
         </p>
+        <p>Before your first simulation, the app asks you to confirm that you understand this.</p>
       </>
     ),
   },
@@ -83,7 +84,8 @@ const sections: LegalSection[] = [
       <p>
         You must be at least {legal.minimumAge} years old, and old enough to form a binding contract where you live, to use the Service. If you
         are under the age of majority in your country, you may use Neem only with the consent and supervision of a parent or legal guardian, who
-        accepts these Terms on your behalf. You may not use the Service if you are barred from doing so under applicable law.
+        accepts these Terms on your behalf. You may not use the Service if you are barred from doing so under applicable law. When you
+        create an account, you confirm that you meet this age requirement.
       </p>
     ),
   },
@@ -449,7 +451,8 @@ const sections: LegalSection[] = [
         <p>
           <strong>By you.</strong> You may stop using the Service at any time and delete your account from the app (Profile → Delete account).
           Deletion is permanent: your account, skin profiles, scans, simulations, routines, assistant conversations and images are deleted as described in our{" "}
-          <Link href="/privacy#retention">Privacy Policy</Link> and cannot be recovered. Remember to cancel any subscription in your Store account
+          <Link href="/privacy#retention">Privacy Policy</Link> and cannot be recovered. If you signed in with Apple on iPhone, the app asks you to
+          confirm with Apple so that Neem’s “Sign in with Apple” access is revoked too. Remember to cancel any subscription in your Store account
           separately.
         </p>
         <p>
@@ -533,7 +536,9 @@ const sections: LegalSection[] = [
     title: "Changes to the Service and these Terms",
     content: (
       <p>
-        We continually improve Neem and may add, change or remove features. We may update these Terms from time to time, for example to reflect
+        We continually improve Neem and may add, change or remove features. Some updates are delivered to the app automatically; when an
+        older version of the app can no longer work with the Service, the app asks you to install the latest version from your app store
+        before you can continue. We may update these Terms from time to time, for example to reflect
         changes to the Service or the law. We will post the updated Terms here with a new “Last updated” date and, for material changes, notify
         you in the app or by email at least {"[30 days]"} before they take effect. If you continue to use the Service after the changes take
         effect, you accept the updated Terms; if you do not agree, you may stop using the Service and delete your account.

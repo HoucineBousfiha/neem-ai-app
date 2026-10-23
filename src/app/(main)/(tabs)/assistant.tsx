@@ -23,10 +23,12 @@ import { JumpToLatest, ScrollTopButton } from "@/components/assistant/scroll-hel
 import { ASSISTANT_NOTE_SPACE, FLOATING_SCAN, SCAN_BUTTON_GAP, SCAN_BUTTON_LIFT, SCAN_BUTTON_SIZE, useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { alertFlowError } from "@/components/simulation-flow/flow-errors";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { MedicalDisclaimerSheet } from "@/components/simulation-flow/medical-disclaimer-sheet";
 import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
-import { useAssistant } from "@/lib/assistant";
+import { type AssistantActionDto, useAssistant } from "@/lib/assistant";
 import { usePlus } from "@/lib/purchases";
+import { useMedicalDisclaimer } from "@/lib/medical-disclaimer";
 import { useKeyboardHeight } from "@/lib/use-keyboard-height";
 import { SOFT_SPRING } from "@/theme/motion";
 
@@ -138,18 +140,28 @@ export default function AssistantScreen() {
   // A tab has nothing behind it: Back leads to Home.
   const goBack = () => router.navigate("/home");
 
+  // A simulation offered here asks for the one-time "not medical advice" acknowledgement first,
+  // like Continue on the relevance screen; the offer goes ahead once it's accepted.
+  const disclaimer = useMedicalDisclaimer();
+  const [awaitingDisclaimer, setAwaitingDisclaimer] = useState<AssistantActionDto | null>(null);
+
+  const confirm = async (action: AssistantActionDto) => {
+    try {
+      const updated = await chat.decide(action, "confirm");
+      // A new simulation: on to its progress, like "Continue" on the relevance screen.
+      if (updated.kind === "start_simulation" && updated.status === "completed" && updated.simulationId) {
+        router.push({ pathname: "/simulate/preparing", params: { simulationId: updated.simulationId } });
+      }
+    } catch (err) {
+      alertFlowError(t, err, "assistant-action");
+    }
+  };
+
   const handlers: MessageHandlers = {
     onRetry: chat.retry,
-    onConfirm: async (action) => {
-      try {
-        const updated = await chat.decide(action, "confirm");
-        // A new simulation: on to its progress, like "Continue" on the relevance screen.
-        if (updated.kind === "start_simulation" && updated.status === "completed" && updated.simulationId) {
-          router.push({ pathname: "/simulate/preparing", params: { simulationId: updated.simulationId } });
-        }
-      } catch (err) {
-        alertFlowError(t, err, "assistant-action");
-      }
+    onConfirm: (action) => {
+      if (action.kind === "start_simulation" && disclaimer.needed) setAwaitingDisclaimer(action);
+      else void confirm(action);
     },
     onCancel: (action) => {
       chat.decide(action, "cancel").catch((err) => alertFlowError(t, err, "assistant-action"));
@@ -260,6 +272,18 @@ export default function AssistantScreen() {
           )
         }
       />
+
+      {awaitingDisclaimer && (
+        <MedicalDisclaimerSheet
+          onClose={() => setAwaitingDisclaimer(null)}
+          onAccept={() => {
+            const action = awaitingDisclaimer;
+            setAwaitingDisclaimer(null);
+            disclaimer.accept();
+            void confirm(action);
+          }}
+        />
+      )}
     </View>
   );
 }

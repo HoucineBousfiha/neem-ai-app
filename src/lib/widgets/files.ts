@@ -20,10 +20,13 @@ function ensure(dir: Directory) {
   return dir;
 }
 
-const imagesDir = () => {
+// Account images (product photos, simulation faces) and brand images (the Neem symbol, the
+// signed-out backdrop) live apart: signing out deletes the first and keeps the second.
+const folder = (name: "images" | "brand") => {
   const base = root();
-  return base ? new Directory(base, "images") : null;
+  return base ? new Directory(base, name) : null;
 };
+const imagesDir = () => folder("images");
 
 // ---- Snapshot and pending ticks (Android) ----------------------------------------------------------
 // iOS keeps both in the widgets' own timeline (expo-widgets stores it in the App Group).
@@ -80,14 +83,16 @@ function nameFor(source: string) {
 /**
  * A local copy of a remote image for the widgets, downloaded once per source: `key` names the image
  * (a stable path) and `url` is where to fetch it today. Null when it can't be fetched (offline, an
- * expired link): the widget then shows its placeholder rather than a broken image.
+ * expired link): the widget then shows its placeholder rather than a broken image. `brand`: kept
+ * through sign-out. `download: false` only looks for a copy already there.
  */
-export async function widgetImage(key: string, url: string): Promise<string | null> {
-  const dir = imagesDir();
+export async function widgetImage(key: string, url: string, { brand = false, download = true } = {}): Promise<string | null> {
+  const dir = folder(brand ? "brand" : "images");
   if (!dir) return null;
   ensure(dir);
   const file = new File(dir, nameFor(key));
   if (file.exists && (file.size ?? 0) > 0) return file.uri;
+  if (!download) return null;
   try {
     const downloaded = await File.downloadFileAsync(url, file, { idempotent: true });
     return downloaded.uri;
@@ -98,9 +103,9 @@ export async function widgetImage(key: string, url: string): Promise<string | nu
   }
 }
 
-/** Deletes the widget images no longer shown. */
-export function pruneWidgetImages(keep: Iterable<string | null>) {
-  const dir = imagesDir();
+/** Deletes the widget images no longer shown (`brand`: the brand images no longer used). */
+export function pruneWidgetImages(keep: Iterable<string | null>, { brand = false } = {}) {
+  const dir = folder(brand ? "brand" : "images");
   if (!dir?.exists) return;
   // Compared by name: the same file can come back as file:/ or file:///.
   const kept = new Set([...keep].filter((uri): uri is string => !!uri).map((uri) => uri.split("/").pop()));
@@ -109,7 +114,7 @@ export function pruneWidgetImages(keep: Iterable<string | null>) {
   }
 }
 
-/** Signing out: no photo, routine or pending tick of the account stays on the device. */
+/** Signing out: no photo, routine or pending tick of the account stays on the device (brand images do). */
 export function clearWidgetFiles() {
   const dir = imagesDir();
   if (dir?.exists) dir.delete();

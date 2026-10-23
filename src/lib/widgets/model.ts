@@ -9,6 +9,8 @@ import { addDays, completionKey, type DateKey, dueTasks, isUuid, type ScheduledR
 /** Where a widget tap leads. Opened by the app (src/app/+native-intent.tsx), never by the widget itself. */
 export type WidgetIntent =
   | { kind: "home" }
+  /** Signed out: straight to sign-in (src/app/+native-intent.tsx routes it, as nothing waits on the account). */
+  | { kind: "signin" }
   /** A product's routine (its photo, schedule and edits): what the product shelf on Home opens. */
   | { kind: "routine"; routineId: string }
   | { kind: "assistant" }
@@ -17,7 +19,7 @@ export type WidgetIntent =
   | { kind: "simulation"; simulationId: string }
   | { kind: "report" };
 
-const KINDS = ["home", "routine", "assistant", "scan", "history", "simulation", "report"] as const;
+const KINDS = ["home", "signin", "routine", "assistant", "scan", "history", "simulation", "report"] as const;
 
 /** The app's URL scheme (app.json `scheme`). */
 export const WIDGET_SCHEME = "neemaiapp";
@@ -90,8 +92,15 @@ export type WidgetSnapshot = {
   simulations: WidgetSimulation[];
   /** The Neem symbol as local files, for light and dark (null until downloaded once). */
   logo?: WidgetLogo;
+  /** Signed out: the leaf photo behind the welcome, per widget shape, for light and dark (null until downloaded once). */
+  backdrop?: WidgetBackdrop;
 };
 
+/** The widget shapes the backdrop is cropped for: small (square), medium (wide), large (a little taller than wide). */
+export type BackdropShape = "square" | "wide" | "tall";
+export type WidgetBackdrop = Record<BackdropShape, WidgetLogo>;
+
+/** A brand image as local files for light and dark: the Neem symbol, the signed-out backdrop. */
 export type WidgetLogo = { light: string | null; dark: string | null };
 
 /** How many saved simulations the widgets keep (one shown, one more as history on larger sizes). */
@@ -121,7 +130,7 @@ export function snapshotDays(routines: RoutineRecord[], today: DateKey, images: 
   }));
 }
 
-export const signedOutSnapshot = (logo?: WidgetLogo, now = Date.now()): WidgetSnapshot => ({
+export const signedOutSnapshot = (logo?: WidgetLogo, backdrop?: WidgetBackdrop, now = Date.now()): WidgetSnapshot => ({
   version: 1,
   userId: null,
   updatedAt: now,
@@ -130,7 +139,23 @@ export const signedOutSnapshot = (logo?: WidgetLogo, now = Date.now()): WidgetSn
   completed: [],
   simulations: [],
   logo,
+  backdrop,
 });
+
+/**
+ * `value` with every null left out, at any depth. iOS widget props are kept in the App Group's
+ * UserDefaults, which can't hold null: a timeline with one is never saved, and the widget keeps
+ * showing the last one (another account's, after sign-out). The widgets read a missing value as null.
+ */
+export function withoutNulls<T>(value: T): T {
+  if (Array.isArray(value)) return value.filter((item) => item !== null).map(withoutNulls) as T;
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, item]) => item !== null && item !== undefined)
+      .map(([key, item]) => [key, withoutNulls(item)]),
+  ) as T;
+}
 
 export function isWidgetSnapshot(value: unknown): value is WidgetSnapshot {
   if (typeof value !== "object" || value === null) return false;

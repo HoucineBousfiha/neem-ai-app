@@ -54,8 +54,9 @@ const sections: LegalSection[] = [
               <td>
                 Your email address, first and last name, and profile photo, as provided when you sign up with email, Apple or Google or
                 as you later change them in the app (a photo you choose is stored by our sign-in provider and you can remove it at any
-                time); a unique account identifier; and your chosen app language. If you use Apple’s “Hide My Email”, we receive the relay
-                address Apple gives us.
+                time); a unique account identifier; your chosen app language; and the date you confirmed, before your first simulation, that
+                simulations are AI illustrations and not medical advice. If you use Apple’s “Hide My Email”, we receive the relay address Apple
+                gives us.
               </td>
             </tr>
             <tr>
@@ -436,6 +437,11 @@ const sections: LegalSection[] = [
         </p>
         <ul>
           <li>delete your account from our sign-in provider, which also signs you out on every device;</li>
+          <li>
+            if you signed in with Apple on iPhone, ask Apple to revoke Neem’s “Sign in with Apple” access, so your Apple ID is no longer
+            linked to Neem (the app asks you to confirm with Apple when you delete; if you close that step, nothing is deleted, and if the
+            revocation can’t be completed, your account is still deleted and you can remove Neem in your Apple ID settings under Sign in with Apple);
+          </li>
           <li>
             delete, in a single operation, your account record, skin profiles, product scans, simulations, personalized faces, routines,
             completed tasks, Neem Assistant conversations (with their messages and action records), notification history, notification

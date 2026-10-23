@@ -11,7 +11,7 @@ import { SectionHeading } from "./parts";
 const FAQ: { q: string; a: React.ReactNode }[] = [
   {
     q: "Do I need to upload a selfie?",
-    a: "No. Neem never asks for a photo of you. You choose a realistic AI face model and describe your skin, and the simulation is shown on that model.",
+    a: "No. Neem never asks for a photo of you. You choose one of 18 realistic AI face models, from fair to deep skin, describe your skin, and the simulation is shown on that model.",
   },
   {
     q: "Is Neem a medical device?",

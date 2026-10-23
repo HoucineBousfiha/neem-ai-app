@@ -1,7 +1,8 @@
 // Server-only: stage timings of the AI pipeline (description reading, reference download, image
-// edit, storage, check), so the slow stage is measured rather than guessed. Each run logs one line
-// locally and one structured Sentry log with a number per stage. Never pass user text or URLs here:
-// only ids, model settings and durations.
+// edit, storage, check), so the slow stage is measured rather than guessed. Each run sends one
+// structured Sentry log with a number per stage, and prints a `[timing]` line in the terminal in
+// development only (production servers print nothing). Never pass user text or URLs here: only
+// ids, model settings and durations.
 import { serverLog } from "./sentry.ts";
 
 type Attributes = Record<string, string | number | boolean | null | undefined>;
@@ -26,13 +27,22 @@ export function stopwatch(task: string, attributes: Attributes = {}): Stopwatch 
       }
     },
     done(extra = {}) {
-      const all = { task, ...attributes, ...extra, ...stages, totalMs: Math.round(performance.now() - started) };
-      const line = Object.entries(all)
-        .filter(([, v]) => v !== null && v !== undefined)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(" ");
-      console.info(`[timing] ${line}`);
-      serverLog("info", `AI timing ${task}`, { area: "ai_timing", ...all });
+      logTiming(task, { ...attributes, ...extra, ...stages, totalMs: Math.round(performance.now() - started) });
     },
   };
+}
+
+const development = process.env.NODE_ENV !== "production";
+
+/** One timing record: a Sentry log always, a terminal line only in development. */
+export function logTiming(task: string, attributes: Attributes) {
+  const all = { task, ...attributes };
+  if (development) {
+    const line = Object.entries(all)
+      .filter(([, v]) => v !== null && v !== undefined)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(" ");
+    console.info(`[timing] ${line}`);
+  }
+  serverLog("info", `AI timing ${task}`, { area: "ai_timing", ...all });
 }

@@ -3,8 +3,10 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { BellIcon, CalendarIcon, CheckIcon, DropletIcon, MoonIcon, SparklesIcon, SunIcon } from "@/components/icons";
+import { BellIcon, CalendarIcon, CheckIcon, MoonIcon, SparklesIcon, SunIcon } from "@/components/icons";
 import { Reveal, riseChild, staggerInView, WordReveal } from "@/components/motion";
+
+import { CleanserArt, PumpArt, TubeArt } from "./product-art";
 
 // The app's My Schedule (Home): today's routine steps, morning and evening, checked off one by one,
 // with reminders that can be snoozed. Sample products; wording follows the app.
@@ -25,11 +27,12 @@ const POINTS = [
 ];
 
 type Slot = "morning" | "evening";
-const TASKS: { id: string; product: string; kind: string; slot: Slot; tint: string }[] = [
-  { id: "cleanser-am", product: "Gentle Cleanser", kind: "Cleanser", slot: "morning", tint: "#DCE8F0" },
-  { id: "spf-am", product: "SPF 50 Sunscreen", kind: "Sunscreen", slot: "morning", tint: "#F4ECD6" },
-  { id: "cleanser-pm", product: "Gentle Cleanser", kind: "Cleanser", slot: "evening", tint: "#DCE8F0" },
-  { id: "serum-pm", product: "Niacinamide Serum", kind: "Serum", slot: "evening", tint: "#E3EFE0" },
+// Each step shows a generic product drawing for its type (no brands), as the widgets do.
+const TASKS: { id: string; product: string; kind: string; slot: Slot; Art: typeof CleanserArt }[] = [
+  { id: "cleanser-am", product: "Gentle Cleanser", kind: "Cleanser", slot: "morning", Art: CleanserArt },
+  { id: "spf-am", product: "SPF 50 Sunscreen", kind: "Sunscreen", slot: "morning", Art: TubeArt },
+  { id: "cleanser-pm", product: "Gentle Cleanser", kind: "Cleanser", slot: "evening", Art: CleanserArt },
+  { id: "serum-pm", product: "Niacinamide Serum", kind: "Serum", slot: "evening", Art: PumpArt },
 ];
 // The demo ticks these, then the reminder arrives for the last step.
 const AUTO = ["cleanser-am", "spf-am", "cleanser-pm"];
@@ -231,8 +234,8 @@ function TaskRow({ task, checked, onToggle }: { task: (typeof TASKS)[number]; ch
         className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-start transition-colors duration-300 ${
           checked ? "border-mark/25 bg-highlight/70" : "border-line bg-surface/70 hover:bg-surface dark:bg-surface/50"
         }`}>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: task.tint }}>
-          <DropletIcon size={17} className="text-[#2F5D3A]" />
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted">
+          <task.Art width={26} height={34} />
         </span>
         <span className="min-w-0 flex-1">
           <span

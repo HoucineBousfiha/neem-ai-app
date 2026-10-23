@@ -23,13 +23,13 @@ export const maker = {
 };
 
 export const legal = {
-  lastUpdated: "22 October 2026",
+  lastUpdated: "23 October 2026",
   effectiveDate: "[Effective date]",
   entityName: "[Legal entity name]",
   entityAddress: "[Registered address]",
   supportEmail: "[support@your-domain.com]",
   privacyEmail: "[privacy@your-domain.com]",
-  minimumAge: "[16]",
+  minimumAge: "16", // keep in step with MINIMUM_AGE in the app (src/lib/legal.ts)
   governingLaw: "[Country / State]",
   venue: "[City, Country]",
   dataHostingRegion: "[Region of the Neon database and Expo hosting]",
@@ -41,4 +41,5 @@ export const nav = [
   { href: "/#routine", id: "routine", label: "Routine" },
   { href: "/#pricing", id: "pricing", label: "Pricing" },
   { href: "/#faq", id: "faq", label: "FAQ" },
+  { href: "/blog", id: "blog", label: "Blog" },
 ];
