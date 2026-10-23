@@ -239,6 +239,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="sign-up-email" />
               <Stack.Screen name="forgot-password" />
             </Stack.Protected>
+            {/* The animated "How Neem works" tour: from Welcome (signed out) and the profile (signed in). */}
+            <Stack.Screen name="demo" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
           </Stack>
         </>
       )}

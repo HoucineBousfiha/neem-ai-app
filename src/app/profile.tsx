@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Pressable, Text, View } from "react-native";
 
 import { NeemMark } from "@/components/brand/neem-mark";
+import { DemoButton } from "@/components/demo/demo-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
@@ -81,7 +82,12 @@ export default function Profile() {
         : t("profile.planHint");
 
   return (
-    <Subpage title={t("profile.title")} backLabel={t("profile.back")}>
+    <Subpage
+      title={t("profile.title")}
+      backLabel={t("profile.back")}
+      // Always at hand: the short animated tour of how Neem works.
+      trailing={<DemoButton label={t("demo.openShort")} hint={t("demo.openHint")} height={40} />}
+    >
       <GlassSurface radius={26} className="mt-7 items-center px-6 py-7">
         <AvatarEditor size={84} />
         {name && (

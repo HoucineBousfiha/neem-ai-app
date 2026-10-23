@@ -28,7 +28,7 @@ export type Post = {
   /**
    * The article in a small Markdown dialect (lib/blog/markdown.tsx): ## and ### headings, paragraphs,
    * - and 1. lists, > quotes, > [!tip|note|warning] callouts, | tables |, images on their own line
-   * (two or more in a row make a gallery), and ::compare for the Day 0 / Day 90 slider.
+   * (two or more in a row make a gallery), ::compare for the Day 0 / Day 90 slider, and ::demo for the animated "How Neem works" tour.
    */
   body: string;
   faq: { q: string; a: string }[];

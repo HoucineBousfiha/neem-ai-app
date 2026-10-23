@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { HowNeemWorksDemo } from "@/components/demo/how-neem-works-demo";
 import { SplitCompare } from "@/components/landing/face-compare";
 
 // A small Markdown dialect for the articles (see Post.body in ./types). Server-rendered to plain
@@ -15,7 +16,8 @@ type Block =
   | { kind: "callout"; tone: "tip" | "note" | "warning"; title: string; text: string }
   | { kind: "table"; head: string[]; rows: string[][] }
   | { kind: "images"; images: { alt: string; src: string; caption?: string }[] }
-  | { kind: "compare" };
+  | { kind: "compare" }
+  | { kind: "demo" };
 
 const IMAGE_LINE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/;
 
@@ -43,6 +45,7 @@ export function parse(body: string): Block[] {
     if (first.startsWith("### ")) return { kind: "h3", text: first.slice(4), id: slugify(first.slice(4)) };
     if (first.startsWith("## ")) return { kind: "h2", text: first.slice(3), id: slugify(first.slice(3)) };
     if (first === "::compare") return { kind: "compare" };
+    if (first === "::demo") return { kind: "demo" };
     if (lines.every((l) => IMAGE_LINE.test(l))) {
       return {
         kind: "images",
@@ -239,6 +242,16 @@ export function Markdown({ body }: { body: string }) {
                 <figcaption>
                   Drag the line to compare Day 0 and Day 90. An illustration of a Neem simulation on an AI face model, not a real person’s
                   result.
+                </figcaption>
+              </figure>
+            );
+          case "demo":
+            return (
+              <figure key={i}>
+                <HowNeemWorksDemo className="mx-auto aspect-[402/820] w-full max-w-[402px]" />
+                <figcaption>
+                  The six steps in Neem, illustrated: choose a face, describe your skin, AI analysis, scan a product, the Day 0 to
+                  Day 90 simulation and the routine. Tap a step to jump to it.
                 </figcaption>
               </figure>
             );

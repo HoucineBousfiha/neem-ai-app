@@ -6,6 +6,7 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
+import { DemoButton } from "@/components/demo/demo-button";
 import { useSplashDone } from "@/components/splash/animated-splash";
 import { BeforeAfterPreview } from "@/components/welcome/before-after-preview";
 import { FeatureRow } from "@/components/welcome/feature-row";
@@ -52,12 +53,14 @@ export default function Welcome() {
             <LanguageMenu />
           </Animated.View>
 
-          <View className="px-8">
-            <Animated.View entering={motion.rise(60)} className="mt-5">
+          {/* Above the face, which reaches up under the copy: the demo button must win its taps. Only the
+              button takes touches here; the text lets them through to the face's drag. */}
+          <View className="px-8" style={{ zIndex: 1 }} pointerEvents="box-none">
+            <Animated.View entering={motion.rise(60)} className="mt-5" pointerEvents="none">
               <BrandLockup />
             </Animated.View>
 
-            <Animated.View entering={motion.rise(160, 22)}>
+            <Animated.View entering={motion.rise(160, 22)} pointerEvents="none">
               <Text
                 numberOfLines={2}
                 adjustsFontSizeToFit
@@ -65,10 +68,14 @@ export default function Welcome() {
                 {t("welcome.headline")}
               </Text>
             </Animated.View>
-            <Animated.View entering={motion.rise(260)}>
+            <Animated.View entering={motion.rise(260)} pointerEvents="none">
               <Text className="mt-3 max-w-[322px] font-sans text-[16px] leading-[21px] text-foreground">
                 {t("welcome.subtitle")}
               </Text>
+            </Animated.View>
+            {/* A quiet way to see the app before signing up: the animated tour, under the pitch. */}
+            <Animated.View entering={motion.rise(320)} className="mt-4 self-start">
+              <DemoButton label={t("demo.open")} hint={t("demo.openHint")} beckon />
             </Animated.View>
           </View>
 

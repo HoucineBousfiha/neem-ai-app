@@ -15,18 +15,21 @@ import { useMotion } from "@/theme/motion";
 /**
  * Frame for pages pushed from the menu or the avatar: the leaf backdrop, a glass back button, a
  * Playfair title with an optional subtitle, scrolling content and an optional fixed footer
- * (e.g. the Save button). The title rises in and the page's blocks cascade in after it.
+ * (e.g. the Save button) and an optional control beside the back button. The title rises in and the page's blocks cascade in after it.
  */
 export function Subpage({
   title,
   subtitle,
   backLabel,
+  trailing,
   footer,
   children,
 }: {
   title: string;
   subtitle?: string;
   backLabel: string;
+  /** A control at the end of the back button's row (e.g. the profile's Demo button). */
+  trailing?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -53,7 +56,7 @@ export function Subpage({
         cachePolicy="memory-disk"
       />
 
-      <View className="flex-row px-6" style={{ paddingTop: insets.top + 12 }}>
+      <View className="flex-row items-center justify-between px-6" style={{ paddingTop: insets.top + 12 }}>
         <GlassIconButton
           icon={{ ios: "chevron.left", android: "arrow_back" }}
           label={backLabel}
@@ -61,6 +64,7 @@ export function Subpage({
           onPress={back}
           directional
         />
+        {trailing}
       </View>
 
       <ScrollView

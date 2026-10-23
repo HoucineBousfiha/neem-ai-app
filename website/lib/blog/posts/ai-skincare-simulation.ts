@@ -60,6 +60,10 @@ The important word is *preview*. A simulation does not claim to know exactly wha
 
 ## How the simulation works, step by step
 
+Here is the whole journey in Neem at a glance, from choosing a face to following the routine. The sections below look at what the AI does at each stage.
+
+::demo
+
 ### 1. Understanding the product
 
 Everything starts with the label. When you scan a product, the AI reads the front of the pack and the ingredient list, which in most countries follows the INCI naming system (International Nomenclature of Cosmetic Ingredients). Ingredients are listed in descending order of concentration down to 1%, so position matters: niacinamide in third place means something very different from niacinamide after the fragrance.
