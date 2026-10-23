@@ -9,6 +9,7 @@ import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-fram
 import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { showBillingFailure } from "@/lib/billing-alerts";
 import { openLegalPage } from "@/lib/legal";
 import { formatPrice, type PlanId, yearlySaving } from "@/lib/pro-plans";
 import { type Plan, usePurchases } from "@/lib/purchases";
@@ -42,11 +43,13 @@ export default function PaywallPlans() {
       const result = await purchase(selected);
       if (result === "purchased") {
         Alert.alert(t("paywall.welcomeTitle"), t("paywall.welcomeBody"), [{ text: t("paywall.ok"), onPress: close }]);
+      } else if (result === "owned") {
+        Alert.alert(t("paywall.alreadyPlusTitle"), t("paywall.alreadyPlusBody"), [{ text: t("paywall.ok"), onPress: close }]);
       } else if (result === "pending") {
         Alert.alert(t("paywall.pendingTitle"), t("paywall.pendingBody"));
       }
-    } catch {
-      Alert.alert(t("paywall.purchaseFailedTitle"), t("paywall.purchaseFailedBody"));
+    } catch (err) {
+      showBillingFailure(t, "purchase", err, () => void restorePurchases());
     } finally {
       setBusy(null);
     }
@@ -61,8 +64,8 @@ export default function PaywallPlans() {
       } else {
         Alert.alert(t("paywall.nothingToRestoreTitle"), t("paywall.nothingToRestoreBody"));
       }
-    } catch {
-      Alert.alert(t("paywall.restoreFailedTitle"), t("paywall.restoreFailedBody"));
+    } catch (err) {
+      showBillingFailure(t, "restore", err);
     } finally {
       setBusy(null);
     }

@@ -1,5 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import * as Sentry from "@sentry/react-native";
+import * as Application from "expo-application";
 import { createContext, type ReactNode, use, useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Platform } from "react-native";
 import Purchases, {
@@ -35,8 +36,30 @@ if (!API_KEY) console.warn("RevenueCat API key is not set: Neem Plus purchases a
 // SDK outlives a JavaScript reload (a language change restarts the app's JavaScript, as does a reload
 // in development), so the first setup after one finds it configured already and only identifies the user.
 let configured = false;
-// The first setup, while it runs: the offerings wait for it.
-let setup: Promise<void> | null = null;
+// Log in and log out run one at a time, in the order they were asked for: a sign-out that lands
+// while a logIn is still running can't leave the SDK on the previous account.
+let identityQueue: Promise<unknown> = Promise.resolve();
+
+function queueIdentity<T>(op: () => Promise<T>): Promise<T> {
+  const next = identityQueue.then(op, op);
+  identityQueue = next.catch(() => undefined);
+  return next;
+}
+
+/** Configures the SDK as `userId` on first use, else switches the customer to them. */
+async function identify(userId: string, onUpdate: (info: CustomerInfo) => void) {
+  if (!configured && (await Purchases.isConfigured())) {
+    configured = true;
+    Purchases.addCustomerInfoUpdateListener(onUpdate);
+  }
+  if (configured) {
+    await Purchases.logIn(userId);
+  } else {
+    Purchases.configure({ apiKey: API_KEY, appUserID: userId });
+    configured = true;
+    Purchases.addCustomerInfoUpdateListener(onUpdate);
+  }
+}
 
 // The SDK logs its own recoverable errors (e.g. "subscriber was not found" while it syncs attributes
 // at the same moment it creates a new customer, then retries) with console.error, which opens
@@ -61,10 +84,38 @@ export type Offer =
   /** No key, no network, or no current offering with an annual or monthly package. */
   | { status: "error" };
 
-export type PurchaseResult = "purchased" | "cancelled" | "pending";
+/** "owned": Plus was already active, so nothing was bought (no second subscription on Google Play). */
+export type PurchaseResult = "purchased" | "cancelled" | "pending" | "owned";
+
+/** Why a purchase or restore failed, for the message the app shows (`billing-alerts.ts`). */
+export type BillingFailure =
+  /** Offline or the store timed out: nothing was charged. */
+  | "network"
+  /** In-app purchases are turned off on the device (Screen Time, parental controls, work profile). */
+  | "notAllowed"
+  /** The store account's subscription belongs to another app user: Restore moves it here. */
+  | "ownedElsewhere"
+  /** The store refused or failed: product unavailable, payment invalid, store down. */
+  | "store"
+  | "unknown";
+
+export class BillingError extends Error {
+  constructor(
+    readonly failure: BillingFailure,
+    readonly cause: unknown,
+  ) {
+    super(`Billing failed (${failure})`);
+  }
+}
 
 /** The active Plus entitlement as the store sees it, for the profile's plan row. */
-export type PlusDetails = { expiresAt: string | null; willRenew: boolean; managementURL: string | null };
+export type PlusDetails = {
+  expiresAt: string | null;
+  willRenew: boolean;
+  /** The store couldn't charge the renewal: Plus stays on during the grace period, if any. */
+  billingIssue: boolean;
+  managementURL: string | null;
+};
 
 type PurchasesContextValue = {
   /** Plus according to the SDK (the device's view, instant after a purchase). */
@@ -118,6 +169,44 @@ function offerFrom(offering: PurchasesOffering | null): Offer {
 const isPurchasesError = (err: unknown): err is PurchasesError =>
   typeof err === "object" && err !== null && "code" in err && "userInfo" in err;
 
+const CODE = Purchases.PURCHASES_ERROR_CODE;
+
+function failureOf(err: unknown): BillingFailure {
+  if (!isPurchasesError(err)) return "unknown";
+  switch (err.code) {
+    case CODE.NETWORK_ERROR:
+    case CODE.OFFLINE_CONNECTION_ERROR:
+    case CODE.PRODUCT_REQUEST_TIMED_OUT_ERROR:
+      return "network";
+    case CODE.PURCHASE_NOT_ALLOWED_ERROR:
+    case CODE.INSUFFICIENT_PERMISSIONS_ERROR:
+      return "notAllowed";
+    case CODE.PRODUCT_ALREADY_PURCHASED_ERROR:
+    case CODE.RECEIPT_ALREADY_IN_USE_ERROR:
+    case CODE.RECEIPT_IN_USE_BY_OTHER_SUBSCRIBER_ERROR:
+      return "ownedElsewhere";
+    case CODE.STORE_PROBLEM_ERROR:
+    case CODE.PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR:
+    case CODE.PURCHASE_INVALID_ERROR:
+    case CODE.TEST_STORE_SIMULATED_PURCHASE_ERROR:
+      return "store";
+    default:
+      return "unknown";
+  }
+}
+
+/** Failures the user or their device explains (and the Test Store's simulated one): logged, not issues. */
+const expectedFailure = (err: unknown, failure: BillingFailure) =>
+  failure === "network" ||
+  failure === "notAllowed" ||
+  failure === "ownedElsewhere" ||
+  (isPurchasesError(err) && err.code === CODE.TEST_STORE_SIMULATED_PURCHASE_ERROR);
+
+// Subscription settings for each store, when RevenueCat has no management URL for the customer.
+const APP_STORE_SUBSCRIPTIONS = "https://apps.apple.com/account/subscriptions";
+const playSubscriptions = (productId: string | null) =>
+  `https://play.google.com/store/account/subscriptions?package=${Application.applicationId ?? ""}${productId ? `&sku=${encodeURIComponent(productId.split(":")[0])}` : ""}`;
+
 /**
  * RevenueCat for the signed-in user: the customer is the Clerk user id, so purchases follow the
  * account across devices and the server can ask RevenueCat about the same id. Mount inside
@@ -132,62 +221,73 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   // The plans loaded for one user and one attempt; anything else reads as loading.
   const [offer, setOffer] = useState<{ userId: string; attempt: number; offer: Offer } | null>(null);
   const [offerAttempt, setOfferAttempt] = useState(0);
-  // The user RevenueCat is currently identified as; listener updates for anyone else are dropped.
+  // The user RevenueCat is currently identified as (null while switching): listener updates arrive
+  // only for the SDK's current customer, so they're kept for this user and dropped mid-switch.
+  // (Not matched on originalAppUserId: after a sign-out on this phone, RevenueCat aliases the next
+  // account to an anonymous id, which then stays its original id.)
   const activeUser = useRef<string | null>(null);
+  // The signed-in user, for queued identity work that may run after the session has changed.
+  const wantedUser = useRef<string | null>(null);
 
-  // Signed out (log out, or the session ended after "Delete account"): stop acting as that customer.
-  // Otherwise the SDK keeps syncing data for them, which fails with "subscriber not found" once
-  // the account deletion has removed them from RevenueCat, and the next person on this phone would
-  // start out as the previous account until they sign in.
+  /**
+   * Identifies RevenueCat as `id`, after any log in or log out already queued. False when the session
+   * has moved on to someone else by then. Rejects when RevenueCat can't be reached.
+   */
+  const identifyAs = useCallback(
+    (id: string) =>
+      queueIdentity(async () => {
+        if (wantedUser.current !== id) return false;
+        if (activeUser.current === id) return true;
+        activeUser.current = null;
+        await identify(id, (info) => {
+          const current = activeUser.current;
+          if (current) setCustomer({ userId: current, info });
+        });
+        activeUser.current = id;
+        return true;
+      }),
+    [],
+  );
+
+  // Identify the customer, then load their entitlements; signed out, stop acting as that customer.
   useEffect(() => {
-    if (!API_KEY || userId || !configured || !activeUser.current) return;
-    activeUser.current = null;
-    void (async () => {
-      try {
-        if (!(await Purchases.isAnonymous())) await Purchases.logOut();
-      } catch (err) {
-        console.warn("RevenueCat log out failed:", err);
-      }
-    })();
-  }, [userId]);
+    wantedUser.current = userId ?? null;
+    if (!API_KEY) return;
 
-  // Identify the customer, then load their entitlements and the plans.
-  useEffect(() => {
-    if (!API_KEY || !userId) return;
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        if (!configured) {
-          // Assigned before the first await, so the offerings effect (same commit) can wait for it.
-          setup ??= (async () => {
-            if (await Purchases.isConfigured()) await Purchases.logIn(userId);
-            else Purchases.configure({ apiKey: API_KEY, appUserID: userId });
-            configured = true;
-            Purchases.addCustomerInfoUpdateListener((info) => {
-              const current = activeUser.current;
-              if (current && info.originalAppUserId === current) setCustomer({ userId: current, info });
-            });
-          })().finally(() => {
-            setup = null;
-          });
-          await setup;
-        } else {
-          await Purchases.logIn(userId);
+    if (!userId) {
+      // Log out, or the session ended after "Delete account". Otherwise the SDK keeps syncing data
+      // for them, which fails with "subscriber not found" once the account deletion has removed them
+      // from RevenueCat, and the next person on this phone would start out as the previous account.
+      activeUser.current = null;
+      void queueIdentity(async () => {
+        if (wantedUser.current !== null || !(configured || (await Purchases.isConfigured()))) return;
+        try {
+          if (!(await Purchases.isAnonymous())) await Purchases.logOut();
+        } catch (err) {
+          console.warn("RevenueCat log out failed:", err);
         }
-        activeUser.current = userId;
+      });
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        if (!(await identifyAs(userId))) return;
         const info = await Purchases.getCustomerInfo();
         if (!cancelled) setCustomer({ userId, info });
       } catch (err) {
+        // Offline at launch, typically: the foreground check, the plans' Try again and any purchase
+        // or restore identify again before they go on.
         console.warn("RevenueCat identify failed:", err);
-        Sentry.captureException(err, { tags: { area: "billing" } });
+        if (!expectedFailure(err, failureOf(err))) Sentry.captureException(err, { tags: { area: "billing" } });
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, identifyAs]);
 
   useEffect(() => {
     if (!API_KEY || !userId) return;
@@ -195,10 +295,10 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
     const attempt = offerAttempt;
 
     void (async () => {
-      // getOfferings needs configure(), which the effect above starts in the same commit.
       let next: Offer;
       try {
-        await setup;
+        // getOfferings needs configure(); a retry also identifies again if that failed before.
+        await identifyAs(userId).catch(() => false);
         if (!configured) throw new Error("RevenueCat is not configured");
         next = offerFrom((await Purchases.getOfferings()).current);
       } catch (err) {
@@ -211,7 +311,7 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [userId, offerAttempt]);
+  }, [userId, offerAttempt, identifyAs]);
 
   const info = customer && customer.userId === userId ? customer.info : null;
   // When Plus was last checked against the clock: moves at expiry and on return to the app.
@@ -226,12 +326,14 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   const recheckPlan = useCallback(
     async (fresh: boolean) => {
       setClock(Date.now());
-      if (configured && activeUser.current) {
+      if (API_KEY && userId) {
         try {
-          // At expiry the SDK's cache still holds the old period; ask RevenueCat for the renewal.
-          if (fresh) await Purchases.invalidateCustomerInfoCache();
-          const next = await Purchases.getCustomerInfo();
-          setCustomer({ userId: activeUser.current, info: next });
+          if (await identifyAs(userId)) {
+            // At expiry the SDK's cache still holds the old period; ask RevenueCat for the renewal.
+            if (fresh) await Purchases.invalidateCustomerInfoCache();
+            const next = await Purchases.getCustomerInfo();
+            setCustomer({ userId, info: next });
+          }
         } catch (err) {
           console.warn("RevenueCat customer refresh failed:", err);
         }
@@ -239,7 +341,7 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
       await refresh().catch((err) => console.warn("Account refresh failed:", err));
       setClock(Date.now());
     },
-    [refresh],
+    [userId, identifyAs, refresh],
   );
 
   // Plus ends (or renews) at a known moment: check the plan right then, not on the next launch.
@@ -296,16 +398,39 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
     void syncServer("heal", true);
   }, [userId, plus, state.status, serverPro, syncServer]);
 
+  /** Makes sure the SDK is this user's customer before money moves: never buy for someone else. */
+  const ensureIdentified = useCallback(async () => {
+    if (!API_KEY || !userId || !(await identifyAs(userId))) throw new Error("RevenueCat is not identified as the signed-in user");
+    return userId;
+  }, [userId, identifyAs]);
+
   const purchase = useCallback(
     async (plan: Plan): Promise<PurchaseResult> => {
-      // The billing trail in Sentry Logs: every attempt and how it ended (errors also become issues).
-      const log = (outcome: string) => Sentry.logger.info(`Purchase ${outcome}`, { area: "billing", plan: plan.id, product: plan.package.product.identifier });
+      // The billing trail in Sentry Logs: every attempt and how it ended (unexpected errors also become issues).
+      const log = (outcome: string, extra: Record<string, string> = {}) =>
+        Sentry.logger.info(`Purchase ${outcome}`, { area: "billing", plan: plan.id, product: plan.package.product.identifier, ...extra });
       try {
         log("started");
+        const id = await ensureIdentified();
+        // Already on Plus (e.g. the paywall opened before the server caught up): buying again would
+        // start a second, parallel subscription on Google Play. Plan changes go through the store.
+        const current = plusOf(await Purchases.getCustomerInfo());
+        if (current) {
+          log("skipped: already Plus", { owned: current.productIdentifier });
+          return "owned";
+        }
         const { customerInfo } = await Purchases.purchasePackage(plan.package);
-        if (activeUser.current) setCustomer({ userId: activeUser.current, info: customerInfo });
+        setCustomer({ userId: id, info: customerInfo });
         if (!plusOf(customerInfo)) {
+          // The store took the payment but no Plus: usually the product isn't attached to the
+          // "plus" entitlement in RevenueCat. The webhook and the sync below still catch up.
+          Sentry.captureMessage("Purchase completed without the Plus entitlement", {
+            level: "warning",
+            tags: { area: "billing", action: "purchase" },
+            extra: { plan: plan.id, product: plan.package.product.identifier },
+          });
           log("pending");
+          void syncServer("purchase", false);
           return "pending";
         }
         log("completed");
@@ -313,61 +438,82 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
         return "purchased";
       } catch (err) {
         if (isPurchasesError(err)) {
-          if (err.code === Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) {
+          if (err.code === CODE.PURCHASE_CANCELLED_ERROR) {
             log("cancelled");
             return "cancelled";
           }
           // Ask to Buy, or a payment the bank still has to approve: Plus arrives with the webhook.
-          if (err.code === Purchases.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) {
+          if (err.code === CODE.PAYMENT_PENDING_ERROR) {
             log("pending");
             return "pending";
           }
         }
-        log("failed");
-        Sentry.captureException(err, { tags: { area: "billing", action: "purchase" }, extra: { plan: plan.id } });
-        throw err;
+        const failure = failureOf(err);
+        log("failed", { failure, code: isPurchasesError(err) ? String(err.code) : "none" });
+        if (!expectedFailure(err, failure)) {
+          Sentry.captureException(err, { tags: { area: "billing", action: "purchase", failure }, extra: { plan: plan.id } });
+        }
+        throw new BillingError(failure, err);
       }
     },
-    [syncServer],
+    [ensureIdentified, syncServer],
   );
 
   const restore = useCallback(async () => {
     try {
+      const id = await ensureIdentified();
       const restored = await Purchases.restorePurchases();
-      if (activeUser.current) setCustomer({ userId: activeUser.current, info: restored });
+      setCustomer({ userId: id, info: restored });
       const active = plusOf(restored) !== null;
       Sentry.logger.info(active ? "Restore found Neem Plus" : "Restore found nothing", { area: "billing" });
       void syncServer("restore", active);
       return active;
     } catch (err) {
-      Sentry.captureException(err, { tags: { area: "billing", action: "restore" } });
-      throw err;
+      // No App Store receipt on this device at all (a new phone, a sandbox account): nothing to restore.
+      if (isPurchasesError(err) && err.code === CODE.MISSING_RECEIPT_FILE_ERROR) {
+        Sentry.logger.info("Restore found nothing", { area: "billing", receipt: "missing" });
+        return false;
+      }
+      const failure = failureOf(err);
+      Sentry.logger.info("Restore failed", { area: "billing", failure });
+      if (!expectedFailure(err, failure)) Sentry.captureException(err, { tags: { area: "billing", action: "restore", failure } });
+      throw new BillingError(failure, err);
     }
-  }, [syncServer]);
+  }, [ensureIdentified, syncServer]);
 
   const managementURL = info?.managementURL ?? null;
+  const plusStore = plus?.store ?? null;
+  const plusProduct = plus?.productIdentifier ?? null;
   const manage = useCallback(async () => {
     try {
-      // iOS shows the App Store's own subscription sheet without leaving the app.
-      if (Platform.OS === "ios" && configured) {
+      // iOS shows the App Store's own subscription sheet without leaving the app, for App Store
+      // subscriptions (one bought on Google Play is managed there, through its management URL).
+      if (Platform.OS === "ios" && configured && (plusStore === "APP_STORE" || plusStore === null)) {
         await Purchases.showManageSubscriptions();
         return true;
       }
-      if (managementURL) {
-        await Linking.openURL(managementURL);
+      const url =
+        managementURL ??
+        (plusStore === "APP_STORE" ? APP_STORE_SUBSCRIPTIONS : null) ??
+        (plusStore === "PLAY_STORE" || (plusStore === null && Platform.OS === "android") ? playSubscriptions(plusProduct) : null);
+      // Promotional grants and the Test Store have nothing to manage.
+      if (url) {
+        await Linking.openURL(url);
         return true;
       }
     } catch (err) {
       console.warn("Manage subscription failed:", err);
     }
     return false;
-  }, [managementURL]);
+  }, [managementURL, plusStore, plusProduct]);
 
   const reloadOffer = useCallback(() => setOfferAttempt((n) => n + 1), []);
 
   const value: PurchasesContextValue = {
     storePlus: plus !== null,
-    plusDetails: plus ? { expiresAt: plus.expirationDate, willRenew: plus.willRenew, managementURL } : null,
+    plusDetails: plus
+      ? { expiresAt: plus.expirationDate, willRenew: plus.willRenew, billingIssue: plus.billingIssueDetectedAt !== null, managementURL }
+      : null,
     offer: !API_KEY
       ? { status: "error" }
       : offer && offer.userId === userId && offer.attempt === offerAttempt

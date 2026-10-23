@@ -53,6 +53,7 @@ export function simulationProduct(simulation: SimulationDto): RoutineProductInpu
     category: product.category,
     label: product.usage ?? categoryUsagePlan(product.category),
     imagePath: null,
+    photoUrl: product.imageUrl,
     sample: false,
   };
 }

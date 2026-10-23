@@ -6,6 +6,7 @@ import { Alert, Platform } from "react-native";
 
 import { useApi } from "@/lib/api";
 import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
+import { usePurchases } from "@/lib/purchases";
 
 /**
  * "Delete account", shared by the profile and the privacy center: confirms, asks the server to
@@ -17,6 +18,7 @@ export function useDeleteAccount() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const api = useApi();
+  const { plusDetails, manage } = usePurchases();
   const [deleting, setDeleting] = useState(false);
 
   const deleteAccount = async () => {
@@ -57,11 +59,19 @@ export function useDeleteAccount() {
     }
   };
 
+  // Deleting the account doesn't stop the store from billing: say so while Plus still renews, with
+  // a way to the store's subscription settings (the stores ask apps to tell users this).
+  const renewing = plusDetails?.willRenew === true;
   const confirm = () =>
-    Alert.alert(t("profile.deleteConfirmTitle"), t("profile.deleteConfirmMessage"), [
-      { text: t("profile.cancel"), style: "cancel" },
-      { text: t("profile.deleteConfirm"), style: "destructive", onPress: () => void deleteAccount() },
-    ]);
+    Alert.alert(
+      t("profile.deleteConfirmTitle"),
+      renewing ? `${t("profile.deleteConfirmMessage")}\n\n${t("profile.deleteSubscriptionNote")}` : t("profile.deleteConfirmMessage"),
+      [
+        { text: t("profile.cancel"), style: "cancel" },
+        ...(renewing ? [{ text: t("profile.manage"), onPress: () => void manage() }] : []),
+        { text: t("profile.deleteConfirm"), style: "destructive" as const, onPress: () => void deleteAccount() },
+      ],
+    );
 
   return { confirm, deleting };
 }

@@ -29,7 +29,9 @@ import { useMotion } from "@/theme/motion";
  * the same input isn't read twice).
  */
 // The longest description the server reads (MAX_DESCRIPTION in lib/server/skin-profiles.ts).
-const MAX_DESCRIPTION = 1000;
+const MAX_DESCRIPTION = 500;
+// From here the counter turns amber, so the limit doesn't arrive by surprise.
+const NEAR_LIMIT = MAX_DESCRIPTION - 50;
 
 export function DescribeSkinScreen({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
@@ -157,6 +159,26 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
                   maxFontSizeMultiplier={1.3}
                   className="flex-1 pb-10 pe-4 ps-4 pt-4 text-left font-sans text-[16px] leading-[24px] text-foreground"
                 />
+                )}
+                {/* How much has been written, out of the most the field takes. */}
+                {!listening && !loadingSaved && (
+                  <View pointerEvents="none" className="absolute bottom-2 start-4 h-10 justify-center">
+                    <Text
+                      accessibilityLabel={t("describeSkin.countLabel", { count: description.length, max: MAX_DESCRIPTION })}
+                      accessibilityLiveRegion={description.length >= NEAR_LIMIT ? "polite" : "none"}
+                      maxFontSizeMultiplier={1.3}
+                      className={`font-sans-medium text-[13px] ${
+                        description.length >= MAX_DESCRIPTION
+                          ? "text-error"
+                          : description.length >= NEAR_LIMIT
+                            ? "text-warning"
+                            : "text-foreground-muted"
+                      }`}
+                      style={{ fontVariant: ["tabular-nums"] }}
+                    >
+                      {t("describeSkin.count", { count: description.length, max: MAX_DESCRIPTION })}
+                    </Text>
+                  </View>
                 )}
                 {/* Speak instead of typing: the same voice input as the assistant (asks for the microphone the first time). */}
                 {!listening && (

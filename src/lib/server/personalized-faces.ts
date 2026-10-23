@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { faceModels, personalizedFaces, referenceInventories, skinProfiles, users, type PersonalizedFace, type SkinProfileRow } from "@/db/schema";
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { inngest, personalizedFaceRequested } from "@/inngest/client";
+import { hasPlus } from "@/lib/server/entitlements";
 import { copyFile, downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import { EDIT_INPUT, editImage, IMAGE_MODEL, IMAGE_QUALITY, IMAGE_SIZE, ProviderError, structuredResponse, type Usage } from "@/lib/server/openai";
 import { logTiming, stopwatch } from "@/lib/server/timing";
@@ -44,10 +45,16 @@ export function faceKey(referenceImagePath: string, concerns: ProfileConcern[]) 
   return createHash("sha256").update(JSON.stringify([referenceImagePath, normalized])).digest("hex");
 }
 
-/** The face photo a profile is shown on: the account's face now (as simulations use), else the profile's. */
+/**
+ * The face photo a profile is shown on: the account's face now (as simulations use), else the
+ * profile's. Without Plus, the profile's face first: the skin stays on the face it was described on
+ * (the free simulation's), since showing it on another face is a new paid edit.
+ */
 async function referenceFor(userId: string, profile: SkinProfileRow) {
   const [user] = await db.select({ faceModelId: users.faceModelId }).from(users).where(and(eq(users.id, userId), isNull(users.deletedAt)));
-  const faceModelId = user?.faceModelId ?? profile.faceModelId;
+  const current = user?.faceModelId ?? null;
+  const moved = !!current && !!profile.faceModelId && current !== profile.faceModelId;
+  const faceModelId = moved && !(await hasPlus(userId)) ? profile.faceModelId : (current ?? profile.faceModelId);
   if (!faceModelId) return null;
   const [face] = await db
     .select({ path: faceModels.baseImagePath })

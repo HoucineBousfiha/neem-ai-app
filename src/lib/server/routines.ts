@@ -38,25 +38,45 @@ const PHOTO_WIDTH = 768;
 
 /**
  * Adds each routine's product photo from the user's own scans, where the product has no image,
- * `width` pixels wide (the widgets ask for small copies).
+ * `width` pixels wide (the widgets ask for small copies): the latest scan of the catalog product,
+ * else the photo of the simulation the routine was set up from (products the label didn't verify
+ * have no catalog row, but the user still scanned them).
  */
-async function withPhotos<T extends { productId: string | null; productImagePath: string | null }>(
+async function withPhotos<T extends { productId: string | null; productImagePath: string | null; simulationId: string | null }>(
   userId: string,
   rows: T[],
   width = PHOTO_WIDTH,
 ) {
-  const ids = [...new Set(rows.filter((r) => r.productId && !r.productImagePath).map((r) => r.productId!))];
+  const missing = rows.filter((r) => !r.productImagePath);
+  const ids = [...new Set(missing.filter((r) => r.productId).map((r) => r.productId!))];
+  const simulationIds = [...new Set(missing.filter((r) => r.simulationId).map((r) => r.simulationId!))];
   const latest = new Map<string, string>();
-  if (ids.length > 0) {
-    const scans = await db
-      .select({ productId: productScans.productId, path: productScans.frontImagePath })
-      .from(productScans)
-      .where(and(eq(productScans.userId, userId), inArray(productScans.productId, ids)))
-      .orderBy(desc(productScans.createdAt));
-    for (const scan of scans) if (scan.productId && !latest.has(scan.productId)) latest.set(scan.productId, scan.path);
-  }
+  const simulationPhotos = new Map<string, string>();
+  await Promise.all([
+    ids.length > 0 &&
+      db
+        .select({ productId: productScans.productId, path: productScans.frontImagePath })
+        .from(productScans)
+        .where(and(eq(productScans.userId, userId), inArray(productScans.productId, ids)))
+        .orderBy(desc(productScans.createdAt))
+        .then((scans) => {
+          for (const scan of scans) if (scan.productId && !latest.has(scan.productId)) latest.set(scan.productId, scan.path);
+        }),
+    simulationIds.length > 0 &&
+      db
+        .select({ id: simulations.id, snapshot: simulations.productSnapshot, path: productScans.frontImagePath })
+        .from(simulations)
+        .innerJoin(productScans, eq(productScans.id, simulations.productScanId))
+        .where(and(eq(simulations.userId, userId), inArray(simulations.id, simulationIds)))
+        .then((sims) => {
+          for (const sim of sims) simulationPhotos.set(sim.id, sim.snapshot?.imagePath ?? sim.path);
+        }),
+  ]);
   return rows.map((row) => {
-    const path = !row.productImagePath && row.productId ? latest.get(row.productId) : undefined;
+    const path = row.productImagePath
+      ? undefined
+      : ((row.productId ? latest.get(row.productId) : undefined) ??
+        (row.simulationId ? simulationPhotos.get(row.simulationId) : undefined));
     return { ...row, productPhotoUrl: path ? signedImageUrl(path, width) : null };
   });
 }

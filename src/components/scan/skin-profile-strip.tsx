@@ -24,14 +24,16 @@ export function useScanFace(profile: ReturnType<typeof useCurrentSkinProfile>, s
   const model = faces.status === "ready" ? faces.models.find((m) => m.id === faceModelId) : undefined;
   const current = profile.status === "ready" ? profile.profile : null;
   const personalized = current?.face?.status === "ready" && current.face.url ? current.face.url : null;
+  // The photo the skin is drawn on (without Plus, the free simulation's face), else the account's.
+  const modelPath = current?.face?.originalPath ?? model?.imagePath ?? null;
   const source = personalized
     ? { uri: personalized, cacheKey: personalized.split("?")[0] }
-    : model
-      ? { uri: remoteImages.faceModel(model.imagePath, size * 1.6) }
+    : modelPath
+      ? { uri: remoteImages.faceModel(modelPath, size * 1.6) }
       : null;
   // For the full portrait: the user's face as signed, or the face model's photo (sized by the preview).
   const full = personalized ? source : null;
-  return { source, personalized: !!personalized, full, modelPath: model?.imagePath ?? null };
+  return { source, personalized: !!personalized, full, modelPath };
 }
 
 /**

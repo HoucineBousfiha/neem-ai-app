@@ -14,6 +14,7 @@ import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { SimulationAllowanceMeter } from "@/components/profile/simulation-allowance-meter";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { currentLanguage } from "@/i18n";
+import { showBillingFailure } from "@/lib/billing-alerts";
 import { usePendingProfile } from "@/lib/profile-edits";
 import { usePlus, usePurchases } from "@/lib/purchases";
 import { useDeleteAccount } from "@/lib/use-delete-account";
@@ -50,8 +51,8 @@ export default function Profile() {
     try {
       if (await restore()) Alert.alert(t("paywall.restoredTitle"), t("paywall.restoredBody"));
       else Alert.alert(t("paywall.nothingToRestoreTitle"), t("paywall.nothingToRestoreBody"));
-    } catch {
-      Alert.alert(t("paywall.restoreFailedTitle"), t("paywall.restoreFailedBody"));
+    } catch (err) {
+      showBillingFailure(t, "restore", err);
     } finally {
       setRestoring(false);
     }
@@ -70,11 +71,14 @@ export default function Profile() {
         year: "numeric",
       })
     : null;
+  // A failed renewal comes first: Plus may only last through the store's grace period.
   const planHint = !isPro
     ? t("profile.planHint")
-    : planDate
-      ? t(plusDetails?.willRenew ? "profile.renewsOn" : "profile.endsOn", { date: planDate })
-      : t("profile.planHint");
+    : plusDetails?.billingIssue
+      ? t("profile.billingIssue")
+      : planDate
+        ? t(plusDetails?.willRenew ? "profile.renewsOn" : "profile.endsOn", { date: planDate })
+        : t("profile.planHint");
 
   return (
     <Subpage title={t("profile.title")} backLabel={t("profile.back")}>
@@ -134,7 +138,7 @@ export default function Profile() {
           <ListRow
             icon={{ ios: "gearshape", android: "settings" }}
             label={t("profile.manage")}
-            hint={t("profile.manageHint")}
+            hint={plusDetails?.billingIssue ? t("profile.updatePaymentHint") : t("profile.manageHint")}
             onPress={() => void manageSubscription()}
           />
         ) : (

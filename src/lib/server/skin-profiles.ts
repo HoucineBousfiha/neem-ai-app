@@ -18,7 +18,7 @@ import { personalizedFaceDto, personalizedFaceForProfile, type PersonalizedFaceD
 import { stopwatch } from "@/lib/server/timing";
 import { type Locale, SKIN_PROFILE_SCHEMA, skinProfileInput, skinProfileInstructions } from "@/lib/server/simulation-prompts";
 
-const MAX_DESCRIPTION = 1000;
+const MAX_DESCRIPTION = 500;
 
 export type SkinProfileDto = {
   id: string;
