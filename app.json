@@ -8,7 +8,7 @@
     "scheme": "neemaiapp",
     "userInterfaceStyle": "automatic",
     "runtimeVersion": {
-      "policy": "fingerprint"
+      "policy": "appVersion"
     },
     "ios": {
       "bundleIdentifier": "com.houcine-expo.neem-ai-app",

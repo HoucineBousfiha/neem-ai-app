@@ -40,7 +40,7 @@ Follows `release-kit/MOBILE_APP_RELEASE_PLAYBOOK.md`. Tick each box when it's do
 | `deploy:server` script, `scripts/push-production-env.mjs` | ✅ `npm run deploy:server`, `npm run env:push` |
 | `.env.production.local` | ⚠️ created; Neon, Clerk, Inngest, RevenueCat iOS key, Apple key, App Store ID to fill |
 | `expo-router` `origin` | ✅ `https://neemai.expo.app` |
-| EAS Update | ✅ `updates.url` set, `runtimeVersion: fingerprint`, channels in eas.json (production, preview) |
+| EAS Update | ✅ `updates.url` set, `runtimeVersion: appVersion` (fingerprint failed on EAS: local node_modules build leftovers changed the hash), channels in eas.json (production, preview) |
 | iOS widgets (3, `expo-widgets`, App Group) | ⚠️ extra provisioning profile at the first build |
 | `usesNonExemptEncryption: false`, Apple sign-in, permission texts, EN/FR/AR | ✅ |
 | iPad | ✅ iPhone only |
@@ -59,8 +59,8 @@ Follows `release-kit/MOBILE_APP_RELEASE_PLAYBOOK.md`. Tick each box when it's do
 - [x] 4.8 Resend: neemai.app verified (EU, account neemai.app@gmail.com), EMAIL_FROM "Neem <hello@neemai.app>", root SPF `v=spf1 include:send.neemai.app ~all` (only one), DMARC p=none. Apple email relay: send.neemai.app + hello@neemai.app (SPF green)
 - [x] 4.9 Server: deployed to https://neemai.expo.app (1 bundle, health 200, 401s OK), env pushed (34 vars), Inngest Production synced 2026-10-24 (12 functions; run-simulation global concurrency 9 → 5 for the plan). Clerk webhook (user.created/updated/deleted, secret pushed, redeployed), RevenueCat webhook (both environments, test event 200). Sentry: no production events yet; neem-app and neem-server only have the default "high priority" alerts (all environments)
 - [ ] 4.10 Performance pass
-- [ ] 4.11 Before the first build (`eas.json`, EAS Update, API bundle)
-- [ ] 4.12 Build, TestFlight
+- [ ] 4.11 Before the first build: eas.json, EAS Update, one API bundle, origin, native Apple sign-in, encryption flag ✅; committed 6f552a0. Sentry production alerts for neem-server (errors, billing, simulations) and neem-app (crashes)
+- [ ] 4.12 Build: first production build OK 2026-10-24 (after: Apple ID unlock, runtimeVersion fingerprint → appVersion, Sentry token from the imhcndev org). Next: eas submit, TestFlight
 - [ ] 4.13 Store page
 - [ ] 4.14 Purchase test, submit, release
 
