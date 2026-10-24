@@ -4,6 +4,8 @@
 // loads them once. A handler lives in src/lib/server/routes/<path>.ts, where [id] is a parameter, and
 // router.test.ts checks each file is in this table.
 
+import { withRequestDatabase } from "@/db";
+
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
 import * as appVersion from "./routes/app-version";
@@ -109,5 +111,34 @@ export function dispatch(request: Request) {
     const allow = METHODS.filter((method) => match.module[method]).join(", ");
     return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: allow } });
   }
-  return handler(request, match.params);
+  return withSubrequestCount(path, () => withRequestDatabase(() => handler(request, match.params)));
+}
+
+// TEMPORARY diagnostic (2026-10-24): Cloudflare caps the network calls one request may make, and
+// /api/skin-profiles hit "Too many subrequests". Counts every fetch during a request, by host, and
+// logs them when the request fails or makes many. Approximate when requests overlap in a worker.
+const realFetch = globalThis.fetch;
+let counts: Record<string, number> | null = null;
+globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  if (counts) {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const host = url.startsWith("http") ? new URL(url).host : "relative";
+    counts[host] = (counts[host] ?? 0) + 1;
+  }
+  return realFetch(input, init);
+}) as typeof fetch;
+
+async function withSubrequestCount(path: string, run: () => Response | Promise<Response>) {
+  const mine: Record<string, number> = {};
+  counts = mine;
+  let status = 500;
+  try {
+    const response = await run();
+    status = response.status;
+    return response;
+  } finally {
+    const total = Object.values(mine).reduce((a, b) => a + b, 0);
+    if (status >= 500 || total > 20) console.warn(`[subrequests] ${path} ${status}: ${total} ${JSON.stringify(mine)}`);
+    if (counts === mine) counts = null;
+  }
 }

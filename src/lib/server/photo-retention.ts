@@ -1,7 +1,7 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
-import { db } from "@/db";
+import { batchDb, db } from "@/db";
 import { productScans, routines, simulations } from "@/db/schema";
 import { deleteFile, deleteFileById, searchFiles, signedOriginalUrl, uploadPrivateFile } from "@/lib/server/imagekit";
 
@@ -50,17 +50,17 @@ export async function trimScanPhotos(scanId: string) {
     if (!response.ok) throw new Error(`ImageKit thumbnail download failed: ${response.status}`);
     const thumb = await uploadPrivateFile(`${original}${THUMB_SUFFIX}`, new Uint8Array(await response.arrayBuffer()));
 
-    const [updated] = await db.batch([
-      db
+    const [updated] = await batchDb.batch([
+      batchDb
         .update(productScans)
         .set({ frontImagePath: thumb, labelImagePath: null, photosTrimmedAt: new Date(), updatedAt: new Date() })
         .where(eq(productScans.id, scanId))
         .returning({ id: productScans.id }),
-      db
+      batchDb
         .update(simulations)
         .set({ productSnapshot: sql`jsonb_set(${simulations.productSnapshot}, '{imagePath}', to_jsonb(${thumb}::text))` })
         .where(and(eq(simulations.userId, scan.userId), sql`${simulations.productSnapshot}->>'imagePath' = ${original}`)),
-      db
+      batchDb
         .update(routines)
         .set({ productImagePath: thumb })
         .where(and(eq(routines.userId, scan.userId), eq(routines.productImagePath, original))),

@@ -1,7 +1,7 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
 import { eq, inArray, like } from "drizzle-orm";
 
-import { db } from "@/db";
+import { batchDb, db } from "@/db";
 import {
   aiReads,
   assistantActions,
@@ -36,25 +36,25 @@ const userInventories = (userId: string) => like(referenceInventories.imagePath,
  * first, in foreign-key order; a simulation's frames go with it (cascade). Safe to repeat.
  */
 export async function deleteUserRows(userId: string) {
-  const ownRoutines = db.select({ id: routines.id }).from(routines).where(eq(routines.userId, userId));
-  await db.batch([
+  const ownRoutines = batchDb.select({ id: routines.id }).from(routines).where(eq(routines.userId, userId));
+  await batchDb.batch([
     // The assistant's conversations, messages and action records.
-    db.delete(notifications).where(eq(notifications.userId, userId)),
-    db.delete(assistantActions).where(eq(assistantActions.userId, userId)),
-    db.delete(assistantMessages).where(eq(assistantMessages.userId, userId)),
-    db.delete(assistantConversations).where(eq(assistantConversations.userId, userId)),
-    db.delete(reminderDeliveries).where(inArray(reminderDeliveries.routineId, ownRoutines)),
-    db.delete(routineCompletions).where(eq(routineCompletions.userId, userId)),
-    db.delete(routines).where(eq(routines.userId, userId)),
-    db.delete(pushDevices).where(eq(pushDevices.userId, userId)),
-    db.delete(simulations).where(eq(simulations.userId, userId)),
-    db.delete(personalizedFaces).where(eq(personalizedFaces.userId, userId)),
-    db.delete(productScans).where(eq(productScans.userId, userId)),
-    db.delete(skinProfiles).where(eq(skinProfiles.userId, userId)),
-    db.delete(entitlements).where(eq(entitlements.userId, userId)),
-    db.delete(aiReads).where(eq(aiReads.userId, userId)),
-    db.delete(referenceInventories).where(userInventories(userId)),
-    db.delete(users).where(eq(users.id, userId)),
+    batchDb.delete(notifications).where(eq(notifications.userId, userId)),
+    batchDb.delete(assistantActions).where(eq(assistantActions.userId, userId)),
+    batchDb.delete(assistantMessages).where(eq(assistantMessages.userId, userId)),
+    batchDb.delete(assistantConversations).where(eq(assistantConversations.userId, userId)),
+    batchDb.delete(reminderDeliveries).where(inArray(reminderDeliveries.routineId, ownRoutines)),
+    batchDb.delete(routineCompletions).where(eq(routineCompletions.userId, userId)),
+    batchDb.delete(routines).where(eq(routines.userId, userId)),
+    batchDb.delete(pushDevices).where(eq(pushDevices.userId, userId)),
+    batchDb.delete(simulations).where(eq(simulations.userId, userId)),
+    batchDb.delete(personalizedFaces).where(eq(personalizedFaces.userId, userId)),
+    batchDb.delete(productScans).where(eq(productScans.userId, userId)),
+    batchDb.delete(skinProfiles).where(eq(skinProfiles.userId, userId)),
+    batchDb.delete(entitlements).where(eq(entitlements.userId, userId)),
+    batchDb.delete(aiReads).where(eq(aiReads.userId, userId)),
+    batchDb.delete(referenceInventories).where(userInventories(userId)),
+    batchDb.delete(users).where(eq(users.id, userId)),
     unlinkUserEvents(userId),
   ]);
 }

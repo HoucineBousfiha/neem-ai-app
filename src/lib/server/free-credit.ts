@@ -1,7 +1,7 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { db } from "@/db";
+import { batchDb, db } from "@/db";
 import { freeCreditClaims, users } from "@/db/schema";
 import { emailDomain, trackEvent } from "@/lib/server/events";
 
@@ -65,7 +65,7 @@ export async function decidePendingFreeCredit(userId: string, emailHashes: strin
   const eligible = hashes.length > 0 && (await claimEmails(userId, hashes));
 
   const status = eligible ? "granted" : "ineligible";
-  const decide = db
+  const decide = batchDb
     .update(users)
     .set({
       freeCreditStatus: status,
@@ -81,9 +81,9 @@ export async function decidePendingFreeCredit(userId: string, emailHashes: strin
     [row] = await decide;
   } else {
     // This account gets no credit, so drop the claims it just took: the table only records grants.
-    const [rows] = await db.batch([
+    const [rows] = await batchDb.batch([
       decide,
-      db
+      batchDb
         .delete(freeCreditClaims)
         .where(and(eq(freeCreditClaims.userId, userId), inArray(freeCreditClaims.emailHash, hashes))),
     ]);

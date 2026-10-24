@@ -1,4 +1,5 @@
 // Server-only: small helpers shared by the simulation flow's API routes.
+import { failureText } from "@/lib/server/failure-text";
 import { ProviderError } from "@/lib/server/openai";
 import { isLocale, type Locale } from "@/lib/server/simulation-prompts";
 
@@ -25,7 +26,7 @@ export function providerFailure(err: unknown, area: string) {
     if (err.code === "not_configured") return error("ai_not_configured", 503);
     return error("ai_unavailable", 503, { retryable: err.retryable });
   }
-  console.error(`${area} failed:`, err instanceof Error ? err.message : err);
+  console.error(`${area} failed: ${failureText(err)}`);
   return error("server_error", 500);
 }
 

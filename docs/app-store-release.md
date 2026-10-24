@@ -60,8 +60,8 @@ Follows `release-kit/MOBILE_APP_RELEASE_PLAYBOOK.md`. Tick each box when it's do
 - [x] 4.9 Server: deployed to https://neemai.expo.app (1 bundle, health 200, 401s OK), env pushed (34 vars), Inngest Production synced 2026-10-24 (12 functions; run-simulation global concurrency 9 → 5 for the plan). Clerk webhook (user.created/updated/deleted, secret pushed, redeployed), RevenueCat webhook (both environments, test event 200). Sentry: no production events yet; neem-app and neem-server only have the default "high priority" alerts (all environments)
 - [ ] 4.10 Performance pass
 - [ ] 4.11 Before the first build: eas.json, EAS Update, one API bundle, origin, native Apple sign-in, encryption flag ✅; committed 6f552a0. Sentry production alerts for neem-server (errors, billing, simulations) and neem-app (crashes)
-- [ ] 4.12 Build: first production build OK 2026-10-24 (after: Apple ID unlock, runtimeVersion fingerprint → appVersion, Sentry token from the imhcndev org). Next: eas submit, TestFlight
-- [ ] 4.13 Store page
+- [ ] 4.12 Build: first production build OK 2026-10-24 (after: Apple ID unlock, runtimeVersion fingerprint → appVersion, Sentry token from the imhcndev org). Submitted 1.0.0 (5) to App Store Connect with the shared "[Expo] EAS Submit" key H82CPNM232. Next: TestFlight internal testing, phone tests
+- [ ] 4.13 Store page: App Information (names, subtitles EN/FR/AR, Lifestyle, content rights No), age rating 16+ (override), App Privacy (13 types, all linked, no tracking; Product Interaction + Analytics) done 2026-10-24; texts in docs/app-store-listing.md. Left: version page texts, screenshots, review info
 - [ ] 4.14 Purchase test, submit, release
 
 ## Decisions
