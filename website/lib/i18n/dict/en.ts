@@ -265,7 +265,7 @@ export const en = {
     privacy: "Privacy requests",
     privacyBody:
       "To access, correct or delete your data, email <mail/> from your account’s address. You can also delete your account in the app: <b>Profile → Delete account</b>.",
-    reply: "We usually reply within [2 business days]. Neem doesn’t give medical advice: for a skin condition or a reaction to a product, please see a dermatologist.",
+    reply: "We usually reply within 2 business days. Neem doesn’t give medical advice: for a skin condition or a reaction to a product, please see a dermatologist.",
     form: {
       topicLegend: "What can we help with?",
       topics: {

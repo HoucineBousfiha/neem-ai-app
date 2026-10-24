@@ -1,5 +1,6 @@
 import { colorScheme } from "nativewind";
 import { useState } from "react";
+import { Platform } from "react-native";
 
 import { readPreferences, writePreferences } from "@/lib/preferences";
 
@@ -16,8 +17,9 @@ export function savedAppearance(): AppearanceSetting {
 }
 
 // Applied on import, before the first frame. colorScheme.set also overrides the native
-// appearance (keyboard, status bar, alerts); "system" follows the device again.
-colorScheme.set(savedAppearance());
+// appearance (keyboard, status bar, alerts); "system" follows the device again. Not on web:
+// exporting the API routes loads this module in Node, where NativeWind refuses it.
+if (Platform.OS !== "web") colorScheme.set(savedAppearance());
 
 export function setAppearance(appearance: AppearanceSetting) {
   writePreferences({ appearance });

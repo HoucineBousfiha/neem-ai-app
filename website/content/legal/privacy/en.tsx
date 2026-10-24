@@ -3,10 +3,10 @@ import Link from "next/link";
 import type { LegalDoc, LegalSection } from "@/components/legal/legal-page";
 import { legal } from "@/lib/site";
 
-// Every practice described here is traced to the app's code in LEGAL_REVIEW.md. Bracketed values
-// come from lib/site.ts and still need confirming.
+// Every practice described here is traced to the app's code in LEGAL_REVIEW.md. Names, addresses
+// and emails come from lib/site.ts.
 
-const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+const mail = (address: string) => <a href={`mailto:${address}`}>{address}</a>;
 
 const sections: LegalSection[] = [
   {
@@ -16,7 +16,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           This Privacy Policy explains how {legal.entityName} (“<strong>Neem</strong>”, “<strong>we</strong>”, “<strong>us</strong>”),
-          of {legal.entityAddress}, handles personal information when you use the Neem mobile application and related services (the
+          of {legal.entityAddress.en}, handles personal information when you use the Neem mobile application and related services (the
           “<strong>Service</strong>”), and when you visit this website.
         </p>
         <p>
@@ -466,8 +466,8 @@ const sections: LegalSection[] = [
           events stay in our counts without your account identifier, so they no longer relate to you.
         </p>
         <p>
-          Signing out of the app removes your device’s notification token. Diagnostic data is kept by Sentry for {"[90 days]"}, and residual
-          copies may remain in our providers’ encrypted backups for up to {"[35 days]"} before being overwritten. Deleting your Neem account does
+          Signing out of the app removes your device’s notification token. Diagnostic data is kept by Sentry for 90 days, and residual
+          copies may remain in our providers’ encrypted backups for up to 30 days before being overwritten. Deleting your Neem account does
           not cancel a subscription bought through the App Store or Google Play; cancel it in your store account.
         </p>
       </>
@@ -547,8 +547,8 @@ const sections: LegalSection[] = [
     title: "International transfers",
     content: (
       <p>
-        Our providers may process information in the United States and other countries outside your own. Our database and application servers
-        are hosted in {legal.dataHostingRegion}. Where information is transferred out of the EEA, the UK or Switzerland, we rely on appropriate
+        Our providers may process information in the United States and other countries outside your own. Our database
+        is hosted in the United States (AWS US East), and our application server runs on Cloudflare’s global network. Where information is transferred out of the EEA, the UK or Switzerland, we rely on appropriate
         safeguards such as the European Commission’s Standard Contractual Clauses or an adequacy decision.
       </p>
     ),
@@ -590,7 +590,7 @@ const sections: LegalSection[] = [
       <p>
         {legal.entityName}
         <br />
-        {legal.entityAddress}
+        {legal.entityAddress.en}
         <br />
         Email: {mail(legal.privacyEmail)}
       </p>

@@ -7,7 +7,7 @@ import { legal } from "@/lib/site";
 // Traduction française de en.tsx (même structure et mêmes ancres). La version anglaise fait foi.
 
 const href = (path: string) => localeHref("fr", path);
-const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+const mail = (address: string) => <a href={`mailto:${address}`}>{address}</a>;
 
 const sections: LegalSection[] = [
   {
@@ -17,7 +17,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           La présente Politique de confidentialité explique comment {legal.entityName} (« <strong>Neem</strong> », « <strong>nous</strong> »),
-          dont le siège est situé {legal.entityAddress}, traite les données personnelles lorsque vous utilisez l’application mobile Neem et les
+          établi à {legal.entityAddress.fr}, traite les données personnelles lorsque vous utilisez l’application mobile Neem et les
           services associés (le « <strong>Service</strong> »), et lorsque vous consultez ce site.
         </p>
         <p>
@@ -491,8 +491,8 @@ const sections: LegalSection[] = [
         </p>
         <p>
           La déconnexion de l’app supprime le jeton de notification de votre appareil. Les données de diagnostic sont conservées par Sentry
-          pendant {"[90 jours]"}, et des copies résiduelles peuvent subsister dans les sauvegardes chiffrées de nos prestataires jusqu’à{" "}
-          {"[35 jours]"} avant d’être écrasées. Supprimer votre compte Neem ne résilie pas un abonnement acheté via l’App Store ou Google Play ;
+          pendant 90 jours, et des copies résiduelles peuvent subsister dans les sauvegardes chiffrées de nos prestataires jusqu’à{" "}
+          30 jours avant d’être écrasées. Supprimer votre compte Neem ne résilie pas un abonnement acheté via l’App Store ou Google Play ;
           résiliez-le dans votre compte de store.
         </p>
       </>
@@ -580,8 +580,8 @@ const sections: LegalSection[] = [
     title: "Transferts internationaux",
     content: (
       <p>
-        Nos prestataires peuvent traiter des données aux États-Unis et dans d’autres pays que le vôtre. Notre base de données et nos serveurs
-        applicatifs sont hébergés en {legal.dataHostingRegion}. Lorsque des données sont transférées hors de l’EEE, du Royaume-Uni ou de la
+        Nos prestataires peuvent traiter des données aux États-Unis et dans d’autres pays que le vôtre. Notre base de données
+        est hébergée aux États-Unis (AWS, est des États-Unis) et notre serveur applicatif fonctionne sur le réseau mondial de Cloudflare. Lorsque des données sont transférées hors de l’EEE, du Royaume-Uni ou de la
         Suisse, nous nous appuyons sur des garanties appropriées, comme les clauses contractuelles types de la Commission européenne ou une
         décision d’adéquation.
       </p>
@@ -627,7 +627,7 @@ const sections: LegalSection[] = [
       <p>
         {legal.entityName}
         <br />
-        {legal.entityAddress}
+        {legal.entityAddress.fr}
         <br />
         E-mail : {mail(legal.privacyEmail)}
       </p>

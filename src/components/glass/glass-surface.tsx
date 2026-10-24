@@ -28,7 +28,8 @@ type Props = ViewProps & {
 };
 
 // Reduce Transparency, read once for the whole app: every surface shares it, instead of each one
-// asking the system when it mounts and drawing a second time with the answer.
+// asking the system when it mounts and drawing a second time with the answer. Skipped on web, which
+// has no such setting (the server bundle imports this file too).
 let reduceTransparency = false;
 const reduceListeners = new Set<() => void>();
 const setReduceTransparency = (value: boolean) => {
@@ -36,8 +37,10 @@ const setReduceTransparency = (value: boolean) => {
   reduceTransparency = value;
   reduceListeners.forEach((listener) => listener());
 };
-void AccessibilityInfo.isReduceTransparencyEnabled().then(setReduceTransparency);
-AccessibilityInfo.addEventListener("reduceTransparencyChanged", setReduceTransparency);
+if (Platform.OS !== "web") {
+  void AccessibilityInfo.isReduceTransparencyEnabled().then(setReduceTransparency);
+  AccessibilityInfo.addEventListener("reduceTransparencyChanged", setReduceTransparency);
+}
 const subscribeReduce = (listener: () => void) => {
   reduceListeners.add(listener);
   return () => reduceListeners.delete(listener);

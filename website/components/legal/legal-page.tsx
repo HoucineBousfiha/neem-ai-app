@@ -60,7 +60,7 @@ export function LegalPage({
               <span className="glass-lite rounded-full px-3.5 py-1.5 font-medium text-heading">{updated}</span>
               {effectiveDate && (
                 <span className="glass-lite rounded-full px-3.5 py-1.5 font-medium text-foreground-muted">
-                  {fmt(t.legal.effective, { date: legal.effectiveDate })}
+                  {fmt(t.legal.effective, { date: formatDate(locale, legal.effectiveDate) })}
                 </span>
               )}
             </div>

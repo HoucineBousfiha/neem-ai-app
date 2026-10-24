@@ -8,7 +8,7 @@ import { legal } from "@/lib/site";
 // français de l’app (src/i18n/locales/fr.ts).
 
 const href = (path: string) => localeHref("fr", path);
-const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+const mail = (address: string) => <a href={`mailto:${address}`}>{address}</a>;
 
 const sections: LegalSection[] = [
   {
@@ -311,7 +311,7 @@ const sections: LegalSection[] = [
           <li>ce qui s’est passé, et une capture d’écran si possible.</li>
         </ul>
         <p>
-          Pour les demandes liées à la vie privée, écrivez à {mail(legal.privacyEmail)}. Nous répondons en général sous {"[2 jours ouvrés]"}.
+          Pour les demandes liées à la vie privée, écrivez à {mail(legal.privacyEmail)}. Nous répondons en général sous 2 jours ouvrés.
         </p>
       </>
     ),

@@ -9,7 +9,7 @@ import { legal } from "@/lib/site";
 
 const href = (path: string) => localeHref("ar", path);
 const mail = (address: string) => (
-  <a href={`mailto:${address.replace(/[[\]]/g, "")}`} dir="ltr">
+  <a href={`mailto:${address}`} dir="ltr">
     {address}
   </a>
 );
@@ -291,7 +291,7 @@ const sections: LegalSection[] = [
           </li>
           <li>ما الذي حدث، ولقطة شاشة إن أمكن.</li>
         </ul>
-        <p>لطلبات الخصوصية، راسل {mail(legal.privacyEmail)}. ونردّ عادةً خلال {"[يومَي عمل]"}.</p>
+        <p>لطلبات الخصوصية، راسل {mail(legal.privacyEmail)}. ونردّ عادةً خلال يومَي عمل.</p>
       </>
     ),
   },

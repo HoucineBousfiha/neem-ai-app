@@ -14,17 +14,13 @@ const TOPICS = ["account", "scan", "simulation", "routine", "billing", "other"] 
 
 type Topic = (typeof TOPICS)[number];
 
-/** Placeholders in lib/site.ts look like "[support@your-domain.com]": the brackets aren't part of the address. */
-const clean = (address: string) => address.replace(/[[\]]/g, "");
-
 /**
  * "Email us": the site is static, so nothing is sent from here. The form composes the message and
  * opens it in the visitor's mail app (mailto), ready to send from their own address.
  */
-export function ContactForm({ supportEmail }: { supportEmail: string }) {
+export function ContactForm({ supportEmail: address }: { supportEmail: string }) {
   const { t: dict } = useLocale();
   const t = dict.contact.form;
-  const address = clean(supportEmail);
   const [topic, setTopic] = useState<Topic>("account");
   const [accountEmail, setAccountEmail] = useState("");
   const [device, setDevice] = useState("");

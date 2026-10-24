@@ -124,20 +124,24 @@ path sends user email through it at this commit; **confirm before launch** and a
 
 ---
 
-## 2. Open questions
+## 2. Published facts (decided 2026-10-23)
 
-Each one appears on the pages as a bracketed placeholder from `lib/site.ts`, or inline in brackets:
+All in `lib/site.ts`; no bracketed placeholder remains on the pages.
 
-1. **Legal entity name and registered address**: `legal.entityName`, `legal.entityAddress`.
-2. **Contact emails**: `legal.supportEmail`, `legal.privacyEmail`.
-3. **Minimum age**: **16**, confirmed by the owner on 2026-10-23 (the GDPR default for consent without a parent; also clears COPPA). The app's sign-in consent line has the user confirm they are 16 or older (`MINIMUM_AGE` in `src/lib/legal.ts`). Store age ratings must say the same (App Store Connect: 16+; Google Play target audience: 16 and over).
-4. **Governing law and venue**: `legal.governingLaw`, `legal.venue`. The consumer-protection carve-outs stay whatever you choose.
-5. **Hosting region**: Neon and EAS regions (`legal.dataHostingRegion`).
-6. **Retention**: Sentry retention **[90 days]** and backup window **[35 days]** (Neon point-in-time restore) in `app/privacy/page.tsx`. Check against your actual plans.
-7. **Liability cap floor**: **[USD 50]** in the Terms' "Limitation of liability" section.
-8. **Notice period for material changes**: **[30 days]** in the Terms' "Changes to the Service and these Terms" section.
-9. **Effective date**: `legal.effectiveDate`.
-10. **Store URLs and site domain**: env vars in `README.md`; `site.url` defaults to `https://neem.app`.
+1. **Provider**: Houcine Bousfiha, an individual developer, Casablanca 20000, Morocco (the same as PETTO).
+2. **Contact email**: `neemai.app@gmail.com` for support, privacy and the About page (also `EXPO_PUBLIC_SUPPORT_EMAIL`,
+   `EXPO_PUBLIC_PRIVACY_EMAIL` and `EMAIL_REPLY_TO` in the app's production env).
+3. **Minimum age**: **16** (the GDPR default for consent without a parent; also clears COPPA). The app's sign-in consent line has
+   the user confirm they are 16 or older (`MINIMUM_AGE` in `src/lib/legal.ts`). Store age ratings must say the same (App Store
+   Connect: 16+; Google Play target audience: 16 and over).
+4. **Governing law and venue**: the laws of Morocco, the courts of Casablanca. The consumer-protection carve-outs stay.
+5. **Hosting**: one Neon database for development and production (owner's choice, 2026-10-24), in AWS US East (Ohio,
+   `us-east-2`); the server on EAS Hosting (Cloudflare's global network). EU users' data goes to the US under the SCCs the policy
+   names. If the database moves, update the Privacy Policy's "International transfers" section in all three languages.
+6. **Retention**: Sentry 90 days; backups up to 30 days (Neon's longest restore window). Check against your actual plans.
+7. **Liability cap floor**: USD 50. **Notice of material changes**: 30 days. **Reply to privacy requests**: 2 business days.
+8. **Effective date**: 2026-10-23 (`legal.effectiveDate`; bump `legal.lastUpdated` with every change).
+9. **Store URLs and site domain**: env vars in `README.md`; the site is `https://neemai.app` (Cloudflare, also `www`).
 
 ## 3. Assumptions to confirm
 

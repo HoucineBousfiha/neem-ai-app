@@ -3,6 +3,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "neem-website",
   "compatibility_date": "2026-10-01",
+  // neemai.app (Cloudflare Registrar, same account). workers.dev stays on while the dev .env links to it.
+  "routes": [
+    { "pattern": "neemai.app", "custom_domain": true },
+    { "pattern": "www.neemai.app", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./out",
     // /terms serves out/terms.html; unknown paths get out/404.html with a 404 status.

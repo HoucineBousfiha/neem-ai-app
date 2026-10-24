@@ -32,8 +32,8 @@ before `npm run deploy`. Add a custom domain in the Cloudflare dashboard (Worker
 - Theme tokens mirror the app (`app/globals.css`); Light / Dark / System via the footer switcher.
 - Images come from ImageKit (`lib/imagekit.ts`); upload new ones with `npm run imagekit:upload`
   from the repo root.
-- Unconfirmed legal facts (entity, address, emails, age, governing law…) live in `lib/site.ts`
-  and render in [brackets] until filled. See `LEGAL_REVIEW.md` before publishing.
+- Legal facts (provider, address, emails, age, governing law…) live in `lib/site.ts`, with the
+  address and law per language. See `LEGAL_REVIEW.md` before changing them.
 
 Optional env: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_STORE_URL`, `NEXT_PUBLIC_PLAY_STORE_URL`,
 `NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT`.

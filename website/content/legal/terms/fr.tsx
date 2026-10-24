@@ -8,7 +8,7 @@ import { legal } from "@/lib/site";
 // (voir « Dispositions générales » et l’avis en tête de page).
 
 const href = (path: string) => localeHref("fr", path);
-const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+const mail = (address: string) => <a href={`mailto:${address}`}>{address}</a>;
 
 const sections: LegalSection[] = [
   {
@@ -18,7 +18,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           Les présentes Conditions d’utilisation (les « <strong>Conditions</strong> ») constituent un contrat ayant force obligatoire entre vous
-          et {legal.entityName} (« <strong>Neem</strong> », « <strong>nous</strong> »), dont le siège est situé {legal.entityAddress}. Elles
+          et {legal.entityName} (« <strong>Neem</strong> », « <strong>nous</strong> »), établi à {legal.entityAddress.fr}. Elles
           régissent votre accès à l’application mobile Neem, à ses fonctionnalités et à son contenu, ainsi qu’à tout service associé que nous
           fournissons (ensemble, le « <strong>Service</strong> »), et l’utilisation que vous en faites.
         </p>
@@ -511,7 +511,7 @@ const sections: LegalSection[] = [
           bénéfices, de revenus, de données ou de clientèle, découlant du Service ou des présentes Conditions ou s’y rapportant, même s’ils ont
           été avertis de la possibilité de tels dommages. Notre responsabilité totale pour l’ensemble des réclamations découlant du Service ou
           des présentes Conditions ou s’y rapportant n’excédera pas le plus élevé des deux montants suivants : (a) les sommes que vous nous avez
-          versées pour le Service au cours des douze mois précédant l’événement à l’origine de la réclamation, et (b) {"[USD 50]"}.
+          versées pour le Service au cours des douze mois précédant l’événement à l’origine de la réclamation, et (b) 50 USD.
         </p>
         <p>
           Rien dans les présentes Conditions n’exclut ni ne limite une responsabilité qui ne peut l’être en vertu de la loi, notamment la
@@ -539,8 +539,8 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          Les présentes Conditions sont régies par le droit de {legal.governingLaw}, sans égard à ses règles de conflit de lois. Sous réserve
-          du paragraphe ci-dessous, les tribunaux de {legal.venue} ont compétence exclusive pour tout litige découlant des présentes Conditions
+          Les présentes Conditions sont régies par le droit {legal.governingLaw.fr}, sans égard à ses règles de conflit de lois. Sous réserve
+          du paragraphe ci-dessous, les tribunaux de {legal.venue.fr} ont compétence exclusive pour tout litige découlant des présentes Conditions
           ou du Service ou s’y rapportant.
         </p>
         <p>
@@ -562,7 +562,7 @@ const sections: LegalSection[] = [
         d’installer la dernière version depuis votre store avant de pouvoir continuer. Nous pouvons mettre à jour les présentes Conditions, par
         exemple pour refléter des changements du Service ou de la loi. Nous publierons les Conditions mises à jour ici avec une nouvelle date
         de « Dernière mise à jour » et, en cas de modification importante, nous vous en informerons dans l’app ou par e-mail au moins{" "}
-        {"[30 jours]"} avant leur entrée en vigueur. Si vous continuez à utiliser le Service après l’entrée en vigueur des modifications, vous
+        30 jours avant leur entrée en vigueur. Si vous continuez à utiliser le Service après l’entrée en vigueur des modifications, vous
         acceptez les Conditions mises à jour ; si vous ne les acceptez pas, vous pouvez cesser d’utiliser le Service et supprimer votre compte.
       </p>
     ),
@@ -588,7 +588,7 @@ const sections: LegalSection[] = [
       <p>
         {legal.entityName}
         <br />
-        {legal.entityAddress}
+        {legal.entityAddress.fr}
         <br />
         E-mail : {mail(legal.supportEmail)}
       </p>

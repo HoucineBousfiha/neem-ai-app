@@ -277,7 +277,7 @@ export const fr: Dict = {
     privacy: "Demandes liées à la vie privée",
     privacyBody:
       "Pour accéder à vos données, les corriger ou les supprimer, écrivez à <mail/> depuis l’adresse de votre compte. Vous pouvez aussi supprimer votre compte dans l’app : <b>Profil → Supprimer le compte</b>.",
-    reply: "Nous répondons en général sous [2 jours ouvrés]. Neem ne donne pas d’avis médical : pour un problème de peau ou une réaction à un produit, consultez un dermatologue.",
+    reply: "Nous répondons en général sous 2 jours ouvrés. Neem ne donne pas d’avis médical : pour un problème de peau ou une réaction à un produit, consultez un dermatologue.",
     form: {
       topicLegend: "Comment pouvons-nous vous aider ?",
       topics: {

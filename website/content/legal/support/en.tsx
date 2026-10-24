@@ -6,7 +6,7 @@ import { legal } from "@/lib/site";
 // Answers follow what the app does today; button and menu names match its English text
 // (src/i18n/locales/en.ts). Opened from the app's menu: About Neem → Help & Support.
 
-const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+const mail = (address: string) => <a href={`mailto:${address}`}>{address}</a>;
 
 const sections: LegalSection[] = [
   {
@@ -296,7 +296,7 @@ const sections: LegalSection[] = [
           <li>what happened, and a screenshot if you can.</li>
         </ul>
         <p>
-          For privacy requests, write to {mail(legal.privacyEmail)}. We usually reply within {"[2 business days]"}.
+          For privacy requests, write to {mail(legal.privacyEmail)}. We usually reply within 2 business days.
         </p>
       </>
     ),

@@ -4,9 +4,9 @@ import type { LegalDoc, LegalSection } from "@/components/legal/legal-page";
 import { legal } from "@/lib/site";
 
 // Every right, limit and fee described here is traced to the app's code in LEGAL_REVIEW.md.
-// Bracketed values come from lib/site.ts and still need confirming.
+// Names, addresses and emails come from lib/site.ts.
 
-const mail = (address: string) => <a href={`mailto:${address.replace(/[[\]]/g, "")}`}>{address}</a>;
+const mail = (address: string) => <a href={`mailto:${address}`}>{address}</a>;
 
 const sections: LegalSection[] = [
   {
@@ -16,7 +16,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           These Terms of Service (the “<strong>Terms</strong>”) form a binding agreement between you and {legal.entityName} (“
-          <strong>Neem</strong>”, “<strong>we</strong>”, “<strong>us</strong>”), of {legal.entityAddress}. They govern your access to and
+          <strong>Neem</strong>”, “<strong>we</strong>”, “<strong>us</strong>”), of {legal.entityAddress.en}. They govern your access to and
           use of the Neem mobile application, its features and content, and any related services we provide (together, the “
           <strong>Service</strong>”).
         </p>
@@ -488,7 +488,7 @@ const sections: LegalSection[] = [
           indirect, incidental, special, consequential, exemplary or punitive damages, or for any loss of profits, revenue, data or goodwill,
           arising out of or relating to the Service or these Terms, even if advised of the possibility of such damages. Our total liability for
           all claims arising out of or relating to the Service or these Terms will not exceed the greater of (a) the amounts you paid us for the
-          Service in the twelve months before the event giving rise to the claim, and (b) {"[USD 50]"}.
+          Service in the twelve months before the event giving rise to the claim, and (b) USD 50.
         </p>
         <p>
           Nothing in these Terms excludes or limits liability that cannot be excluded or limited by law, including liability for death or
@@ -514,8 +514,8 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          These Terms are governed by the laws of {legal.governingLaw}, without regard to its conflict of laws rules. Subject to the paragraph
-          below, the courts of {legal.venue} have exclusive jurisdiction over any dispute arising out of or relating to these Terms or the
+          These Terms are governed by the laws of {legal.governingLaw.en}, without regard to its conflict of laws rules. Subject to the paragraph
+          below, the courts of {legal.venue.en} have exclusive jurisdiction over any dispute arising out of or relating to these Terms or the
           Service.
         </p>
         <p>
@@ -536,7 +536,7 @@ const sections: LegalSection[] = [
         older version of the app can no longer work with the Service, the app asks you to install the latest version from your app store
         before you can continue. We may update these Terms from time to time, for example to reflect
         changes to the Service or the law. We will post the updated Terms here with a new “Last updated” date and, for material changes, notify
-        you in the app or by email at least {"[30 days]"} before they take effect. If you continue to use the Service after the changes take
+        you in the app or by email at least 30 days before they take effect. If you continue to use the Service after the changes take
         effect, you accept the updated Terms; if you do not agree, you may stop using the Service and delete your account.
       </p>
     ),
@@ -561,7 +561,7 @@ const sections: LegalSection[] = [
       <p>
         {legal.entityName}
         <br />
-        {legal.entityAddress}
+        {legal.entityAddress.en}
         <br />
         Email: {mail(legal.supportEmail)}
       </p>
