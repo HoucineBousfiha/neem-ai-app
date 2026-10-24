@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import type { FaceModelsResponse } from "@/app/api/face-models+api";
+import type { FaceModelsResponse } from "@/lib/server/routes/face-models";
 import { STEP_PADDING_X } from "@/components/free-simulation/step-header";
 import { useApi } from "@/lib/api";
 import { prefetchImages, remoteImages } from "@/lib/remote-images";

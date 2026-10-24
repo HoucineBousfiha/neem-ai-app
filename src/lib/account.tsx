@@ -2,7 +2,7 @@ import { useAuth } from "@clerk/expo";
 import * as Sentry from "@sentry/react-native";
 import { createContext, type ReactNode, use, useCallback, useEffect, useState } from "react";
 
-import type { MeResponse } from "@/app/api/me+api";
+import type { MeResponse } from "@/lib/server/routes/me";
 import i18n, { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
 import { clearCheckpoint } from "@/lib/free-flow-checkpoint";

@@ -24,12 +24,12 @@ no new SDK or data type. The update check (`GET /api/app-version`) sends nothing
 | Finding | Evidence |
 |---|---|
 | Sign-in with email (verified code), Apple, Google via Clerk | `src/i18n/locales/en.ts:5-40`, `app.json` (`usesAppleSignIn`, `@clerk/expo`) |
-| Server verifies the Clerk session on every API request | `src/lib/server/clerk.ts` (`authenticate`), e.g. `src/app/api/me+api.ts:21-24` |
+| Server verifies the Clerk session on every API request | `src/lib/server/clerk.ts` (`authenticate`), e.g. `src/lib/server/routes/me.ts:21-24` |
 | Account record holds email, first/last name, profile image URL, locale | `src/db/schema.ts:53-73`, `src/lib/server/user-sync.ts:18-35, 63-77` |
 | Consent line at sign-up links Terms and Privacy and has the user confirm they are 16 or older (Apple, Google and email accounts are all created from that screen) | `src/i18n/locales/en.ts` (`auth.legal`), `src/app/sign-in.tsx` (`LegalNotice`), `src/lib/legal.ts` (`MINIMUM_AGE`) |
 | No date-of-birth collection or verification: the age is self-declared | (absence: no DOB field in schema or sign-up) |
-| One-time acknowledgement before the first simulation (AI illustration, no diagnosis or treatment, see a professional); its date is kept on the account | `src/components/simulation-flow/medical-disclaimer-sheet.tsx`, `src/lib/medical-disclaimer.ts`, `src/db/schema.ts` (`users.disclaimer_accepted_at`), `src/app/api/me/disclaimer+api.ts` |
-| An app version the server no longer supports shows only an update screen; the check sends no user data | `src/app/api/app-version+api.ts`, `src/lib/use-update-required.ts` |
+| One-time acknowledgement before the first simulation (AI illustration, no diagnosis or treatment, see a professional); its date is kept on the account | `src/components/simulation-flow/medical-disclaimer-sheet.tsx`, `src/lib/medical-disclaimer.ts`, `src/db/schema.ts` (`users.disclaimer_accepted_at`), `src/lib/server/routes/me/disclaimer.ts` |
+| An app version the server no longer supports shows only an update screen; the check sends no user data | `src/lib/server/routes/app-version.ts`, `src/lib/use-update-required.ts` |
 | Users never upload their own face; synthetic face models only | `src/db/schema.ts:28-45`, `PLAN.md` §1 "No face upload in v1" |
 
 ### Content users submit and AI processing
@@ -43,19 +43,19 @@ no new SDK or data type. The update check (`GET /api/app-version`) sends nothing
 | OpenAI image edits for Day 0 and frames (no `store` param on that endpoint) | `src/lib/server/openai.ts:253-278`, `src/lib/server/personalized-faces.ts:156` |
 | No user name or email in AI prompts, except the first name in the Neem Assistant's instructions (disclosed) | grep of `simulation-prompts.ts`, `openai.ts`, `skin-profiles.ts`, `product-scans.ts`, `personalized-faces.ts`, `simulations.ts`: no `firstName`/`email`; `assistant-prompts.ts` uses `firstName` |
 | Shared product catalog: brand, name, category only, never the user's photo | `src/lib/server/product-scans.ts:93-112` |
-| AI output localized (EN/FR/AR) | `src/db/schema.ts:273, 374`; `src/app/api/me+api.ts:5` |
+| AI output localized (EN/FR/AR) | `src/db/schema.ts:273, 374`; `src/lib/server/routes/me.ts:5` |
 | In-app disclaimers: "not medical advice", "not a medical diagnosis" | `src/i18n/locales/en.ts:325, 371, 380, 442-443, 649` |
 | Voice input in the Neem Assistant and when describing the skin: the OS speech recognizer (Apple SFSpeechRecognizer / Android SpeechRecognizer) through `expo-speech-recognition`, on-device when the locale is installed, otherwise Apple's or Google's service; Neem never receives audio, only the text the user sends. Microphone (and iOS speech recognition) permission asked on first use, with EN/FR/AR prompts that name both uses. The spoken skin description is added to the typed one before the user continues, like typed text | `src/lib/use-dictation.ts`, `src/components/voice/voice-controls.tsx`, `src/components/assistant/composer.tsx`, `src/components/simulation-flow/describe-skin-screen.tsx`; `app.json` (`expo-speech-recognition` plugin, image picker `microphonePermission`), `languages/*.json` |
 | Camera/photos used only for product photos (permission strings) | `app.json` `expo-camera`, `expo-image-picker` config |
 | Product photos kept as taken for 30 days; then the label photo is deleted and the front photo replaced by a 640 px copy (every reference repointed, the original deleted with all its ImageKit versions); the reading stays (Privacy, Retention) | `src/lib/server/photo-retention.ts`, `src/inngest/functions/trim-scan-photos.ts`, `src/lib/server/imagekit.ts` (`deleteFile`), `src/db/schema.ts` (`product_scans.photos_trimmed_at`) |
 | Product photos uploaded but never used (an abandoned or refused scan) are deleted after a day | `src/lib/server/photo-retention.ts` (`findOrphanUploads`), `src/inngest/functions/trim-scan-photos.ts` |
 | Reading limits: one row per AI reading the user asks for, or per photo upload (product, skin or upload; user id, kind, time, no content), counted over 24 hours and deleted after 2 days or with the account; Terms may want to say readings have a daily fair-use limit | `src/lib/server/usage-limits.ts`, `src/db/schema.ts` (`ai_reads`), `src/lib/server/account-deletion.ts` |
-| Usage events in Neon only (no analytics vendor): step names, short props (scan status, tier, plan step), the email domain at sign-up, never the address or user text; unlinked from the account on deletion (Privacy, Information we collect, Legal bases, Retention) | `src/lib/server/events.ts`, `src/app/api/events+api.ts`, `src/db/schema.ts` (`events`), `src/lib/server/account-deletion.ts` (`unlinkUserEvents`) |
+| Usage events in Neon only (no analytics vendor): step names, short props (scan status, tier, plan step), the email domain at sign-up, never the address or user text; unlinked from the account on deletion (Privacy, Information we collect, Legal bases, Retention) | `src/lib/server/events.ts`, `src/lib/server/routes/events.ts`, `src/db/schema.ts` (`events`), `src/lib/server/account-deletion.ts` (`unlinkUserEvents`) |
 
 ### Neem Assistant (Neem Plus)
 | Finding | Evidence |
 |---|---|
-| Plus checked on the server for every assistant request (conversation, messages, actions, saved conversations) | `src/app/api/assistant+api.ts`, `src/app/api/assistant/messages+api.ts`, `src/app/api/assistant/actions/[id]+api.ts`, `src/app/api/assistant/conversations+api.ts` (`hasPlus`) |
+| Plus checked on the server for every assistant request (conversation, messages, actions, saved conversations) | `src/lib/server/routes/assistant.ts`, `src/lib/server/routes/assistant/messages.ts`, `src/lib/server/routes/assistant/actions/[id].ts`, `src/lib/server/routes/assistant/conversations.ts` (`hasPlus`) |
 | Stored: conversations (saved flag, title from the first message), messages, offered actions with status and outcome | `src/db/schema.ts` (`assistant_conversations`, `assistant_messages`, `assistant_actions`); `drizzle/0020_assistant.sql`, `drizzle/0021_assistant_saved.sql` |
 | Sent to OpenAI: the message, the last 12 messages, first name, language, date, an account summary (counts), and only the data a question's tool calls return | `src/lib/server/assistant.ts` (`replyTo`, `accountSummary`), `src/lib/server/assistant-prompts.ts` (`HISTORY_MESSAGES`, `assistantInstructions`), `src/lib/server/assistant-tools.ts` |
 | Responses API called with `store: false` for the assistant too | `src/lib/server/openai.ts` (`toolTurn`) |
@@ -75,7 +75,7 @@ no new SDK or data type. The update check (`GET /api/app-version`) sends nothing
 ### Skincare Report (Neem Plus)
 | Finding | Evidence |
 |---|---|
-| Plus checked on the server; Neem Free gets 402 and the app opens the paywall (menu row, History's report button and each card's "Download PDF", report sheet) | `src/app/api/report+api.ts` (`hasPlus`), `src/components/menu/menu-panel.tsx`, `src/app/(main)/(tabs)/history.tsx`, `src/app/skincare-report.tsx` |
+| Plus checked on the server; Neem Free gets 402 and the app opens the paywall (menu row, History's report button and each card's "Download PDF", report sheet) | `src/lib/server/routes/report.ts` (`hasPlus`), `src/components/menu/menu-panel.tsx`, `src/app/(main)/(tabs)/history.tsx`, `src/app/skincare-report.tsx` |
 | Read only, user-scoped: account first name, current face and profile, readable scans, routines, completions, saved simulations with frames; no model call, no generation | `src/lib/server/report.ts` (every query filtered by `userId`; no `openai` import) |
 | Images reach the app as signed, print-sized WebP links (same daily expiry as the app's other images); face models are public | `src/lib/server/imagekit.ts` (`reportImageUrl`) |
 | PDF laid out and printed on the device (`expo-print`), shared through the OS share sheet (`expo-sharing`); no new third party | `src/lib/report/generate.ts`, `src/lib/report/html.ts` |
@@ -90,7 +90,7 @@ no new SDK or data type. The update check (`GET /api/app-version`) sends nothing
 | One free credit per person, decided by hashes of verified emails; claims survive deletion | `src/lib/server/free-credit.ts:7-27, 36-121`; `src/db/schema.ts:75-85` |
 | Free simulation = Day 0 + Day 90; Day 30/60 locked until Plus | `src/db/schema.ts:399-403`; `PLAN.md` §3 |
 | Credit consumed when the free simulation is saved (not on failure) | `src/lib/server/free-credit.ts:136-158`; `PLAN.md` §3 |
-| Neem Plus monthly/yearly via App Store / Google Play through RevenueCat | `src/lib/purchases.tsx:142-149`; `src/db/schema.ts:96-111`; `src/app/api/webhooks/revenuecat+api.ts:29` |
+| Neem Plus monthly/yearly via App Store / Google Play through RevenueCat | `src/lib/purchases.tsx:142-149`; `src/db/schema.ts:96-111`; `src/lib/server/routes/webhooks/revenuecat.ts:29` |
 | Auto-renewal and 24-hour cancellation copy shown at purchase | `src/i18n/locales/en.ts:128-132` |
 | Restore purchases; manage/cancel in the store | `src/i18n/locales/en.ts:130, 145-150, 167-170` |
 | Prices not in code (from store offerings) | `src/lib/pro-plans.ts`, `src/lib/purchases.tsx` |
@@ -100,8 +100,8 @@ no new SDK or data type. The update check (`GET /api/app-version`) sends nothing
 ### Notifications, diagnostics, device storage
 | Finding | Evidence |
 |---|---|
-| FCM token, platform, locale, time zone stored for reminders; removed on sign-out | `src/db/schema.ts:210-230`; `src/lib/notifications/push.ts:30-45`; `src/app/api/push-devices+api.ts:22` |
-| Notification inbox: one row per sent reminder or "simulation ready" (facts only, read flag); the user can read, delete or clear them; deleted with the account | `src/db/schema.ts` (`notifications`), `src/lib/server/notifications.ts`, `src/app/api/notifications+api.ts`, `src/lib/server/account-deletion.ts` |
+| FCM token, platform, locale, time zone stored for reminders; removed on sign-out | `src/db/schema.ts:210-230`; `src/lib/notifications/push.ts:30-45`; `src/lib/server/routes/push-devices.ts:22` |
+| Notification inbox: one row per sent reminder or "simulation ready" (facts only, read flag); the user can read, delete or clear them; deleted with the account | `src/db/schema.ts` (`notifications`), `src/lib/server/notifications.ts`, `src/lib/server/routes/notifications.ts`, `src/lib/server/account-deletion.ts` |
 | Reminders and "simulation ready" pushes, OS permission prompt | `src/lib/notifications/push.ts:56`; `src/db/schema.ts:377` |
 | Sentry: `sendDefaultPii: false`, user tagged by Clerk ID only, 10% session replay (100% on error) with all text/images masked | `src/app/_layout.tsx:44-66, 123-125` |
 | No analytics or advertising SDKs (Firebase app + messaging only) | `package.json` dependencies |
@@ -110,11 +110,11 @@ no new SDK or data type. The update check (`GET /api/app-version`) sends nothing
 ### Deletion
 | Finding | Evidence |
 |---|---|
-| In-app "Delete account" with confirmation | `src/i18n/locales/en.ts:173-178`; `src/app/api/me+api.ts:51-59` |
+| In-app "Delete account" with confirmation | `src/i18n/locales/en.ts:173-178`; `src/lib/server/routes/me.ts:51-59` |
 | Deletes Clerk user (revokes sessions), all DB rows in one transaction, RevenueCat customer, ImageKit folder after a 4-minute grace period | `src/inngest/functions/delete-user.ts:19-58`; `src/lib/server/account-deletion.ts:32-56` |
 | Only the email-hash free-credit claim is kept | `src/lib/server/account-deletion.ts:20-22` |
 | Deletion does not cancel store subscriptions | `src/inngest/functions/delete-user.ts:47-48` |
-| Sign in with Apple accounts (iOS): the user confirms with Apple, and the server revokes Neem's Apple grant before the deletion is queued, only for the Apple ID linked to the account; a failed revocation never blocks deletion. Closing the Apple sheet cancels the deletion. Inactive until the Apple key is set in the server env | `src/lib/use-delete-account.ts`, `src/app/api/me+api.ts` (`DELETE`), `src/lib/server/apple.ts` |
+| Sign in with Apple accounts (iOS): the user confirms with Apple, and the server revokes Neem's Apple grant before the deletion is queued, only for the Apple ID linked to the account; a failed revocation never blocks deletion. Closing the Apple sheet cancels the deletion. Inactive until the Apple key is set in the server env | `src/lib/use-delete-account.ts`, `src/lib/server/routes/me.ts` (`DELETE`), `src/lib/server/apple.ts` |
 | No full data export in the app: Neem Plus members can create a readable Skincare Report PDF; a complete copy for anyone stays an email request in the policy | `src/app/skincare-report.tsx`; (absence of a machine-readable export) |
 
 ### Third parties receiving data

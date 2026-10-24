@@ -59,7 +59,8 @@ export const runSimulation = inngest.createFunction(
       // One user's three frames run side by side (one simulation per user is enforced by the database)…
       { key: "event.data.userId", limit: 3 },
       // …and at most this many image steps run at once overall, well inside the provider's per-minute limit.
-      { limit: 9 },
+      // 5 is the Inngest plan's ceiling (a sync with more is refused); more users at once wait in the queue.
+      { limit: 5 },
     ],
     onFailure: async ({ event, step }) => {
       await step.run("mark-failed", () => failSimulation(event.data.event.data.simulationId, "pipeline_failed"));

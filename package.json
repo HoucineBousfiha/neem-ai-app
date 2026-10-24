@@ -89,6 +89,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "deploy:server": "EXPO_NO_DOTENV=1 npx eas-cli@latest env:exec production 'npx expo export --platform web --clear' && EXPO_NO_DOTENV=1 npx eas-cli@latest deploy --prod --environment production --no-source-maps",
+    "env:push": "node scripts/push-production-env.mjs",
     "test": "node --test \"src/**/*.test.ts\"",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

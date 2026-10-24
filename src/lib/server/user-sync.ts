@@ -1,7 +1,7 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
 import { eq, sql } from "drizzle-orm";
 
-import type { MeResponse } from "@/app/api/me+api";
+import type { MeResponse } from "@/lib/server/routes/me";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { clerk, isNotFound } from "@/lib/server/clerk";

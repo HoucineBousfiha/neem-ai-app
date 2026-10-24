@@ -11,7 +11,7 @@ import Purchases, {
   type PurchasesPackage,
 } from "react-native-purchases";
 
-import type { MeResponse } from "@/app/api/me+api";
+import type { MeResponse } from "@/lib/server/routes/me";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import { PLUS_ENTITLEMENT } from "@/lib/plus";

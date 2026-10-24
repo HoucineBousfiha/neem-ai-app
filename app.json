@@ -42,7 +42,7 @@
       "favicon": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/favicon/favicon_48.png"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "origin": "https://neemai.expo.app" }],
       "./plugins/with-scene-lifecycle",
       [
         "expo-splash-screen",
@@ -247,6 +247,15 @@
     "locales": {
       "fr": "./languages/fr.json",
       "ar": "./languages/ar.json"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "b9408ea0-6e6e-4696-bfc0-968f6a6b9511"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/b9408ea0-6e6e-4696-bfc0-968f6a6b9511"
+    },
+    "owner": "houcine-expo"
   }
 }

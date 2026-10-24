@@ -41,7 +41,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 Expo app (src/app, Expo Router)
  ├─ Clerk Expo SDK (session JWT) · RevenueCat SDK · expo-camera · expo-image · Sentry RN
  ├─ on the device only: expo-print + expo-sharing (Skincare Report PDF) · expo-speech-recognition (voice input: assistant and skin description)
- └─ calls → Expo Router API routes (src/app/api/**/+api.ts) on EAS Hosting
+ └─ calls → one Expo Router API route (src/app/api/[...path]+api.ts) dispatching to src/lib/server/router.ts, on EAS Hosting
               ├─ verify Clerk JWT on every request
               ├─ Neon Postgres (serverless driver)
               ├─ ImageKit: signed client uploads; private storage + signed delivery URLs
@@ -225,7 +225,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - [x] Images that fail to load (`src/components/app-image.tsx`, used by every in-app image instead of expo-image's): one more try after 1.5 s, then the image keeps its place and shape filled with the studio tone (light and dark) instead of a blank hole; same props and statics as expo-image's. Widgets keep their own images
 - [x] `GET /api/health` (public, no user data, no-store): 200 with the database answering within 5 s and which AI features are paused in app_config, else 503; for an uptime monitor
 - [x] Dependencies: `npx expo install --fix` brought 10 Expo packages to the SDK's patch versions and removed the second `@expo/ui` (it was installed twice, which a native build can't hold); `expo-doctor` passes 21/21. Needs a rebuild
-- [x] `/api/inngest` guarded (`src/app/api/inngest+api.ts`): a production build answers 503 to every request, and logs why, when `INNGEST_DEV` is set or `INNGEST_SIGNING_KEY` is missing, so a dev-mode flag on a deployed server can't let anyone run functions (account deletion included)
+- [x] `/api/inngest` guarded (`src/lib/server/routes/inngest.ts`): a production build answers 503 to every request, and logs why, when `INNGEST_DEV` is set or `INNGEST_SIGNING_KEY` is missing, so a dev-mode flag on a deployed server can't let anyone run functions (account deletion included)
 - [x] Upload cap (`uploadSlot`, `/api/uploads/auth`): signed photo uploads count per user over 24 hours like the readings (`ai_reads` kind `upload`), at twice the product-reading limit (front and label photo per reading), from `readLimits` in app_config; refused while readings are paused; the app shows the same "try again {{when}}" message
 - [x] Android permissions trimmed (`android.blockedPermissions` in `app.json`): storage read/write and "draw over other apps" removed (`tools:node="remove"`, so a library can't add them back); the app asks only for camera, microphone (voice input), internet and vibration, plus what libraries' notification and widget parts merge in. Needs `npx expo prebuild --clean` and a rebuild
 - [x] Not-found screen (`src/app/+not-found.tsx`): an unknown route shows Neem's calm "This page doesn't exist" card (EN/FR/AR, light/dark, the leaf backdrop) with "Go to Home", which leads to the welcome when signed out, the free simulation while it's open, else Home
