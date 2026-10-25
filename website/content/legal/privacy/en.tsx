@@ -72,7 +72,7 @@ const sections: LegalSection[] = [
               <td>
                 The face model you choose, the images generated for you (your personalized Day 0, the previews shown while it is being made,
                 and the Day 30, 60 and 90 frames), relevance scores, timeline summaries and the history of your saved simulations. Day 30 and 60
-                are usually composed on our servers from your Day 0 and Day 90 images, without an AI request.
+                are made as steps between your Day 0 and Day 90 images.
               </td>
             </tr>
             <tr>
@@ -218,8 +218,8 @@ const sections: LegalSection[] = [
           <li>your skin description and selected concerns, to build your skin profile;</li>
           <li>your product photos, to identify the product and read its label;</li>
           <li>
-            the face model image and your skin concerns, to generate and check your personalized Day 0 and your Day 90 frame (and Day 30 and 60
-            when they can’t be composed from those two);
+            the face model image and your skin concerns, to generate and check your personalized Day 0 and your Day 30, 60 and 90
+            frames;
           </li>
           <li>
             for the Neem Assistant: your message, the last few messages of the conversation, your first name, the app language and date, a

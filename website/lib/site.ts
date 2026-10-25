@@ -21,7 +21,7 @@ export const maker = {
 
 export const legal = {
   // ISO dates, written out in each language on the pages.
-  lastUpdated: "2026-10-23",
+  lastUpdated: "2026-10-25",
   effectiveDate: "2026-10-23",
   // An individual developer, the same as for PETTO.
   entityName: "Houcine Bousfiha",

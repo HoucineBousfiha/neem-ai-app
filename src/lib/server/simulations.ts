@@ -901,6 +901,11 @@ export async function generateFrameAttempt(
   }
 }
 
+// Blending decodes two full PNGs pixel by pixel: hundreds of CPU-ms, while EAS Hosting's free plan
+// allows a request 10. Off unless FRAME_BLEND is set (a server with CPU to spare); the days are then
+// generated from Day 0 and Day 90 instead (paid, held to their step by the frame check).
+const FRAME_BLEND = /^(1|true|on)$/i.test(process.env.FRAME_BLEND ?? "");
+
 /**
  * Day 30 or 60 as a step between Day 0 and the finished Day 90 (see frame-blend), at the day's
  * planned share of Day 90's change: unpaid and at once, and always between the two. Not blended
@@ -908,6 +913,7 @@ export async function generateFrameAttempt(
  * then generated as before.
  */
 export async function blendFrame(simulationId: string, day: Exclude<GeneratedDay, 90>): Promise<"blended" | "generate"> {
+  if (!FRAME_BLEND) return "generate";
   const [sim] = await db.select().from(simulations).where(eq(simulations.id, simulationId));
   if (!sim?.plan) return "generate";
   const finalPath = await finalDayImage(sim);

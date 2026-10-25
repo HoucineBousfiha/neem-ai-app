@@ -75,8 +75,8 @@ const sections: LegalSection[] = [
               <td>
                 Le modèle de visage que vous choisissez, les images générées pour vous (votre jour 0 personnalisé, les aperçus affichés pendant
                 sa création, et les images des jours 30, 60 et 90), les scores de pertinence, les résumés de chronologie et l’historique de vos
-                simulations enregistrées. Les jours 30 et 60 sont généralement composés sur nos serveurs à partir de vos images du jour 0 et du
-                jour 90, sans requête d’IA.
+                simulations enregistrées. Les jours 30 et 60 sont créés comme des étapes entre vos images du jour 0 et du
+                jour 90.
               </td>
             </tr>
             <tr>
@@ -228,8 +228,8 @@ const sections: LegalSection[] = [
           <li>votre description de peau et vos préoccupations sélectionnées, pour établir votre profil de peau ;</li>
           <li>vos photos de produits, pour identifier le produit et lire son étiquette ;</li>
           <li>
-            l’image du modèle de visage et vos préoccupations, pour générer et vérifier votre jour 0 personnalisé et votre image du jour 90 (et
-            celles des jours 30 et 60 lorsqu’elles ne peuvent pas être composées à partir des deux) ;
+            l’image du modèle de visage et vos préoccupations, pour générer et vérifier votre jour 0 personnalisé et vos images des jours 30, 60
+            et 90 ;
           </li>
           <li>
             pour l’Assistant Neem : votre message, les derniers messages de la conversation, votre prénom, la langue et la date de l’app, un

@@ -249,8 +249,8 @@ const sections: LegalSection[] = [
           <li>
             <strong>Les Résultats sont illustratifs.</strong> Les images simulées montrent un modèle de visage synthétique, pas vous. Elles sont
             générées à partir de votre description et des informations sur le produit, et ne reproduisent ni ne prédisent les résultats d’une
-            personne réelle ou d’une étude clinique. Pour montrer un changement progressif, les jours 30 et 60 sont généralement composés à
-            partir des images du jour 0 et du jour 90, et une image du jour 0 déjà créée pour le même modèle de visage et les mêmes
+            personne réelle ou d’une étude clinique. Pour montrer un changement progressif, les jours 30 et 60 sont créés comme des étapes
+            entre les images du jour 0 et du jour 90, et une image du jour 0 déjà créée pour le même modèle de visage et les mêmes
             préoccupations peut être réutilisée.
           </li>
           <li>
