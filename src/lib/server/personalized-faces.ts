@@ -217,7 +217,7 @@ export async function generatePersonalizedAttempt(faceId: string, attempt: numbe
     const original = await timing.stage("reference", () => downloadImage(publicImageUrl(face.referenceImagePath, EDIT_INPUT)));
     // Partials are stored one after another, so the latest always lands last; never waited on.
     let previews: Promise<void> = Promise.resolve();
-    const onPartial = (image: Uint8Array, index: number) => {
+    const onPartial = (image: string, index: number) => {
       previews = previews.then(() => storePreview(face, attempt, index, image));
     };
     const result = await timing.stage("generate", () =>
@@ -232,7 +232,7 @@ export async function generatePersonalizedAttempt(faceId: string, attempt: numbe
         onPartial,
       }),
     );
-    const path = await timing.stage("store", () => uploadPrivateFile(`${userFolder(face.userId)}/faces/${face.id}-${attempt}.png`, result.image));
+    const path = await timing.stage("store", () => uploadPrivateFile(`${userFolder(face.userId)}/faces/${face.id}-${attempt}.png`, result.imageBase64));
     await previews;
     timing.done({ ok: true });
     return { ok: true, imagePath: path, usage: result.usage };
@@ -248,7 +248,7 @@ export async function generatePersonalizedAttempt(faceId: string, attempt: numbe
  * (the edit isn't checked yet, so it never replaces the face model's photo anywhere else). Best
  * effort: a preview that can't be stored is skipped.
  */
-async function storePreview(face: PersonalizedFace, attempt: number, index: number, image: Uint8Array) {
+async function storePreview(face: PersonalizedFace, attempt: number, index: number, image: string) {
   try {
     const path = await uploadPrivateFile(`${userFolder(face.userId)}/faces/${face.id}-${attempt}-p${index}.png`, image);
     await db

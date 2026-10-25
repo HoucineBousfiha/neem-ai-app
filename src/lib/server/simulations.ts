@@ -890,7 +890,7 @@ export async function generateFrameAttempt(
     }));
     // A new file per attempt: nothing is ever overwritten, least of all the reference.
     const path = await timing.stage("store", () =>
-      uploadPrivateFile(`${userFolder(sim.userId)}/simulations/${sim.id}/day-${day}-a${frame.attempts}-${attempt}.png`, result.image),
+      uploadPrivateFile(`${userFolder(sim.userId)}/simulations/${sim.id}/day-${day}-a${frame.attempts}-${attempt}.png`, result.imageBase64),
     );
     timing.done({ ok: true });
     return { ok: true, imagePath: path, usage: result.usage };

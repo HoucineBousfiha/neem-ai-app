@@ -342,7 +342,8 @@ export type ImageEditRequest = {
    * about 170 more output tokens. 0 (the default) is a plain request.
    */
   partialImages?: number;
-  onPartial?: (image: Uint8Array, index: number) => void;
+  /** Each partial image as OpenAI sent it: base64 text, never decoded here (see `cutImage`). */
+  onPartial?: (imageBase64: string, index: number) => void;
 };
 
 /**
@@ -378,30 +379,65 @@ export function imageEditForm({ image, guides = [], prompt, model = IMAGE_MODEL,
   return form;
 }
 
-type EditEvent = { type?: string; b64_json?: string; partial_image_index?: number; usage?: Usage };
+// EAS Hosting's free plan gives a request 10 ms of CPU. An image is several MB of base64 text, so
+// it's never parsed or decoded here: its text is cut out of the JSON with a native search, the
+// small rest is parsed, and the base64 goes to ImageKit as is.
+const IMAGE_FIELD = '"b64_json":"';
 
-/** The streamed edit's server-sent events, one parsed `data:` payload at a time. */
+/** The JSON text with its image cut out, and that image's base64 (if it had one). */
+export function cutImage(json: string): { rest: string; b64: string | undefined } {
+  const at = json.indexOf(IMAGE_FIELD);
+  if (at < 0) return { rest: json, b64: undefined };
+  const start = at + IMAGE_FIELD.length;
+  const end = json.indexOf('"', start);
+  if (end < 0) throw new ProviderError("OpenAI sent an unreadable image", "bad_output", true);
+  const raw = json.slice(start, end);
+  // JSON may escape "/" as "\/"; base64 has no other character that needs escaping.
+  return { rest: `${json.slice(0, at)}"b64_json":null${json.slice(end + 1)}`, b64: raw.includes("\\") ? raw.replace(/\\\//g, "/") : raw };
+}
+
+type EditEvent = { type?: string; b64?: string; partial_image_index?: number; usage?: Usage };
+
+function parseEditEvent(data: string): EditEvent {
+  const { rest, b64 } = cutImage(data);
+  try {
+    const event = JSON.parse(rest) as Omit<EditEvent, "b64">;
+    return { ...event, b64 };
+  } catch {
+    throw new ProviderError("OpenAI sent an unreadable event", "bad_output", true);
+  }
+}
+
+/**
+ * The streamed edit's server-sent events, one at a time. Chunks are collected and joined once per
+ * event (re-scanning one growing buffer for every chunk costs CPU per MB, quadratically).
+ */
 async function* editEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<EditEvent> {
   const decoder = new TextDecoder();
-  let buffer = "";
+  let parts: string[] = [];
+  let carry = "";
   for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
-    buffer += decoder.decode(chunk, { stream: true });
+    let text = carry + decoder.decode(chunk, { stream: true });
+    carry = "";
     let end;
-    while ((end = buffer.indexOf("\n\n")) >= 0) {
-      const data = buffer
-        .slice(0, end)
+    while ((end = text.indexOf("\n\n")) >= 0) {
+      parts.push(text.slice(0, end));
+      const raw = parts.join("");
+      parts = [];
+      text = text.slice(end + 2);
+      const data = raw
         .split("\n")
         .filter((line) => line.startsWith("data:"))
         .map((line) => line.slice(5).trimStart())
         .join("");
-      buffer = buffer.slice(end + 2);
-      if (!data) continue;
-      try {
-        yield JSON.parse(data) as EditEvent;
-      } catch {
-        throw new ProviderError("OpenAI sent an unreadable event", "bad_output", true);
-      }
+      if (data) yield parseEditEvent(data);
     }
+    // A "\n\n" split across two chunks: keep the trailing newline for the next one.
+    if (text.endsWith("\n")) {
+      carry = "\n";
+      text = text.slice(0, -1);
+    }
+    if (text) parts.push(text);
   }
 }
 
@@ -411,10 +447,8 @@ async function streamedEdit(response: Response, onPartial: ImageEditRequest["onP
   try {
     for await (const event of editEvents(response.body)) {
       if (event.type === "error") throw new ProviderError("OpenAI stream failed", "unavailable", true);
-      if (event.type?.endsWith("partial_image") && event.b64_json) {
-        onPartial?.(Uint8Array.from(Buffer.from(event.b64_json, "base64")), event.partial_image_index ?? 0);
-      }
-      if (event.type?.endsWith("completed")) return { b64: event.b64_json, usage: event.usage ?? null };
+      if (event.type?.endsWith("partial_image") && event.b64) onPartial?.(event.b64, event.partial_image_index ?? 0);
+      if (event.type?.endsWith("completed")) return { b64: event.b64, usage: event.usage ?? null };
     }
   } catch (err) {
     if (err instanceof ProviderError) throw err;
@@ -427,8 +461,8 @@ async function streamedEdit(response: Response, onPartial: ImageEditRequest["onP
   return { b64: undefined, usage: null };
 }
 
-/** Edits the reference photo once and returns the new image's bytes. */
-export async function editImage(request: ImageEditRequest): Promise<{ image: Uint8Array; usage: Usage; model: string }> {
+/** Edits the reference photo once and returns the new image as base64 (for `uploadPrivateFile`). */
+export async function editImage(request: ImageEditRequest): Promise<{ imageBase64: string; usage: Usage; model: string }> {
   const model = request.model ?? IMAGE_MODEL;
   // Traced for Sentry's AI monitoring; images are priced by us (Sentry doesn't price them).
   return aiSpan({ operation: "generate_content", model, task: request.task ?? "image_edit" }, async () => {
@@ -443,11 +477,15 @@ export async function editImage(request: ImageEditRequest): Promise<{ image: Uin
     if ((request.partialImages ?? 0) > 0) {
       ({ b64, usage } = await streamedEdit(response, request.onPartial));
     } else {
-      const body = (await response.json()) as { data?: { b64_json?: string }[]; usage?: Usage };
-      b64 = body.data?.[0]?.b64_json;
-      usage = body.usage ?? null;
+      const { rest, b64: image } = cutImage(await response.text());
+      b64 = image;
+      try {
+        usage = ((JSON.parse(rest) as { usage?: Usage }).usage ?? null) as Usage;
+      } catch {
+        throw new ProviderError("OpenAI returned unreadable JSON", "bad_output", true);
+      }
     }
     if (!b64) throw new ProviderError("OpenAI returned no image", "bad_output", true);
-    return { result: { image: Uint8Array.from(Buffer.from(b64, "base64")), usage, model }, usage: usage as AiUsage };
+    return { result: { imageBase64: b64, usage, model }, usage: usage as AiUsage };
   });
 }

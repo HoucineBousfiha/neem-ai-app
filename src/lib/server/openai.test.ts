@@ -49,7 +49,7 @@ describe("image edit request", () => {
     const result = await editImage({ image: reference, prompt: "p" });
     assert.equal(calledUrl, "https://api.openai.com/v1/images/edits");
     assert.equal(auth, "Bearer sk-test");
-    assert.equal(Buffer.from(result.image).toString(), "png-bytes");
+    assert.equal(Buffer.from(result.imageBase64, "base64").toString(), "png-bytes");
     assert.deepEqual(result.usage, { total_tokens: 2203 });
   });
 
@@ -84,9 +84,9 @@ describe("image edit request", () => {
     });
     globalThis.fetch = (async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } })) as unknown as typeof fetch;
     const partials: string[] = [];
-    const result = await editImage({ image: reference, prompt: "p", partialImages: 2, onPartial: (image, i) => partials.push(`${i}:${Buffer.from(image).toString()}`) });
+    const result = await editImage({ image: reference, prompt: "p", partialImages: 2, onPartial: (image, i) => partials.push(`${i}:${Buffer.from(image, "base64").toString()}`) });
     assert.deepEqual(partials, ["0:first", "1:second"]);
-    assert.equal(Buffer.from(result.image).toString(), "final");
+    assert.equal(Buffer.from(result.imageBase64, "base64").toString(), "final");
     assert.deepEqual(result.usage, { total_tokens: 3561 });
   });
 
@@ -207,5 +207,21 @@ describe("imageEditForm input types", () => {
     const png = imageEditForm({ image: new Uint8Array([0x89, 0x50]), prompt: "x" }).get("image[]") as File;
     assert.equal(jpeg.type, "image/jpeg");
     assert.equal(png.type, "image/png");
+  });
+});
+
+describe("cutImage", () => {
+  it("cuts the image text out and leaves parseable JSON", async () => {
+    const { cutImage } = await import("./openai.ts");
+    const json = JSON.stringify({ type: "image_edit.completed", b64_json: "QUJD", usage: { total_tokens: 5 } });
+    const { rest, b64 } = cutImage(json);
+    assert.equal(b64, "QUJD");
+    assert.deepEqual(JSON.parse(rest), { type: "image_edit.completed", b64_json: null, usage: { total_tokens: 5 } });
+  });
+
+  it("unescapes slashes and leaves JSON without an image alone", async () => {
+    const { cutImage } = await import("./openai.ts");
+    assert.equal(cutImage('{"b64_json":"a\\/b+c="}').b64, "a/b+c=");
+    assert.deepEqual(cutImage('{"type":"x"}'), { rest: '{"type":"x"}', b64: undefined });
   });
 });

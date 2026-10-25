@@ -83,12 +83,16 @@ export async function downloadImage(url: string) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-/** Uploads bytes as a private file at exactly `path` (folders are created as needed). */
-export async function uploadPrivateFile(path: string, bytes: Uint8Array) {
+/**
+ * Uploads a private file at exactly `path` (folders are created as needed): bytes, or base64 text,
+ * which ImageKit takes as is, so a generated image never gets decoded here.
+ */
+export async function uploadPrivateFile(path: string, content: Uint8Array | string) {
   const { privateKey } = config();
   const slash = path.lastIndexOf("/");
   const form = new FormData();
-  form.append("file", new Blob([bytes as BlobPart]), path.slice(slash + 1));
+  if (typeof content === "string") form.append("file", content);
+  else form.append("file", new Blob([content as BlobPart]), path.slice(slash + 1));
   form.append("fileName", path.slice(slash + 1));
   form.append("folder", `/${path.slice(0, slash)}`);
   form.append("useUniqueFileName", "false");
