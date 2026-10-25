@@ -101,6 +101,28 @@ const DARK = {
   note: "#1E2B24",
 };
 
+// The Neem and Neem Plus app icons on ImageKit, at twice their shown size. Each email shows the
+// plan it leaves the user on, or the move between the two (joining, or back to Free).
+const IMAGES = process.env.IMAGEKIT_URL_ENDPOINT || process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT;
+const LOGOS = IMAGES
+  ? {
+      free: { src: `${IMAGES}/neem/logo/Neem/01_App-Icon/neem_app_icon_rounded_512.png?tr=w-112`, alt: "Neem" },
+      plus: { src: `${IMAGES}/neem/logo/Neem-Plus/01_Plus-Icon/neem_plus_icon_rounded_512.png?tr=w-112`, alt: "Neem Plus" },
+    }
+  : null;
+
+type Plan = "free" | "plus";
+const PLAN_MOVE: Record<BillingEmailKind, [Plan, Plan?]> = {
+  started: ["free", "plus"],
+  renewed: ["plus"],
+  planChanged: ["plus"],
+  cancelled: ["plus"],
+  refunded: ["plus", "free"],
+  resumed: ["plus"],
+  billingIssue: ["plus"],
+  ended: ["plus", "free"],
+};
+
 const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -139,15 +161,18 @@ export function billingEmail(input: BillingEmailInput) {
   const until = formatDate(input.expirationAtMs);
   const greeting = input.firstName ? fill(strings.greeting, { name: input.firstName.trim() }) : strings.greetingNoName;
 
+  // A body may hold several paragraphs, separated by a blank line.
   const paragraphs: string[] = [];
+  const add = (body: string) => paragraphs.push(...body.split(/\n\n+/));
   if (kind === "cancelled") {
-    paragraphs.push(until ? fill(strings.bodies.cancelled, { date: until }) : strings.bodies.cancelledNoDate);
+    add(until ? fill(strings.bodies.cancelled, { date: until }) : strings.bodies.cancelledNoDate);
   } else if (kind === "billingIssue") {
-    paragraphs.push(fill(strings.bodies.billingIssue, { store: storeName }));
+    add(fill(strings.bodies.billingIssue, { store: storeName }));
     const graceEnd = formatDate(input.gracePeriodEndsAtMs);
-    if (graceEnd) paragraphs.push(fill(strings.bodies.graceUntil, { date: graceEnd }));
+    if (graceEnd) add(fill(strings.bodies.graceUntil, { date: graceEnd }));
   } else {
-    paragraphs.push(fill(strings.bodies[kind], { plan }));
+    add(fill(strings.bodies[kind], { plan }));
+    if (kind === "resumed" && until) add(fill(strings.bodies.resumedNext, { date: until }));
   }
 
   // The receipt: purchases, renewals and refunds.
@@ -173,7 +198,13 @@ export function billingEmail(input: BillingEmailInput) {
   const invoice = rows.length > 0 && store?.history ? { note: fill(strings.invoiceNote, { store: store.name }), url: store.history } : null;
   const sandbox = input.environment === "SANDBOX" || input.store === "TEST_STORE";
 
+  const [from, to] = PLAN_MOVE[kind];
+  const arrow = rtl ? "←" : "→";
+  const planNames = { free: "Neem", plus: "Neem Plus" };
+
   const text = [
+    to ? `${planNames[from]} ${arrow} ${planNames[to]}` : planNames[from],
+    "",
     greeting,
     "",
     ...paragraphs.flatMap((paragraph) => [paragraph, ""]),
@@ -209,6 +240,18 @@ ${rows
   .join("\n")}
 </table>`;
 
+  // The plan icons (Neem → Neem Plus when joining, Neem Plus → Neem when it ends), or the wordmark
+  // when the image host isn't configured. In Arabic the row runs right to left and the arrow flips.
+  const logo = (plan: Plan) =>
+    LOGOS
+      ? `<img src="${escape(LOGOS[plan].src)}" width="56" height="56" alt="${LOGOS[plan].alt}" style="display:block;width:56px;height:56px;border:0;border-radius:14px">`
+      : `<span class="heading" dir="ltr" style="font-family:'Playfair Display', Georgia, serif;font-size:22px;color:${PALETTE.heading}">${planNames[plan]}</span>`;
+  const header = `<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table"><tr>
+<td>${logo(from)}</td>${to ? `
+<td class="mark" style="padding:0 14px;font-size:26px;line-height:56px;color:${PALETTE.brand}">${arrow}</td>
+<td>${logo(to)}</td>` : ""}
+</tr></table>`;
+
   const html = `<!doctype html>
 <html lang="${language}" dir="${rtl ? "rtl" : "ltr"}">
 <head>
@@ -237,7 +280,7 @@ ${rows
 <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" style="background:${PALETTE.canvas}">
 <tr><td align="center" style="padding:40px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td class="heading" dir="ltr" style="padding:0 8px 24px;font-family:'Playfair Display', Georgia, serif;font-size:28px;color:${PALETTE.heading};text-align:${start}">Neem <span class="mark" style="font-style:italic;color:${PALETTE.brand}">Plus</span></td></tr>
+<tr><td style="padding:0 8px 24px;text-align:${start}">${header}</td></tr>
 <tr><td class="card" style="background:${PALETTE.card};border:1px solid ${PALETTE.rim};border-radius:24px;padding:36px 28px;text-align:${start}">
 <h1 class="heading" style="margin:0 0 20px;font-family:${display};font-weight:500;font-size:24px;line-height:1.3;color:${PALETTE.heading}">${escape(subject)}</h1>
 ${p(escape(greeting))}
