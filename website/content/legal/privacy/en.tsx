@@ -129,7 +129,9 @@ const sections: LegalSection[] = [
         <p>
           Your sign-in session is kept in your device’s secure storage (Keychain on iOS, Keystore-backed storage on Android). Your language,
           appearance (light, dark or system) and a few display preferences are saved in a small file on your device and are not sent to
-          us.
+          us. If you tick <strong>Remember me</strong> when you sign in with email, your email address is saved there too, to fill in the
+          sign-in screen next time; your password is never stored by the app. If you untick it, the address is removed and you are signed out
+          the next time you open the app.
         </p>
         <p>
           When you create a Skincare Report (Neem Plus), the PDF is made on your device and kept in the app’s private storage only while the

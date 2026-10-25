@@ -249,7 +249,14 @@ const sections: LegalSection[] = [
         <h3>I can’t sign in</h3>
         <p>
           Use the same option you signed up with (email, Apple or Google). With email, tap <strong>Forgot password?</strong> on the sign-in
-          screen to reset it.
+          screen to reset it. Tick <strong>Remember me</strong> to have your email filled in next time on this device.
+        </p>
+        <h3>How do I change my password?</h3>
+        <p>
+          If you signed up with email, open your profile, then <strong>Edit profile</strong> → <strong>Change password</strong>. Enter your
+          current password and the new one twice. Forgot your current password? Tap <strong>Forgot your current password?</strong>: we email
+          you a 6-digit code, then you choose the new password. Your other devices are signed out. Apple and Google accounts have no Neem
+          password: they sign in with Apple or Google.
         </p>
         <h3>How old do I need to be?</h3>
         <p>

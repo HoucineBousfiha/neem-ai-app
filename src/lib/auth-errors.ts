@@ -1,4 +1,5 @@
 import { isClerkAPIResponseError } from "@clerk/expo";
+import * as Sentry from "@sentry/react-native";
 
 import type { Translation } from "@/i18n/locales/en";
 
@@ -22,6 +23,9 @@ const MESSAGES: Record<string, AuthErrorKey> = {
   verification_expired: "expiredCode",
   strategy_for_user_invalid: "socialAccount",
   too_many_requests: "tooManyRequests",
+  // From the app's own password route (Change password), which passes Clerk's codes on.
+  form_password_not_strong_enough: "passwordTooShort",
+  reverification_required: "reverifyAgain",
 };
 
 /** The first Clerk error code in a failed call, e.g. "form_identifier_not_found". */
@@ -34,5 +38,8 @@ export function clerkErrorCode(error: unknown): string | undefined {
 /** i18n key for a failed Clerk call, ready for t(). Pass `{ min: PASSWORD_MIN_LENGTH }` as options. */
 export function authErrorMessageKey(error: unknown): `authErrors.${AuthErrorKey}` {
   const code = clerkErrorCode(error);
-  return `authErrors.${(code && MESSAGES[code]) || "generic"}`;
+  const key = code && MESSAGES[code];
+  // An error with no translated message: report its code, so the next one can get its own message.
+  if (!key && error) Sentry.captureException(error, { tags: { auth: "unmapped_error", clerk_code: code ?? "none" } });
+  return `authErrors.${key || "generic"}`;
 }

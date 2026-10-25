@@ -2,15 +2,17 @@ import { useUser } from "@clerk/expo";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Text, View } from "react-native";
+import { SymbolView } from "expo-symbols";
+import { Alert, I18nManager, Pressable, Text, View } from "react-native";
 
 import { TextField } from "@/components/auth/text-field";
-import { GlassSurface } from "@/components/glass/glass-surface";
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { Subpage } from "@/components/menu/subpage";
 import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { saveName, shownName, usePendingProfile } from "@/lib/profile-edits";
 import { isPrivateRelayEmail } from "@/lib/user-name";
+import { useThemeColors } from "@/theme/colors";
 
 const MAX_NAME = 50;
 
@@ -21,6 +23,7 @@ const MAX_NAME = 50;
 export default function EditProfile() {
   const { t } = useTranslation();
   const { user } = useUser();
+  const colors = useThemeColors();
   const pending = usePendingProfile();
   const current = shownName(user, pending);
   const [firstName, setFirstName] = useState(current.firstName);
@@ -92,6 +95,41 @@ export default function EditProfile() {
           <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[12px] leading-[17px] text-foreground-muted">
             {t("editProfile.emailHint")}
           </Text>
+        </View>
+      )}
+
+      {/* Email accounts sign in with a password: change it here (Apple and Google accounts have none). */}
+      {user?.passwordEnabled && (
+        <View className="mt-6">
+          <Text maxFontSizeMultiplier={1.3} className="px-2 text-left font-sans-medium text-[13px] text-foreground-muted">
+            {t("editProfile.passwordTitle")}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={t("editProfile.changePasswordHint")}
+            onPress={() => router.push("/change-password")}
+            className={`mt-2 flex-row items-center gap-3 rounded-[22px] px-4 py-4 ${GLASS_LITE}`}
+          >
+            {({ pressed }) => (
+              <>
+                <SymbolView name={{ ios: "key", android: "key" }} size={18} tintColor={colors.heading} />
+                <View className="flex-1" style={{ opacity: pressed ? 0.7 : 1 }}>
+                  <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-heading">
+                    {t("editProfile.changePassword")}
+                  </Text>
+                  <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[12px] leading-[17px] text-foreground-muted">
+                    {t("editProfile.changePasswordHint")}
+                  </Text>
+                </View>
+                <SymbolView
+                  name={{ ios: "chevron.right", android: "chevron_right" }}
+                  size={14}
+                  tintColor={colors.foregroundMuted}
+                  style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
+                />
+              </>
+            )}
+          </Pressable>
         </View>
       )}
     </Subpage>

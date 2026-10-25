@@ -6,11 +6,12 @@ import { View } from "react-native";
 
 import { EmailAuthScreen } from "@/components/auth/email-auth-screen";
 import { EmailCodeIllustration } from "@/components/auth/email-code-illustration";
-import { CodeField, type FormMessage, FormMessageText, PromptLink, TextLink } from "@/components/auth/form-bits";
+import { CheckboxRow, CodeField, type FormMessage, FormMessageText, PromptLink, TextLink } from "@/components/auth/form-bits";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextField } from "@/components/auth/text-field";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { authErrorMessageKey, PASSWORD_MIN_LENGTH } from "@/lib/auth-errors";
+import { rememberMeDefault, rememberSignIn } from "@/lib/remember-me";
 
 /**
  * - details: name, email, password and its repeat.
@@ -28,6 +29,7 @@ export default function EmailSignUp() {
   const [email, setEmail] = useState(params.email ?? "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [remember, setRemember] = useState(rememberMeDefault);
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<FormMessage | null>(null);
   // Signed in: the app moves on to the welcome screen in this same render.
@@ -62,7 +64,10 @@ export default function EmailSignUp() {
     setMessage(null);
     const { error } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
     if (error) return fail(error);
-    if (signUp.status === "complete") return void (await signUp.finalize());
+    if (signUp.status === "complete") {
+      rememberSignIn(remember, email);
+      return void (await signUp.finalize());
+    }
     fail(null);
   };
 
@@ -156,6 +161,7 @@ export default function EmailSignUp() {
         onSubmitEditing={submitDetails}
       />
 
+      <CheckboxRow label={t("emailAuth.rememberMe")} checked={remember} onChange={setRemember} />
       <FormMessageText message={message} />
 
       {/* Mount point for Clerk's bot protection on sign-up. */}

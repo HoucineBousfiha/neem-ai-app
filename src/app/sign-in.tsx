@@ -16,6 +16,7 @@ import { AuthButton } from "@/components/auth/auth-button";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { authErrorMessageKey, clerkErrorCode } from "@/lib/auth-errors";
+import { keepSessionOnLaunch } from "@/lib/remember-me";
 import { MINIMUM_AGE, openLegalPage } from "@/lib/legal";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
@@ -77,6 +78,7 @@ export default function SignIn() {
       // No session means the user closed the sheet: nothing to report.
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
+        keepSessionOnLaunch();
         signedIn = true;
       }
     } catch (err) {

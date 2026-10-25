@@ -135,7 +135,10 @@ const sections: LegalSection[] = [
         <p>
           Votre session de connexion est conservée dans le stockage sécurisé de votre appareil (le trousseau sur iOS, un stockage adossé au
           Keystore sur Android). Votre langue, votre apparence (clair, sombre ou système) et quelques préférences d’affichage sont enregistrées
-          dans un petit fichier sur votre appareil et ne nous sont pas envoyées.
+          dans un petit fichier sur votre appareil et ne nous sont pas envoyées. Si vous cochez <strong>Se souvenir de moi</strong> lors d’une
+          connexion par e-mail, votre adresse e-mail y est aussi enregistrée pour préremplir l’écran de connexion la fois suivante ; l’app
+          n’enregistre jamais votre mot de passe. Si vous la décochez, l’adresse est supprimée et vous êtes déconnecté à la prochaine
+          ouverture de l’app.
         </p>
         <p>
           Lorsque vous créez un Rapport de soin (Neem Plus), le PDF est créé sur votre appareil et conservé dans le stockage privé de l’app

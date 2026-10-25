@@ -2,7 +2,7 @@ import "../../global.css";
 import "@/i18n";
 import "@/theme/appearance";
 
-import { ClerkProvider, useAuth } from "@clerk/expo";
+import { ClerkProvider, useAuth, useClerk } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from "@expo-google-fonts/inter";
 import {
@@ -25,7 +25,8 @@ import { AccountProvider, useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
-import { useReminderNotifications } from "@/lib/notifications/push";
+import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
+import { readPreferences } from "@/lib/preferences";
 import { useNotificationTaps } from "@/lib/notifications/simulation-ready";
 import { PurchasesProvider, usePlus } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
@@ -126,7 +127,21 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const { state: account } = useAccount();
   const api = useApi();
+  const { signOut } = useClerk();
   const [splashWaitOver, setSplashWaitOver] = useState(false);
+  // "Remember me" was off at the last email sign-in: this launch signs out first, behind the splash,
+  // after this phone stops getting the account's reminders (src/lib/remember-me.ts).
+  const [forgetAtLaunch] = useState(() => readPreferences().forgetSessionOnLaunch === true);
+  const [forgotten, setForgotten] = useState(false);
+  const forgetting = forgetAtLaunch && !forgotten && (!isLoaded || !!isSignedIn);
+  useEffect(() => {
+    if (!forgetting || !isLoaded) return;
+    void (async () => {
+      await unregisterDevice(api).catch(() => {});
+      await signOut().catch((err) => console.error("Sign-out at launch failed:", err));
+      setForgotten(true);
+    })();
+  }, [forgetting, isLoaded, api, signOut]);
   const [shown, setShown] = useState(false);
   // The server no longer supports this store version: only the update screen, signed in or not.
   const updateRequired = useUpdateRequired();
@@ -149,7 +164,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
 
   // Keep the splash until Clerk has restored the session, so signed-in users never see the welcome screen flash.
   // Once shown, the navigator stays mounted: later account loads use the account-loading screen.
-  const ready = shown || (assetsReady && isLoaded && (account.status !== "loading" || splashWaitOver));
+  const ready = shown || (assetsReady && isLoaded && !forgetting && (account.status !== "loading" || splashWaitOver));
   if (ready && !shown) setShown(true);
 
   // Signed in while the app was open (not a session restored at launch). Derived during render, so
@@ -173,7 +188,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   // The app's screens open once the account is ready and the welcome has had its moment.
   const appOpen = !!isSignedIn && accountReady && !welcoming;
   // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
-  useReminderNotifications(api, !!isSignedIn && accountReady);
+  useReminderNotifications(api, !!isSignedIn && accountReady && !forgetting);
   // New accounts whose email earned the free credit start with the free simulation, and stay in
   // it until the credit is used. Everyone else lands on Home.
   const freeSimulation = accountReady && account.account.freeSimulation;
@@ -218,6 +233,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="assistant-saved" />
               {/* From the profile: photo and name. From the menu or the profile: what Neem keeps and the user's choices. */}
               <Stack.Screen name="edit-profile" />
+              {/* From Edit profile, for email accounts: change the password (or set a new one with an email code). */}
+              <Stack.Screen name="change-password" />
               <Stack.Screen name="privacy-center" />
               {/* From the menu: a problem report sent to Sentry as user feedback. */}
               <Stack.Screen name="report-problem" />

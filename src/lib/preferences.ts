@@ -13,6 +13,10 @@ type Preferences = {
   welcomeHintSeen?: boolean;
   /** The store's rating prompt has been asked for (once per install; review-prompt.ts). */
   reviewAsked?: boolean;
+  /** "Remember me" on the email sign-in: the email, filled in next time (never the password). */
+  rememberedEmail?: string;
+  /** "Remember me" was off at the last email sign-in: the next launch signs out first (shared phones). */
+  forgetSessionOnLaunch?: boolean;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

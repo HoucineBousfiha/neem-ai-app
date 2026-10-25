@@ -261,7 +261,16 @@ const sections: LegalSection[] = [
         <h3>Je n’arrive pas à me connecter</h3>
         <p>
           Utilisez la même option que lors de votre inscription (e-mail, Apple ou Google). Avec un e-mail, touchez{" "}
-          <strong>Mot de passe oublié ?</strong> sur l’écran de connexion pour le réinitialiser.
+          <strong>Mot de passe oublié ?</strong> sur l’écran de connexion pour le réinitialiser. Cochez <strong>Se souvenir de moi</strong>
+          pour que votre e-mail soit prérempli la prochaine fois sur cet appareil.
+        </p>
+        <h3>Comment changer mon mot de passe ?</h3>
+        <p>
+          Si vous vous êtes inscrit avec un e-mail, ouvrez votre profil, puis <strong>Modifier le profil</strong> →{" "}
+          <strong>Changer le mot de passe</strong>. Saisissez votre mot de passe actuel, puis le nouveau deux fois. Mot de passe actuel oublié ?
+          Touchez <strong>Mot de passe actuel oublié ?</strong> : nous vous envoyons un code à 6 chiffres par e-mail, puis vous choisissez le
+          nouveau mot de passe. Vos autres appareils sont déconnectés. Les comptes Apple et Google n’ont pas de mot de passe Neem : ils se
+          connectent avec Apple ou Google.
         </p>
         <h3>Quel âge faut-il avoir ?</h3>
         <p>

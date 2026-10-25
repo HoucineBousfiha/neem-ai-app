@@ -6,11 +6,12 @@ import { View } from "react-native";
 
 import { EmailAuthScreen } from "@/components/auth/email-auth-screen";
 import { EmailCodeIllustration } from "@/components/auth/email-code-illustration";
-import { CodeField, type FormMessage, FormMessageText, PromptLink, TextLink } from "@/components/auth/form-bits";
+import { CheckboxRow, CodeField, type FormMessage, FormMessageText, PromptLink, TextLink } from "@/components/auth/form-bits";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextField } from "@/components/auth/text-field";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { authErrorMessageKey, PASSWORD_MIN_LENGTH } from "@/lib/auth-errors";
+import { rememberedEmail, rememberMeDefault, rememberSignIn } from "@/lib/remember-me";
 
 /**
  * - credentials: email + password.
@@ -26,7 +27,8 @@ export default function EmailSignIn() {
   const { signIn, fetchStatus } = useSignIn();
 
   const [step, setStep] = useState<Step>("credentials");
-  const [email, setEmail] = useState(params.email ?? "");
+  const [email, setEmail] = useState(() => params.email || rememberedEmail());
+  const [remember, setRemember] = useState(rememberMeDefault);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<FormMessage | null>(
@@ -40,12 +42,17 @@ export default function EmailSignIn() {
     setMessage({ text: t(authErrorMessageKey(error), { min: PASSWORD_MIN_LENGTH }), tone: "error" });
 
   // Finalizing activates the session; the root layout's guards then show the home screen.
+  const finish = async () => {
+    rememberSignIn(remember, email);
+    await signIn.finalize();
+  };
+
   const submitCredentials = async () => {
     setMessage(null);
     const { error } = await signIn.password({ emailAddress: email.trim(), password });
     if (error) return fail(error);
 
-    if (signIn.status === "complete") return void (await signIn.finalize());
+    if (signIn.status === "complete") return finish();
 
     // New device, or an email second factor: Clerk asks for a code sent to the inbox.
     const canUseEmailCode = signIn.supportedSecondFactors?.some((f) => f.strategy === "email_code");
@@ -62,7 +69,7 @@ export default function EmailSignIn() {
     setMessage(null);
     const { error } = await signIn.mfa.verifyEmailCode({ code: code.trim() });
     if (error) return fail(error);
-    if (signIn.status === "complete") return void (await signIn.finalize());
+    if (signIn.status === "complete") return finish();
     fail(null);
   };
 
@@ -144,6 +151,7 @@ export default function EmailSignIn() {
         </View>
       </View>
 
+      <CheckboxRow label={t("emailAuth.rememberMe")} checked={remember} onChange={setRemember} />
       <FormMessageText message={message} />
       <PrimaryButton label={t("emailAuth.signIn")} loading={busy} onPress={submitCredentials} />
     </EmailAuthScreen>

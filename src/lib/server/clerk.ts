@@ -34,6 +34,23 @@ export async function authenticate(request: Request): Promise<string | null> {
   }
 }
 
+/**
+ * Like `authenticate`, plus how many minutes ago the session's first factor was verified (Clerk's
+ * `fva` claim: the sign-in, or a later reverification by email code), or null when unknown.
+ */
+export async function authenticateWithVerification(request: Request): Promise<{ userId: string; firstFactorAgeMinutes: number | null } | null> {
+  const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+  if (!token) return null;
+  try {
+    const claims = await verifyToken(token, { secretKey, jwtKey });
+    const fva = (claims as { fva?: unknown }).fva;
+    const firstFactorAge = Array.isArray(fva) && typeof fva[0] === "number" ? fva[0] : null;
+    return { userId: claims.sub, firstFactorAgeMinutes: firstFactorAge };
+  } catch {
+    return null;
+  }
+}
+
 export function unauthorized() {
   return Response.json({ error: "unauthorized" }, { status: 401 });
 }
