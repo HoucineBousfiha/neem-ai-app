@@ -382,13 +382,19 @@ export function imageEditForm({ image, guides = [], prompt, model = IMAGE_MODEL,
 // EAS Hosting's free plan gives a request 10 ms of CPU. An image is several MB of base64 text, so
 // it's never parsed or decoded here: its text is cut out of the JSON with a native search, the
 // small rest is parsed, and the base64 goes to ImageKit as is.
-const IMAGE_FIELD = '"b64_json":"';
+const IMAGE_KEY = '"b64_json"';
 
 /** The JSON text with its image cut out, and that image's base64 (if it had one). */
 export function cutImage(json: string): { rest: string; b64: string | undefined } {
-  const at = json.indexOf(IMAGE_FIELD);
+  const at = json.indexOf(IMAGE_KEY);
   if (at < 0) return { rest: json, b64: undefined };
-  const start = at + IMAGE_FIELD.length;
+  // The streamed events are compact, the plain response is pretty-printed: `"b64_json": "…"`.
+  let start = at + IMAGE_KEY.length;
+  while (start < json.length && json[start] !== '"') {
+    if (!/[\s:]/.test(json[start])) return { rest: json, b64: undefined }; // null, not a string
+    start++;
+  }
+  start++;
   const end = json.indexOf('"', start);
   if (end < 0) throw new ProviderError("OpenAI sent an unreadable image", "bad_output", true);
   const raw = json.slice(start, end);

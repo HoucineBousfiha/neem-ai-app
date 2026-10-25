@@ -44,7 +44,8 @@ describe("image edit request", () => {
     globalThis.fetch = (async (url: string, init: RequestInit) => {
       calledUrl = url;
       auth = new Headers(init.headers).get("authorization") ?? "";
-      return Response.json({ data: [{ b64_json: Buffer.from("png-bytes").toString("base64") }], usage: { total_tokens: 2203 } });
+      // Pretty-printed, like OpenAI's real plain responses.
+      return new Response(JSON.stringify({ data: [{ b64_json: Buffer.from("png-bytes").toString("base64") }], usage: { total_tokens: 2203 } }, null, 2));
     }) as typeof fetch;
     const result = await editImage({ image: reference, prompt: "p" });
     assert.equal(calledUrl, "https://api.openai.com/v1/images/edits");
@@ -223,5 +224,13 @@ describe("cutImage", () => {
     const { cutImage } = await import("./openai.ts");
     assert.equal(cutImage('{"b64_json":"a\\/b+c="}').b64, "a/b+c=");
     assert.deepEqual(cutImage('{"type":"x"}'), { rest: '{"type":"x"}', b64: undefined });
+  });
+
+  it("reads OpenAI's pretty-printed plain response", async () => {
+    const { cutImage } = await import("./openai.ts");
+    const json = JSON.stringify({ created: 1, data: [{ b64_json: "QUJD" }], usage: { total_tokens: 7 } }, null, 2);
+    const { rest, b64 } = cutImage(json);
+    assert.equal(b64, "QUJD");
+    assert.deepEqual(JSON.parse(rest).usage, { total_tokens: 7 });
   });
 });
