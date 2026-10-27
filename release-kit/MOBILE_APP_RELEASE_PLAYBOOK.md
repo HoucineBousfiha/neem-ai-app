@@ -337,6 +337,9 @@ Steps:
 4. [ ] Check: `/api/health` → 200; protected routes → 401; `/api/inngest` → 401 unsigned.
 5. [ ] **Inngest** (Production) → Apps → **Sync new app** → `https://<name>.expo.app/api/inngest`.
        After later deploys that change functions: `curl -X PUT …/api/inngest` re-syncs.
+       Keep `INNGEST_SERVE_ORIGIN=https://<name>.expo.app` in the env: without it a sync registers
+       the deployment's own URL (`<name>--<id>.expo.app`), and Inngest keeps running that
+       deployment's code after every later deploy (seen 2026-10-27).
 6. [ ] **Clerk webhook** → `…/api/webhooks/clerk`, events `user.created/updated/deleted`
        → signing secret → env. ⚠️ Don't use Clerk's "Testing → user.created": it creates its
        made-up user in the production database. Test with a real sign-up instead.
