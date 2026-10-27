@@ -679,8 +679,11 @@ export type FinalMeasure = { planned: number; observed: number };
  * A middle day (30, 60) is a visible step on the way to the timeline's end, so it is held to its
  * share of what Day 90 actually showed (image edits render less than planned, so the plan's own
  * numbers would let Day 30 look like Day 90): Day 30 planned at 40% of Day 90's change must show
- * about 40% of what Day 90 showed. Clearly more is "too much" (made again, closer to its step;
- * beyond Day 90 itself ranks last), clearly less is "too little". Null `final`: Day 90 wasn't
+ * about 40% of what Day 90 showed. "Too much" (made again, closer to its step; beyond Day 90
+ * itself ranks last) is a day that reads as Day 90 rather than as its own step: closer to what
+ * Day 90 showed than to its target, or past the target by more than the measuring noise, whichever
+ * is higher. (The margin alone remade a face-only Day 30 that faded 0.36 for a 0.2 target, between
+ * Day 0 and Day 60's 0.46, twice, for ~2 minutes.) Clearly less is "too little". Null `final`: Day 90 wasn't
  * measured, nothing to hold it to.
  */
 export function holdToFinal(change: ChangeVerdict, final: FinalMeasure | null): ChangeVerdict {
@@ -691,7 +694,7 @@ export function holdToFinal(change: ChangeVerdict, final: FinalMeasure | null): 
     // Ranked behind any attempt that stayed within Day 90, and the less it overshoots the better.
     return { ...change, target, verdict: "too_much", deviation: 1 + off, beyondFinal: true };
   }
-  if (change.observed > target + FINAL_MARGIN) return { ...change, target, verdict: "too_much", deviation: off };
+  if (change.observed > Math.max(target + FINAL_MARGIN, (target + final.observed) / 2)) return { ...change, target, verdict: "too_much", deviation: off };
   if (change.observed < target * 0.5 - 0.03) return { ...change, target, verdict: "too_little", deviation: off };
   return { ...change, target, verdict: "ok", deviation: off };
 }

@@ -184,6 +184,14 @@ describe("frame check", () => {
     assert.ok(near.deviation < far.deviation);
   });
 
+  it("keeps a middle day that is still clearly short of Day 90, even a little past its step", () => {
+    // A face-only timeline: Day 90 showed 0.62; Day 30 (target 0.2) faded 0.36, Day 60 0.46.
+    const final = { planned: 0.76, observed: 0.62 };
+    assert.equal(holdToFinal({ verdict: "ok", planned: 0.25, observed: 0.36, deviation: 0.11 }, final).verdict, "ok");
+    // Closer to Day 90 than to its own step is still too much.
+    assert.equal(holdToFinal({ verdict: "ok", planned: 0.25, observed: 0.45, deviation: 0.2 }, final).verdict, "too_much");
+  });
+
   it("tells a middle day how far along it is on the way to Day 90", () => {
     const share = shareOfFinal(concretePlan.days[30], concretePlan.days[90]);
     assert.ok(share !== null && share > 0 && share < 1);
