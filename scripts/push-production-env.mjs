@@ -13,7 +13,7 @@ const path = process.argv[2] ?? ".env.production.local";
 
 // Development-only settings that must never reach production.
 const FORBIDDEN = ["INNGEST_DEV", "ENABLE_MOCK_PURCHASES", "EMAIL_TEST_RECIPIENT", "EXPO_PUBLIC_REVENUECAT_TEST_STORE_API_KEY"];
-const PLAIN = new Set(["APP_ENV", "SENTRY_ENVIRONMENT", "BILLING_PROVIDER", "REVENUECAT_ALLOW_SANDBOX"]);
+const PLAIN = new Set(["APP_ENV", "SENTRY_ENVIRONMENT", "BILLING_PROVIDER", "REVENUECAT_ALLOW_SANDBOX", "FACE_CROP", "FACE_CROP_QUALITY"]);
 const BUILD_ONLY = new Set(["SENTRY_AUTH_TOKEN"]);
 
 function visibilityOf(name) {

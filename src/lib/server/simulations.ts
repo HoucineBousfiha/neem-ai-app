@@ -25,6 +25,21 @@ import { buildTimelineInsights } from "@/lib/timeline-insights";
 import { getAppConfig, isPaused } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
 import { trackEvent } from "@/lib/server/events";
+import {
+  editedFaceInputTransform,
+  editedFaceOf,
+  FACE_CROP,
+  FACE_CROP_QUALITY,
+  FACE_CROP_SIZE,
+  FACE_VIEW,
+  faceBox,
+  type FaceCrop,
+  faceInputTransform,
+  faceInventoryKey,
+  isPlaced,
+  parseFaceCrop,
+  placeFace,
+} from "@/lib/server/face-crop";
 import { alignment, blendPng, decodePng } from "@/lib/server/frame-blend";
 import { logTiming, stopwatch } from "@/lib/server/timing";
 import { ALLOWANCE_WINDOW_MS, allowanceFrom, type SimulationAllowance } from "@/lib/simulation-allowance";
@@ -41,7 +56,7 @@ import {
   type Usage,
 } from "@/lib/server/openai";
 import { canSimulate, ensureRelevance, findScan } from "@/lib/server/product-scans";
-import { faceKey, requestPersonalizedFace } from "@/lib/server/personalized-faces";
+import { faceKey, referenceCrop, requestPersonalizedFace } from "@/lib/server/personalized-faces";
 import { findSkinProfile } from "@/lib/server/skin-profiles";
 import {
   type Correction,
@@ -685,13 +700,24 @@ export async function ensureInventory(imagePath: string, imageUrl: string): Prom
 const INVENTORY_INPUT = "w-1094,c-at_max,f-jpg,q-92";
 
 /**
+ * How Day 0 is read for planning: whole, or (face-only simulations) the face alone, cached under
+ * its own key since its boxes are fractions of the crop. `url` builds a URL for a transform.
+ */
+function inventoryRead(imagePath: string, crop: FaceCrop | null, url: (transform: string) => string) {
+  return crop ? { key: faceInventoryKey(imagePath), url: url(faceInputTransform(crop, FACE_VIEW)) } : { key: imagePath, url: url(INVENTORY_INPUT) };
+}
+
+/**
  * Reads a personalized face's inventory as soon as the face is made, while the user is still on
  * the product steps: the simulation's planning then finds it cached instead of waiting for the
  * slowest model call of the run. Best effort: planning reads it itself if this didn't.
  */
-export async function warmInventory(imagePath: string) {
+export async function warmInventory(imagePath: string, referenceImagePath: string) {
   try {
-    await ensureInventory(imagePath, signedOriginalUrl(imagePath, INVENTORY_INPUT));
+    // Read the way planning will: the face alone when the face was a face-only edit.
+    const crop = isPlaced(imagePath) ? await referenceCrop(referenceImagePath) : null;
+    const read = inventoryRead(imagePath, crop, (t) => signedOriginalUrl(imagePath, t));
+    await ensureInventory(read.key, read.url);
   } catch (err) {
     console.warn("Inventory warm-up failed; planning will read it:", err instanceof Error ? err.message : err);
   }
@@ -725,11 +751,13 @@ export async function planSimulation(simulationId: string) {
   // Without an inventory (the vision call failed) the plan falls back to general instructions.
   // The two are independent model calls (usually both cached already), so they run side by side.
   const dayZero = dayZeroOf(sim);
+  // Face-only simulations plan on the face alone, so the frame check's close-ups use the same boxes.
+  const read = inventoryRead(dayZero, await simulationCrop(sim, null), (t) => modelUrl(sim, dayZero, t));
   const timing = stopwatch("plan", { simulationId, relevanceCached: scanRow.relevance !== null && scanRow.relevanceProfileId === profile.id });
   const [scan, inventory] = await Promise.all([
     timing.stage("relevance", () => ensureRelevance(scanRow, profile, locale)),
     timing.stage("inventory", () =>
-      withRetries(() => ensureInventory(dayZero, modelUrl(sim, dayZero, INVENTORY_INPUT))).catch((err) => {
+      withRetries(() => ensureInventory(read.key, read.url)).catch((err) => {
         console.warn("Reference inventory unavailable; planning without it:", err instanceof Error ? err.message : err);
         return null;
       }),
@@ -867,30 +895,34 @@ export async function generateFrameAttempt(
   const plan: SimulationPlan = sim.plan;
   // Day 30 and 60 follow the finished Day 90 (the end of the timeline) when it exists.
   const finalPath = day === 90 ? null : await finalDayImage(sim);
-  const timing = stopwatch("frame_attempt", { simulationId, day, attempt, correction, model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize });
+  const crop = await simulationCrop(sim, finalPath);
+  const size = crop ? FACE_CROP_SIZE : sim.imageSize;
+  const quality = crop ? FACE_CROP_QUALITY : sim.imageQuality;
+  const timing = stopwatch("frame_attempt", { simulationId, day, attempt, correction, model: sim.imageModel, quality, size, faceOnly: !!crop });
   try {
     const [reference, final] = await timing.stage("reference", () =>
       Promise.all([
-        downloadImage(modelUrl(sim, dayZeroOf(sim), EDIT_INPUT)),
-        finalPath ? downloadImage(signedOriginalUrl(finalPath, EDIT_INPUT)) : Promise.resolve(null),
+        downloadImage(editInputUrl(sim, dayZeroOf(sim), crop)),
+        finalPath ? downloadImage(editInputUrl(sim, finalPath, crop)) : Promise.resolve(null),
       ]),
     );
     const request = {
       image: reference,
       guides: final ? [final] : [],
-      prompt: editPrompt(plan.days[day], plan.conservative, correction, final !== null, shareOfFinal(plan.days[day], plan.days[90])),
+      prompt: editPrompt(plan.days[day], plan.conservative, correction, final !== null, shareOfFinal(plan.days[day], plan.days[90]), !!crop),
     };
-    const result = await timing.stage("generate", () => editImage({ ...request, task: "timeline_frame", model: sim.imageModel, quality: sim.imageQuality, size: sim.imageSize }).catch((err) => {
+    const result = await timing.stage("generate", () => editImage({ ...request, task: "timeline_frame", model: sim.imageModel, quality, size }).catch((err) => {
       // A Plus model that turns the request down (a parameter it doesn't take, a renamed model)
       // must not fail the frame: the free settings are known to work, at the same size.
       const fallback = IMAGE_TIERS.free;
       if (!(err instanceof ProviderError && err.code === "rejected") || sim.imageModel === fallback.model) throw err;
       console.warn(`Image model ${sim.imageModel} rejected the edit; using ${fallback.model}:`, err.message);
-      return editImage({ ...request, ...fallback });
+      return editImage({ ...request, ...fallback, quality, size });
     }));
     // A new file per attempt: nothing is ever overwritten, least of all the reference.
+    const name = `${userFolder(sim.userId)}/simulations/${sim.id}/day-${day}-a${frame.attempts}-${attempt}`;
     const path = await timing.stage("store", () =>
-      uploadPrivateFile(`${userFolder(sim.userId)}/simulations/${sim.id}/day-${day}-a${frame.attempts}-${attempt}.png`, result.imageBase64),
+      crop ? placeFace(sim.referenceImagePath, crop, result.imageBase64, name) : uploadPrivateFile(`${name}.png`, result.imageBase64),
     );
     timing.done({ ok: true });
     return { ok: true, imagePath: path, usage: result.usage };
@@ -899,6 +931,31 @@ export async function generateFrameAttempt(
     if (err instanceof ProviderError && !err.retryable) return { ok: false, code: `provider_${err.code}` };
     throw err;
   }
+}
+
+/**
+ * The face model's crop when this simulation's frames are face-only edits (see face-crop): only
+ * while every image they're cut from has the face model photo's geometry (the photo itself, or a
+ * face put back into it), so a timeline never mixes the two kinds.
+ */
+async function simulationCrop(sim: Simulation, finalPath: string | null) {
+  if (!FACE_CROP || !hasFaceGeometry(sim) || (finalPath && !isPlaced(finalPath))) return null;
+  const [face] = await db.select({ framing: faceModels.framing }).from(faceModels).where(eq(faceModels.id, sim.faceModelId));
+  return parseFaceCrop(face?.framing);
+}
+
+/** Day 0 is the face model's photo, or a face put back into it, so the crop's box holds on it. */
+const hasFaceGeometry = (sim: Simulation) => dayZeroOf(sim) === sim.referenceImagePath || isPlaced(dayZeroOf(sim));
+
+/**
+ * Where an edit's input comes from: the whole image; or the face alone, cut from the face model's
+ * photo, or (Day 0 and Day 90 made face-only) taken from the edited face a placed image was made
+ * from, lossless and at the edit's own size, never from the placed JPEG.
+ */
+function editInputUrl(sim: Simulation, path: string, crop: FaceCrop | null) {
+  if (!crop) return modelUrl(sim, path, EDIT_INPUT);
+  if (path === sim.referenceImagePath) return modelUrl(sim, path, faceInputTransform(crop));
+  return signedOriginalUrl(editedFaceOf(path), editedFaceInputTransform(crop));
 }
 
 // Blending decodes two full PNGs pixel by pixel: hundreds of CPU-ms, while EAS Hosting's free plan
@@ -995,23 +1052,31 @@ export async function checkFrame(simulationId: string, day: GeneratedDay, imageP
   try {
     const [face] = await db.select({ framing: faceModels.framing }).from(faceModels).where(eq(faceModels.id, sim.faceModelId));
     const dayZero = dayZeroOf(sim);
-    // The face model's photo has its measured size; a personalized Day 0 has the generated size.
+    // The face model's photo, and a face put back into it, have its measured size; a whole
+    // generated image has the generated size.
     const framing = parseFaceFraming(face?.framing);
-    const dayZeroSize = dayZero === sim.referenceImagePath ? (framing && { w: framing.width, h: framing.height }) : sizeOf(sim.imageSize);
+    const sizeFor = (path: string) =>
+      path === sim.referenceImagePath || isPlaced(path) ? framing && { w: framing.width, h: framing.height } : sizeOf(sim.imageSize);
+    // A face-only frame is checked on the face alone (as it was planned, see planSimulation): both
+    // images cut the same way, and the close-ups cut from that crop, where the boxes were measured.
+    const crop = FACE_CROP && hasFaceGeometry(sim) && isPlaced(imagePath) ? parseFaceCrop(face?.framing) : null;
+    const view = crop ? faceInputTransform(crop, FACE_VIEW) : "w-1024,f-jpg,q-90";
+    const sized = (url: (t: string) => string, path: string): Sized =>
+      crop ? { url: (t) => url(`${faceBox(crop)}:${t}`), size: { w: crop.width, h: crop.height } } : { url, size: sizeFor(path) };
     const conservative = sim.plan.conservative;
-    const timing = stopwatch("frame_check", { simulationId, day });
+    const timing = stopwatch("frame_check", { simulationId, day, faceOnly: !!crop });
     const answer = await timing.stage("check", () => structuredResponse({
       name: "frame_check",
       instructions: frameCheckInstructions(),
       content: [
         { type: "input_text", text: frameCheckInput(dayPlan, finishFor(dayPlan, conservative)) },
         // Both at the same size and detail, so the two are rated on the same scale.
-        { type: "input_image", image_url: modelUrl(sim, dayZero, "w-1024,f-jpg,q-90"), detail: "high" },
-        { type: "input_image", image_url: signedOriginalUrl(imagePath, "w-1024,f-jpg,q-90"), detail: "high" },
+        { type: "input_image", image_url: modelUrl(sim, dayZero, view), detail: "high" },
+        { type: "input_image", image_url: signedOriginalUrl(imagePath, view), detail: "high" },
         ...targetCrops(
           dayPlan,
-          { url: (t) => modelUrl(sim, dayZero, t), size: dayZeroSize },
-          { url: (t) => signedOriginalUrl(imagePath, t), size: sizeOf(sim.imageSize) },
+          sized((t) => modelUrl(sim, dayZero, t), dayZero),
+          sized((t) => signedOriginalUrl(imagePath, t), imagePath),
         ),
       ],
       schema: FRAME_CHECK_SCHEMA,

@@ -232,6 +232,16 @@ export function summariesInput(profile: ProfileConcern[], plan: SimulationPlan) 
 const PRESERVE =
   "Keep everything else as in the input photo: the same person and identity, face shape and bone structure, eyes, eyebrows, nose, lips, teeth, jawline, ears, hairline and hairstyle, natural skin tone and undertone, facial expression, head pose and angle, camera distance and framing, lighting direction and color, background, clothing and overall composition.";
 
+/**
+ * A face-only input (see face-crop): the bare face on plain cream, put back into the original
+ * photo afterwards. Its edge must still meet that photo's skin, so light and color can't move.
+ */
+const FACE_ONLY =
+  "The input is a tight crop of one face from a studio portrait: the face from just above the hairline to just under the chin, with a thin margin of hair along the top and sides and the front edge of the ears, on a plain cream surround (the rest of the hair, the neck and the background were cut away). After editing, this crop is placed back into the original photo exactly where it was, so its edges must still match the rest of that photo.";
+
+const PRESERVE_FACE_ONLY =
+  "Keep everything else exactly as in the input: the same person and identity, face shape and bone structure, eyes, eyebrows, nose, lips, jawline, facial expression, and the face's exact outline, size and position in the frame. The strands of hair, the hairline and the edges of the ears and neck at the border stay exactly as they are, pixel for pixel. The cream surround stays plain cream: add no hair, ears, neck, clothing or background, and do not extend, crop, move or resize anything. Keep the photo's lighting exactly as in the input: the same light direction, exposure, contrast, white balance and color temperature, and the same natural skin tone and undertone, especially near the hairline and along the outline of the face; do not lighten, darken, warm or cool the face as a whole. Only the skin's own surface may change, as the listed concerns require (for example duller, drier, oilier, redder or clearer skin), never the light falling on it.";
+
 const REALISM =
   "Keep the result photographic and believable: natural skin texture with visible pores, fine lines, peach fuzz and small imperfections remain. No airbrushing, no beauty filter, no porcelain or plastic skin, no makeup, no lightening or darkening of the skin tone, no sharpening or change in image quality.";
 
@@ -301,13 +311,22 @@ const BETWEEN_FINAL = (day: number, share: number | null) =>
  * The edit prompt for one day: built only from that day's plan, applied to the untouched Day 0
  * photo. `correction` explains what the previous attempt got wrong. With `withFinal` (Day 30 and
  * 60, made after Day 90), image 2 is Day 90 and the day must stay between the two, at about
- * `shareOfFinal` of the way (see shareOfFinal).
+ * `shareOfFinal` of the way (see shareOfFinal). With `faceOnly`, the input (and image 2) is the
+ * bare face (see face-crop).
  */
-export function editPrompt(plan: DayPlan, conservative: boolean, correction: Correction | null, withFinal = false, shareOfFinal: number | null = null) {
+export function editPrompt(
+  plan: DayPlan,
+  conservative: boolean,
+  correction: Correction | null,
+  withFinal = false,
+  shareOfFinal: number | null = null,
+  faceOnly = false,
+) {
   const finish = finishFor(plan, conservative);
   const lines = [
-    `Skin retouching task. Edit this real-looking portrait to show a hypothetical "Day ${plan.day}" of a skincare routine that is working: the same person after ${plan.day} days of using the product, with the skin concerns listed below visibly improved. The improvement is the purpose of this edit; change only those concerns, only in the named areas${finish ? ", plus the overall finish described below" : ""}.`,
+    `Skin retouching task. Edit this real-looking ${faceOnly ? "face" : "portrait"} to show a hypothetical "Day ${plan.day}" of a skincare routine that is working: the same person after ${plan.day} days of using the product, with the skin concerns listed below visibly improved. The improvement is the purpose of this edit; change only those concerns, only in the named areas${finish ? ", plus the overall finish described below" : ""}.`,
   ];
+  if (faceOnly) lines.push(FACE_ONLY);
   if (plan.changes.length > 0) {
     lines.push("Improvements to make:");
     for (const c of plan.changes) lines.push(`- ${c.instruction}`);
@@ -326,7 +345,7 @@ export function editPrompt(plan: DayPlan, conservative: boolean, correction: Cor
     lines.push(`Leave these exactly as they are, at the same intensity: ${plan.unchanged.map(concernLooks).join("; ")}.`);
   }
   if (withFinal && plan.changes.length > 0) lines.push(BETWEEN_FINAL(plan.day, shareOfFinal));
-  lines.push(PRESERVE, finish ? REALISM_FINISHED : REALISM);
+  lines.push(faceOnly ? PRESERVE_FACE_ONLY : PRESERVE, finish ? REALISM_FINISHED : REALISM);
   if (correction) lines.push(correction === "too_much" && finish ? TOO_MUCH_FINISHED : CORRECTIONS[correction]);
   if (correction === "too_much" && withFinal) {
     lines.push("The previous attempt also looked clearer than image 2 (Day 90): keep every area between the input and image 2.");
@@ -362,11 +381,13 @@ const DAY_ZERO_CORRECTIONS: Record<DayZeroCorrection, string> = {
 /**
  * The edit that turns the face model into the user's Day 0: their confirmed profile (concern,
  * severity, areas, look) rendered realistically on the model's skin. The same face, framing and
- * light, so the timeline then starts from skin that looks like what they described.
+ * light, so the timeline then starts from skin that looks like what they described. With
+ * `faceOnly`, the input is the bare face (see face-crop).
  */
-export function dayZeroPrompt(profile: ProfileConcern[], correction: DayZeroCorrection | null) {
+export function dayZeroPrompt(profile: ProfileConcern[], correction: DayZeroCorrection | null, faceOnly = false) {
   const lines = [
-    "Edit this studio portrait so the person's skin shows the cosmetic skin concerns listed below, as a real person described their own skin. This photo becomes the starting point (\"Day 0\") of a skincare visualization.",
+    `Edit this ${faceOnly ? "face" : "studio portrait"} so the person's skin shows the cosmetic skin concerns listed below, as a real person described their own skin. This photo becomes the starting point ("Day 0") of a skincare visualization.`,
+    ...(faceOnly ? [FACE_ONLY] : []),
     "Render each concern only in its named areas, at its stated intensity, exactly as it looks on real skin in an unretouched photograph.",
     "Concerns:",
   ];
@@ -378,7 +399,7 @@ export function dayZeroPrompt(profile: ProfileConcern[], correction: DayZeroCorr
   }
   lines.push(
     "Skin concerns that are not in this list and are prominent in the photo (blemishes, spots, shine, redness) are toned down to a natural, healthy-looking level, so the skin matches only the description. Natural freckles, moles and beauty marks are part of the person, not concerns: keep them exactly as they are. Keep natural pores and texture everywhere.",
-    PRESERVE,
+    faceOnly ? PRESERVE_FACE_ONLY : PRESERVE,
     "Keep the result photographic and believable: natural skin texture with visible pores and fine detail. No illustration look, no makeup, no beauty filter, no lightening or darkening of the overall skin tone, no change in image quality.",
   );
   if (correction) lines.push(DAY_ZERO_CORRECTIONS[correction]);

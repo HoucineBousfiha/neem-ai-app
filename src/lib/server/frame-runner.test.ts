@@ -146,6 +146,12 @@ describe("runDayZero", () => {
     assert.deepEqual(log, ["generate:1:null", "check:a.png", "generate:2:too_subtle", "check:b.png", "settle:a.png"]);
   });
 
+  it("keeps an edit that shows enough of the concerns, without another paid edit", async () => {
+    const { d, log } = dayZeroDeps([image("a.png"), image("b.png")], [{ identityOk: true, coverage: 0.8 }]);
+    assert.equal(await runDayZero(d, 2), "personalized");
+    assert.deepEqual(log, ["generate:1:null", "check:a.png", "settle:a.png"]);
+  });
+
   it("falls back to the face model's photo when no edit kept the person", async () => {
     const { d, log } = dayZeroDeps([image("a.png"), image("b.png")], [{ identityOk: false, coverage: 1 }, { identityOk: false, coverage: 1 }]);
     assert.equal(await runDayZero(d, 2), "original");
