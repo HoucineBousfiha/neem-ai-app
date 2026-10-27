@@ -62,6 +62,15 @@ describe("editPrompt", () => {
     assert.match(prompt, /Leave these exactly as they are.*redness/s);
   });
 
+  it("on a face-only input, keeps the light and the outline and adds nothing around the face", () => {
+    const prompt = editPrompt(plan.days[90], false, null, false, null, true);
+    for (const phrase of ["tight crop of one face", "placed back into the original photo", "thin margin of hair", "hairline and the edges of the ears", "stays plain cream", "white balance", "near the hairline"]) {
+      assert.ok(prompt.includes(phrase), phrase);
+    }
+    assert.ok(!prompt.includes("hairstyle"));
+    assert.ok(!editPrompt(plan.days[90], false, null).includes("tight crop"));
+  });
+
   it("names concrete features and counts when the reference inventory is known", () => {
     const prompt = editPrompt(concretePlan.days[90], false, null);
     assert.match(prompt, /small red papules on the central forehead \(forehead\): about 8 today\. Remove the \d most noticeable of them completely/);
@@ -209,6 +218,15 @@ describe("personalized Day 0", () => {
     assert.match(prompt, /same person/);
     assert.doesNotMatch(prompt, /Important:/);
     assert.match(dayZeroPrompt(profile, "too_subtle"), /too faint/);
+  });
+
+  it("on a face-only input, says it is the bare face and keeps its light for the way back", () => {
+    const prompt = dayZeroPrompt(profile, null, true);
+    assert.match(prompt, /^Edit this face so/);
+    assert.match(prompt, /tight crop of one face/);
+    assert.match(prompt, /do not lighten, darken, warm or cool the face/);
+    assert.match(prompt, /small red bumps\) on the cheeks/);
+    assert.doesNotMatch(dayZeroPrompt(profile, null), /tight crop/);
   });
 
   it("is ok only when the person is kept and every concern shows at its severity", () => {

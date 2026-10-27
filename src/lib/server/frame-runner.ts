@@ -98,9 +98,17 @@ export type DayZeroDeps = {
 };
 
 /**
+ * Share of the profile's concerns a Day 0 must show to be kept without another edit: one faint
+ * concern out of four or more doesn't pay for a second ~40 s edit. Measured on face-only runs:
+ * the retry for one faint concern (dryness 10 of 15, dullness 20 of 30) came back no better or
+ * still faint, and doubled the wait.
+ */
+export const DAY_ZERO_ENOUGH = 0.75;
+
+/**
  * Makes the user's Day 0 with at most `attempts` paid edits: the first one that keeps the person
- * and shows every concern is used; otherwise it is made again with a correction, and the attempt
- * that kept the person and showed the most is used. If none kept the person, or the provider is
+ * and shows enough of the concerns (DAY_ZERO_ENOUGH) is used; otherwise it is made again with a
+ * correction, and the attempt that kept the person and showed the most is used. If none kept the person, or the provider is
  * down, Day 0 stays the face model's own photo, so the simulation still runs.
  */
 export async function runDayZero(deps: DayZeroDeps, attempts: number): Promise<"personalized" | "original"> {
@@ -124,7 +132,7 @@ export async function runDayZero(deps: DayZeroDeps, attempts: number): Promise<"
         continue;
       }
       if (!best || verdict.coverage > best.coverage) best = { imagePath: outcome.imagePath, coverage: verdict.coverage, check: verdict.check };
-      if (verdict.coverage === 1) break;
+      if (verdict.coverage >= DAY_ZERO_ENOUGH) break;
       correction = "too_subtle";
     }
   } catch (err) {

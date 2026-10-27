@@ -7,9 +7,9 @@ import {
   checkPersonalized,
   claimPersonalizedFace,
   failPersonalizedFace,
+  findPersonalizedFace,
   generatePersonalizedAttempt,
   PERSONALIZE_ATTEMPTS,
-  personalizedImagePath,
   settlePersonalizedFace,
 } from "@/lib/server/personalized-faces";
 
@@ -62,8 +62,8 @@ export const personalizeFace = inngest.createFunction(
     // The simulation plans from this face: read what it shows now, while the user scans the product.
     if (outcome === "personalized") {
       await step.run("warm-inventory", async () => {
-        const imagePath = await personalizedImagePath(faceId);
-        if (imagePath) await warmInventory(imagePath);
+        const face = await findPersonalizedFace(faceId);
+        if (face?.status === "ready" && face.imagePath) await warmInventory(face.imagePath, face.referenceImagePath);
       });
     }
     return { faceId, outcome };

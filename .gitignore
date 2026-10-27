@@ -43,3 +43,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Face crop builder (scripts/face-crop/build_crop.py): local venv and downloaded models
+scripts/face-crop/.venv/
+scripts/face-crop/models/
