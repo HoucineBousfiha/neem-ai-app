@@ -4,8 +4,15 @@ import { router, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeOut } from "react-native-reanimated";
+import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, {
+  FadeOut,
+  type SharedValue,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColorScheme } from "nativewind";
 
@@ -66,6 +73,31 @@ export default function Home() {
   const revealed = useSplashDone();
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
+  // The sticky bar (quick return): hidden at the top, where the page's own search shows. Past that
+  // search it hides while the visitor reads down and slides back as soon as they scroll up.
+  const searchBottom = useSharedValue(Number.MAX_SAFE_INTEGER);
+  const barShown = useSharedValue(0);
+  const lastY = useSharedValue(0);
+  const travel = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    const maxY = Math.max(0, event.contentSize.height - event.layoutMeasurement.height);
+    // Ignore the rubber band at both ends, so a bounce doesn't read as a change of direction.
+    const y = Math.min(Math.max(event.contentOffset.y, 0), maxY);
+    const dy = y - lastY.value;
+    lastY.value = y;
+    if (dy === 0) return;
+    // Distance travelled in the current direction; turning around starts it again.
+    travel.value = Math.sign(dy) === Math.sign(travel.value) ? travel.value + dy : dy;
+    let target = barShown.value;
+    if (y < searchBottom.value - insets.top) target = 0;
+    else if (travel.value > 24) target = 0;
+    else if (travel.value < -12) target = 1;
+    if (target !== barShown.value) barShown.value = target;
+  });
+  const searchAt = useRef({ group: 0, field: 0 });
+  const measureSearch = () => {
+    searchBottom.set(searchAt.current.group + searchAt.current.field);
+  };
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   // Closing the Neem Plus banner is remembered: it doesn't come back on the next launch.
@@ -114,9 +146,11 @@ export default function Home() {
     <View className="flex-1 bg-canvas">
       <PageBackdrop />
       {revealed && (
-        <ScrollView
+        <Animated.ScrollView
           ref={scrollRef}
           className="flex-1"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           directionalLockEnabled
           contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabBarSpace + 24 }}
           showsVerticalScrollIndicator={false}
@@ -133,7 +167,13 @@ export default function Home() {
             {isSignedIn && <NotificationsButton />}
           </Animated.View>
 
-          <View className="mt-4 px-4">
+          <View
+            className="mt-4 px-4"
+            onLayout={(event) => {
+              searchAt.current.group = event.nativeEvent.layout.y;
+              measureSearch();
+            }}
+          >
             <Animated.View entering={motion.rise(60)}>
               <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[17px] leading-[22px] text-foreground">
                 {greeting}
@@ -149,7 +189,14 @@ export default function Home() {
               </Text>
             </Animated.View>
 
-            <Animated.View entering={motion.rise(180)} className="mt-3.5">
+            <Animated.View
+              entering={motion.rise(180)}
+              className="mt-3.5"
+              onLayout={(event) => {
+                searchAt.current.field = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+                measureSearch();
+              }}
+            >
               <SearchField label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
             </Animated.View>
 
@@ -224,9 +271,44 @@ export default function Home() {
               {demoNew.map((product) => card(product, gridCard))}
             </View>
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       )}
+      {revealed && <StickyBar shown={barShown} signedIn={isSignedIn === true} />}
     </View>
+  );
+}
+
+const BAR_HEIGHT = 60;
+
+/**
+ * Home's sticky bar: full-bleed glass under the status bar with the Neem mark, a compact search and
+ * the bell. `shown` (0 or 1) is driven by the scroll; the bar slides down from above the screen.
+ */
+function StickyBar({ shown, signedIn }: { shown: SharedValue<number>; signedIn: boolean }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const hiddenY = -(BAR_HEIGHT + insets.top + 16);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: withTiming(shown.value ? 0 : hiddenY, { duration: shown.value ? 260 : 200 }) }],
+  }));
+  return (
+    <Animated.View
+      className="absolute start-0 end-0 top-0"
+      style={[{ paddingTop: insets.top, height: BAR_HEIGHT + insets.top }, style]}
+    >
+      <GlassSurface radius={0} style={[StyleSheet.absoluteFill, { start: -1, end: -1 }]} />
+      <View pointerEvents="none" className="absolute bottom-0 start-0 end-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+      <View className="flex-1 flex-row items-center gap-3 px-4">
+        <View accessible accessibilityLabel="Neem">
+          <NeemMark size={28} />
+        </View>
+        <View className="flex-1">
+          <SearchField compact label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
+        </View>
+        {signedIn && <NotificationsButton plain />}
+      </View>
+    </Animated.View>
   );
 }
 
@@ -319,18 +401,32 @@ function BrandChip({ name, onPress }: { name: string; onPress: () => void }) {
 }
 
 /** The bell at the header's end, on round Liquid Glass, with a red light while notifications are unread. */
-function NotificationsButton() {
+/** The bell with its unread dot. `plain` drops the glass, for the sticky bar (no glass on glass). */
+function NotificationsButton({ plain = false }: { plain?: boolean }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { unread } = useInbox();
+  const label = unread > 0 ? t("market.home.notificationsUnread", { count: unread }) : t("market.home.notifications");
   return (
     <View>
-      <GlassIconButton
-        icon={{ ios: "bell", android: "notifications" }}
-        label={unread > 0 ? t("market.home.notificationsUnread", { count: unread }) : t("market.home.notifications")}
-        size={44}
-        onPress={() => router.push("/notifications")}
-      />
+      {plain ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          hitSlop={8}
+          onPress={() => router.push("/notifications")}
+          className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
+        >
+          <SymbolView name={{ ios: "bell", android: "notifications" }} size={22} tintColor={colors.heading} />
+        </Pressable>
+      ) : (
+        <GlassIconButton
+          icon={{ ios: "bell", android: "notifications" }}
+          label={label}
+          size={44}
+          onPress={() => router.push("/notifications")}
+        />
+      )}
       {unread > 0 && (
         <View
           pointerEvents="none"
@@ -343,17 +439,29 @@ function NotificationsButton() {
 }
 
 /** Looks like a search field; opens Explore, where the search happens. */
-function SearchField({ label, onPress }: { label: string; onPress: () => void }) {
+function SearchField({ label, onPress, compact = false }: { label: string; onPress: () => void; compact?: boolean }) {
   const colors = useThemeColors();
   return (
     <Pressable accessibilityRole="search" accessibilityLabel={label} onPress={onPress}>
       {({ pressed }) => (
-        <GlassSurface radius={999} className="h-[54px] flex-row items-center gap-3 px-5" style={{ opacity: pressed ? 0.85 : 1 }}>
-          <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={20} weight="medium" tintColor={colors.foreground} />
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[16px] text-foreground-muted">
+        <View
+          className={`flex-row items-center rounded-full border ${compact ? "h-11 gap-2.5 px-4" : "h-[52px] gap-3 px-5"}`}
+          style={{
+            opacity: pressed ? 0.85 : 1,
+            backgroundColor: colors.searchField,
+            borderColor: colors.searchFieldEdge,
+            boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, spreadDistance: -6, color: colors.glassShadow }],
+          }}
+        >
+          <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={compact ? 18 : 20} weight="semibold" tintColor={colors.heading} />
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            className={`flex-1 text-left font-sans text-foreground-muted ${compact ? "text-[15px]" : "text-[16px]"}`}
+          >
             {label}
           </Text>
-        </GlassSurface>
+        </View>
       )}
     </Pressable>
   );

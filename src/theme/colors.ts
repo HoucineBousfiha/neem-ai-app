@@ -27,6 +27,9 @@ const light = {
   // Marketplace product card (design/Home-page-new-vision.png).
   marketCard: "#FBF9F4",
   marketCardEdge: "rgba(15, 81, 50, 0.08)",
+  // The search field on Home: solid, with a rim that holds its shape on the cream page.
+  searchField: "#FFFFFF",
+  searchFieldEdge: "rgba(15, 81, 50, 0.16)",
   marketBadge: "#DCEAD5",
   marketSoftButton: "#EFEADB",
   marketAdd: "#1F4A33",
@@ -175,6 +178,8 @@ const dark: ThemeColors = {
   plusBanner: "#1B2820",
   marketCard: "#151E19",
   marketCardEdge: "rgba(255, 255, 255, 0.08)",
+  searchField: "#18231D",
+  searchFieldEdge: "rgba(143, 184, 152, 0.28)",
   marketBadge: "#22402E",
   marketSoftButton: "#232D27",
   marketAdd: "#2C744E",
