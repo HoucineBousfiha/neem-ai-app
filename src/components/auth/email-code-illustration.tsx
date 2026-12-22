@@ -12,7 +12,7 @@ import Animated, {
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import { keyframes } from "@/components/brand/neem-loader";
-import { BACK_FORM, FORM, FRONT_FORM, LEAF } from "@/components/brand/neem-mark";
+import { BACK_FORM, FORM, FRONT_FORM, LEAF } from "@/components/brand/legacy-symbol";
 import { type ThemeColors, useThemeColors } from "@/theme/colors";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);

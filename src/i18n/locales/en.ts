@@ -1453,7 +1453,7 @@ const en = {
     title: "My routine",
   },
   welcome: {
-    tagline: "AI SKINCARE SIMULATOR",
+    tagline: "SKINCARE MARKETPLACE",
     headline: "Real results.\nPreviewed with AI.",
     subtitle:
       "Choose a face, define your skin concerns, scan a product and see the possible results over time.",

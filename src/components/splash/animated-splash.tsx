@@ -18,7 +18,7 @@ SplashScreen.setOptions({ fade: true, duration: 250 });
 // The video streams from ImageKit on the first launch and plays from the device cache after that.
 // Once the app is ready, wait at most this long for its first frame, then skip it.
 const FIRST_FRAME_BUDGET_MS = 1200;
-// Ceiling on playback (the video is 2.6 s), in case it stalls on a slow network.
+// Ceiling on playback (the video is 2.75 s), in case it stalls on a slow network.
 const PLAYBACK_LIMIT_MS = 4000;
 const FADE_MS = 320;
 

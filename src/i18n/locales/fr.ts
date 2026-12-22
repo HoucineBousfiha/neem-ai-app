@@ -1452,7 +1452,7 @@ const fr: Translation = {
     title: "Ma routine",
   },
   welcome: {
-    tagline: "SIMULATEUR DE SOINS PAR IA",
+    tagline: "MARKETPLACE DE SOINS",
     headline: "De vrais résultats.\nVisualisés par l’IA.",
     subtitle:
       "Choisissez un visage, décrivez votre peau, scannez un produit et voyez les résultats possibles au fil du temps.",

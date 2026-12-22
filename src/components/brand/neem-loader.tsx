@@ -16,7 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, G, Path } from "react-native-svg";
 
-import { BACK_FORM, FORM, FRONT_FORM, LEAF, VEIN } from "@/components/brand/neem-mark";
+import { BACK_FORM, FORM, FRONT_FORM, LEAF, VEIN } from "@/components/brand/legacy-symbol";
 import { type ThemeColors, useThemeColors } from "@/theme/colors";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
