@@ -42,13 +42,15 @@ import { useMotion } from "@/theme/motion";
 export default function ProfileTab() {
   const { t } = useTranslation();
   const motion = useMotion();
-  const { state, retry } = useAccount();
+  const { state, retry, refresh } = useAccount();
+  // A failed account load starts over; a loaded one is read again in place.
+  const pullToRefresh = useCallback(async () => (state.status === "error" ? retry() : refresh()), [state.status, retry, refresh]);
   const [appearance, setAppearance] = useAppearanceSetting();
   const language = useAccountLanguage();
   const signedOut = state.status === "signed-out";
 
   return (
-    <TabScreen title={t("market.profile.title")} trailing={<AboutMenu />}>
+    <TabScreen title={t("market.profile.title")} trailing={<AboutMenu />} onRefresh={pullToRefresh}>
       {signedOut && (
         <Animated.View entering={motion.rise(100)}>
           <GuestCard />

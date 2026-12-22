@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,11 +9,13 @@ import { Cascade } from "@/components/motion/cascade";
 import { useAccount } from "@/lib/account";
 import { useMotion } from "@/theme/motion";
 import { PageBackdrop } from "@/components/page/page-backdrop";
+import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 
 /**
  * Frame for pages pushed from the menu or the avatar: the leaf backdrop, a glass back button, a
  * Playfair title with an optional subtitle, scrolling content and an optional fixed footer
  * (e.g. the Save button) and an optional control beside the back button. The title rises in and the page's blocks cascade in after it.
+ * With `onRefresh`, the page can be pulled to refresh (useNeemRefresh).
  */
 export function Subpage({
   title,
@@ -21,6 +23,7 @@ export function Subpage({
   backLabel,
   trailing,
   footer,
+  onRefresh,
   children,
 }: {
   title: string;
@@ -29,11 +32,14 @@ export function Subpage({
   /** A control at the end of the back button's row (e.g. the profile's Demo button). */
   trailing?: ReactNode;
   footer?: ReactNode;
+  /** Pull to refresh: reloads what the page shows. */
+  onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const { state: account } = useAccount();
   const motion = useMotion();
+  const { pull, refreshing, onScroll, refreshControl } = useNeemRefresh(onRefresh);
 
   // Restored as the only screen (after a restart, or from a link) there is nothing to go back to:
   // go to where this account belongs instead.
@@ -58,11 +64,16 @@ export function Subpage({
         {trailing}
       </View>
 
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        refreshControl={refreshControl}
         contentContainerClassName="px-6"
         contentContainerStyle={{ paddingBottom: footer ? 24 : insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* In the space above the title (its top margin). */}
+        {onRefresh && <PullIndicator pull={pull} refreshing={refreshing} center={12} />}
         <Animated.View entering={motion.rise(40, 18)}>
           <Text
             accessibilityRole="header"
@@ -82,7 +93,7 @@ export function Subpage({
         <Cascade delay={180} step={80}>
           {children}
         </Cascade>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {footer && (
         <Animated.View entering={motion.rise(320)} className="px-6 pt-2" style={{ paddingBottom: insets.bottom + 12 }}>

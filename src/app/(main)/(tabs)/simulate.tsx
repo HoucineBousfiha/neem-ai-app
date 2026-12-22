@@ -23,13 +23,13 @@ export default function Simulate() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const motion = useMotion();
-  const { state } = useAccount();
+  const { state, refresh } = useAccount();
   const requireAccount = useRequireAccount();
   const startSimulation = useStartSimulation();
   const freeCredit = state.status === "ready" && state.account.freeSimulation;
 
   return (
-    <TabScreen title={t("market.simulate.title")} subtitle={t("market.simulate.subtitle")}>
+    <TabScreen title={t("market.simulate.title")} subtitle={t("market.simulate.subtitle")} onRefresh={refresh}>
       <Animated.View entering={motion.rise(100)} className="mt-7">
         <GlassSurface radius={26} className="px-5 pb-5 pt-5">
           <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/25 dark:bg-accent/40">

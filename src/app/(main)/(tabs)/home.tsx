@@ -2,7 +2,7 @@ import { Image } from "@/components/app-image";
 import { useUser } from "@clerk/expo";
 import { router, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -28,7 +28,8 @@ import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useSplashDone } from "@/components/splash/animated-splash";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { DEMO_CITY, type DemoProduct, demoBrands, demoDeals, demoNew, demoPopular, demoShops, shopById } from "@/lib/demo/marketplace-demo";
-import { useMarketplaceMeta } from "@/lib/marketplace-meta";
+import { useAccount } from "@/lib/account";
+import { useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useInbox } from "@/lib/notifications/inbox";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
@@ -40,6 +41,7 @@ import { isMarketLocale, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion, usePressScale } from "@/theme/motion";
 import { PageBackdrop } from "@/components/page/page-backdrop";
+import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 
 const GUTTER = 16;
 const GAP = 12;
@@ -73,6 +75,19 @@ export default function Home() {
   const revealed = useSplashDone();
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
+  // Pull to refresh: the cities and categories, the account and the inbox (the product sections are
+  // demo data for now). The header row stays put while the page below is pulled down, and the Neem
+  // mark lights up in the space that opens under it.
+  const refreshMeta = useRefreshMarketplaceMeta();
+  const { refresh: refreshAccount } = useAccount();
+  const { reload: reloadInbox } = useInbox();
+  const refreshHome = useCallback(
+    () => Promise.all([refreshMeta(), refreshAccount(), isSignedIn ? reloadInbox() : null]),
+    [refreshMeta, refreshAccount, reloadInbox, isSignedIn],
+  );
+  const { pull, refreshing, refreshControl } = useNeemRefresh(refreshHome);
+  const pinned = useAnimatedStyle(() => ({ transform: [{ translateY: -pull.value }] }));
+  const [headerBottom, setHeaderBottom] = useState(0);
   // The sticky bar (quick return): hidden at the top, where the page's own search shows. Past that
   // search it hides while the visitor reads down and slides back as soon as they scroll up.
   const searchBottom = useSharedValue(Number.MAX_SAFE_INTEGER);
@@ -80,6 +95,7 @@ export default function Home() {
   const lastY = useSharedValue(0);
   const travel = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
+    pull.set(Math.max(0, -event.contentOffset.y));
     const maxY = Math.max(0, event.contentSize.height - event.layoutMeasurement.height);
     // Ignore the rubber band at both ends, so a bounce doesn't read as a change of direction.
     const y = Math.min(Math.max(event.contentOffset.y, 0), maxY);
@@ -152,20 +168,27 @@ export default function Home() {
           onScroll={onScroll}
           scrollEventThrottle={16}
           directionalLockEnabled
+          refreshControl={refreshControl}
           contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabBarSpace + 24 }}
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View entering={motion.fadeIn} className="flex-row items-center gap-3 px-4">
-            {/* The lockup never mirrors: mark, then wordmark, in every language. */}
-            <View className="flex-1 flex-row items-center gap-2.5" style={{ direction: "ltr" }} accessibilityRole="header" accessibilityLabel="Neem">
-              <NeemMark size={34} />
-              <Text maxFontSizeMultiplier={1} className="font-display text-[24px] leading-[30px] tracking-[1.5px] text-wordmark">
-                NEEM
-              </Text>
-            </View>
-            <CityChip city={pickLocalized(DEMO_CITY, locale)} onPress={() => router.navigate("/explore")} />
-            {isSignedIn && <NotificationsButton />}
+          <Animated.View
+            style={[{ zIndex: 1 }, pinned]}
+            onLayout={(event) => setHeaderBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}
+          >
+            <Animated.View entering={motion.fadeIn} className="flex-row items-center gap-3 px-4">
+              {/* The lockup never mirrors: mark, then wordmark, in every language. */}
+              <View className="flex-1 flex-row items-center gap-2.5" style={{ direction: "ltr" }} accessibilityRole="header" accessibilityLabel="Neem">
+                <NeemMark size={34} />
+                <Text maxFontSizeMultiplier={1} className="font-display text-[24px] leading-[30px] tracking-[1.5px] text-wordmark">
+                  NEEM
+                </Text>
+              </View>
+              <CityChip city={pickLocalized(DEMO_CITY, locale)} onPress={() => router.navigate("/explore")} />
+              {isSignedIn && <NotificationsButton />}
+            </Animated.View>
           </Animated.View>
+          <PullIndicator pull={pull} refreshing={refreshing} center={headerBottom + 8} />
 
           <View
             className="mt-4 px-4"
