@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { NeemLoader } from "@/components/brand/neem-loader";
 import { NeemMark } from "@/components/brand/neem-mark";
 import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -16,7 +17,6 @@ import { LogOutButton } from "@/components/menu/log-out-button";
 import { SimulationAllowanceMeter } from "@/components/profile/simulation-allowance-meter";
 import { UserAvatar } from "@/components/profile/user-avatar";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
-import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
@@ -54,7 +54,7 @@ export default function ProfileTab() {
           <GuestCard />
         </Animated.View>
       )}
-      {state.status === "loading" && <AccountSkeleton />}
+      {state.status === "loading" && <AccountLoading />}
       {state.status === "error" && (
         <View className="mt-6">
           <ErrorState body={t("market.profile.accountError")} onRetry={retry} />
@@ -266,13 +266,22 @@ function NotificationRow() {
   );
 }
 
-/** A signed-in account still loading: its rows' shapes. */
-function AccountSkeleton() {
+/**
+ * A signed-in account still loading: the Neem loader, in the space the account card and the Plus
+ * card will take (so nothing below moves when they arrive).
+ */
+function AccountLoading() {
   const { t } = useTranslation();
+  const motion = useMotion();
   return (
-    <SkeletonGroup label={t("simulationFlow.loading")} className="mt-6 gap-3">
-      <Skeleton height={74} radius={24} />
-      <Skeleton height={140} radius={24} />
-    </SkeletonGroup>
+    <Animated.View
+      entering={motion.fadeIn}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t("simulationFlow.loading")}
+      className="mt-6 h-[226px] items-center justify-center"
+    >
+      <NeemLoader size={180} />
+    </Animated.View>
   );
 }
