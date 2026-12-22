@@ -131,53 +131,73 @@ export function ProductCard({
           ) : null}
         </View>
 
-        <View className="mt-2.5 flex-row gap-2">
+        {/* Simulate keeps its word and the room; Add is a round cart at the end (a checkmark once added). */}
+        <View className="mt-2.5 flex-row items-center gap-2">
           {product.simulatable ? (
-            <CardButton label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={onSimulate} />
-          ) : null}
-          <CardButton
-            solid
-            label={added ? t("market.card.added") : t("market.card.add")}
-            icon={added ? { ios: "checkmark", android: "check" } : { ios: "cart", android: "shopping_cart" }}
-            onPress={onAdd}
-          />
+            <>
+              <CardButton label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={onSimulate} />
+              <CardButton
+                solid
+                iconOnly
+                label={added ? t("market.card.added") : t("market.card.add")}
+                icon={added ? { ios: "checkmark", android: "check" } : { ios: "cart.badge.plus", android: "add_shopping_cart" }}
+                onPress={onAdd}
+              />
+            </>
+          ) : (
+            <CardButton
+              solid
+              label={added ? t("market.card.added") : t("market.card.addToCart")}
+              icon={added ? { ios: "checkmark", android: "check" } : { ios: "cart", android: "shopping_cart" }}
+              onPress={onAdd}
+            />
+          )}
         </View>
       </View>
     </View>
   );
 }
 
-/** Small capsule inside a card: light glass for Simulate, solid forest for Add (the card's main action). */
+/**
+ * A capsule inside a card: soft beige for Simulate, solid forest for Add (the card's main action).
+ * `iconOnly` makes a round button the size of the capsule's height, for Add next to Simulate.
+ */
 function CardButton({
   label,
   icon,
   solid = false,
+  iconOnly = false,
   onPress,
 }: {
   label: string;
   icon: React.ComponentProps<typeof SymbolView>["name"];
   solid?: boolean;
+  iconOnly?: boolean;
   onPress: () => void;
 }) {
   const colors = useThemeColors();
-  const press = usePressScale(0.95);
+  const press = usePressScale(0.94);
+  const ink = solid ? colors.onBrand : colors.heading;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      hitSlop={iconOnly ? 4 : 0}
       onPress={onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      className="flex-1"
+      className={iconOnly ? undefined : "flex-1"}
     >
       <Animated.View
         style={[press.style, { backgroundColor: solid ? colors.marketAdd : colors.marketSoftButton }]}
-        className="h-9 flex-row items-center justify-center gap-1.5 rounded-full px-2"
+        className={`h-9 flex-row items-center justify-center rounded-full ${iconOnly ? "w-9" : "gap-1.5 px-3"}`}
       >
-        <SymbolView name={icon} size={13} weight="medium" tintColor={solid ? colors.onBrand : colors.heading} />
-        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className={`font-sans-medium text-[13px] ${solid ? "text-on-brand" : "text-heading"}`}>
-          {label}
-        </Text>
+        <SymbolView name={icon} size={iconOnly ? 15 : 13} weight="medium" tintColor={ink} />
+        {iconOnly ? null : (
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className={`font-sans-medium text-[13px] ${solid ? "text-on-brand" : "text-heading"}`}>
+            {label}
+          </Text>
+        )}
       </Animated.View>
     </Pressable>
   );

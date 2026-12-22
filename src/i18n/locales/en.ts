@@ -1404,6 +1404,7 @@ const en = {
       aiSimulate: "AI Simulate",
       simulate: "Simulate",
       add: "Add",
+      addToCart: "Add to cart",
       added: "Added",
       favourite: "Save to favourites",
       unfavourite: "Remove from favourites",

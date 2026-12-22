@@ -1403,6 +1403,7 @@ const fr: Translation = {
       aiSimulate: "Simulation IA",
       simulate: "Simuler",
       add: "Ajouter",
+      addToCart: "Ajouter au panier",
       added: "Ajouté",
       favourite: "Ajouter aux favoris",
       unfavourite: "Retirer des favoris",

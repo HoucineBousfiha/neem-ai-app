@@ -1403,6 +1403,7 @@ const ar: Translation = {
       aiSimulate: "محاكاة ذكية",
       simulate: "محاكاة",
       add: "أضف",
+      addToCart: "أضف إلى السلة",
       added: "أُضيف",
       favourite: "أضف إلى المفضلة",
       unfavourite: "أزل من المفضلة",
