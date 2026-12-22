@@ -97,6 +97,7 @@ export default function NotificationsScreen() {
 
   return (
     <Subpage
+      onRefresh={reload}
       title={t("inbox.title")}
       subtitle={t("inbox.subtitle")}
       backLabel={t("assistant.back")}

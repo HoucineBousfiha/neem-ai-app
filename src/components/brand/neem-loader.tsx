@@ -32,7 +32,7 @@ const BAR_REDUCED_MS = 3200;
 const MARK = "translate(120 104) scale(0.43) translate(-128 -127.2)";
 // The parts light up in a wave, in the order the launch splash builds the mark: the three leaves,
 // the two bottles, then the crescent. Each lights over its own stretch of the 2.4 s pulse.
-const WAVE = {
+export const WAVE = {
   big: [0.02, 0.14, 0.34],
   lower: [0.08, 0.2, 0.4],
   upper: [0.13, 0.25, 0.45],
@@ -41,7 +41,7 @@ const WAVE = {
   crescent: [0.42, 0.56, 0.8],
 } as const;
 
-function phase(t: number) {
+export function phase(t: number) {
   "worklet";
   return (t % PULSE_MS) / PULSE_MS;
 }

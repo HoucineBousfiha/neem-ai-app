@@ -5,7 +5,7 @@ import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
+import { I18nManager, Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,6 +25,7 @@ import { LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion, usePressScale } from "@/theme/motion";
 import { PageBackdrop } from "@/components/page/page-backdrop";
+import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 
 const THUMB = 84;
 const PRODUCT = 28;
@@ -105,6 +106,9 @@ export default function History() {
     return () => clearTimeout(timer);
   }, [finished, load]);
 
+  // Pull to refresh reads the saved simulations again.
+  const { pull, refreshing, onScroll, refreshControl } = useNeemRefresh(load);
+
   // Failed runs stay shown, so the user can open them and retry.
   const runningCard = running && running.id === runningId && !finished ? running : null;
 
@@ -133,11 +137,15 @@ export default function History() {
           </Text>
         </View>
 
-        <ScrollView
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          refreshControl={refreshControl}
           className="-mx-6 mt-5 flex-1"
           contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 2, paddingBottom: insets.bottom + 24 }}
           showsVerticalScrollIndicator={false}
         >
+          <PullIndicator pull={pull} refreshing={refreshing} center={1} />
           <View className="gap-4">
             {state.status === "loading" && (
               <SkeletonGroup label={t("simulationFlow.loading")} className="gap-4">
@@ -162,7 +170,7 @@ export default function History() {
                 ))
               ))}
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       </View>
     </View>
   );
