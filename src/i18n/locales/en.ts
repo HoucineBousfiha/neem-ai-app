@@ -1379,6 +1379,7 @@ const en = {
       plusTitle: "Meet Neem Plus",
       plusBody: "Your personal skincare shopping companion.",
       plusCta: "Ask Neem AI",
+      plusHide: "Hide this banner",
       categories: "Categories",
       seeAll: "See all",
       simulateTitle: "See it on your skin first",

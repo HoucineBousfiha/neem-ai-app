@@ -1378,6 +1378,7 @@ const fr: Translation = {
       plusTitle: "Découvrez Neem Plus",
       plusBody: "Votre conseiller personnel pour acheter vos soins.",
       plusCta: "Demander à Neem AI",
+      plusHide: "Masquer cette bannière",
       categories: "Catégories",
       seeAll: "Tout voir",
       simulateTitle: "Voyez-le d’abord sur votre peau",

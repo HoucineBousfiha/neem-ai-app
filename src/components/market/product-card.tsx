@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { formatMad, isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { usePressScale } from "@/theme/motion";
@@ -18,7 +17,7 @@ export type ProductCardData = {
   shop: { name: string; initials: string };
   price: number;
   wasPrice?: number;
-  rating: number;
+  rating?: number;
   simulatable: boolean;
 };
 
@@ -51,8 +50,13 @@ export function ProductCard({
 
   return (
     <View
-      style={{ width, boxShadow: [{ offsetX: 0, offsetY: 8, blurRadius: 22, spreadDistance: -10, color: colors.glassShadow }] }}
-      className={`overflow-hidden rounded-[24px] ${GLASS_LITE}`}
+      style={{
+        width,
+        backgroundColor: colors.marketCard,
+        borderColor: colors.marketCardEdge,
+        boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, spreadDistance: -8, color: colors.glassShadow }],
+      }}
+      className="overflow-hidden rounded-[18px] border"
     >
       <View
         style={{
@@ -69,22 +73,22 @@ export function ProductCard({
           accessibilityRole="button"
           accessibilityLabel={favourite ? t("market.card.unfavourite") : t("market.card.favourite")}
           accessibilityState={{ selected: favourite }}
-          hitSlop={8}
+          hitSlop={10}
           onPress={onFavourite}
-          className={`absolute start-2 top-2 h-8 w-8 items-center justify-center rounded-full ${GLASS_LITE}`}
+          className="absolute start-3 top-3"
         >
           <SymbolView
             name={favourite ? { ios: "heart.fill", android: "favorite" } : { ios: "heart", android: "favorite_border" }}
-            size={15}
-            weight="medium"
+            size={22}
+            weight="regular"
             tintColor={favourite ? colors.danger : colors.heading}
           />
         </Pressable>
 
         {product.simulatable ? (
-          <View className={`absolute end-2 top-2.5 flex-row items-center gap-1 rounded-full px-2 py-[3px] ${GLASS_LITE}`}>
-            <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={10} weight="semibold" tintColor={colors.mark} />
-            <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[10px] text-mark">
+          <View className="absolute end-2.5 top-2.5 flex-row items-center gap-1 rounded-full px-2 py-[5px]" style={{ backgroundColor: colors.marketBadge }}>
+            <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={11} weight="semibold" tintColor={colors.heading} />
+            <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[11px] text-heading">
               {t("market.card.aiSimulate")}
             </Text>
           </View>
@@ -99,29 +103,25 @@ export function ProductCard({
         ) : null}
       </View>
 
-      <View className="gap-[3px] px-3 pb-3 pt-2">
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] leading-[19px] text-heading">
+      <View className="px-3 pb-3 pt-2.5">
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] leading-[20px] text-heading">
           {product.name}
         </Text>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[12px] text-foreground-muted">
           {product.brand}
         </Text>
-        <View className="flex-row items-center gap-1.5">
-          <View className="h-[18px] w-[18px] items-center justify-center rounded-full bg-brand">
-            <Text maxFontSizeMultiplier={1} className="font-sans-semibold text-[7px] text-on-brand">
+        <View className="mt-1.5 flex-row items-center gap-1.5">
+          <View className="h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketSoftButton }}>
+            <Text maxFontSizeMultiplier={1} className="font-sans-semibold text-[7px] text-heading">
               {product.shop.initials}
             </Text>
           </View>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[12px] text-foreground">
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[13px] text-foreground">
             {product.shop.name}
           </Text>
-          <SymbolView name={{ ios: "star.fill", android: "star" }} size={10} tintColor={colors.plusHoney} />
-          <Text maxFontSizeMultiplier={1.1} className="font-sans-medium text-[11px] text-foreground-muted">
-            {product.rating.toFixed(1)}
-          </Text>
         </View>
-        <View className="flex-row items-baseline gap-1.5">
-          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
+        <View className="mt-1.5 flex-row items-baseline gap-1.5">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] text-heading">
             {formatMad(product.price, locale)}
           </Text>
           {product.wasPrice ? (
@@ -131,13 +131,9 @@ export function ProductCard({
           ) : null}
         </View>
 
-        <View className="mt-1 flex-row gap-1.5">
+        <View className="mt-2.5 flex-row gap-2">
           {product.simulatable ? (
-            <CardButton
-              label={t("market.card.simulate")}
-              icon={{ ios: "sparkles", android: "auto_awesome" }}
-              onPress={onSimulate}
-            />
+            <CardButton label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={onSimulate} />
           ) : null}
           <CardButton
             solid
@@ -175,14 +171,11 @@ function CardButton({
       className="flex-1"
     >
       <Animated.View
-        style={[
-          press.style,
-          solid && { experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` },
-        ]}
-        className={`h-8 flex-row items-center justify-center gap-1 rounded-full px-1.5 ${solid ? "" : GLASS_LITE}`}
+        style={[press.style, { backgroundColor: solid ? colors.marketAdd : colors.marketSoftButton }]}
+        className="h-9 flex-row items-center justify-center gap-1.5 rounded-full px-2"
       >
-        <SymbolView name={icon} size={12} weight="semibold" tintColor={solid ? colors.onBrand : colors.mark} />
-        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className={`font-sans-semibold text-[12px] ${solid ? "text-on-brand" : "text-heading"}`}>
+        <SymbolView name={icon} size={13} weight="medium" tintColor={solid ? colors.onBrand : colors.heading} />
+        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className={`font-sans-medium text-[13px] ${solid ? "text-on-brand" : "text-heading"}`}>
           {label}
         </Text>
       </Animated.View>

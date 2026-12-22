@@ -1378,6 +1378,7 @@ const ar: Translation = {
       plusTitle: "تعرّف على نيم بلس",
       plusBody: "رفيقك الشخصي لشراء منتجات العناية بالبشرة.",
       plusCta: "اسأل نيم AI",
+      plusHide: "إخفاء هذه اللافتة",
       categories: "الفئات",
       seeAll: "عرض الكل",
       simulateTitle: "شاهده على بشرتك أولًا",

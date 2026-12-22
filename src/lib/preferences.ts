@@ -21,6 +21,8 @@ type Preferences = {
   started?: boolean;
   /** This install's random guest id: groups a guest's cart and orders (src/lib/guest-id.ts). */
   guestId?: string;
+  /** The visitor closed the Neem Plus banner on Home: it stays hidden. */
+  plusBannerHidden?: boolean;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export
