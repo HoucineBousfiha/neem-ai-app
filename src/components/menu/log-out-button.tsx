@@ -22,7 +22,7 @@ export function LogOutButton({ disabled = false, className }: { disabled?: boole
     setBusy(true);
     // While still signed in: this phone stops getting the account's reminders.
     await unregisterDevice(api);
-    // The root layout's guards return to the welcome screen once the session ends.
+    // The marketplace stays open; the root layout closes the screens that need an account.
     await signOut().catch((err) => {
       console.error("Sign-out failed:", err);
       setBusy(false);

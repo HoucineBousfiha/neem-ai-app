@@ -1,4 +1,3 @@
-import { Image } from "@/components/app-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,13 +14,12 @@ import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useIsFree } from "@/lib/purchases";
-import { remoteImages } from "@/lib/remote-images";
 import { useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { frameSources, lockedFrames, simulationGeometry } from "@/lib/simulation-frames";
 import { DAYS, LAST_FRAME } from "@/lib/simulation-timeline";
-import { useThemeColors } from "@/theme/colors";
 
 import { type CompareMode, PairCompare } from "./pair-compare";
+import { PageBackdrop } from "@/components/page/page-backdrop";
 
 // Below this height the subtitle gives its room to the faces, so the screen never has to scroll.
 const ROOMY_HEIGHT = 760;
@@ -34,7 +32,6 @@ const ROOMY_HEIGHT = 760;
  */
 export function CompareScreen() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -84,12 +81,7 @@ export function CompareScreen() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <Image
-        source={remoteImages.welcomeLeaves(viewport)}
-        style={{ position: "absolute", inset: 0, opacity: colors.leavesOpacity }}
-        contentFit="cover"
-        cachePolicy="memory-disk"
-      />
+      <PageBackdrop />
 
       <View className="flex-1 px-4" style={{ paddingTop: insets.top + 6, paddingBottom: insets.bottom + 8 }}>
         <View className="h-11 flex-row items-center justify-between px-0.5">

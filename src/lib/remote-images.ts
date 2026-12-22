@@ -20,6 +20,8 @@ export function authBackdropSize({ width, height }: Window) {
 
 export const remoteImages = {
   welcomeLeaves: (w: Window) => imageKitUrl("neem/onboarding/leaves-bg.png", { width: w.width }),
+  // The same leaves, softly blurred on the server: the calm backdrop behind scrolling pages (PageBackdrop).
+  pageLeaves: (w: Window) => imageKitUrl("neem/onboarding/leaves-bg.png", { width: w.width, blur: 3 }),
   // Day 0 / Day 90 faces for the compare slider: same 1024×1229 canvas, aligned pixel for pixel.
   // Requested at their largest possible size (90% of the screen) so the URLs don't depend on layout.
   welcomeFaceDay0: (w: Window) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width: w.width * 0.9 }),
@@ -48,6 +50,10 @@ export const remoteImages = {
   product: (path: string, width: number) => imageKitUrl(path, { width }),
   // Leaves on the right, soft dark green on the left: the background of the Today card on Home.
   todayCard: (width: number) => imageKitUrl("neem/home/today-card-bg-v1.png", { width }),
+  // A woman with closed eyes among leaves (cropped from design/Home-page-new-vision.png): the Neem Plus banner art.
+  // Dark mode has its own recolored copy: light line art on the deep green card, not a bright block.
+  plusBannerArt: (width: number, scheme: "light" | "dark") =>
+    imageKitUrl(scheme === "dark" ? "neem/home/plus-banner-woman-dark-v1.png" : "neem/home/plus-banner-woman-v1.png", { width }),
   // Brand logos next to the product name (see lib/brand-logos.ts); single-color, tinted at use.
   brandLogo: (slug: string, width: number) => imageKitUrl(`neem/brand-logos/${slug}-v1.png`, { width }),
   // Face model portraits; the path comes from the face_models table.

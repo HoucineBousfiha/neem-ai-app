@@ -9,7 +9,8 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 - **Promise:** "See what your skincare journey could look like before you start."
 - **Core loop:** Choose face → Describe skin → Scan product → Simulate → Explore Day 0/30/60/90 → Try another product.
 - **User:** skincare-curious consumers deciding whether a product is worth trying. No face upload in v1.
-- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing, social, treatment plans, web app. (A Neem Plus **assistant** was added later, with voice input (also used to describe the skin) and a PDF **Skincare Report**: see M7 and M9.) (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
+- **Marketplace (v2):** Neem is becoming a Morocco skincare marketplace built around this simulation engine. See **section 7**, which overrides this section where they differ.
+- **Out of scope (v1):** own-face upload, diagnosis/medical advice, marketplace/purchasing (now planned in section 7), social, treatment plans, web app. (A Neem Plus **assistant** was added later, with voice input (also used to describe the skin) and a PDF **Skincare Report**: see M7 and M9.) (Push notifications were brought into v1: routine reminders and "your result is ready".) A static marketing and legal **website** exists (`website/`, see the checklist), but no web version of the app.
 - **Platforms:** iOS + Android (dev builds via EAS; Expo Go not sufficient).
 - **Languages:** English, French, Arabic (full RTL). Picked on the welcome screen **before auth**; AI-generated text is produced in the selected language (brand/product names as printed, ingredients in INCI).
 
@@ -278,6 +279,254 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 - **Repo:** GitHub, with CodeRabbit on PRs. CI runs `expo lint`, `tsc --noEmit` and unit tests.
 - **Quality bar / done:** the full loop works on a physical iOS and Android device in EN, FR and AR (RTL); purchase and restore work in sandbox; failures refund credits; Sentry receives client and server errors; account deletion removes the user's data and images.
 - **Team/timeline:** solo, about 6–8 weeks to store submission.
+
+---
+
+## 7. Marketplace (v2): Neem becomes a skincare marketplace for Morocco
+Agreed in the alignment interview of 2026-12-22. Sources: `docs/Neem_Marketplace_Experience_Vision.docx` (the vision) and `design/Home-page-new-vision.png` (the new Home). Sections 1–6 above remain the spec of the simulation engine, which the marketplace keeps and builds on. Where this section disagrees with them (out-of-scope list, tabs, sign-in at launch, website), this section wins. There are no real users yet, so data and flows can be reshaped freely: no migration of old accounts and no "what's new" screens.
+
+### 7.1 Product
+- **Promise:** discover, understand, simulate and buy skincare in one place. "Less effort. More experience."
+- **Buyer loop:** Home / Explore / search → product card → **Simulate** (straight into the engine with that product loaded) or **Add** → product page → cart → one checkout → orders → review.
+- **Seller loop:** open a shop (free) → admin approves → list products (match the catalog, or create one) → set price and stock for each variant → receive orders → call the buyer to confirm → ship → delivered.
+- **Neem admin:** approves shops and new catalog products, confirms which products can be simulated, verifies shops, and handles disputes and enforcement.
+- **Monetization unchanged:** simulation credits + Neem Plus (section 3) are the only revenue. Opening a shop, listing and selling are free, with no commission.
+- **Rules from sections 1–6 that still hold:** EN/FR/AR with RTL, light/dark/system, ImageKit for every image, luxury glass, instant buttons, skeletons instead of spinners, no medical claims.
+
+### 7.2 Decisions (from the interview)
+**Buyers**
+- **No sign-in on launch:** first launch is language picker → marketplace Home as a guest.
+- **What needs an account:** Simulate and Favorites (later also following a shop). Everything else works for guests, including the cart and checkout.
+- **Guest checkout:** name, phone, city and address, with no OTP and no anti-fraud limits at launch. Guests follow their order through a private link (order token). Signing up later claims past orders made with the same phone number.
+- **Checkout:** one checkout for the whole cart, split into **one order per shop**, each with its own delivery fee and status.
+- **Payment:** cash on delivery, in practice. Neem never holds money. The shop calls the buyer to confirm.
+- **Delivery:** each shop chooses the cities it ships to and a fee for each (optionally free above X MAD). Checkout says the shop will contact the buyer to confirm details. More delivery providers come later.
+- **Stock and order lifecycle:** stock is reserved when the order is placed.
+
+  | Order outcome | What happens to the reserved stock |
+  |---|---|
+  | Placed → Confirmed (the shop's call) → Shipped → Delivered | Deducted |
+  | Rejected by the shop, cancelled by the buyer (allowed until it ships), or unconfirmed after 48 h (auto-cancelled) | Released |
+
+- **Returns:** Neem sets **one return policy** for the whole marketplace. Assumption: 7 days after delivery for unopened products, following the 7-day withdrawal right for distance sales in Moroccan law 31-08.
+  1. The buyer asks for a return in the app.
+  2. The shop accepts or refuses.
+  3. A refused return can be escalated to a **dispute**, which an admin decides.
+  4. If the buyer wins, the shop must refund or replace. Admins enforce this with a warning, then hiding the shop's listings, then suspending the shop. All of it is recorded on the shop.
+- **Reviews:** only for **delivered orders**. The buyer rates the product and the shop and is labelled "verified purchase" automatically. A shop's rating is the average of its reviews.
+- **Shop–buyer contact:** phone and WhatsApp links on both sides. In-app chat comes later.
+
+**Simulation in the marketplace**
+- **From a listing:** Simulate on a card or product page reuses the buyer's saved face and confirmed skin profile and skips scan and analysis, because the catalog product supplies the product data. It goes straight to relevance → preparing. Only the first time does it ask for a face and a description.
+- **Context is kept:** search, filters, scroll position and the product. After the simulation, "Back to product" and the shop's offers are one tap away.
+- **Simulatable products:** AI proposes the flag when a product is created (a topical skincare product with a known ingredient list; not makeup, supplements, tools or fragrance), and an admin confirms it. Only confirmed products show the "AI Simulate" badge and button.
+- **Scanning:** scanning any product still works. If the scan matches a catalog product, the analysis and the simulation show "Available from N shops, from X MAD". Scans that don't match stay private and never enter the catalog.
+
+**Sellers**
+- **Opening a shop:** any signed-in user can open one, from a clear "Open your shop" entry (Profile, Home footer, web).
+- **Two tiers:**
+  - **Approved:** a light check of the profile, phone/WhatsApp, city and an optional Instagram link, done by an admin. Enough to sell.
+  - **Verified badge:** granted after the shop uploads business documents (ICE / RC or auto-entrepreneur card, plus ID), which are stored privately.
+- **Team:** one shop per account, with **team members**.
+  - **Owner:** everything.
+  - **Staff:** products, offers, stock and orders, but not settings, team or verification.
+  - Invitations by link.
+- **Catalog:**
+  - **Product** (shared, admin-owned): brand, name, description, ingredients (INCI), category, attributes, images, **variants** (sizes or formulas) and simulation configuration.
+  - **Offer** (per shop): one per product, with price in MAD, promotion and stock **for each variant**, plus delivery and seller details.
+  - Several shops can sell the same product, each with its own offer.
+- **Moderation:** the shop is approved once. An offer on an existing catalog product goes live at once. A brand-new product (with its first offer) waits for an admin to review its shared data. Sellers suggest corrections to shared data, and admins apply them.
+- **AI rule:** AI never invents ingredients, concentrations, claims or usage instructions from an image. Anything uncertain is flagged for the seller to confirm. Usage instructions appear only when the source or the seller confirms them.
+
+**Platform**
+- **Tabs:** Home, Explore, Simulate, Cart, Profile, as in the mockup (iOS native tabs, Android JS glass bar; keep both in step).
+  - **Home:** search, the Neem Plus banner, categories, "Popular right now", "Shops you can trust", recently viewed, "Products you can simulate", and the city picker.
+  - **Explore:** search, filters and categories.
+  - **Simulate:** starting simulations only (scan any product, or simulate a saved or favorite product).
+  - **Cart:** the cart grouped by shop, then checkout.
+  - **Profile:**
+    - Account, appearance and language.
+    - Orders and Favorites.
+    - Simulation **History**, **Compare** and **My routine** (moved here from today's tab and Home).
+    - "Open your shop" / "My shop".
+    - Settings and legal.
+  - **Neem Plus:** the floating sparkle button plus the Home banner, without covering the product cards' actions.
+- **Neem Plus assistant:** as today, plus it recommends real marketplace listings (product cards with Simulate / Add) matched to the skin profile, and helps with orders (status, what happens next).
+- **Search:** hybrid.
+  - Postgres full text plus `pg_trgm` fuzzy matching over names, brands, ingredients, categories, concerns and shops.
+  - Natural-language queries ("serum for dark spots under 200 MAD") also get a small AI call that pulls out category, concern, ingredient and price filters, cached by normalized query.
+  - Filters: price, brand, shop, category, ingredients, concerns, availability and city.
+- **Web:** the Next.js site at neemai.app (`website/`) becomes a real app.
+  - The **full buyer marketplace** (browse, product and shop pages, cart, checkout, orders). Simulation stays mobile-only, with "Simulate in the app".
+  - The **seller dashboard**, with team access.
+  - The **Neem admin dashboard**, in English only.
+  - Marketplace and seller areas in EN/FR/AR with RTL, light/dark and the same glass design.
+- **Backend:** the **Expo API (EAS Hosting) stays the single backend** for everything that writes or uses AI: cart, checkout, orders, seller, admin, assistant and simulation. The web calls it with the Clerk session token. **Public pages on the web (products, shops, search, categories) read Neon directly** through a shared read-only data package (same Drizzle schema) and are cached on Cloudflare, to keep traffic off the EAS free plan.
+- **Notifications (phase 1):** seller push "New order" (and in-app), and buyer push on status changes (confirmed, shipped, delivered, cancelled) for signed-in buyers. Guests see status on their order link only.
+- **Rollout:** phased (7.6), with no hard date. Quality first.
+
+### 7.3 Architecture changes
+```
+Expo app ──┐                                   ┌─ Neon (one database, one Drizzle schema in src/db)
+           ├─ writes / AI → Expo API (EAS) ────┤
+Next.js ───┤   (Clerk JWT or guest order token)├─ Inngest (orders, timeouts, notifications, AI jobs)
+ neemai.app│                                   ├─ ImageKit (public catalog images; private docs and faces)
+           └─ public reads → Neon directly ────┘
+              (read-only package, cached on Cloudflare)
+```
+- **Public API routes:** the router today verifies a Clerk JWT on every request. Add a short list of public routes: catalog reads, search, guest cart pricing, guest checkout, and order-by-token. Each one is rate-limited, has no user data in its responses, and is idempotent by request id like the rest.
+- **CORS:** the Expo API allows the neemai.app origins (production and preview) for the web's calls.
+- **Shared code:**
+  - The Drizzle schema plus pure marketplace logic (prices, delivery fees, splitting the cart into orders, status transitions, the return window) move into a module both projects import, e.g. `src/shared/marketplace/`, unit-tested.
+  - The web imports it read-only. Writes only ever happen in the Expo API.
+- **Website deploy:** from static export to server rendering on Cloudflare Workers with `@opennextjs/cloudflare` (wrangler is already set up). Clerk for Next.js. The Neon serverless driver over HTTP. The marketing pages, blog and legal pages stay static.
+- **Images:** catalog and shop images are **public** ImageKit files served through size, format and quality transformations (thumbnails on cards, progressive on the product page). Verification documents and faces stay private and signed. Sellers upload with server-signed auth, as today.
+- **Inngest:**
+  - `order/placed`: split, reserve, notify the shops.
+  - `order/status-changed`: notify the buyer.
+  - A cron that auto-cancels orders unconfirmed after 48 h.
+  - Expiry of the return window.
+  - Updating a shop's rating.
+  - The search filter cache.
+  - The AI simulatable check on new products (and later the AI Product Studio).
+- **Assistant tools:** `search_listings` (answers with product cards) and `get_order_status`, added to `assistant-tools.ts`.
+
+### 7.4 Data model additions (proposed; final names settled in the migration)
+Money is stored as integer **centimes**, MAD only. Every table that users or sellers write to gets a `request_id` for idempotency, as today.
+
+| Table | Key fields |
+|---|---|
+| `cities` | id, slug, names (en/fr/ar), region, sort_order (seeded list of Moroccan cities) |
+| `brands` | id, slug, name, logo_path, status |
+| `categories` | id, slug, parent_id, names (en/fr/ar), icon, sort_order (cleansers, serums, moisturisers, sunscreen, …) |
+| `catalog_products` | id, slug, brand_id, name, category_id, description (per locale), ingredients (INCI list + source: label OCR / brand / seller-confirmed), concerns[], attributes jsonb, usage (+ source), images[], status (pending_review/published/rejected/hidden), simulation_status (proposed_yes/proposed_no/eligible/ineligible), simulation_config jsonb, created_by_shop_id, search vector |
+| `product_variants` | id, product_id, label (e.g. 30 ml), size_value/unit, sku, sort_order |
+| `shops` | id, slug, name, logo_path, cover_path, bio, city_id, phone, whatsapp, instagram, status (draft/pending/approved/rejected/suspended), verified_at, rating_avg, rating_count, strikes, return_policy_ack_at |
+| `shop_members` | shop_id + user_id, role (owner/staff), invited_by, joined_at; `shop_invites` (token, role, expires_at) |
+| `shop_verifications` | id, shop_id, documents (private ImageKit paths), status, reviewed_by, reviewed_at, note |
+| `shop_delivery_zones` | shop_id + city_id, fee, free_over, eta_days |
+| `offers` | id, shop_id, product_id (unique together), status (live/paused/hidden), note; `offer_variants`: offer_id + variant_id, price, compare_at_price, stock, reserved |
+| `carts` / `cart_items` | cart for a user **or** a device-held guest id; items = offer_variant_id + quantity (the device holds the guest cart and syncs it; prices are always recomputed on the server) |
+| `checkouts` | id, user_id or guest, contact (name, phone), city_id, address, request_id, created_at (one per checkout; splits into orders) |
+| `orders` | id, number, checkout_id, shop_id, user_id (nullable), guest_token_hash, status (placed/confirmed/shipped/delivered/cancelled/rejected/returned), subtotal, delivery_fee, total, cancel_reason, status timestamps |
+| `order_items` | order_id, offer_variant_id, product snapshot (name, brand, variant, image), unit price, quantity |
+| `order_events` | order_id, status, actor (buyer/shop member/admin/system), note, created_at (timeline + audit) |
+| `return_requests` | id, order_id, items, reason, photos, status (requested/accepted/refused/disputed/resolved_buyer/resolved_shop/refunded), deadlines, admin decision |
+| `shop_actions` | id, shop_id, kind (warning/listings_hidden/suspended/reinstated), reason, admin_id (enforcement record) |
+| `reviews` | id, order_item_id unique, user_id, product_id, shop_id, product_rating, shop_rating, text, locale, status (visible/hidden) |
+| `favorites` | user_id + product_id |
+| `recently_viewed` | user_id + product_id, viewed_at (guests keep theirs on the device) |
+| `search_queries` | normalized query PK, extracted filters jsonb, created_at (AI filter cache) |
+| `admins` | user_id, role (Clerk metadata may be enough; settled at implementation) |
+
+Changes to existing tables:
+- `products` (the scan cache) gets `catalog_product_id` so a matching scan links to the shop offers.
+- `simulations` gets `catalog_product_id` and `source` (scan/listing). For a listing, the simulation's `product_snapshot` and relevance come from the catalog product instead of a scan (`product_scan_id` becomes nullable).
+- `push_devices` is reused for seller and buyer order pushes.
+- `notifications` gets order kinds.
+- Account deletion also removes shop membership, anonymises the user's orders (kept for the shop's records) and deletes favorites.
+
+### 7.5 Performance targets (from the vision; targets, not guarantees)
+| What | Target |
+|---|---|
+| Marketplace Home | < 2 s on a typical connection |
+| Common searches | < 1 s |
+| Add-to-cart feedback | < 300 ms perceived |
+| Navigation | Near-instant for cached destinations |
+
+Ways to get there:
+- Cached Home and catalog reads.
+- Paginated catalog lists.
+- ImageKit thumbnails with progressive loading.
+- Optimistic cart with recovery when the request fails (instant buttons, rule 6).
+- Skeletons for loading states.
+- Marketplace navigation state kept across simulations.
+
+### 7.6 Progress checklist (marketplace)
+Same rules as above: tick an item `[x]` when it's implemented and verified (lint, typecheck, tests, plus the simulator check of rule 4 for UI). Start each phase only when the owner says go.
+
+**P0 — Foundations**
+- [x] Schema + migrations for 7.4 (seed cities, categories, a few brands), with shared pure logic in `src/shared/marketplace/` (prices, delivery fees, cart split, order state machine, return window), unit-tested. Built: the marketplace tables at the end of `src/db/schema.ts`, migration `0030_marketplace_foundations` (additive), `npm run db:seed:marketplace` (31 cities, 12 categories, 24 brands), `npm run admin` (grant/revoke/list), money in centimes, Moroccan phone numbers, slugs, localized text; 21 tests. `simulations.product_scan_id` stays required until "Simulate from a listing" (P1), and the catalog search index comes with search (P1)
+- [x] Public API routes with rate limits, guest identity (device guest id, order tokens) and CORS for neemai.app. Built: `src/lib/server/public-access.ts` (guest id header `X-Neem-Guest`, rate limits counted in `rate_limits` per hashed IP, swept nightly, order tokens stored as SHA-256), `src/lib/server/cors.ts` (neemai.app, www, localhost:3000, plus `WEB_ORIGINS`; preflight answered in the router), `GET /api/marketplace/meta` (cities and categories, public, cached), `GET /api/admin/me`; the app sends its guest id on every call (`src/lib/guest-id.ts`). The Expo dev server only lets localhost origins through, so test the website against it from localhost:3000
+- [ ] Guest-first app: language picker → marketplace Home with no sign-in; a sign-in sheet that comes back to the exact action (Simulate, Favorite, Open your shop)
+- [ ] New tabs (iOS native, Android glass bar): Home, Explore, Simulate, Cart, Profile, plus the floating Neem Plus button. History, Compare and My routine move into Profile. Update `AGENTS.md`'s navigation section
+- [ ] Website moves to server rendering on Cloudflare (`@opennextjs/cloudflare`), with Clerk for Next.js, the read-only Neon data package and the shared theme tokens. Marketing, blog and legal pages unchanged
+- [ ] Admin access (role), with an English admin area on the web shell
+
+**P1 — Marketplace, basic sellers, orders**
+- [ ] Reusable **product card** (image, name, brand, shop, price in MAD, AI Simulate badge, Simulate + Add), used everywhere: app and web
+- [ ] Home as in `design/Home-page-new-vision.png` (greeting, search, Neem Plus banner, categories, Popular right now, Shops you can trust, city picker, notifications bell)
+- [ ] Explore: hybrid search (full text + trigram + cached AI filter extraction) and filters (price, brand, shop, category, ingredients, concerns, availability, city)
+- [ ] Product page: gallery, identity, offers from every shop (price, stock, delivery to the buyer's city, verified badge, rating), variants, description, benefits, ingredients (with their source), concerns, usage (only when verified), Simulate, reviews, related products. A bottom bar with Add to cart
+- [ ] Shop page: profile, verified badge, rating, delivery cities, return policy, products, Call / WhatsApp
+- [ ] Favorites and recently viewed
+- [ ] **Simulate from a listing**: reuse the saved face and confirmed profile, skip scan and analysis, catalog product as the product snapshot, relevance from its ingredients. First time: face → describe. Back to the product and its offers afterwards, with marketplace state kept. Credits and Plus unchanged
+- [ ] Scan → catalog match: "Available from N shops" on the analysis and the simulation
+- [ ] Cart: guest (on the device, synced) and signed-in (moves to the account at sign-in), grouped by shop, delivery fee per shop for the buyer's city, optimistic updates
+- [ ] Checkout: contact, city, address, the "the shop will call you" note, one checkout split into orders per shop, stock reserved. Confirmation screen; guests get their order link
+- [ ] Buyer orders: list and detail with a status timeline, cancel before shipping, Call / WhatsApp the shop. Guest view by token
+- [ ] Returns: request within the window, shop decision, escalation to a dispute, admin decision, shop refunds, enforcement record
+- [ ] Reviews from delivered orders (product + shop), shop rating kept up to date
+- [ ] Open your shop (app + web): profile, city, phone/WhatsApp, delivery zones and fees, acceptance of the return policy → pending approval
+- [ ] Verified badge: document upload (private), admin review
+- [ ] Shop team: owner invites staff by link, roles enforced on the server
+- [ ] Seller listing (manual): search the catalog first ("Is it one of these?") → offer with price and stock per variant, live at once. Or create a new product (photos, fields; the AI only proposes the simulatable flag) → pending review
+- [ ] Seller orders (app + web): new-order push, list, confirm (after calling), reject with a reason, mark shipped or delivered, the buyer's phone with Call / WhatsApp
+- [ ] Seller dashboard (web, simple in the app): overview (new orders, actions needed), My products, My orders, My shop
+- [ ] Order jobs: auto-cancel after 48 h unconfirmed, return-window expiry, buyer status pushes
+- [ ] Admin dashboard (web, English):
+  - Shops: approve, verify, warn, hide listings, suspend.
+  - New products: review the shared data, confirm the simulatable flag.
+  - Catalog: edit, merge duplicates, apply seller corrections.
+  - Orders: read-only.
+  - Disputes, reviews (hide) and users.
+- [ ] Neem Plus assistant: `search_listings` (answers with product cards), `get_order_status`, prompt updated (recommends only real listings, no medical claims)
+- [ ] Web marketplace for buyers: Home, Explore, product, shop, cart, checkout, orders, and "Simulate in the app". SEO: per-locale metadata, sitemap and structured data for products
+- [ ] Translations EN/FR/AR for everything above, RTL checked, light/dark checked. The admin dashboard is English only
+- [ ] Performance pass against 7.5
+
+**P2 — Neem AI Product Studio**
+- [ ] Guided flow (app first, then web):
+  1. Upload photos.
+  2. Recognize: AI reads the packaging and matches the catalog.
+  3. Prepare: drafts title, description, category, tags, INCI and benefits, flagging anything uncertain.
+  4. Review.
+  5. Set the offer.
+  6. Preview the standard page.
+  7. Publish.
+
+  Aim: under 60 s of seller effort and under 15 s of AI (it may finish in the background)
+- [ ] Suggested image order and the simulatable recommendation in the draft
+- [ ] Never invents ingredients, concentrations, claims or usage. Every uncertain field is flagged until the seller confirms it
+
+**Later** (not scheduled)
+- [ ] In-app buyer ↔ shop chat
+- [ ] More delivery providers (couriers, tracking), and online card payment
+- [ ] Guest-order safety (limits per phone, blocked numbers, a "fake / unreachable" signal) if abuse appears
+- [ ] Following shops and other personal actions
+- [ ] Seller analytics, bulk upload, promotions
+- [ ] Seller email digests, WhatsApp/SMS status messages for guests
+
+### 7.7 Assumptions (marketplace; change any of them)
+1. The return window is 7 days after delivery, for unopened products. The shop pays return shipping unless the product was not as described.
+2. An unconfirmed order is auto-cancelled after 48 h, and its stock is released.
+3. A shop can deliver only to the cities it lists. Products from a shop that doesn't deliver to the buyer's city are shown with "Doesn't deliver to <city>" and can't be added.
+4. A buyer's city comes from the Home city picker (stored on the device, and on the account when signed in) and is pre-filled at checkout.
+5. Enforcement steps: warning → listings hidden → suspension, decided by admins (no automatic thresholds at first).
+6. Admins are marked by a Clerk role (public metadata) mirrored on the server. Every admin action is logged.
+7. Catalog images are public. Product photos uploaded by shops become catalog images only after admin review of a new product.
+8. Guests' carts and recently viewed live on the device. A guest's order token is stored on the device and shown as a link on the confirmation screen.
+9. Neem's legal texts (marketplace Terms, seller agreement, return policy, Privacy update for data shared with shops) are written and reviewed **outside this plan**, before the public marketplace launch.
+
+### 7.8 Open risks (marketplace)
+1. **Supply cold start:** a marketplace with few shops feels empty. Onboard pilot shops before opening to buyers.
+2. **Fake cash-on-delivery orders:** guests order without verification and stock is reserved. Watch the rate of rejected and unreachable orders. The safety net is in "Later".
+3. **Enforcing returns without holding money:** Neem can only warn, hide listings or suspend. Buyers may expect more.
+4. **Counterfeits and grey imports:** shared product data is admin-owned, but the offers aren't checked item by item. Reports and takedowns go through admin enforcement.
+5. **EAS Hosting free plan:** all writes from the app and the web share its limits. Public reads go to Neon directly; watch usage as the web grows (fit the code to the limits, per the owner's choice).
+6. **Legal:** marketplace Terms, the seller agreement and consumer law (31-08) are not covered here. The public launch depends on them.
+7. **Scope:** P0 + P1 is a large build for a solo developer (two clients, a seller side and an admin side). There is no deadline, but keep P1 strictly to the list above.
+8. **App Store review:** a marketplace of physical goods is fine without in-app purchase, but guest checkout, user-generated listings and reviews need reporting and moderation in the app (report a listing, report a review).
 
 ---
 

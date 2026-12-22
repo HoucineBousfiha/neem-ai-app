@@ -1,289 +1,477 @@
+import { Image } from "@/components/app-image";
+import { useUser } from "@clerk/expo";
 import { router, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useColorScheme } from "nativewind";
 
-import { GlassSurface } from "@/components/glass/glass-surface";
-import { FIRST_WEEKDAY } from "@/components/routine/routine-text";
-import { DaySummaryCard } from "@/components/schedule/day-summary-card";
-import { ProductShelf, useLatestSavedSimulation } from "@/components/schedule/product-shelf";
-import { RoutineSlots } from "@/components/schedule/routine-slots";
-import { ScheduleSkeleton, SlotsSkeleton } from "@/components/schedule/schedule-skeleton";
-import { WeekStrip } from "@/components/schedule/week-strip";
-import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
+import { NeemMark } from "@/components/brand/neem-mark";
+import { GlassIconButton } from "@/components/glass/glass-icon-button";
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
+import { LocationPin } from "@/components/market/location-pin";
+import { ProductCard } from "@/components/market/product-card";
+import { ShopCard } from "@/components/market/shop-card";
 import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useSplashDone } from "@/components/splash/animated-splash";
-import { TabScreen } from "@/components/tabs/tab-screen";
-import { PrimaryButton } from "@/components/welcome/primary-button";
-import { ErrorState } from "@/components/states/error-state";
-import { useAccount } from "@/lib/account";
-import { clearTaskReminders } from "@/lib/notifications/reminders";
-import {
-  addDays,
-  completionKey,
-  completionSummary,
-  dueTasks,
-  type DateKey,
-  overdueTasks,
-  type Slot,
-  type Task,
-  toDateKey,
-  weekOf,
-} from "@/lib/routine-schedule";
-import { simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
-import { useMinuteClock } from "@/lib/use-minute-clock";
+import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
+import { DEMO_CITY, type DemoProduct, demoBrands, demoDeals, demoNew, demoPopular, demoShops, shopById } from "@/lib/demo/marketplace-demo";
+import { useMarketplaceMeta } from "@/lib/marketplace-meta";
+import { useInbox } from "@/lib/notifications/inbox";
+import { usePlus } from "@/lib/purchases";
+import { remoteImages } from "@/lib/remote-images";
+import { useRequireAccount } from "@/lib/require-account";
+import { useStartSimulation } from "@/lib/start-simulation";
+import { displayFirstName } from "@/lib/user-name";
+import { isMarketLocale, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
-import { useMotion } from "@/theme/motion";
+import { useMotion, usePressScale } from "@/theme/motion";
+import { PageBackdrop } from "@/components/page/page-backdrop";
 
-/** How long a tapped row stays in its section before moving: its fill animation, then a beat. */
-const PIN_MS = 900;
+const GUTTER = 16;
+const GAP = 12;
+
+/** "morning" until noon, "afternoon" until 18:00, then "evening". */
+const partOfDay = (hour: number) => (hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening");
+
+const toCard = (product: DemoProduct) => ({ ...product, shop: shopById(product.shopId) });
 
 /**
- * Home is My Schedule: the user's whole skincare routine across products. One card heads the
- * selected day (its title, date, what to do next and the progress ring), so nothing below repeats
- * them; then the week (swipe or arrows), the day's Morning and Evening tasks, worked out from each
- * routine's own schedule, and every product's routine to edit, pause or resume.
+ * Marketplace Home (design/Home-page-new-vision.png): everything a visitor can do, in sections they
+ * can scan top to bottom: the header with the delivery city, a greeting and the search, the reasons to
+ * trust Neem, the Neem Plus banner, categories, popular products, trusted shops, deals, the way into a
+ * simulation, brands and new arrivals. Open to guests.
+ *
+ * DEMO: the product, shop and brand sections read src/lib/demo/marketplace-demo.ts until the catalog
+ * API serves real listings (P1, PLAN.md 7.6). Favourites and "Add" are local for now.
  */
 export default function Home() {
-  const { t } = useTranslation();
-  const tabBarSpace = useTabBarSpace();
-  // Opening the screen: blocks rise into place one after another (none with Reduce Motion).
+  const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const viewport = useWindowDimensions();
   const motion = useMotion();
-  const rise = (delay: number) => motion.rise(delay);
-  // A returning user's Home renders under the launch splash: its entrance waits for the splash to lift.
+  const tabBarSpace = useTabBarSpace();
+  const { user, isSignedIn } = useUser();
+  const meta = useMarketplaceMeta();
+  const plus = usePlus();
+  const requireAccount = useRequireAccount();
+  const startSimulation = useStartSimulation();
+  // The launch splash covers Home at first: its entrance waits for the splash to lift.
   const revealed = useSplashDone();
-  // Ticks each minute: today's tasks become overdue a minute after their reminder time.
-  const now = useMinuteClock();
-  const today = toDateKey(now);
-  const [selected, setSelected] = useState(today);
-  const week = weekOf(selected, FIRST_WEEKDAY);
-  const range = { from: week[0], to: week[6] };
-  const { state, reload, patchCompletion } = useRoutines(range);
-  const { setTask } = useRoutineActions();
-  // Ticks shown before the server has them: the user's latest choice per task (instant buttons).
-  const [intents, setIntents] = useState<ReadonlyMap<string, boolean>>(new Map());
-  // The latest choice per task for the saving loop, and the tasks whose loop is running.
-  const wanted = useRef(new Map<string, { routineId: string; date: DateKey; slot: Slot; completed: boolean }>());
-  const saving = useRef(new Set<string>());
-  // A ticked or unticked row stays where it is while its fill plays, then moves (to or from Overdue).
-  const [pinned, setPinned] = useState<ReadonlyMap<string, boolean>>(new Map());
-  // Tapping Home in the tab bar while already on Home glides back to the top.
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
+  const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 
-  // Completions are only known for the week that was loaded; another week waits for its own.
-  const loaded = state.status === "ready" && state.range.from === range.from ? state.data : null;
-  const routines = state.status === "ready" ? state.data.routines : [];
-  const completed = useMemo(() => {
-    const set = new Set(loaded?.completions.map((c) => completionKey(c.routineId, c.date, c.slot)) ?? []);
-    for (const [key, done] of intents) {
-      if (done) set.add(key);
-      else set.delete(key);
-    }
-    return set;
-  }, [loaded, intents]);
+  const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
+  const name = displayFirstName(user);
+  const part = partOfDay(new Date().getHours());
+  const greeting = name ? t(`market.home.greeting.${part}Named`, { name }) : t(`market.home.greeting.${part}`);
+  const askNeem = () => requireAccount((account) => router.push(plus || account.isPro ? "/assistant" : "/paywall"));
+  const categories = meta.status === "ready" ? meta.meta.categories.filter((category) => !category.parentId) : [];
+  // Two cards side by side, as in the design; four category tiles across.
+  const gridCard = (viewport.width - GUTTER * 2 - GAP) / 2;
+  const railCard = gridCard;
+  const tileWidth = (viewport.width - GUTTER * 2 - 10 * 3) / 4;
 
-  // The selected day's tasks, once its week's ticks are loaded.
-  const selectedTasks = loaded ? dueTasks(routines, selected) : null;
-  // Today's tasks left unticked past their reminder time, shown in their own section on top.
-  const overdue = new Set(
-    selectedTasks
-      ? overdueTasks(routines, selectedTasks, selected, today, now.getHours() * 60 + now.getMinutes(), completed).map((task) =>
-          completionKey(task.routineId, selected, task.slot),
-        )
-      : [],
+  const toggle = (set: ReadonlySet<string>, id: string) => {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  };
+  // Favourites need an account (PLAN.md 7.2); the cart doesn't.
+  const favourite = (id: string) => requireAccount(() => setFavourites((current) => toggle(current, id)));
+  const add = (id: string) => setAdded((current) => toggle(current, id));
+  const card = (product: DemoProduct, width: number) => (
+    <ProductCard
+      key={product.id}
+      product={toCard(product)}
+      width={width}
+      favourite={favourites.has(product.id)}
+      added={added.has(product.id)}
+      onFavourite={() => favourite(product.id)}
+      onSimulate={startSimulation}
+      onAdd={() => add(product.id)}
+    />
   );
-  for (const [key, inOverdue] of pinned) {
-    if (inOverdue) overdue.add(key);
-    else overdue.delete(key);
-  }
-  // Until the first load answers, assume there are routines, so the card doesn't flash "set one up".
-  const hasRoutines = state.status !== "ready" || routines.length > 0;
-
-  const setIntent = (key: string, done: boolean | null) =>
-    setIntents((current) => {
-      const next = new Map(current);
-      if (done === null) next.delete(key);
-      else next.set(key, done);
-      return next;
-    });
-
-  /**
-   * Sends one task's latest choice until the server has it: one request at a time per task, so
-   * quick taps (done, undone, done) end on the last one. Once saved, the tick joins the loaded week
-   * and stops being an intent. If it can't be saved, the row goes back to what the server has.
-   */
-  const save = async (key: string) => {
-    if (saving.current.has(key)) return; // the running loop picks up the new choice
-    saving.current.add(key);
-    let saved: boolean | null = null;
-    let sent: { routineId: string; date: DateKey; slot: Slot; completed: boolean } | null = null;
-    try {
-      for (;;) {
-        const want = wanted.current.get(key);
-        if (!want || want.completed === saved) break;
-        sent = want;
-        await setTask(want.routineId, want.date, want.slot, want.completed);
-        saved = want.completed;
-        // Done: no snoozed reminder for it later, and its reminder leaves the notification list.
-        if (saved) void clearTaskReminders({ routineId: want.routineId, date: want.date, slot: want.slot });
-      }
-      if (sent && saved !== null) patchCompletion(sent.routineId, sent.date, sent.slot, saved);
-      wanted.current.delete(key);
-      setIntent(key, null);
-    } catch (err) {
-      console.warn("Saving the task failed:", err);
-      // What the server has now: the last choice saved, else what was loaded.
-      if (sent && saved !== null) patchCompletion(sent.routineId, sent.date, sent.slot, saved);
-      wanted.current.delete(key);
-      setIntent(key, null);
-      Alert.alert(t("schedule.taskFailedTitle"), t("schedule.taskFailed"), [{ text: t("schedule.ok") }]);
-    } finally {
-      saving.current.delete(key);
-    }
-  };
-
-  // The row changes at once; the server catches up behind it.
-  const toggle = (task: Task, done: boolean) => {
-    const key = completionKey(task.routineId, selected, task.slot);
-    const inOverdue = overdue.has(key);
-    setPinned((current) => new Map(current).set(key, inOverdue));
-    setTimeout(
-      () =>
-        setPinned((current) => {
-          const next = new Map(current);
-          next.delete(key);
-          return next;
-        }),
-      PIN_MS,
-    );
-    wanted.current.set(key, { routineId: task.routineId, date: selected, slot: task.slot, completed: !done });
-    setIntent(key, !done);
-    void save(key);
-  };
-
-  let content;
-  if (state.status === "loading") {
-    content = <ScheduleSkeleton />;
-  } else if (state.status === "error") {
-    content = <LoadError onRetry={() => void reload()} />;
-  } else if (routines.length === 0) {
-    content = <EmptySchedule />;
-  } else {
-    content = (
-      <View className="gap-6">
-        <Animated.View entering={rise(140)}>
-          <WeekStrip
-            days={week}
-            selected={selected}
-            today={today}
-            status={(day) => (loaded ? completionSummary(dueTasks(routines, day), day, completed) : null)}
-            onSelect={setSelected}
-            // A functional update keeps this handler stable for the strip's swipe responder.
-            onShiftWeek={(weeks) => setSelected((day) => addDays(day, weeks * 7))}
-          />
-        </Animated.View>
-        {/* A day without tasks needs no list: the card above already says it's a rest day. */}
-        {selectedTasks === null ? (
-          // Another week's ticks on their way: the task card's shape, not a spinner.
-          <SkeletonGroup label={t("simulationFlow.loading")}>
-            <SlotsSkeleton />
-          </SkeletonGroup>
-        ) : selectedTasks.length > 0 ? (
-          <Animated.View entering={rise(200)}>
-            {/* Another day: its tasks fade in, rather than swapping in place. */}
-            <Animated.View key={selected} entering={motion.fadeIn}>
-              <RoutineSlots
-                date={selected}
-                today={today}
-                tasks={selectedTasks}
-                routines={routines}
-                completed={completed}
-                overdue={overdue}
-                onToggle={toggle}
-              />
-            </Animated.View>
-          </Animated.View>
-        ) : null}
-        <Animated.View entering={rise(260)}>
-          <ProductShelf routines={routines} />
-        </Animated.View>
-      </View>
-    );
-  }
 
   return (
-    <TabScreen scrollsUnderTabBar>
+    <View className="flex-1 bg-canvas">
+      <PageBackdrop />
       {revealed && (
         <ScrollView
           ref={scrollRef}
-          className="-mx-6 mt-5 flex-1"
-          // Runs behind the floating tab bar; the last card still scrolls clear of it.
-          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 4, paddingBottom: tabBarSpace + 16 }}
+          className="flex-1"
+          contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabBarSpace + 24 }}
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View entering={rise(60)} className="mb-6">
-            <DaySummaryCard
-              date={selected}
-              today={today}
-              tasks={selectedTasks}
-              routines={routines}
-              completed={completed}
-              overdueCount={[...overdue].filter((key) => !completed.has(key)).length}
-              hasRoutines={hasRoutines}
-            />
+          <Animated.View entering={motion.fadeIn} className="flex-row items-center gap-3 px-4">
+            {/* The lockup never mirrors: mark, then wordmark, in every language. */}
+            <View className="flex-1 flex-row items-center gap-2.5" style={{ direction: "ltr" }} accessibilityRole="header" accessibilityLabel="Neem">
+              <NeemMark size={30} />
+              <Text maxFontSizeMultiplier={1} className="font-display text-[27px] leading-[32px] text-wordmark">
+                Neem
+              </Text>
+            </View>
+            <CityChip city={pickLocalized(DEMO_CITY, locale)} onPress={() => router.navigate("/explore")} />
+            {isSignedIn && <NotificationsButton />}
           </Animated.View>
-          {content}
+
+          <View className="mt-4 px-4">
+            <Animated.View entering={motion.rise(60)}>
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[17px] leading-[22px] text-foreground">
+                {greeting}
+              </Text>
+            </Animated.View>
+            <Animated.View entering={motion.rise(120, 20)}>
+              <Text
+                accessibilityRole="header"
+                maxFontSizeMultiplier={1.15}
+                className="mt-0.5 text-left font-display text-[31px] leading-[37px] tracking-[-0.3px] text-heading"
+              >
+                {t("market.home.headline")}
+              </Text>
+            </Animated.View>
+
+            <Animated.View entering={motion.rise(180)} className="mt-3.5">
+              <SearchField label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
+            </Animated.View>
+
+            <Animated.View entering={motion.rise(210)} className="mt-3">
+              <TrustStrip />
+            </Animated.View>
+
+            <Animated.View entering={motion.rise(240)} className="mt-4">
+              <NeemPlusBanner onAsk={askNeem} />
+            </Animated.View>
+          </View>
+
+          <Animated.View entering={motion.rise(300)} className="mt-6">
+            <SectionTitle title={t("market.home.categories")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2.5 px-4 pt-3">
+              {meta.status === "loading" && (
+                <SkeletonGroup label={t("simulationFlow.loading")} className="flex-row gap-2.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <CategoryTileSkeleton key={i} compact width={tileWidth} />
+                  ))}
+                </SkeletonGroup>
+              )}
+              {categories.map((category) => (
+                <CategoryTile key={category.id} compact category={category} width={tileWidth} onPress={() => router.navigate("/explore")} />
+              ))}
+            </ScrollView>
+          </Animated.View>
+
+          <Animated.View entering={motion.rise(360)} className="mt-7">
+            <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+            <Rail>{demoPopular.map((product) => card(product, railCard))}</Rail>
+          </Animated.View>
+
+          <View className="mt-7">
+            <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+            <Rail>
+              {demoShops.map((shop) => (
+                <ShopCard key={shop.id} shop={{ ...shop, city: pickLocalized(shop.city, locale) }} width={Math.round(viewport.width * 0.62)} />
+              ))}
+            </Rail>
+          </View>
+
+          <View className="mt-7">
+            <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+            <Rail>{demoDeals.map((product) => card(product, railCard))}</Rail>
+          </View>
+
+          <View className="mt-7 px-4">
+            <SimulateCard onStart={startSimulation} />
+          </View>
+
+          <View className="mt-7">
+            <SectionTitle title={t("market.home.brands")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+            <Rail>
+              {demoBrands.map((brand) => (
+                <BrandChip key={brand} name={brand} onPress={() => router.navigate("/explore")} />
+              ))}
+            </Rail>
+          </View>
+
+          <View className="mt-7">
+            <SectionTitle title={t("market.home.newArrivals")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+            <View className="flex-row flex-wrap px-4 pt-2.5" style={{ gap: GAP }}>
+              {demoNew.map((product) => card(product, gridCard))}
+            </View>
+          </View>
         </ScrollView>
       )}
-    </TabScreen>
+    </View>
+  );
+}
+
+/** A horizontal row of cards that runs edge to edge, aligned with the page's margins. */
+function Rail({ children }: { children: React.ReactNode }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: GAP, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 12 }}>
+      {children}
+    </ScrollView>
+  );
+}
+
+/** Where orders are delivered: the city chip in the header (picked at checkout for now). */
+function CityChip({ city, onPress }: { city: string; onPress: () => void }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t("market.home.deliverTo", { city })} hitSlop={6} onPress={onPress}>
+      {({ pressed }) => (
+        <View className="h-10 flex-row items-center gap-1.5 px-1" style={{ opacity: pressed ? 0.6 : 1 }}>
+          <LocationPin size={20} color={colors.heading} />
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="max-w-[120px] font-sans-medium text-[15px] text-foreground">
+            {city}
+          </Text>
+          <SymbolView name={{ ios: "chevron.down", android: "expand_more" }} size={11} weight="semibold" tintColor={colors.foregroundMuted} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** Why buying on Neem is safe: cash on delivery, the shop calls first, 7-day returns. */
+function TrustStrip() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const items = [
+    { key: "cod", icon: { ios: "banknote", android: "payments" } },
+    { key: "call", icon: { ios: "phone", android: "call" } },
+    { key: "returns", icon: { ios: "arrow.uturn.backward", android: "undo" } },
+  ] as const;
+  return (
+    <View className="flex-row gap-2">
+      {items.map((item) => (
+        <View key={item.key} className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-2 py-2 ${GLASS_LITE}`}>
+          <SymbolView name={item.icon} size={13} weight="semibold" tintColor={colors.mark} />
+          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className="shrink font-sans-medium text-[12px] text-heading">
+            {t(`market.home.trust.${item.key}`)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A brand as a round monogram with its name under it. */
+function BrandChip({ name, onPress }: { name: string; onPress: () => void }) {
+  const initials = name
+    .split(/[\s-]+/)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} className="w-[84px] items-center gap-1.5">
+      {({ pressed }) => (
+        <>
+          <View className={`h-[64px] w-[64px] items-center justify-center rounded-full ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
+            <Text maxFontSizeMultiplier={1} className="font-display text-[20px] text-heading">
+              {initials}
+            </Text>
+          </View>
+          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className="font-sans-medium text-[12px] text-foreground">
+            {name}
+          </Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/** The bell at the header's end, on round Liquid Glass, with a red light while notifications are unread. */
+function NotificationsButton() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const { unread } = useInbox();
+  return (
+    <View>
+      <GlassIconButton
+        icon={{ ios: "bell", android: "notifications" }}
+        label={unread > 0 ? t("market.home.notificationsUnread", { count: unread }) : t("market.home.notifications")}
+        size={44}
+        onPress={() => router.push("/notifications")}
+      />
+      {unread > 0 && (
+        <View
+          pointerEvents="none"
+          className="absolute end-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-canvas"
+          style={{ backgroundColor: colors.danger }}
+        />
+      )}
+    </View>
+  );
+}
+
+/** Looks like a search field; opens Explore, where the search happens. */
+function SearchField({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="search" accessibilityLabel={label} onPress={onPress}>
+      {({ pressed }) => (
+        <GlassSurface radius={999} className="h-[54px] flex-row items-center gap-3 px-5" style={{ opacity: pressed ? 0.85 : 1 }}>
+          <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={20} weight="medium" tintColor={colors.foreground} />
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[16px] text-foreground-muted">
+            {label}
+          </Text>
+        </GlassSurface>
+      )}
+    </Pressable>
   );
 }
 
 /**
- * No routine yet: set one up for the latest saved simulation's product (named on the button), or scan
- * a product first. While that simulation is still loading, the button waits rather than guessing.
+ * "Meet Neem Plus" as in the design: a sage card with the sparkle beside the title, a small dark
+ * "Ask Neem" pill, and the woman-among-leaves art on the end side, blended into the card. In Arabic
+ * the art moves to the left and turns to face the text.
  */
-function EmptySchedule() {
+function NeemPlusBanner({ onAsk }: { onAsk: () => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const { savedSimulationAt } = useAccount();
-  const hasSimulation = savedSimulationAt !== null;
-  const latest = useLatestSavedSimulation();
-  const product = latest ? simulationProduct(latest) : null;
-
+  const press = usePressScale(0.96);
+  const { width } = useWindowDimensions();
+  const { colorScheme } = useColorScheme();
+  const height = 126;
+  // The face side of the art, about 55% of the card; the text keeps the rest.
+  const artWidth = Math.round((width - 32) * 0.55);
+  const rtl = I18nManager.isRTL;
   return (
-    <GlassSurface radius={26} className="items-center px-6 py-8">
-      <SymbolView name={{ ios: "calendar", android: "calendar_month" }} size={28} tintColor={colors.mark} />
-      <Text
-        maxFontSizeMultiplier={1.2}
-        className="mt-3 text-center font-display text-[22px] leading-[28px] text-heading"
+    <View
+      className="overflow-hidden rounded-[24px] border border-glass-edge/70"
+      style={{
+        height,
+        backgroundColor: colors.plusBanner,
+        boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 26, spreadDistance: -12, color: colors.glassShadow }],
+      }}
+    >
+      <View
+        pointerEvents="none"
+        className="absolute bottom-0 end-0 top-0"
+        style={{ width: artWidth }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
       >
-        {t("schedule.emptyTitle")}
-      </Text>
-      <Text
-        maxFontSizeMultiplier={1.3}
-        className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted"
-      >
-        {t(hasSimulation ? "schedule.emptyBody" : "schedule.emptyNoSimulationBody")}
-      </Text>
-      <View className="mt-5">
-        <PrimaryButton
-          compact
-          label={latest && product?.name ? t("schedule.setUpFor", { product: product.name }) : t(hasSimulation ? "schedule.setUp" : "schedule.scan")}
-          disabled={hasSimulation && !latest}
-          onPress={() =>
-            latest ? router.push({ pathname: "/routine-setup", params: { simulationId: latest.id } }) : router.push("/scan-product")
-          }
+        <Image
+          source={remoteImages.plusBannerArt(height * (972 / 576), colorScheme === "dark" ? "dark" : "light")}
+          style={{ width: artWidth, height, transform: [{ scaleX: rtl ? -1 : 1 }] }}
+          contentFit="cover"
+          contentPosition="right"
+          cachePolicy="memory-disk"
+        />
+        {/* Melts the art's edge into the card, so it reads as one illustration. */}
+        <View
+          className="absolute bottom-0 start-0 top-0 w-[26%]"
+          style={{
+            experimental_backgroundImage: `linear-gradient(${rtl ? 270 : 90}deg, ${colors.plusBanner} 0%, ${colors.plusBanner}00 100%)`,
+          }}
         />
       </View>
-    </GlassSurface>
+
+      <View className="flex-1 flex-row gap-2.5 px-4 py-3">
+        <SymbolView name={{ ios: "sparkle", android: "auto_awesome" }} size={18} weight="medium" tintColor={colors.heading} style={{ marginTop: 3 }} />
+        <View className="max-w-[52%] flex-1 justify-between">
+          <View>
+            <Text maxFontSizeMultiplier={1.15} className="text-left font-display text-[20px] leading-[25px] text-heading">
+              {t("market.home.plusTitle")}
+            </Text>
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground">
+              {t("market.home.plusBody")}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("market.home.plusCta")}
+            onPress={onAsk}
+            onPressIn={press.onPressIn}
+            onPressOut={press.onPressOut}
+            className="self-start"
+          >
+            <Animated.View
+              style={[press.style, { experimental_backgroundImage: `linear-gradient(180deg, ${colors.plusBannerCta} 0%, ${colors.plusBannerCtaDeep} 100%)` }]}
+              className="h-8 flex-row items-center gap-1.5 rounded-full px-3.5"
+            >
+              <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[13px] text-on-brand">
+                {t("market.home.plusCta")}
+              </Text>
+              <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
+                <SymbolView name={{ ios: "arrow.right", android: "arrow_forward" }} size={13} weight="semibold" tintColor={colors.onBrand} />
+              </View>
+            </Animated.View>
+          </Pressable>
+        </View>
+      </View>
+    </View>
   );
 }
 
-function LoadError({ onRetry }: { onRetry: () => void }) {
+/** The way into a simulation, as one compact row: tap anywhere on it. */
+function SimulateCard({ onStart }: { onStart: () => void }) {
   const { t } = useTranslation();
-  return <ErrorState body={t("schedule.loadFailed")} onRetry={onRetry} />;
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t("market.home.simulateCta")} accessibilityHint={t("market.home.simulateBody")} onPress={onStart}>
+      {({ pressed }) => (
+        <GlassSurface radius={24} className="flex-row items-center gap-3.5 p-4" style={{ opacity: pressed ? 0.85 : 1 }}>
+          <View
+            className="h-[52px] w-[52px] items-center justify-center rounded-full"
+            style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+          >
+            <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={22} tintColor={colors.onBrand} />
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[19px] leading-[24px] text-heading">
+              {t("market.home.simulateTitle")}
+            </Text>
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+              {t("market.home.simulateBody")}
+            </Text>
+          </View>
+          {/* A forward chevron: flips in Arabic. */}
+          <View style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}>
+            <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={15} weight="semibold" tintColor={colors.foregroundMuted} />
+          </View>
+        </GlassSurface>
+      )}
+    </Pressable>
+  );
+}
+
+function SectionTitle({ title, subtitle, action, onAction }: { title: string; subtitle?: string; action: string; onAction: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <View className="flex-row items-center justify-between gap-3 px-4">
+      <View className="shrink">
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[22px] leading-[28px] text-heading">
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted">
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={action} hitSlop={10} onPress={onAction}>
+        {({ pressed }) => (
+          <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
+            <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-mark">
+              {action}
+            </Text>
+            {/* A forward arrow: flips in Arabic. */}
+            <View style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}>
+              <SymbolView name={{ ios: "arrow.right", android: "arrow_forward" }} size={15} weight="medium" tintColor={colors.mark} />
+            </View>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  );
 }

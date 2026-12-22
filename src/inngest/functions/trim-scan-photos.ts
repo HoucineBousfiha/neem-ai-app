@@ -1,6 +1,7 @@
 import { cron } from "inngest";
 
 import { deleteOrphanUpload, findOrphanUploads, scansToTrim, trimScanPhotos } from "@/lib/server/photo-retention";
+import { sweepRateLimits } from "@/lib/server/public-access";
 import { sweepOldReads } from "@/lib/server/usage-limits";
 
 import { inngest } from "../client";
@@ -13,7 +14,7 @@ const BATCH = 300;
  * photo replaced by a small copy), as the Privacy Policy says. Each scan is its own step, so one
  * failure is retried alone and never holds back the others. Product photos uploaded but never used
  * (an abandoned or refused scan) are deleted after a day, and reading slots past their 24 hours
- * (usage-limits.ts) are swept too.
+ * (usage-limits.ts) and the guest routes' rate-limit counters (public-access.ts) are swept too.
  */
 export const trimScanPhotosNightly = inngest.createFunction(
   {
@@ -40,6 +41,7 @@ export const trimScanPhotosNightly = inngest.createFunction(
       });
     }
     const reads = await step.run("sweep-reads", () => sweepOldReads());
-    return { scans: ids.length, outcomes, orphans: orphansDeleted, reads };
+    const rateLimits = await step.run("sweep-rate-limits", () => sweepRateLimits());
+    return { scans: ids.length, outcomes, orphans: orphansDeleted, reads, rateLimits };
   },
 );

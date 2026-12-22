@@ -6,6 +6,7 @@ import { Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { TextLink } from "@/components/auth/form-bits";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { DemoButton } from "@/components/demo/demo-button";
 import { useSplashDone } from "@/components/splash/animated-splash";
@@ -15,9 +16,14 @@ import { LanguageMenu } from "@/components/welcome/language-menu";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { WelcomeHint } from "@/components/welcome/welcome-hint";
 import { remoteImages } from "@/lib/remote-images";
+import { markStarted } from "@/lib/started";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
+/**
+ * The first launch's welcome (PLAN.md 7.2): pick a language, then Start exploring opens the
+ * marketplace as a guest; every later launch opens there directly. Members can sign in from here.
+ */
 export default function Welcome() {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -95,7 +101,14 @@ export default function Welcome() {
 
           <View className="px-8">
             <Animated.View entering={motion.rise(520)}>
-              <PrimaryButton label={t("welcome.getStarted")} onPress={() => router.push("/sign-in")} />
+              {/* The root layout's guards move on to the marketplace once this is recorded. */}
+              <PrimaryButton label={t("welcome.startExploring")} onPress={markStarted} />
+            </Animated.View>
+            <Animated.View entering={motion.rise(580)} className="mt-4 flex-row items-center justify-center gap-1.5">
+              <Text maxFontSizeMultiplier={1.3} className="font-sans text-label-lg text-foreground-muted">
+                {t("welcome.haveAccount")}
+              </Text>
+              <TextLink label={t("welcome.signIn")} onPress={() => router.push("/sign-in")} />
             </Animated.View>
             <View className="mt-5">
               <FeatureRow delay={640} />

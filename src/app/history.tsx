@@ -1,24 +1,22 @@
 import type { ImageSource } from "expo-image";
 import { Image } from "@/components/app-image";
-import { router, useFocusEffect, useScrollToTop } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import type { FaceGeometry } from "@/components/simulation/compare-viewer";
-import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { useApi } from "@/lib/api";
 import { usePlus } from "@/lib/purchases";
-import { remoteImages } from "@/lib/remote-images";
 import { sameData } from "@/lib/same-data";
 import { listSimulations, type SimulationDto, useImageWidths, useSimulation } from "@/lib/simulation-client";
 import { flowPath } from "@/lib/simulation-flow";
@@ -26,6 +24,7 @@ import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
 import { LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion, usePressScale } from "@/theme/motion";
+import { PageBackdrop } from "@/components/page/page-backdrop";
 
 const THUMB = 84;
 const PRODUCT = 28;
@@ -47,24 +46,18 @@ const cardTitle = (t: TFunction, product: SimulationDto["product"]) => readable(
 const brandOf = (product: SimulationDto["product"]) => readable(product.brand);
 
 /**
- * History tab: saved simulations, newest first, under the one still being made (if any). Each card
+ * History (from the Profile tab): saved simulations, newest first, under the one still being made (if any). Each card
  * reopens its timeline and downloads its own report (the Skincare Report's template, for that one
  * simulation); the button at the top end makes the full Skincare Report. Both are Neem Plus: Neem
  * Free sees the plans.
  */
 export default function History() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const viewport = useWindowDimensions();
   const motion = useMotion();
   const api = useApi();
   const widths = useImageWidths();
-  const tabBarSpace = useTabBarSpace();
   const plus = usePlus();
-  // Tapping History in the tab bar while already on History glides back to the top.
-  const scrollRef = useRef<ScrollView>(null);
-  useScrollToTop(scrollRef);
   // `loadedAt`: when the list was read (each time the tab opens), for the "New" badge.
   const [state, setState] = useState<
     { status: "loading" } | { status: "error" } | { status: "ready"; simulations: SimulationDto[]; loadedAt: number }
@@ -117,20 +110,15 @@ export default function History() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <Image
-        source={remoteImages.welcomeLeaves(viewport)}
-        style={{ position: "absolute", inset: 0, opacity: colors.leavesOpacity }}
-        contentFit="cover"
-        cachePolicy="memory-disk"
-      />
+      <PageBackdrop />
 
       <View className="flex-1 px-6" style={{ paddingTop: insets.top + 12 }}>
-        {/* A tab has nothing behind it: Back leads to Home. At the end, the full Skincare Report. */}
+        {/* Back to the Profile tab (or to it, when opened on its own from a link). At the end, the full Skincare Report. */}
         <View className="flex-row items-center justify-between">
           <GlassIconButton
             icon={{ ios: "chevron.left", android: "arrow_back" }}
             label={t("freeSimulation.back")}
-            onPress={() => router.navigate("/home")}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/account"))}
             directional
           />
           <ReportButton onPress={() => router.push(plus ? "/skincare-report" : "/paywall")} />
@@ -146,10 +134,8 @@ export default function History() {
         </View>
 
         <ScrollView
-          ref={scrollRef}
           className="-mx-6 mt-5 flex-1"
-          // Runs behind the floating tab bar; the last card still scrolls clear of it.
-          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 2, paddingBottom: tabBarSpace + 16 }}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 2, paddingBottom: insets.bottom + 24 }}
           showsVerticalScrollIndicator={false}
         >
           <View className="gap-4">

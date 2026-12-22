@@ -17,6 +17,10 @@ type Preferences = {
   rememberedEmail?: string;
   /** "Remember me" was off at the last email sign-in: the next launch signs out first (shared phones). */
   forgetSessionOnLaunch?: boolean;
+  /** The language was picked on the first launch's welcome: later launches open on the marketplace. */
+  started?: boolean;
+  /** This install's random guest id: groups a guest's cart and orders (src/lib/guest-id.ts). */
+  guestId?: string;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export
