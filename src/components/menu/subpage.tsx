@@ -1,16 +1,14 @@
-import { Image } from "@/components/app-image";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { Cascade } from "@/components/motion/cascade";
 import { useAccount } from "@/lib/account";
-import { remoteImages } from "@/lib/remote-images";
-import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
+import { PageBackdrop } from "@/components/page/page-backdrop";
 
 /**
  * Frame for pages pushed from the menu or the avatar: the leaf backdrop, a glass back button, a
@@ -33,9 +31,7 @@ export function Subpage({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const viewport = useWindowDimensions();
   const { state: account } = useAccount();
   const motion = useMotion();
 
@@ -49,12 +45,7 @@ export function Subpage({
 
   return (
     <View className="flex-1 bg-canvas">
-      <Image
-        source={remoteImages.welcomeLeaves(viewport)}
-        style={{ position: "absolute", inset: 0, opacity: colors.leavesOpacity }}
-        contentFit="cover"
-        cachePolicy="memory-disk"
-      />
+      <PageBackdrop />
 
       <View className="flex-row items-center justify-between px-6" style={{ paddingTop: insets.top + 12 }}>
         <GlassIconButton

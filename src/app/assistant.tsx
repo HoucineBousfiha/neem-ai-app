@@ -11,8 +11,8 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, { interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
-import { initialWindowMetrics } from "react-native-safe-area-context";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AssistantEmpty } from "@/components/assistant/assistant-intro";
 import { AssistantBackdrop, AssistantTopBar, useAssistantTopInset } from "@/components/assistant/assistant-chrome";
@@ -20,7 +20,6 @@ import { AssistantMenu } from "@/components/assistant/assistant-menu";
 import { Composer } from "@/components/assistant/composer";
 import { type MessageHandlers, MessageRow, ThinkingRow } from "@/components/assistant/message-row";
 import { JumpToLatest, ScrollTopButton } from "@/components/assistant/scroll-helpers";
-import { ASSISTANT_NOTE_SPACE, FLOATING_SCAN, SCAN_BUTTON_GAP, SCAN_BUTTON_LIFT, SCAN_BUTTON_SIZE, useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { alertFlowError } from "@/components/simulation-flow/flow-errors";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { MedicalDisclaimerSheet } from "@/components/simulation-flow/medical-disclaimer-sheet";
@@ -30,18 +29,16 @@ import { type AssistantActionDto, useAssistant } from "@/lib/assistant";
 import { usePlus } from "@/lib/purchases";
 import { useMedicalDisclaimer } from "@/lib/medical-disclaimer";
 import { useKeyboardHeight } from "@/lib/use-keyboard-height";
-import { SOFT_SPRING } from "@/theme/motion";
 
 // The reader counts as at the bottom within this distance of it, and near the top within TOP_SLACK.
 const BOTTOM_SLACK = 80;
-// The message field's height (its 40 pt line and padding).
-const FIELD_HEIGHT = 52;
 const TOP_SLACK = 240;
 
 /**
- * Neem Assistant tab (Neem Plus), edge to edge above the tab bar: sunlit leaves behind it (the same
- * scene at night in dark mode), floating glass controls at the top (Back to Home, Neem's name, the "⋯" options), the
- * conversation, and the message field above the tab bar (on the keyboard while typing). It knows the user's skin profile, products, routines and
+ * Neem Assistant (Neem Plus), opened from the floating Neem Plus button and Home's banner, edge to
+ * edge: sunlit leaves behind it (the same scene at night in dark mode), floating glass controls at
+ * the top (Back, Neem's name, the "⋯" options), the conversation, and the message field at the
+ * bottom (on the keyboard while typing). It knows the user's skin profile, products, routines and
  * simulations, and starts a simulation or manages a routine once the user confirms on a card.
  * Without Plus it shows what the assistant does and leads to the paywall.
  */
@@ -65,38 +62,17 @@ export default function AssistantScreen() {
   // latest" pill floats just above it.
   const [composerHeight, setComposerHeight] = useState(0);
 
-  const tabBarSpace = useTabBarSpace();
-  // iOS: the message field shares its line with the floating Scan button (placed from the window's
-  // bottom, whose safe area doesn't count the tab bar). Android: above the glass tab bar.
-  // Centred on the (taller) Scan button.
-  const fieldBottom = FLOATING_SCAN ? (initialWindowMetrics?.insets.bottom ?? 0) + SCAN_BUTTON_LIFT + (SCAN_BUTTON_SIZE - FIELD_HEIGHT) / 2 : tabBarSpace + 10;
-  // The field and, under it, the disclaimer: on the keyboard while typing (the Scan button steps
-  // aside then); otherwise the disclaimer fills the room the Scan button rises by on this tab.
+  // The field and, under it, the disclaimer: above the home indicator, on the keyboard while typing.
+  const insets = useSafeAreaInsets();
+  const fieldBottom = insets.bottom + 8;
   const composerStyle = useAnimatedStyle(() => ({ paddingBottom: Math.max(keyboard.get() + 6, fieldBottom) }));
 
-  // Arriving on the tab, the field narrows on a spring to make room for the Scan button, like the
-  // tabs' own entrances; it widens again while the keyboard is up (the button is hidden then).
-  const reduceMotion = useReducedMotion();
-  const besideScan = useSharedValue(0);
-  useFocusEffect(
-    useCallback(() => {
-      if (!FLOATING_SCAN) return;
-      besideScan.set(reduceMotion ? 1 : withSpring(1, SOFT_SPRING));
-      return () => besideScan.set(0);
-    }, [besideScan, reduceMotion]),
-  );
-  const fieldStyle = useAnimatedStyle(() => ({
-    marginEnd: besideScan.get() * interpolate(keyboard.get(), [0, 60], [SCAN_BUTTON_SIZE + SCAN_BUTTON_GAP, 0], "clamp"),
-  }));
-
   const locked = access === "free" || chat.state.status === "locked";
-  // The tab bar opens the paywall for Neem Free; reached another way (a link, Plus just ended),
-  // the screen does the same: back to Home, with the paywall over it.
+  // The Neem Plus button opens the paywall for Neem Free; reached another way (a link, Plus just
+  // ended), the screen gives its place to the paywall.
   useFocusEffect(
     useCallback(() => {
-      if (!locked) return;
-      router.navigate("/home");
-      router.push("/paywall");
+      if (locked) router.replace("/paywall");
     }, [locked]),
   );
   const ready = !locked && chat.state.status === "ready";
@@ -137,8 +113,7 @@ export default function AssistantScreen() {
   const fieldTop = screenHeight - composerHeight;
   const edgeFade = `linear-gradient(to bottom, #0000 ${pct(topInset - 16)}, #000 ${pct(topInset + 16)}, #000 ${pct(fieldTop - 8)}, #0000 ${pct(fieldTop + 26)})`;
 
-  // A tab has nothing behind it: Back leads to Home.
-  const goBack = () => router.navigate("/home");
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/home"));
 
   // A simulation offered here asks for the one-time "not medical advice" acknowledgement first,
   // like Continue on the relevance screen; the offer goes ahead once it's accepted.
@@ -193,7 +168,7 @@ export default function AssistantScreen() {
     <View className="flex-1 bg-canvas">
       <AssistantBackdrop />
 
-      {/* Neem Free: nothing here; the paywall opens over Home instead (see the effect above). */}
+      {/* Neem Free: nothing here; the paywall takes this screen's place (see the effect above). */}
       {locked ? null : (
         <>
           {/* The conversation runs edge to edge, behind the floating controls and the message field,
@@ -239,14 +214,12 @@ export default function AssistantScreen() {
           )}
 
           <Animated.View className="absolute inset-x-0 bottom-0 px-4" style={composerStyle} onLayout={(e) => setComposerHeight(Math.round(e.nativeEvent.layout.height))}>
-            <Animated.View style={fieldStyle}>
-              <Composer onSend={send} disabled={!ready} />
-            </Animated.View>
+            <Composer onSend={send} disabled={!ready} />
             <Text
               maxFontSizeMultiplier={1}
               numberOfLines={1}
               className="text-center font-sans text-[11px] leading-[14px] text-foreground-muted"
-              style={{ marginTop: ASSISTANT_NOTE_SPACE - 14 }}
+              style={{ marginTop: 8 }}
             >
               {t("assistant.disclaimer")}
             </Text>

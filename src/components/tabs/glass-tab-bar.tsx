@@ -7,36 +7,38 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { useThemeColors } from "@/theme/colors";
 
-const BAR_HEIGHT = 60;
+import { ANDROID_BAR_HEIGHT, ANDROID_BAR_OFFSET } from "./tab-bar-space";
 
 type TabIcon = { default: SymbolViewProps["name"]; selected: SymbolViewProps["name"] };
 
-/** The places, grouped in one capsule. Scan, an action, gets its own round button at the end. */
-const TABS: Record<string, { label: "tabs.home" | "tabs.assistant" | "tabs.history"; icon: TabIcon }> = {
+/** The marketplace's five places, in bar order (PLAN.md 7.2). Keep in step with the iOS native tabs. */
+const TABS: Record<string, { label: "tabs.home" | "tabs.explore" | "tabs.simulate" | "tabs.cart" | "tabs.profile"; icon: TabIcon }> = {
   home: {
     label: "tabs.home",
     icon: { default: { ios: "house", android: "home" }, selected: { ios: "house.fill", android: "home" } },
   },
-  assistant: {
-    label: "tabs.assistant",
-    icon: {
-      default: { ios: "leaf", android: "eco" },
-      selected: { ios: "leaf.fill", android: "eco" },
-    },
+  explore: {
+    label: "tabs.explore",
+    icon: { default: { ios: "magnifyingglass", android: "search" }, selected: { ios: "magnifyingglass", android: "search" } },
   },
-  history: {
-    label: "tabs.history",
-    icon: {
-      default: { ios: "clock.arrow.circlepath", android: "history" },
-      selected: { ios: "clock.arrow.circlepath", android: "history" },
-    },
+  simulate: {
+    label: "tabs.simulate",
+    icon: { default: { ios: "sparkles", android: "auto_awesome" }, selected: { ios: "sparkles", android: "auto_awesome" } },
+  },
+  cart: {
+    label: "tabs.cart",
+    icon: { default: { ios: "cart", android: "shopping_cart" }, selected: { ios: "cart.fill", android: "shopping_cart" } },
+  },
+  account: {
+    label: "tabs.profile",
+    icon: { default: { ios: "person", android: "person" }, selected: { ios: "person.fill", android: "person" } },
   },
 };
 
 /**
- * Floating glass tab bar for the JS tabs (Android): one capsule with Home, Assistant and History,
- * and Scan apart at the end as a round button. The row follows the layout direction, so Arabic
- * reads it right to left (Scan then sits on the left).
+ * Floating glass tab bar for the JS tabs (Android): one capsule with the five places. The row
+ * follows the layout direction, so Arabic reads it right to left. The Neem Plus button floats above
+ * its end (NeemPlusButton, drawn by the tabs layout).
  */
 export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
   const { t } = useTranslation();
@@ -49,11 +51,9 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
     if (focusedName !== name && !event.defaultPrevented) navigation.navigate(name);
   };
 
-  const scan = state.routes.find((route) => route.name === "scan");
-
   return (
-    <View className="absolute flex-row gap-3 px-4" style={{ start: 0, end: 0, bottom: insets.bottom + 12 }}>
-      <GlassSurface radius={BAR_HEIGHT / 2} className="flex-1 flex-row p-1.5" style={{ height: BAR_HEIGHT }}>
+    <View className="absolute px-4" style={{ start: 0, end: 0, bottom: insets.bottom + ANDROID_BAR_OFFSET }}>
+      <GlassSurface radius={ANDROID_BAR_HEIGHT / 2} className="flex-row p-1.5" style={{ height: ANDROID_BAR_HEIGHT }}>
         {state.routes.map((route) => {
           const tab = TABS[route.name];
           if (!tab) return null;
@@ -70,18 +70,8 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
             >
               {({ pressed }) => (
                 <View className="items-center" style={{ opacity: pressed ? 0.6 : 1 }}>
-                  <SymbolView
-                    name={focused ? tab.icon.selected : tab.icon.default}
-                    size={21}
-                    weight={focused ? "semibold" : "regular"}
-                    tintColor={tint}
-                  />
-                  <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.1}
-                    className="mt-0.5 font-sans-medium text-[11px]"
-                    style={{ color: tint }}
-                  >
+                  <SymbolView name={focused ? tab.icon.selected : tab.icon.default} size={21} weight={focused ? "semibold" : "regular"} tintColor={tint} />
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="mt-0.5 font-sans-medium text-[11px]" style={{ color: tint }}>
                     {t(tab.label)}
                   </Text>
                 </View>
@@ -90,19 +80,6 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
           );
         })}
       </GlassSurface>
-      {scan && (
-        <Pressable accessibilityRole="button" accessibilityLabel={t("tabs.scan")} onPress={() => go(scan.name, scan.key)}>
-          {({ pressed }) => (
-            <GlassSurface
-              radius={BAR_HEIGHT / 2}
-              className="items-center justify-center"
-              style={{ width: BAR_HEIGHT, height: BAR_HEIGHT, opacity: pressed ? 0.7 : 1 }}
-            >
-              <SymbolView name={{ ios: "barcode.viewfinder", android: "barcode_scanner" }} size={23} weight="semibold" tintColor={colors.mark} />
-            </GlassSurface>
-          )}
-        </Pressable>
-      )}
     </View>
   );
 }

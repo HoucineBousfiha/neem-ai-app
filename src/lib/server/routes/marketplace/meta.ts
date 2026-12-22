@@ -1,0 +1,28 @@
+import { and, asc, eq } from "drizzle-orm";
+
+import { db } from "@/db";
+import { categories, cities } from "@/db/schema";
+import type { LocalizedText } from "@/shared/marketplace";
+
+export type MarketplaceMetaResponse = {
+  cities: { id: string; names: LocalizedText }[];
+  categories: { id: string; parentId: string | null; names: LocalizedText; icon: string | null; skincare: boolean }[];
+};
+
+/**
+ * The marketplace's reference lists: cities (Home's city picker, checkout, a shop's delivery zones)
+ * and categories, in display order. Public (guests browse too) and the same for everyone, so it is
+ * cached at the edge; they change only when an admin reseeds them.
+ */
+export async function GET() {
+  const [cityRows, categoryRows] = await Promise.all([
+    db.select({ id: cities.id, names: cities.names }).from(cities).where(eq(cities.active, true)).orderBy(asc(cities.sortOrder)),
+    db
+      .select({ id: categories.id, parentId: categories.parentId, names: categories.names, icon: categories.icon, skincare: categories.skincare })
+      .from(categories)
+      .where(and(eq(categories.active, true)))
+      .orderBy(asc(categories.sortOrder)),
+  ]);
+  const body: MarketplaceMetaResponse = { cities: cityRows, categories: categoryRows };
+  return Response.json(body, { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } });
+}

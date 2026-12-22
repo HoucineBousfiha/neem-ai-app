@@ -1,6 +1,8 @@
 import { useAuth } from "@clerk/expo";
 import { useCallback, useLayoutEffect, useRef } from "react";
 
+import { guestId } from "@/lib/guest-id";
+
 /** A non-2xx answer from an API route, with the route's `{ error }` code when it sent one. */
 export class ApiError extends Error {
   constructor(
@@ -54,7 +56,8 @@ let offlineSince: number | null = null;
 export const looksOffline = () => offlineSince !== null;
 
 /**
- * fetch() for the app's own API routes, with the Clerk session token attached.
+ * fetch() for the app's own API routes, with the Clerk session token attached (when signed in) and
+ * this install's guest id (the guest routes group a visitor's cart and orders by it).
  * Relative paths resolve to the dev server in development (Expo Router API routes).
  *
  * The returned function never changes identity: Clerk's getToken can be a new function on any
@@ -81,6 +84,7 @@ export function useApi() {
           headers: {
             ...(json !== undefined && { "Content-Type": "application/json" }),
             ...(token && { Authorization: `Bearer ${token}` }),
+            "X-Neem-Guest": guestId(),
             ...headers,
           },
           body: json !== undefined ? JSON.stringify(json) : undefined,

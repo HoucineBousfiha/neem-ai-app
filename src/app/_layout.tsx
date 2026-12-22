@@ -27,6 +27,8 @@ import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
 import { readPreferences } from "@/lib/preferences";
+import { usePendingAccountAction } from "@/lib/require-account";
+import { markStarted, useStarted } from "@/lib/started";
 import { useNotificationTaps } from "@/lib/notifications/simulation-ready";
 import { PurchasesProvider, usePlus } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
@@ -116,12 +118,9 @@ function RootLayout() {
   );
 }
 
-// On launch, keep the splash for at most this long while a signed-in user's account loads,
-// so returning users go straight to their screen without a flash of the loading screen.
+// On launch, keep the splash for at most this long while a signed-in user's account loads, so the
+// marketplace opens with their name and badges in place rather than filling in a moment later.
 const ACCOUNT_SPLASH_WAIT_MS = 2500;
-// Right after signing in, the welcome (account-loading) screen opens at once and stays at least this
-// long, so a fast account load reads as a calm hand-off rather than a flash between two fades.
-const MIN_WELCOME_MS = 1100;
 
 function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
@@ -163,34 +162,26 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   }, []);
 
   // Keep the splash until Clerk has restored the session, so signed-in users never see the welcome screen flash.
-  // Once shown, the navigator stays mounted: later account loads use the account-loading screen.
+  // Once shown, the navigator stays mounted: a later account load (after sign-in) never hides the marketplace.
   const ready = shown || (assetsReady && isLoaded && !forgetting && (account.status !== "loading" || splashWaitOver));
   if (ready && !shown) setShown(true);
 
-  // Signed in while the app was open (not a session restored at launch). Derived during render, so
-  // the guards below never see a signed-in render without it.
-  const [prevSignedIn, setPrevSignedIn] = useState(isSignedIn);
-  const [justSignedIn, setJustSignedIn] = useState(false);
-  const [welcomeOver, setWelcomeOver] = useState(false);
-  if (isLoaded && isSignedIn !== prevSignedIn) {
-    setPrevSignedIn(isSignedIn);
-    setJustSignedIn(!!isSignedIn && prevSignedIn === false);
-    setWelcomeOver(false);
-  }
+  // The first launch's welcome (language, then Start exploring) shows once; then the marketplace
+  // opens on every launch, signed in or not (PLAN.md 7.2). Signing in counts as having started.
+  const started = useStarted();
   useEffect(() => {
-    if (!justSignedIn) return;
-    const timer = setTimeout(() => setWelcomeOver(true), MIN_WELCOME_MS);
-    return () => clearTimeout(timer);
-  }, [justSignedIn]);
-  const welcoming = !!isSignedIn && justSignedIn && !welcomeOver;
+    if (isSignedIn) markStarted();
+  }, [isSignedIn]);
 
   const accountReady = account.status === "ready";
-  // The app's screens open once the account is ready and the welcome has had its moment.
-  const appOpen = !!isSignedIn && accountReady && !welcoming;
+  // The screens that need an account open once it is ready. The marketplace never waits for it.
+  const appOpen = !!isSignedIn && accountReady;
+  // An action that sent a guest to sign in (Simulate, Neem Plus) goes on once the account is ready.
+  usePendingAccountAction();
   // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
   useReminderNotifications(api, !!isSignedIn && accountReady && !forgetting);
-  // New accounts whose email earned the free credit start with the free simulation, and stay in
-  // it until the credit is used. Everyone else lands on Home.
+  // Accounts whose email earned the free credit simulate through the free simulation's guided flow
+  // (opened from Simulate) until the credit is used.
   const freeSimulation = accountReady && account.account.freeSimulation;
   // A notification tap opens what it's about: the ready simulation, or Home for a routine reminder.
   useNotificationTaps(!!isSignedIn && accountReady && ready, freeSimulation);
@@ -208,18 +199,27 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
         <>
           <StatusBar style="auto" />
           <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
-            {/* Exactly one signed-in group is open at a time; Expo Router moves to it when the guards change. */}
-            <Stack.Protected guard={!!isSignedIn && !appOpen}>
-              <Stack.Screen name="account-loading" options={{ animation: "fade" }} />
+            {/* The first launch's welcome, until the visitor starts exploring (or signs in). */}
+            <Stack.Protected guard={!isSignedIn && !started}>
+              <Stack.Screen name="index" />
             </Stack.Protected>
-            <Stack.Protected guard={appOpen && freeSimulation}>
-              <Stack.Screen name="free-simulation" options={{ animation: "fade" }} />
-            </Stack.Protected>
-            <Stack.Protected guard={appOpen && !freeSimulation}>
+            {/* The marketplace tabs: open to everyone, and kept mounted across sign-in and sign-out,
+                so a visitor's place (tab, scroll, cart) survives signing in. */}
+            <Stack.Protected guard={started || !!isSignedIn}>
               <Stack.Screen name="(main)" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            {/* The free simulation's guided flow, opened from Simulate while the free credit lasts. It
+                goes one way (no swipe back); using the credit closes it, back to where it was opened. */}
+            <Stack.Protected guard={appOpen && freeSimulation}>
+              <Stack.Screen name="free-simulation" options={{ gestureEnabled: false }} />
             </Stack.Protected>
             {/* Declared after the main screens, so a guard change never lands on them first. */}
             <Stack.Protected guard={appOpen}>
+              {/* From Profile and Simulate: saved simulations; from the Neem Plus button: the assistant. */}
+              <Stack.Screen name="history" />
+              <Stack.Screen name="assistant" />
+              {/* From Profile: the routine schedule (Home before the marketplace). */}
+              <Stack.Screen name="routine" />
               {/* Pages pushed over the main screens from the side menu and the avatar. */}
               <Stack.Screen name="face-model" />
               {/* The Scan tab's camera: slides up full screen, the paywall can open on top of it. */}
@@ -249,14 +249,15 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* Set up a routine later, or edit one, from My Schedule. */}
               <Stack.Screen name="routine-setup" />
             </Stack.Protected>
+            {/* Sign-in, opened from the welcome, the Profile tab or an action that needs an account. Once
+                signed in these close, back to where the visitor was. */}
             <Stack.Protected guard={!isSignedIn}>
-              <Stack.Screen name="index" />
               <Stack.Screen name="sign-in" />
               <Stack.Screen name="sign-in-email" />
               <Stack.Screen name="sign-up-email" />
               <Stack.Screen name="forgot-password" />
             </Stack.Protected>
-            {/* The animated "How Neem works" tour: from Welcome (signed out) and the profile (signed in). */}
+            {/* The animated "How Neem works" tour: from Welcome and the Profile tab. */}
             <Stack.Screen name="demo" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
           </Stack>
         </>

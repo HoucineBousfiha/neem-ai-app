@@ -1,0 +1,229 @@
+/// <reference types="node" />
+// Run with `npm test` (Node's test runner; Node strips the types).
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { addToCart, MAX_QUANTITY_PER_LINE, mergeCarts, type PricedLine, setQuantity, splitCart } from "./cart.ts";
+import { quoteDelivery } from "./delivery.ts";
+import { pickLocalized } from "./localized.ts";
+import { formatMad, fromMad, isCentimes } from "./money.ts";
+import { buyerCanCancel, checkMove, confirmationExpired, holdsReservation, nextStatuses } from "./order-status.ts";
+import { formatMoroccanPhone, normalizeMoroccanPhone, whatsappUrl } from "./phone.ts";
+import { canOpenDispute, canRequestReturn, refundOwed } from "./returns.ts";
+import { slugify, slugWithSuffix } from "./slug.ts";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+describe("money", () => {
+  it("converts dirhams to whole centimes", () => {
+    assert.equal(fromMad(149), 14900);
+    assert.equal(fromMad(149.5), 14950);
+    assert.equal(fromMad(0.1 + 0.2), 30);
+    assert.throws(() => fromMad(-1));
+    assert.equal(isCentimes(14900), true);
+    assert.equal(isCentimes(149.5), false);
+  });
+
+  it("formats prices per language", () => {
+    assert.equal(formatMad(14900), "149 MAD");
+    assert.equal(formatMad(14950), "149.50 MAD");
+    assert.equal(formatMad(14950, "fr"), "149,50 MAD");
+    assert.equal(formatMad(14900, "ar"), "149 درهم");
+    assert.equal(formatMad(125000), "1,250 MAD");
+  });
+});
+
+describe("delivery", () => {
+  const zones = [
+    { cityId: "casablanca", fee: 2000, freeOver: 30000, etaDays: 1 },
+    { cityId: "rabat", fee: 3500, freeOver: null, etaDays: 2 },
+  ];
+
+  it("charges the city's fee", () => {
+    assert.deepEqual(quoteDelivery(zones, "rabat", 50000), { delivers: true, fee: 3500, free: false, etaDays: 2 });
+  });
+
+  it("is free from the shop's threshold", () => {
+    assert.deepEqual(quoteDelivery(zones, "casablanca", 30000), { delivers: true, fee: 0, free: true, etaDays: 1 });
+    assert.equal((quoteDelivery(zones, "casablanca", 29999) as { fee: number }).fee, 2000);
+  });
+
+  it("knows when the shop doesn't deliver to a city", () => {
+    assert.deepEqual(quoteDelivery(zones, "agadir", 10000), { delivers: false });
+  });
+});
+
+describe("cart", () => {
+  it("adds, raises, caps and removes lines", () => {
+    let cart = addToCart([], "a");
+    cart = addToCart(cart, "b", 2);
+    cart = addToCart(cart, "a", 3);
+    assert.deepEqual(cart, [
+      { offerVariantId: "a", quantity: 4 },
+      { offerVariantId: "b", quantity: 2 },
+    ]);
+    assert.equal(addToCart(cart, "a", 50)[0].quantity, MAX_QUANTITY_PER_LINE);
+    assert.deepEqual(setQuantity(cart, "a", 0), [{ offerVariantId: "b", quantity: 2 }]);
+  });
+
+  it("merges a guest cart into the account's at sign-in", () => {
+    const merged = mergeCarts(
+      [{ offerVariantId: "a", quantity: 1 }],
+      [
+        { offerVariantId: "b", quantity: 1 },
+        { offerVariantId: "a", quantity: 2 },
+      ],
+    );
+    assert.deepEqual(merged, [
+      { offerVariantId: "a", quantity: 3 },
+      { offerVariantId: "b", quantity: 1 },
+    ]);
+  });
+
+  const line = (offerVariantId: string, shopId: string, quantity: number, unitPrice: number, extra: Partial<PricedLine> = {}): PricedLine => ({
+    offerVariantId,
+    shopId,
+    quantity,
+    unitPrice,
+    available: 20,
+    purchasable: true,
+    ...extra,
+  });
+  const deliveries = [
+    { shopId: "skinlab", zones: [{ cityId: "casa", fee: 2000, freeOver: 30000, etaDays: 1 }] },
+    { shopId: "derma", zones: [{ cityId: "casa", fee: 3000, freeOver: null, etaDays: 2 }] },
+  ];
+
+  it("splits one checkout into one order per shop, each with its delivery fee", () => {
+    const split = splitCart([line("a", "skinlab", 2, 14900), line("b", "derma", 1, 18900), line("c", "skinlab", 1, 5000)], deliveries, "casa");
+    assert.equal(split.orderable, true);
+    assert.deepEqual(
+      split.orders.map((order) => [order.shopId, order.subtotal, order.deliveryFee, order.total]),
+      [
+        ["skinlab", 34800, 0, 34800],
+        ["derma", 18900, 3000, 21900],
+      ],
+    );
+    assert.equal(split.grandTotal, 56700);
+  });
+
+  it("reports stock, availability and delivery problems", () => {
+    const split = splitCart(
+      [
+        line("a", "skinlab", 3, 100, { available: 2 }),
+        line("b", "skinlab", 1, 100, { available: 0 }),
+        line("c", "derma", 1, 100, { purchasable: false }),
+        line("d", "derma", 0, 100),
+      ],
+      deliveries,
+      "casa",
+    );
+    assert.equal(split.orderable, false);
+    assert.deepEqual(split.lineProblems, [
+      { offerVariantId: "a", problem: "not_enough_stock", available: 2 },
+      { offerVariantId: "b", problem: "out_of_stock" },
+      { offerVariantId: "c", problem: "unavailable" },
+      { offerVariantId: "d", problem: "invalid_quantity" },
+    ]);
+    assert.deepEqual(splitCart([line("a", "skinlab", 1, 100)], deliveries, "fes").shopProblems, [
+      { shopId: "skinlab", problem: "no_delivery_to_city" },
+    ]);
+  });
+
+  it("has nothing to order when empty", () => {
+    assert.equal(splitCart([], deliveries, "casa").orderable, false);
+  });
+});
+
+describe("order status", () => {
+  it("lets the shop confirm, ship and deliver", () => {
+    assert.deepEqual(checkMove("placed", "confirmed", "shop"), { allowed: true, stock: "none" });
+    assert.deepEqual(checkMove("confirmed", "shipped", "shop"), { allowed: true, stock: "none" });
+    assert.deepEqual(checkMove("shipped", "delivered", "shop"), { allowed: true, stock: "deduct" });
+  });
+
+  it("releases stock when an order is rejected, cancelled or refused at the door", () => {
+    assert.deepEqual(checkMove("placed", "rejected", "shop"), { allowed: true, stock: "release" });
+    assert.deepEqual(checkMove("confirmed", "cancelled", "buyer"), { allowed: true, stock: "release" });
+    assert.deepEqual(checkMove("placed", "cancelled", "system"), { allowed: true, stock: "release" });
+    assert.deepEqual(checkMove("shipped", "returned", "shop"), { allowed: true, stock: "release" });
+    assert.deepEqual(checkMove("delivered", "returned", "admin"), { allowed: true, stock: "restock" });
+  });
+
+  it("refuses moves that skip steps or come from the wrong side", () => {
+    assert.deepEqual(checkMove("placed", "delivered", "shop"), { allowed: false, reason: "not_allowed" });
+    assert.deepEqual(checkMove("shipped", "cancelled", "buyer"), { allowed: false, reason: "not_allowed" });
+    assert.deepEqual(checkMove("placed", "confirmed", "buyer"), { allowed: false, reason: "wrong_actor" });
+    assert.deepEqual(checkMove("cancelled", "cancelled", "admin"), { allowed: false, reason: "same_status" });
+  });
+
+  it("knows what each side can do next", () => {
+    assert.deepEqual(nextStatuses("placed", "shop"), ["confirmed", "rejected"]);
+    assert.deepEqual(nextStatuses("placed", "buyer"), ["cancelled"]);
+    assert.deepEqual(nextStatuses("delivered", "buyer"), []);
+    assert.equal(buyerCanCancel("shipped"), false);
+    assert.equal(holdsReservation("shipped"), true);
+    assert.equal(holdsReservation("delivered"), false);
+  });
+
+  it("expires unconfirmed orders after 48 hours", () => {
+    const placedAt = new Date("2026-12-20T10:00:00Z");
+    assert.equal(confirmationExpired("placed", placedAt, new Date(placedAt.getTime() + 47 * HOUR)), false);
+    assert.equal(confirmationExpired("placed", placedAt, new Date(placedAt.getTime() + 48 * HOUR)), true);
+    assert.equal(confirmationExpired("confirmed", placedAt, new Date(placedAt.getTime() + 72 * HOUR)), false);
+  });
+});
+
+describe("returns", () => {
+  const deliveredAt = new Date("2026-12-01T12:00:00Z");
+
+  it("accepts return requests for 7 days after delivery", () => {
+    assert.equal(canRequestReturn(deliveredAt, new Date(deliveredAt.getTime() + 6 * DAY)), true);
+    assert.equal(canRequestReturn(deliveredAt, new Date(deliveredAt.getTime() + 7 * DAY)), false);
+    assert.equal(canRequestReturn(null, deliveredAt), false);
+  });
+
+  it("opens a dispute after a refusal or 3 days of silence", () => {
+    assert.equal(canOpenDispute("refused", deliveredAt, deliveredAt), true);
+    assert.equal(canOpenDispute("requested", deliveredAt, new Date(deliveredAt.getTime() + 2 * DAY)), false);
+    assert.equal(canOpenDispute("requested", deliveredAt, new Date(deliveredAt.getTime() + 3 * DAY)), true);
+    assert.equal(canOpenDispute("accepted", deliveredAt, new Date(deliveredAt.getTime() + 9 * DAY)), false);
+    assert.equal(refundOwed("resolved_buyer"), true);
+    assert.equal(refundOwed("resolved_shop"), false);
+  });
+});
+
+describe("phone", () => {
+  it("normalizes the ways Moroccan numbers are typed", () => {
+    for (const input of ["06 12 34 56 78", "0612345678", "+212 6 12 34 56 78", "00212612345678", "212612345678", "06-12-34-56-78"]) {
+      assert.equal(normalizeMoroccanPhone(input), "+212612345678", input);
+    }
+    assert.equal(normalizeMoroccanPhone("0522123456"), "+212522123456");
+    assert.equal(normalizeMoroccanPhone("0812345678"), null);
+    assert.equal(normalizeMoroccanPhone("061234567"), null);
+    assert.equal(normalizeMoroccanPhone("+33612345678"), null);
+  });
+
+  it("formats and links numbers", () => {
+    assert.equal(formatMoroccanPhone("+212612345678"), "06 12 34 56 78");
+    assert.equal(whatsappUrl("+212612345678", "Bonjour"), "https://wa.me/212612345678?text=Bonjour");
+  });
+});
+
+describe("localized text and slugs", () => {
+  it("falls back to the closest language", () => {
+    assert.equal(pickLocalized({ fr: "Sérums", ar: "أمصال" }, "en"), "Sérums");
+    assert.equal(pickLocalized({ en: "Serums", fr: "Sérums" }, "ar"), "Sérums");
+    assert.equal(pickLocalized({ en: "  " }, "en"), "");
+    assert.equal(pickLocalized(null, "fr"), "");
+  });
+
+  it("makes URL slugs", () => {
+    assert.equal(slugify("La Roche-Posay Anthelios UVMune 400 SPF50+"), "la-roche-posay-anthelios-uvmune-400-spf50");
+    assert.equal(slugify("Crème Hydratante & Apaisante"), "creme-hydratante-and-apaisante");
+    assert.equal(slugify("صيدلية النور"), "");
+    assert.equal(slugWithSuffix("", "a1b2c3"), "a1b2c3");
+    assert.equal(slugWithSuffix("skinlab", "a1b2"), "skinlab-a1b2");
+  });
+});

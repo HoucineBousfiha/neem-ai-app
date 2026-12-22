@@ -2,4 +2,4 @@
 // so the server ships as one bundle. Add new endpoints to the table, not as new +api files.
 import { dispatch } from "@/lib/server/router";
 
-export { dispatch as GET, dispatch as POST, dispatch as PUT, dispatch as PATCH, dispatch as DELETE };
+export { dispatch as GET, dispatch as POST, dispatch as PUT, dispatch as PATCH, dispatch as DELETE, dispatch as OPTIONS };

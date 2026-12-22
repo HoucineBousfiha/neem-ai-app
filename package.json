@@ -96,6 +96,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "node scripts/seed-face-models.mts",
+    "db:seed:marketplace": "node scripts/seed-marketplace.mts",
+    "admin": "node scripts/admin.mts",
     "db:funnel": "node scripts/funnel-report.mts",
     "config": "node scripts/app-config.mts",
     "imagekit:upload": "node scripts/imagekit-upload.mts",

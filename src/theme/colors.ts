@@ -19,6 +19,13 @@ const light = {
   softShadow: "rgba(15, 81, 50, 0.10)",
   sheen: "rgba(255, 255, 255, 0.18)",
   leavesOpacity: 0.85,
+  // Calmer leaves behind scrolling pages (PageBackdrop): softened, veiled where content sits.
+  pageLeavesOpacity: 0.6,
+  pageVeil: 0.62,
+  // Neem Plus banner on Home: sage card, matching the illustration's own background.
+  plusBanner: "#ECEFE3",
+  plusBannerCta: "#125A35",
+  plusBannerCtaDeep: "#032A17",
   onPhoto: "#F5F2E7",
   forestDeep: "#032A17",
   // Welcome call to action: a lighter take on the forest fill in light mode.
@@ -157,6 +164,11 @@ const dark: ThemeColors = {
   softShadow: "rgba(0, 0, 0, 0.35)",
   sheen: "rgba(255, 255, 255, 0.10)",
   leavesOpacity: 0.25,
+  pageLeavesOpacity: 0.2,
+  pageVeil: 0.5,
+  plusBanner: "#1B2820",
+  plusBannerCta: "#3C8A5E",
+  plusBannerCtaDeep: "#24684A",
   onPhoto: "#F1ECE0",
   forestDeep: "#032A17",
   ctaForest: "#0F4C2D",

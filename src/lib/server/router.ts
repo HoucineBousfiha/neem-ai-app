@@ -6,8 +6,10 @@
 
 import { withRequestDatabase } from "@/db";
 
+import { preflight, withCors } from "./cors";
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
+import * as adminMe from "./routes/admin/me";
 import * as appVersion from "./routes/app-version";
 import * as assistant from "./routes/assistant";
 import * as assistantActionsId from "./routes/assistant/actions/[id]";
@@ -19,6 +21,7 @@ import * as events from "./routes/events";
 import * as faceModels from "./routes/face-models";
 import * as health from "./routes/health";
 import * as inngest from "./routes/inngest";
+import * as marketplaceMeta from "./routes/marketplace/meta";
 import * as me from "./routes/me";
 import * as meDisclaimer from "./routes/me/disclaimer";
 import * as meFaceModel from "./routes/me/face-model";
@@ -58,6 +61,7 @@ type Handler = (request: Request, params: Record<string, string>) => Response | 
 type RouteModule = Partial<Record<Method, Handler>>;
 
 export const routes: RouteTable<RouteModule> = [
+  ["admin/me", adminMe],
   ["app-version", appVersion],
   ["assistant", assistant],
   ["assistant/actions/:id", assistantActionsId],
@@ -69,6 +73,7 @@ export const routes: RouteTable<RouteModule> = [
   ["face-models", faceModels],
   ["health", health],
   ["inngest", inngest],
+  ["marketplace/meta", marketplaceMeta],
   ["me", me],
   ["me/disclaimer", meDisclaimer],
   ["me/face-model", meFaceModel],
@@ -103,8 +108,16 @@ export const routes: RouteTable<RouteModule> = [
   ["webhooks/revenuecat", webhooksRevenuecat],
 ];
 
-/** Serves `/api/<path>`: 404 for an unknown path, 405 (with Allow) for a method the route doesn't have. */
-export function dispatch(request: Request) {
+/**
+ * Serves `/api/<path>`: 404 for an unknown path, 405 (with Allow) for a method the route doesn't
+ * have. Browsers on the website (neemai.app) get CORS headers and their preflights answered.
+ */
+export async function dispatch(request: Request) {
+  if (request.method === "OPTIONS") return preflight(request);
+  return withCors(request, await route(request));
+}
+
+function route(request: Request) {
   const path = new URL(request.url).pathname.replace(/^\/api(\/|$)/, "");
   const match = matchRoute(routes, path);
   if (!match) return error("not_found", 404);

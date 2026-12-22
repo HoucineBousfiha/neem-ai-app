@@ -1,64 +1,62 @@
-import { Image } from "@/components/app-image";
-import type { ReactNode } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { useScrollToTop } from "expo-router";
+import { type ReactNode, useRef } from "react";
+import { ScrollView, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { remoteImages } from "@/lib/remote-images";
-import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
-import { TAB_BAR_SPACE } from "./tab-bar-space";
-import { TabHeader } from "./tab-header";
+import { useTabBarSpace } from "./tab-bar-space";
+import { PageBackdrop } from "@/components/page/page-backdrop";
 
 /**
- * Shared frame for the main tab screens: the leaf backdrop, safe-area padding, room for the
- * floating tab bar, the greeting header with the menu, and an optional Playfair title with a subtitle.
- * A screen whose content scrolls passes `scrollsUnderTabBar`: its scroll view then runs to the bottom
- * edge, behind the glass tab bar, and leaves the tab bar's room inside its content (useTabBarSpace).
+ * Shared frame for the marketplace tabs (Explore, Simulate, Cart, Profile): the leaf backdrop, a
+ * Playfair title with an optional subtitle and an optional control at the end of the title's row,
+ * then content that scrolls behind the floating tab bar and still ends clear of it (and of the
+ * floating Neem Plus button). Tapping the tab again glides back to the top. Home draws its own header.
  */
 export function TabScreen({
   title,
   subtitle,
-  scrollsUnderTabBar = false,
+  trailing,
   children,
 }: {
-  title?: string;
+  title: string;
   subtitle?: string;
-  scrollsUnderTabBar?: boolean;
+  trailing?: ReactNode;
   children?: ReactNode;
 }) {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const viewport = useWindowDimensions();
+  const tabBarSpace = useTabBarSpace();
+  const motion = useMotion();
+  const scrollRef = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
 
   return (
     <View className="flex-1 bg-canvas">
-      <Image
-        source={remoteImages.welcomeLeaves(viewport)}
-        style={{ position: "absolute", inset: 0, opacity: colors.leavesOpacity }}
-        contentFit="cover"
-        cachePolicy="memory-disk"
-      />
-
-      <View className="flex-1 px-6" style={{ paddingTop: insets.top + 12, paddingBottom: scrollsUnderTabBar ? 0 : insets.bottom + TAB_BAR_SPACE }}>
-        <TabHeader />
-        {title && (
-          <View className="mt-10 px-2">
-            <Text
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.2}
-              className="text-left font-display text-[36px] leading-[42px] text-heading"
-            >
+      <PageBackdrop />
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: insets.top + 20, paddingBottom: tabBarSpace + 24 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Animated.View entering={motion.rise(20, 18)} className="flex-row items-center justify-between gap-3 px-1">
+          <View className="flex-1">
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[36px] leading-[42px] text-heading">
               {title}
             </Text>
             {subtitle && (
-              <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-body-lg text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-left font-sans text-body-lg text-foreground-muted">
                 {subtitle}
               </Text>
             )}
           </View>
-        )}
+          {trailing}
+        </Animated.View>
         {children}
-      </View>
+      </ScrollView>
     </View>
   );
 }

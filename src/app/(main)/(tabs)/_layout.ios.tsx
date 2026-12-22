@@ -1,42 +1,53 @@
-import { router } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
+import type { SFSymbol } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { I18nManager, View } from "react-native";
 
-import { FloatingScanButton } from "@/components/tabs/scan-button";
-import { useIsFree } from "@/lib/purchases";
+import { NeemPlusButton } from "@/components/tabs/neem-plus-button";
 import { useThemeColors } from "@/theme/colors";
 
+// Home opens first in every language, whatever the tabs' order on screen.
+export const unstable_settings = { initialRouteName: "home" };
+
+type Tab = {
+  name: string;
+  label: "tabs.home" | "tabs.explore" | "tabs.simulate" | "tabs.cart" | "tabs.profile";
+  icon: SFSymbol | { default: SFSymbol; selected: SFSymbol };
+};
+
+const TABS: Tab[] = [
+  { name: "home", label: "tabs.home", icon: { default: "house", selected: "house.fill" } },
+  { name: "explore", label: "tabs.explore", icon: "magnifyingglass" },
+  { name: "simulate", label: "tabs.simulate", icon: "sparkles" },
+  { name: "cart", label: "tabs.cart", icon: { default: "cart", selected: "cart.fill" } },
+  { name: "account", label: "tabs.profile", icon: { default: "person", selected: "person.fill" } },
+];
+
 /**
- * Main tabs on iOS: native Liquid Glass tab bar with Home, Assistant and History. Scan is an action rather than a place, so it floats
- * apart, a round glass button just above the bar's end: it keeps the current tab and slides the camera up.
+ * Main tabs on iOS: the native Liquid Glass tab bar with the marketplace's five places (PLAN.md
+ * 7.2): Home, Explore, Simulate, Cart and Profile. Neem Plus, the assistant, floats apart as a
+ * round glass button just above the bar's end. Keep in step with the Android layout (_layout.tsx).
+ *
+ * The native bar always lays its items out left to right (it ignores the app's own right-to-left
+ * switch), so in Arabic the tabs are listed in reverse: Home sits at the right edge, where an
+ * Arabic reader starts.
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const free = useIsFree();
+  const tabs = I18nManager.isRTL ? [...TABS].reverse() : TABS;
 
   return (
     <View className="flex-1">
       <NativeTabs tintColor={colors.mark} minimizeBehavior="never">
-        <NativeTabs.Trigger name="home">
-          <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} />
-          <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        {/* Neem Free: the tab opens the paywall instead (`disabled` keeps the current tab, the press still reports). */}
-        <NativeTabs.Trigger name="assistant" disabled={free} listeners={free ? { tabPress: () => router.push("/paywall") } : undefined}>
-          {/* A leaf, like the Neem leaf the assistant wears. */}
-          <NativeTabs.Trigger.Icon sf={{ default: "leaf", selected: "leaf.fill" }} />
-          <NativeTabs.Trigger.Label>{t("tabs.assistant")}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="history">
-          <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" />
-          <NativeTabs.Trigger.Label>{t("tabs.history")}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        {/* The Scan tab's route stays (Android's glass bar uses it); on iOS the floating button replaces it. */}
-        <NativeTabs.Trigger name="scan" hidden />
+        {tabs.map((tab) => (
+          <NativeTabs.Trigger key={tab.name} name={tab.name}>
+            <NativeTabs.Trigger.Icon sf={tab.icon} />
+            <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>
+          </NativeTabs.Trigger>
+        ))}
       </NativeTabs>
-      <FloatingScanButton />
+      <NeemPlusButton />
     </View>
   );
 }
