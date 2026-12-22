@@ -135,8 +135,9 @@ const light = {
   // Neem Plus (logo system): honey marks Plus only, never the free experience.
   plusHoney: "#C8A45A",
   plusText: "#8E6E26",
-  // Neem loader on Account loading (design/neem-loading.svg): the mark's forms at 30 / 60 / 100%
-  // over the halo, which also fills the leaf's gap, its vein and the progress track.
+  // Neem loader (NeemLoader): the mark's parts rest in the faint shade over the halo (which shows
+  // through the mark's gaps and fills the progress track) and light up to the form color, the
+  // bottles to the leaf color.
   loaderHalo: "#E3EBD7",
   loaderFormFaint: "#A8BBA6",
   loaderFormSoft: "#6D8A75",
