@@ -35,9 +35,9 @@ const FOREGROUND_MIN_MS = 60_000;
 // Changes in the app (a tick, a routine edit) often come in bursts: one sync after them.
 const REFRESH_DEBOUNCE_MS = 1_500;
 
-// The Neem symbol (assets/Neem-Logo-Assets/…/04_Symbol, color versions): forest on the cream
-// canvas, cream on the dark one.
-const LOGO = { light: "neem/brand/neem-symbol-light-v1.png", dark: "neem/brand/neem-symbol-dark-v1.png" };
+// The Neem marketplace mark (components/brand/neem-mark.tsx), in its two color versions: forest
+// bottles and green leaves for the cream canvas, cream bottles and sage leaves for the dark one.
+const LOGO = { light: "neem/brand/neem-symbol-light-v2.png", dark: "neem/brand/neem-symbol-dark-v2.png" };
 
 // The signed-out widgets' backdrop: sunlit leaves on a cream wall, and the same scene at night (the
 // routine setup header's pair, 941×1672). Cropped from the top, where the leaves hang down the end

@@ -158,9 +158,9 @@ export default function Home() {
           <Animated.View entering={motion.fadeIn} className="flex-row items-center gap-3 px-4">
             {/* The lockup never mirrors: mark, then wordmark, in every language. */}
             <View className="flex-1 flex-row items-center gap-2.5" style={{ direction: "ltr" }} accessibilityRole="header" accessibilityLabel="Neem">
-              <NeemMark size={30} />
-              <Text maxFontSizeMultiplier={1} className="font-display text-[27px] leading-[32px] text-wordmark">
-                Neem
+              <NeemMark size={34} />
+              <Text maxFontSizeMultiplier={1} className="font-display text-[24px] leading-[30px] tracking-[1.5px] text-wordmark">
+                NEEM
               </Text>
             </View>
             <CityChip city={pickLocalized(DEMO_CITY, locale)} onPress={() => router.navigate("/explore")} />

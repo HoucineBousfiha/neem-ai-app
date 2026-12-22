@@ -119,6 +119,15 @@ const light = {
   logoBack: "#A9C29A",
   logoLeaf: "#3D6B47",
   logoVein: "#F1EDE2",
+  // The marketplace mark (neem-mark.tsx): forest bottles, leaves in a sage-to-forest gradient, a
+  // forest crescent. Neem Plus turns the crescent and its plus sign gold.
+  markBottle: "#0B3A24",
+  markLeafHi: "#86BF74",
+  markLeafLo: "#1F6B40",
+  markMoonHi: "#2E7A45",
+  markMoonLo: "#0B3A24",
+  markGoldHi: "#E2C27A",
+  markGoldLo: "#A07E36",
   // Background of the launch splash (native splash and frame 0 of the splash video).
   splash: "#F1EDE2",
   // Background of the product analysis illustration videos, so their card blends with them.
@@ -248,6 +257,14 @@ const dark: ThemeColors = {
   logoBack: "#B9CC9F",
   logoLeaf: "#3D6B47",
   logoVein: "#F5EEDC",
+  // Reversed mark: cream bottles, sage leaves and crescent, light gold for Plus.
+  markBottle: "#F5EEDC",
+  markLeafHi: "#BFE0A2",
+  markLeafLo: "#4E9A5C",
+  markMoonHi: "#C9E4AE",
+  markMoonLo: "#7DB874",
+  markGoldHi: "#F3E2B0",
+  markGoldLo: "#CFAE62",
   splash: "#1F4A33",
   analysisStage: "#111A15",
   plusHoney: "#E3C98A",

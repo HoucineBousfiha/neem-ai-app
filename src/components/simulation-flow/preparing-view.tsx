@@ -75,8 +75,8 @@ export function PreparingView({
           >
             <NeemMark size={36} />
             <View>
-              <Text maxFontSizeMultiplier={1} className="text-left font-display text-[24px] leading-[27px] text-wordmark">
-                Neem
+              <Text maxFontSizeMultiplier={1} className="text-left font-display text-[22px] leading-[27px] tracking-[1.5px] text-wordmark">
+                NEEM
               </Text>
               <Text maxFontSizeMultiplier={1} className={`text-left font-sans-medium text-[8.5px] uppercase text-tagline ${tracking}`}>
                 {t("welcome.tagline")}

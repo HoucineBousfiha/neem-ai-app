@@ -2,7 +2,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { useThemeColors } from "@/theme/colors";
 
-import { LEAF, VEIN } from "./neem-mark";
+import { LEAF, VEIN } from "./legacy-symbol";
 
 /**
  * The leaf glyph: the Neem mark's heart, alone (logo system, "in-app silhouettes"). For badges and

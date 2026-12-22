@@ -4,7 +4,7 @@
     "slug": "neem-ai-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/ios/neem_ios_1024.png",
+    "icon": "./assets/brand/app-icon-ios-1024.png",
     "scheme": "neemaiapp",
     "userInterfaceStyle": "automatic",
     "runtimeVersion": {
@@ -23,10 +23,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1F4A33",
-        "foregroundImage": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/android/neem_adaptive_foreground_432.png",
-        "backgroundImage": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/android/neem_adaptive_background_432.png",
-        "monochromeImage": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/android/neem_adaptive_monochrome_432.png"
+        "backgroundColor": "#0B3A24",
+        "foregroundImage": "./assets/brand/android-foreground.png",
+        "backgroundImage": "./assets/brand/android-background.png",
+        "monochromeImage": "./assets/brand/android-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.houcineexpo.neemaiapp",
@@ -39,7 +39,7 @@
     "web": {
       "bundler": "metro",
       "output": "server",
-      "favicon": "./assets/Neem-Logo-Assets/Neem/01_App-Icon/favicon/favicon_48.png"
+      "favicon": "./assets/brand/favicon-48.png"
     },
     "plugins": [
       ["expo-router", { "origin": "https://neemai.expo.app" }],
@@ -101,7 +101,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/Neem-Logo-Assets/Neem/06_Silhouettes/white/ic_neem_solid_white_48@2x.png",
+          "icon": "./assets/brand/notification-icon.png",
           "color": "#1F4A33",
           "enableBackgroundRemoteNotifications": true
         }

@@ -21,9 +21,9 @@ export function BrandLockup({ tone = "default" }: { tone?: "default" | "onPhoto"
       <View>
         <Text
           maxFontSizeMultiplier={1}
-          className={`text-left font-display text-[33px] leading-[36px] ${onPhoto ? "text-on-photo" : "text-wordmark"}`}
+          className={`text-left font-display text-[30px] leading-[36px] tracking-[2px] ${onPhoto ? "text-on-photo" : "text-wordmark"}`}
         >
-          Neem
+          NEEM
         </Text>
         <Text
           maxFontSizeMultiplier={1}

@@ -58,9 +58,10 @@ export const remoteImages = {
   brandLogo: (slug: string, width: number) => imageKitUrl(`neem/brand-logos/${slug}-v1.png`, { width }),
   // Face model portraits; the path comes from the face_models table.
   faceModel: (path: string, width: number) => imageKitUrl(path, { width }),
-  // Launch animation (1080×1920, 2.55 s, ~460 KB): a drop falls from a neem sprig and becomes the
-  // logo. Light (cream) and dark (forest) versions; frame 0 is the plain splash background.
-  splashVideo: (scheme: "light" | "dark") => imageKitVideoUrl(`neem/splash/neem-splash-${scheme}-v3.mp4`),
+  // Launch animation (1080×1920, 2.75 s, ~360 KB; assets/splash-screen/render3.py): a drop falls from
+  // a neem sprig, buds into the mark's leaves, the bottles rise and the crescent sweeps around them.
+  // Light (cream) and dark (forest) versions; frame 0 is the plain splash background.
+  splashVideo: (scheme: "light" | "dark") => imageKitVideoUrl(`neem/splash/neem-splash-${scheme}-v4.mp4`),
   // Product analysis illustrations (1080×1080, 4 s, ~250 KB): a label being scanned (looped while the
   // photo is read), then its ingredients connecting and a check (once, when it's read).
   analysisVideo: (kind: "loading" | "success", scheme: "light" | "dark") =>
