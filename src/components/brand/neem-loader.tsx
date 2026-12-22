@@ -16,20 +16,30 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, G, Path } from "react-native-svg";
 
-import { BACK_FORM, FORM, FRONT_FORM, LEAF, VEIN } from "@/components/brand/legacy-symbol";
+import { MARK as MARK_PATHS, MARK_SMALL } from "@/components/brand/neem-mark-paths";
 import { type ThemeColors, useThemeColors } from "@/theme/colors";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-// Port of design/neem-loading.svg (drawn on a 240 × 240 grid). The mark's CSS keyframes run on one
-// UI-thread clock; the halo and the leaf scale as Views with their own Svg, and each form lights up
-// by fading in a deeper copy of itself over it.
+// Drawn on a 240 × 240 grid (after design/neem-loading.svg, now with the marketplace mark). The
+// keyframes run on one UI-thread clock; the halo scales as a View with its own Svg, and each part of
+// the mark lights up by fading in a deeper copy of itself over it.
 const PULSE_MS = 2400;
 const BAR_MS = 1600;
 // Reduce Motion stills the mark but keeps the bar moving, slower.
 const BAR_REDUCED_MS = 3200;
-// The Neem mark (86 × 86 around 59, 60) centred in the halo.
-const MARK = "translate(120 104) scale(1.12) translate(-59 -60)";
+// The Neem mark (its 240-unit box around 128, 127.2) centred in the halo.
+const MARK = "translate(120 104) scale(0.43) translate(-128 -127.2)";
+// The parts light up in a wave, in the order the launch splash builds the mark: the three leaves,
+// the two bottles, then the crescent. Each lights over its own stretch of the 2.4 s pulse.
+const WAVE = {
+  big: [0.02, 0.14, 0.34],
+  lower: [0.08, 0.2, 0.4],
+  upper: [0.13, 0.25, 0.45],
+  dropper: [0.26, 0.38, 0.58],
+  pump: [0.32, 0.44, 0.64],
+  crescent: [0.42, 0.56, 0.8],
+} as const;
 
 function phase(t: number) {
   "worklet";
@@ -54,8 +64,8 @@ export function keyframes(p: number, stops: number[], values: number[]) {
 type Clock = SharedValue<number>;
 
 /**
- * The Neem mark breathing in a sage halo, its forms lighting up one after another (back form, front
- * form, then the leaf), over an indeterminate progress bar. `still` freezes the mark and hides the
+ * The Neem mark in a breathing sage halo, its parts lighting up one after another (leaves, bottles,
+ * then the crescent), over an indeterminate progress bar. `still` freezes the mark and hides the
  * bar (nothing is loading any more). Decorative (hidden from screen readers). Not mirrored in Arabic:
  * the Neem mark never mirrors.
  */
@@ -74,17 +84,26 @@ export function NeemLoader({ size, still = false }: { size: number; still?: bool
   }, [animate, clock, time]);
 
   const s = size / 240;
+  // The mark is drawn at about 43% of the loader: the small cut keeps its gaps open in small loaders.
+  const paths = size * 0.43 < 48 ? MARK_SMALL : MARK_PATHS;
 
   return (
     <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
       <Halo time={time} s={s} c={c} />
       <Layer s={s} box={[0, 0, 240, 240]}>
         <G transform={MARK}>
-          <Form time={time} transform={BACK_FORM} base={c.loaderFormFaint} lit={c.loaderFormSoft} stops={[0, 0.18, 0.45, 1]} values={[0, 1, 0, 0]} />
-          <Form time={time} transform={FRONT_FORM} base={c.loaderFormSoft} lit={c.loaderForm} stops={[0, 0.15, 0.35, 0.65, 1]} values={[0, 0, 1, 0, 0]} />
+          {(["crescent", "dropper", "pump", "upper", "lower", "big"] as const).map((part) => (
+            <Part
+              key={part}
+              time={time}
+              d={paths[part]}
+              base={c.loaderFormFaint}
+              lit={part === "dropper" || part === "pump" ? c.loaderLeaf : c.loaderForm}
+              wave={WAVE[part]}
+            />
+          ))}
         </G>
       </Layer>
-      <Leaf time={time} s={s} c={c} />
       {!still && <Bar s={s} c={c} reduceMotion={reduceMotion} />}
     </View>
   );
@@ -112,31 +131,14 @@ function Halo({ time, s, c }: { time: Clock; s: number; c: ThemeColors }) {
   );
 }
 
-/** A Neem form in its `base` shade, lighting up to `lit` along the keyframes. */
-function Form({ time, transform, base, lit, stops, values }: { time: Clock; transform: string; base: string; lit: string; stops: number[]; values: number[] }) {
-  const props = useAnimatedProps(() => ({ opacity: keyframes(phase(time.value), stops, values) }));
+/** A part of the mark in its `base` shade, lighting up to `lit` (start, peak, end of its `wave`). */
+function Part({ time, d, base, lit, wave: [start, peak, end] }: { time: Clock; d: string; base: string; lit: string; wave: readonly [number, number, number] }) {
+  const props = useAnimatedProps(() => ({ opacity: keyframes(phase(time.value), [0, start, peak, end, 1], [0, 0, 1, 0, 0]) }));
   return (
-    <G transform={transform}>
-      <Path d={FORM} fill={base} />
-      <AnimatedPath d={FORM} fill={lit} opacity={0} animatedProps={props} />
-    </G>
-  );
-}
-
-/** The leaf, with a halo-coloured gap around it and its vein knocked out, swelling after the forms. */
-function Leaf({ time, s, c }: { time: Clock; s: number; c: ThemeColors }) {
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: keyframes(phase(time.value), [0, 0.35, 0.58, 0.85, 1], [1, 1, 1.07, 1, 1]) }],
-  }));
-  // Centred on the leaf, so it swells about its own middle.
-  return (
-    <Layer s={s} box={[89.3, 72, 64, 64]} style={style}>
-      <G transform={MARK}>
-        <Path d={LEAF} fill="none" stroke={c.loaderHalo} strokeWidth={3} />
-        <Path d={LEAF} fill={c.loaderLeaf} />
-        <Path d={VEIN} fill="none" stroke={c.loaderHalo} strokeWidth={1.8} strokeLinecap="round" />
-      </G>
-    </Layer>
+    <>
+      <Path d={d} fill={base} />
+      <AnimatedPath d={d} fill={lit} opacity={0} animatedProps={props} />
+    </>
   );
 }
 
