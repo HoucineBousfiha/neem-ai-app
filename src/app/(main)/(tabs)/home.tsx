@@ -4,12 +4,20 @@ import { router, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, {
+  FadeOut,
+  type SharedValue,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColorScheme } from "nativewind";
 
 import { NeemMark } from "@/components/brand/neem-mark";
+import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
@@ -22,6 +30,7 @@ import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { DEMO_CITY, type DemoProduct, demoBrands, demoDeals, demoNew, demoPopular, demoShops, shopById } from "@/lib/demo/marketplace-demo";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useInbox } from "@/lib/notifications/inbox";
+import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
 import { remoteImages } from "@/lib/remote-images";
 import { useRequireAccount } from "@/lib/require-account";
@@ -64,8 +73,39 @@ export default function Home() {
   const revealed = useSplashDone();
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
+  // The sticky bar (quick return): hidden at the top, where the page's own search shows. Past that
+  // search it hides while the visitor reads down and slides back as soon as they scroll up.
+  const searchBottom = useSharedValue(Number.MAX_SAFE_INTEGER);
+  const barShown = useSharedValue(0);
+  const lastY = useSharedValue(0);
+  const travel = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    const maxY = Math.max(0, event.contentSize.height - event.layoutMeasurement.height);
+    // Ignore the rubber band at both ends, so a bounce doesn't read as a change of direction.
+    const y = Math.min(Math.max(event.contentOffset.y, 0), maxY);
+    const dy = y - lastY.value;
+    lastY.value = y;
+    if (dy === 0) return;
+    // Distance travelled in the current direction; turning around starts it again.
+    travel.value = Math.sign(dy) === Math.sign(travel.value) ? travel.value + dy : dy;
+    let target = barShown.value;
+    if (y < searchBottom.value - insets.top) target = 0;
+    else if (travel.value > 24) target = 0;
+    else if (travel.value < -12) target = 1;
+    if (target !== barShown.value) barShown.value = target;
+  });
+  const searchAt = useRef({ group: 0, field: 0 });
+  const measureSearch = () => {
+    searchBottom.set(searchAt.current.group + searchAt.current.field);
+  };
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
+  // Closing the Neem Plus banner is remembered: it doesn't come back on the next launch.
+  const [plusHidden, setPlusHidden] = useState(() => readPreferences().plusBannerHidden === true);
+  const hidePlus = () => {
+    setPlusHidden(true);
+    writePreferences({ plusBannerHidden: true });
+  };
 
   const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const name = displayFirstName(user);
@@ -75,8 +115,10 @@ export default function Home() {
   const categories = meta.status === "ready" ? meta.meta.categories.filter((category) => !category.parentId) : [];
   // Two cards side by side, as in the design; four category tiles across.
   const gridCard = (viewport.width - GUTTER * 2 - GAP) / 2;
-  const railCard = gridCard;
+  // Rails show two cards and a slice of the third, so it reads as "swipe for more".
+  const railCard = Math.floor((viewport.width - GUTTER - GAP * 2) / 2.22);
   const tileWidth = (viewport.width - GUTTER * 2 - 10 * 3) / 4;
+  const shopCard = Math.round(viewport.width * 0.62);
 
   const toggle = (set: ReadonlySet<string>, id: string) => {
     const next = new Set(set);
@@ -104,9 +146,12 @@ export default function Home() {
     <View className="flex-1 bg-canvas">
       <PageBackdrop />
       {revealed && (
-        <ScrollView
+        <Animated.ScrollView
           ref={scrollRef}
           className="flex-1"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          directionalLockEnabled
           contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabBarSpace + 24 }}
           showsVerticalScrollIndicator={false}
         >
@@ -122,7 +167,13 @@ export default function Home() {
             {isSignedIn && <NotificationsButton />}
           </Animated.View>
 
-          <View className="mt-4 px-4">
+          <View
+            className="mt-4 px-4"
+            onLayout={(event) => {
+              searchAt.current.group = event.nativeEvent.layout.y;
+              measureSearch();
+            }}
+          >
             <Animated.View entering={motion.rise(60)}>
               <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[17px] leading-[22px] text-foreground">
                 {greeting}
@@ -138,7 +189,14 @@ export default function Home() {
               </Text>
             </Animated.View>
 
-            <Animated.View entering={motion.rise(180)} className="mt-3.5">
+            <Animated.View
+              entering={motion.rise(180)}
+              className="mt-3.5"
+              onLayout={(event) => {
+                searchAt.current.field = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+                measureSearch();
+              }}
+            >
               <SearchField label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
             </Animated.View>
 
@@ -146,14 +204,22 @@ export default function Home() {
               <TrustStrip />
             </Animated.View>
 
-            <Animated.View entering={motion.rise(240)} className="mt-4">
-              <NeemPlusBanner onAsk={askNeem} />
-            </Animated.View>
+            {!plusHidden && (
+              <Animated.View entering={motion.rise(240)} exiting={FadeOut.duration(220)} className="mt-4">
+                <NeemPlusBanner onAsk={askNeem} onClose={hidePlus} />
+              </Animated.View>
+            )}
           </View>
 
           <Animated.View entering={motion.rise(300)} className="mt-6">
             <SectionTitle title={t("market.home.categories")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2.5 px-4 pt-3">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              directionalLockEnabled
+              alwaysBounceVertical={false}
+              contentContainerClassName="gap-2.5 px-4 pt-3"
+            >
               {meta.status === "loading" && (
                 <SkeletonGroup label={t("simulationFlow.loading")} className="flex-row gap-2.5">
                   {[0, 1, 2, 3].map((i) => (
@@ -169,21 +235,21 @@ export default function Home() {
 
           <Animated.View entering={motion.rise(360)} className="mt-7">
             <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <Rail>{demoPopular.map((product) => card(product, railCard))}</Rail>
+            <Rail snap={railCard + GAP}>{demoPopular.map((product) => card(product, railCard))}</Rail>
           </Animated.View>
 
           <View className="mt-7">
             <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <Rail>
+            <Rail snap={shopCard + GAP}>
               {demoShops.map((shop) => (
-                <ShopCard key={shop.id} shop={{ ...shop, city: pickLocalized(shop.city, locale) }} width={Math.round(viewport.width * 0.62)} />
+                <ShopCard key={shop.id} shop={{ ...shop, city: pickLocalized(shop.city, locale) }} width={shopCard} />
               ))}
             </Rail>
           </View>
 
           <View className="mt-7">
             <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <Rail>{demoDeals.map((product) => card(product, railCard))}</Rail>
+            <Rail snap={railCard + GAP}>{demoDeals.map((product) => card(product, railCard))}</Rail>
           </View>
 
           <View className="mt-7 px-4">
@@ -205,16 +271,62 @@ export default function Home() {
               {demoNew.map((product) => card(product, gridCard))}
             </View>
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       )}
+      {revealed && <StickyBar shown={barShown} signedIn={isSignedIn === true} />}
     </View>
   );
 }
 
-/** A horizontal row of cards that runs edge to edge, aligned with the page's margins. */
-function Rail({ children }: { children: React.ReactNode }) {
+const BAR_HEIGHT = 60;
+
+/**
+ * Home's sticky bar: full-bleed glass under the status bar with the Neem mark, a compact search and
+ * the bell. `shown` (0 or 1) is driven by the scroll; the bar slides down from above the screen.
+ */
+function StickyBar({ shown, signedIn }: { shown: SharedValue<number>; signedIn: boolean }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const hiddenY = -(BAR_HEIGHT + insets.top + 16);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: withTiming(shown.value ? 0 : hiddenY, { duration: shown.value ? 260 : 200 }) }],
+  }));
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: GAP, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 12 }}>
+    <Animated.View
+      className="absolute start-0 end-0 top-0"
+      style={[{ paddingTop: insets.top, height: BAR_HEIGHT + insets.top }, style]}
+    >
+      <GlassSurface radius={0} style={[StyleSheet.absoluteFill, { start: -1, end: -1 }]} />
+      <View pointerEvents="none" className="absolute bottom-0 start-0 end-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+      <View className="flex-1 flex-row items-center gap-3 px-4">
+        <View accessible accessibilityLabel="Neem">
+          <NeemMark size={28} />
+        </View>
+        <View className="flex-1">
+          <SearchField compact label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
+        </View>
+        {signedIn && <NotificationsButton plain />}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** A horizontal row of cards that runs edge to edge, aligned with the page's margins. */
+function Rail({ children, snap }: { children: React.ReactNode; /** Card width plus gap: each swipe settles on a card. */ snap?: number }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      // One direction per swipe: sideways moves the rail, up and down moves the page.
+      directionalLockEnabled
+      alwaysBounceVertical={false}
+      snapToInterval={snap}
+      snapToAlignment="start"
+      disableIntervalMomentum
+      decelerationRate={snap ? "fast" : "normal"}
+      contentContainerStyle={{ gap: GAP, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 12 }}
+    >
       {children}
     </ScrollView>
   );
@@ -289,18 +401,32 @@ function BrandChip({ name, onPress }: { name: string; onPress: () => void }) {
 }
 
 /** The bell at the header's end, on round Liquid Glass, with a red light while notifications are unread. */
-function NotificationsButton() {
+/** The bell with its unread dot. `plain` drops the glass, for the sticky bar (no glass on glass). */
+function NotificationsButton({ plain = false }: { plain?: boolean }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { unread } = useInbox();
+  const label = unread > 0 ? t("market.home.notificationsUnread", { count: unread }) : t("market.home.notifications");
   return (
     <View>
-      <GlassIconButton
-        icon={{ ios: "bell", android: "notifications" }}
-        label={unread > 0 ? t("market.home.notificationsUnread", { count: unread }) : t("market.home.notifications")}
-        size={44}
-        onPress={() => router.push("/notifications")}
-      />
+      {plain ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          hitSlop={8}
+          onPress={() => router.push("/notifications")}
+          className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
+        >
+          <SymbolView name={{ ios: "bell", android: "notifications" }} size={22} tintColor={colors.heading} />
+        </Pressable>
+      ) : (
+        <GlassIconButton
+          icon={{ ios: "bell", android: "notifications" }}
+          label={label}
+          size={44}
+          onPress={() => router.push("/notifications")}
+        />
+      )}
       {unread > 0 && (
         <View
           pointerEvents="none"
@@ -313,17 +439,29 @@ function NotificationsButton() {
 }
 
 /** Looks like a search field; opens Explore, where the search happens. */
-function SearchField({ label, onPress }: { label: string; onPress: () => void }) {
+function SearchField({ label, onPress, compact = false }: { label: string; onPress: () => void; compact?: boolean }) {
   const colors = useThemeColors();
   return (
     <Pressable accessibilityRole="search" accessibilityLabel={label} onPress={onPress}>
       {({ pressed }) => (
-        <GlassSurface radius={999} className="h-[54px] flex-row items-center gap-3 px-5" style={{ opacity: pressed ? 0.85 : 1 }}>
-          <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={20} weight="medium" tintColor={colors.foreground} />
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[16px] text-foreground-muted">
+        <View
+          className={`flex-row items-center rounded-full border ${compact ? "h-11 gap-2.5 px-4" : "h-[52px] gap-3 px-5"}`}
+          style={{
+            opacity: pressed ? 0.85 : 1,
+            backgroundColor: colors.searchField,
+            borderColor: colors.searchFieldEdge,
+            boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, spreadDistance: -6, color: colors.glassShadow }],
+          }}
+        >
+          <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={compact ? 18 : 20} weight="semibold" tintColor={colors.heading} />
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            className={`flex-1 text-left font-sans text-foreground-muted ${compact ? "text-[15px]" : "text-[16px]"}`}
+          >
             {label}
           </Text>
-        </GlassSurface>
+        </View>
       )}
     </Pressable>
   );
@@ -334,7 +472,7 @@ function SearchField({ label, onPress }: { label: string; onPress: () => void })
  * "Ask Neem" pill, and the woman-among-leaves art on the end side, blended into the card. In Arabic
  * the art moves to the left and turns to face the text.
  */
-function NeemPlusBanner({ onAsk }: { onAsk: () => void }) {
+function NeemPlusBanner({ onAsk, onClose }: { onAsk: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const press = usePressScale(0.96);
@@ -346,10 +484,11 @@ function NeemPlusBanner({ onAsk }: { onAsk: () => void }) {
   const rtl = I18nManager.isRTL;
   return (
     <View
-      className="overflow-hidden rounded-[24px] border border-glass-edge/70"
+      className="overflow-hidden rounded-[24px] border"
       style={{
         height,
         backgroundColor: colors.plusBanner,
+        borderColor: `${colors.plusHoney}66`,
         boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 26, spreadDistance: -12, color: colors.glassShadow }],
       }}
     >
@@ -376,14 +515,18 @@ function NeemPlusBanner({ onAsk }: { onAsk: () => void }) {
         />
       </View>
 
-      <View className="flex-1 flex-row gap-2.5 px-4 py-3">
-        <SymbolView name={{ ios: "sparkle", android: "auto_awesome" }} size={18} weight="medium" tintColor={colors.heading} style={{ marginTop: 3 }} />
-        <View className="max-w-[52%] flex-1 justify-between">
-          <View>
-            <Text maxFontSizeMultiplier={1.15} className="text-left font-display text-[20px] leading-[25px] text-heading">
-              {t("market.home.plusTitle")}
-            </Text>
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground">
+      {/* A warm honey light in the top corner: the gold of Neem Plus over the forest card. */}
+      <View
+        pointerEvents="none"
+        className="absolute inset-0"
+        style={{ experimental_backgroundImage: `radial-gradient(ellipse 70% 90% at ${rtl ? "100%" : "0%"} 0%, ${colors.plusHoney}2E 0%, ${colors.plusHoney}00 100%)` }}
+      />
+
+      <View className="flex-1 px-4 py-3">
+        <View className="max-w-[56%] flex-1 justify-between">
+          <View className="items-start">
+            <NeemPlusLockup size="xs" />
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="mt-1 text-left font-sans text-[13px] leading-[18px] text-foreground">
               {t("market.home.plusBody")}
             </Text>
           </View>
@@ -396,8 +539,14 @@ function NeemPlusBanner({ onAsk }: { onAsk: () => void }) {
             className="self-start"
           >
             <Animated.View
-              style={[press.style, { experimental_backgroundImage: `linear-gradient(180deg, ${colors.plusBannerCta} 0%, ${colors.plusBannerCtaDeep} 100%)` }]}
-              className="h-8 flex-row items-center gap-1.5 rounded-full px-3.5"
+              style={[
+                press.style,
+                {
+                  borderColor: `${colors.plusHoney}8C`,
+                  experimental_backgroundImage: `linear-gradient(180deg, ${colors.plusBannerCta} 0%, ${colors.plusBannerCtaDeep} 100%)`,
+                },
+              ]}
+              className="h-8 flex-row items-center gap-1.5 rounded-full border px-3.5"
             >
               <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[13px] text-on-brand">
                 {t("market.home.plusCta")}
@@ -408,6 +557,10 @@ function NeemPlusBanner({ onAsk }: { onAsk: () => void }) {
             </Animated.View>
           </Pressable>
         </View>
+      </View>
+
+      <View className="absolute end-2.5 top-2.5">
+        <GlassIconButton icon={{ ios: "xmark", android: "close" }} label={t("market.home.plusHide")} size={30} onPress={onClose} />
       </View>
     </View>
   );
