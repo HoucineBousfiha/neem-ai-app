@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  customType,
   boolean,
   check,
   date,
@@ -756,6 +757,9 @@ export type ProductUsage = { text: LocalizedText; source: FactSource };
 /** An image of the product: a public ImageKit path, in display order. */
 export type ProductImage = { path: string; width?: number; height?: number };
 
+/** Postgres full-text vector (catalog search). */
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
 export const catalogProducts = pgTable(
   "catalog_products",
   {
@@ -785,10 +789,16 @@ export const catalogProducts = pgTable(
     reviewedBy: text("reviewed_by"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewNote: text("review_note"),
+    // Search (PLAN.md 7.2): name, brand, category, concerns and ingredients, lower-cased and without
+    // accents, kept up to date by a trigger (migration 0031); a full-text vector and trigram index over it.
+    searchText: text("search_text").notNull().default(""),
+    searchVector: tsvector("search_vector").generatedAlwaysAs(sql`to_tsvector('simple', search_text)`),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
+    index("catalog_products_search_idx").using("gin", table.searchVector),
+    index("catalog_products_search_trgm_idx").using("gin", sql`${table.searchText} gin_trgm_ops`),
     index("catalog_products_status_idx").on(table.status, table.categoryId),
     index("catalog_products_brand_idx").on(table.brandId),
     // One product per brand and name, so a second shop's listing matches instead of duplicating.

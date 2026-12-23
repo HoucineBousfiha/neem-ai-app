@@ -33,6 +33,7 @@ import * as marketplaceOrders from "./routes/marketplace/orders";
 import * as marketplaceOrdersToken from "./routes/marketplace/orders/[token]";
 import * as marketplaceOrdersTokenCancel from "./routes/marketplace/orders/[token]/cancel";
 import * as marketplaceRecent from "./routes/marketplace/recent";
+import * as marketplaceSearch from "./routes/marketplace/search";
 import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
@@ -102,6 +103,7 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/orders/:token/cancel", marketplaceOrdersTokenCancel],
   ["marketplace/products/:slug", marketplaceProductsSlug],
   ["marketplace/recent", marketplaceRecent],
+  ["marketplace/search", marketplaceSearch],
   ["marketplace/shops/:slug", marketplaceShopsSlug],
   ["me", me],
   ["me/disclaimer", meDisclaimer],

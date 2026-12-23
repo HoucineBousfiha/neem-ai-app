@@ -48,6 +48,8 @@ export const RATE_LIMITS = {
   orderLookup: { name: "order", limit: 120, windowSeconds: 3600 },
   // Browsing (Home, product pages, search): a busy visitor opens a few hundred pages an hour.
   catalog: { name: "catalog", limit: 1500, windowSeconds: 3600 },
+  // Searches read by the AI (not cached yet): over this, search uses the words alone.
+  searchAi: { name: "search-ai", limit: 60, windowSeconds: 3600 },
 } satisfies Record<string, RateLimit>;
 
 /**
