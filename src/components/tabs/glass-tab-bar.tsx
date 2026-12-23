@@ -2,9 +2,11 @@ import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { tabBarAway } from "@/lib/tab-bar-scroll";
 import { useThemeColors } from "@/theme/colors";
 
 import { ANDROID_BAR_HEIGHT, ANDROID_BAR_OFFSET } from "./tab-bar-space";
@@ -42,6 +44,12 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
+  // Steps aside (slides down, out of sight) while the buyer reads down a tab; back on the way up.
+  const away = useAnimatedStyle(() => ({
+    opacity: 1 - tabBarAway.get() * 0.6,
+    transform: [{ translateY: tabBarAway.get() * (insets.bottom + ANDROID_BAR_OFFSET + ANDROID_BAR_HEIGHT + 8) }],
+  }));
+
   const focusedName = state.routes[state.index]?.name;
   const go = (name: string, key: string) => {
     const event = navigation.emit({ type: "tabPress", target: key, canPreventDefault: true });
@@ -49,7 +57,7 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
   };
 
   return (
-    <View className="absolute px-4" style={{ start: 0, end: 0, bottom: insets.bottom + ANDROID_BAR_OFFSET }}>
+    <Animated.View style={[{ position: "absolute", paddingHorizontal: 16, start: 0, end: 0, bottom: insets.bottom + ANDROID_BAR_OFFSET }, away]}>
       <GlassSurface radius={ANDROID_BAR_HEIGHT / 2} className="flex-row p-1.5" style={{ height: ANDROID_BAR_HEIGHT }}>
         {state.routes.map((route) => {
           const tab = TABS[route.name];
@@ -79,6 +87,6 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
           );
         })}
       </GlassSurface>
-    </View>
+    </Animated.View>
   );
 }

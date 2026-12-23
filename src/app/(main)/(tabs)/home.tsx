@@ -20,6 +20,8 @@ import { NeemMark } from "@/components/brand/neem-mark";
 import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { SearchOverlay, type SearchFrom } from "@/components/market/search-overlay";
+import { StatusVeil } from "@/components/page/status-veil";
 import { CartButton } from "@/components/market/cart-button";
 import { CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
 import { LocationPin } from "@/components/market/location-pin";
@@ -44,9 +46,11 @@ import { useMyShop } from "@/lib/marketplace/my-shop";
 import { useRequireAccount } from "@/lib/require-account";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { displayFirstName } from "@/lib/user-name";
+import { useTabBarScroll } from "@/lib/tab-bar-scroll";
+import { TabScrollMarker } from "@/components/tabs/tab-scroll-marker";
 import { isMarketLocale, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
-import { useMotion, usePressScale } from "@/theme/motion";
+import { useMotion, usePressScale, useTabEntrance } from "@/theme/motion";
 import { PageBackdrop } from "@/components/page/page-backdrop";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 
@@ -105,8 +109,13 @@ export default function Home() {
   const barShown = useSharedValue(0);
   const lastY = useSharedValue(0);
   const travel = useSharedValue(0);
+  const tabBarScroll = useTabBarScroll();
+  const entrance = useTabEntrance();
+  const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.set(event.contentOffset.y);
     pull.set(Math.max(0, -event.contentOffset.y));
+    tabBarScroll(event.contentOffset.y, event.contentSize.height, event.layoutMeasurement.height);
     const maxY = Math.max(0, event.contentSize.height - event.layoutMeasurement.height);
     // Ignore the rubber band at both ends, so a bounce doesn't read as a change of direction.
     const y = Math.min(Math.max(event.contentOffset.y, 0), maxY);
@@ -122,6 +131,8 @@ export default function Home() {
     if (target !== barShown.value) barShown.value = target;
   });
   const searchAt = useRef({ group: 0, field: 0 });
+  // Search mode: where the tapped field was (Home's own, or the sticky bar's), while it is open.
+  const [searchFrom, setSearchFrom] = useState<SearchFrom | null>(null);
   const measureSearch = () => {
     searchBottom.set(searchAt.current.group + searchAt.current.field);
   };
@@ -178,184 +189,190 @@ export default function Home() {
     <View className="flex-1 bg-canvas">
       <PageBackdrop />
       {revealed && (
-        <Animated.ScrollView
-          ref={scrollRef}
-          className="flex-1"
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          directionalLockEnabled
-          refreshControl={refreshControl}
-          contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabBarSpace + 24 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <Animated.View
-            style={[{ zIndex: 1 }, pinned]}
-            onLayout={(event) => setHeaderBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}
-          >
-            <Animated.View entering={motion.fadeIn} className="flex-row items-center gap-3 px-4">
-              {/* The lockup never mirrors: mark, then wordmark, in every language. */}
-              <View className="flex-1 flex-row items-center gap-2.5" style={{ direction: "ltr" }} accessibilityRole="header" accessibilityLabel="Neem">
-                <NeemMark size={34} />
-                <Text maxFontSizeMultiplier={1} className="font-display text-[24px] leading-[30px] tracking-[1.5px] text-wordmark">
-                  NEEM
-                </Text>
-              </View>
-              <CityChip city={cityName} onPress={() => router.push("/city" as Href)} />
-              {isSignedIn && <NotificationsButton />}
-              <CartButton />
-            </Animated.View>
-          </Animated.View>
-          <PullIndicator pull={pull} refreshing={refreshing} center={headerBottom + 8} />
-
-          <View
-            className="mt-4 px-4"
-            onLayout={(event) => {
-              searchAt.current.group = event.nativeEvent.layout.y;
-              measureSearch();
-            }}
-          >
-            <Animated.View entering={motion.rise(60)}>
-              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[17px] leading-[22px] text-foreground">
-                {greeting}
-              </Text>
-            </Animated.View>
-            <Animated.View entering={motion.rise(120, 20)}>
-              <Text
-                accessibilityRole="header"
-                maxFontSizeMultiplier={1.15}
-                className="mt-0.5 text-left font-display text-[31px] leading-[37px] tracking-[-0.3px] text-heading"
-              >
-                {t("market.home.headline")}
-              </Text>
-            </Animated.View>
-
-            <Animated.View
-              entering={motion.rise(180)}
-              className="mt-3.5"
-              onLayout={(event) => {
-                searchAt.current.field = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
-                measureSearch();
-              }}
-            >
-              <SearchField label={t("market.home.searchPlaceholder")} onPress={() => openExplore({ focus: true })} />
-            </Animated.View>
-
-            {!plusHidden && (
-              <Animated.View entering={motion.rise(240)} exiting={FadeOut.duration(220)} className="mt-4">
-                <NeemPlusBanner onAsk={askNeem} onClose={hidePlus} />
-              </Animated.View>
-            )}
-          </View>
-
-          <Animated.View entering={motion.rise(300)} className="mt-6">
-            <SectionTitle title={t("market.home.categories")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
+        <Animated.View style={[{ flex: 1 }, entrance]}>
+          <TabScrollMarker>
+            <Animated.ScrollView
+              ref={scrollRef}
+              className="flex-1"
+              onScroll={onScroll}
+              scrollEventThrottle={16}
               directionalLockEnabled
-              alwaysBounceVertical={false}
-              contentContainerClassName="gap-2.5 px-4 pt-3"
+              refreshControl={refreshControl}
+              contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabBarSpace + 24 }}
+              showsVerticalScrollIndicator={false}
             >
-              {meta.status === "loading" && (
-                <SkeletonGroup label={t("simulationFlow.loading")} className="flex-row gap-2.5">
-                  {[0, 1, 2, 3].map((i) => (
-                    <CategoryTileSkeleton key={i} compact width={tileWidth} />
-                  ))}
-                </SkeletonGroup>
-              )}
-              {categories.map((category) => (
-                <CategoryTile key={category.id} compact category={category} width={tileWidth} onPress={() => openExplore({ category: category.id })} />
-              ))}
-            </ScrollView>
-          </Animated.View>
+              <Animated.View
+                style={[{ zIndex: 1 }, pinned]}
+                onLayout={(event) => setHeaderBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}
+              >
+                <Animated.View entering={motion.fadeIn} className="flex-row items-center gap-3 px-4">
+                  {/* The lockup never mirrors: mark, then wordmark, in every language. */}
+                  <View className="flex-1 flex-row items-center gap-2.5" style={{ direction: "ltr" }} accessibilityRole="header" accessibilityLabel="Neem">
+                    <NeemMark size={34} />
+                    <Text maxFontSizeMultiplier={1} className="font-display text-[24px] leading-[30px] tracking-[1.5px] text-wordmark">
+                      NEEM
+                    </Text>
+                  </View>
+                  <CityChip city={cityName} onPress={() => router.push("/city" as Href)} />
+                  {isSignedIn && <NotificationsButton />}
+                  <CartButton />
+                </Animated.View>
+              </Animated.View>
+              <PullIndicator pull={pull} refreshing={refreshing} center={headerBottom + 8} />
 
-          {feed.status === "error" && (
-            <View className="mt-7 px-4">
-              <FeedNotice title={t("market.home.loadFailed")} action={t("simulationFlow.tryAgain")} onAction={feed.retry} />
-            </View>
-          )}
-          {listings && listings.popular.length === 0 && (
-            <View className="mt-7 px-4">
-              <FeedNotice title={t("market.home.emptyTitle", { city: cityName })} body={t("market.home.emptyBody")} />
-            </View>
-          )}
+              <View
+                className="mt-4 px-4"
+                onLayout={(event) => {
+                  searchAt.current.group = event.nativeEvent.layout.y;
+                  measureSearch();
+                }}
+              >
+                <Animated.View entering={motion.rise(60)}>
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[17px] leading-[22px] text-foreground">
+                    {greeting}
+                  </Text>
+                </Animated.View>
+                <Animated.View entering={motion.rise(120, 20)}>
+                  <Text
+                    accessibilityRole="header"
+                    maxFontSizeMultiplier={1.15}
+                    className="mt-0.5 text-left font-display text-[31px] leading-[37px] tracking-[-0.3px] text-heading"
+                  >
+                    {t("market.home.headline")}
+                  </Text>
+                </Animated.View>
 
-          {(feed.status === "loading" || (listings && listings.popular.length > 0)) && (
-            <Animated.View entering={motion.rise(360)} className="mt-7">
-              <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
-              <Rail snap={railCard + GAP}>{listings ? listings.popular.map((product) => card(product, railCard)) : cardSkeletons(railCard, 3)}</Rail>
-            </Animated.View>
-          )}
+                <Animated.View
+                  entering={motion.rise(180)}
+                  className="mt-3.5"
+                  onLayout={(event) => {
+                    searchAt.current.field = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+                    measureSearch();
+                  }}
+                >
+                  <SearchField label={t("market.home.searchPlaceholder")} hidden={searchFrom !== null} onOpen={setSearchFrom} />
+                </Animated.View>
 
-          {recent.length > 0 && (
-            <View className="mt-7">
-              <SectionTitle title={t("market.home.recent")} />
-              <Rail snap={railCard + GAP}>{recent.map((product) => card(product, railCard))}</Rail>
-            </View>
-          )}
-
-          {listings && listings.shops.length > 0 && (
-            <View className="mt-7">
-              <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
-              <Rail snap={shopCard + GAP}>
-                {listings.shops.map((shop) => (
-                  <ShopCard
-                    key={shop.slug}
-                    shop={{
-                      name: shop.name,
-                      initials: shopInitials(shop.name),
-                      rating: shop.ratingAvg !== null ? shop.ratingAvg / 100 : null,
-                      products: shop.productCount,
-                      city: shop.city ? pickLocalized(shop.city, locale) : "",
-                      verified: shop.verified,
-                    }}
-                    width={shopCard}
-                    onPress={() => router.push(shopHref(shop.slug))}
-                  />
-                ))}
-              </Rail>
-            </View>
-          )}
-
-          {listings && listings.deals.length > 0 && (
-            <View className="mt-7">
-              <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
-              <Rail snap={railCard + GAP}>{listings.deals.map((product) => card(product, railCard))}</Rail>
-            </View>
-          )}
-
-          <View className="mt-7 px-4">
-            <SimulateCard onStart={startSimulation} />
-          </View>
-
-          {listings && listings.brands.length > 0 && (
-            <View className="mt-7">
-              <SectionTitle title={t("market.home.brands")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
-              <Rail>
-                {listings.brands.map((brand) => (
-                  <BrandChip key={brand.slug} name={brand.name} onPress={() => openExplore({ brand: brand.slug })} />
-                ))}
-              </Rail>
-            </View>
-          )}
-
-          {(feed.status === "loading" || (listings && listings.newest.length > 0)) && (
-            <View className="mt-7">
-              <SectionTitle title={t("market.home.newArrivals")} action={t("market.home.seeAll")} onAction={() => openExplore({ sort: "newest" })} />
-              <View className="flex-row flex-wrap px-4 pt-2.5" style={{ gap: GAP }}>
-                {listings ? listings.newest.map((product) => card(product, gridCard)) : cardSkeletons(gridCard, 2)}
+                {!plusHidden && (
+                  <Animated.View entering={motion.rise(240)} exiting={FadeOut.duration(220)} className="mt-4">
+                    <NeemPlusBanner onAsk={askNeem} onClose={hidePlus} />
+                  </Animated.View>
+                )}
               </View>
-            </View>
-          )}
 
-          {!runsShop && (
-            <View className="mt-9 px-4">
-              <SellCard onOpen={() => requireAccount(() => router.push("/my-shop" as Href))} />
-            </View>
-          )}
-        </Animated.ScrollView>
+              <Animated.View entering={motion.rise(300)} className="mt-6">
+                <SectionTitle title={t("market.home.categories")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  directionalLockEnabled
+                  alwaysBounceVertical={false}
+                  contentContainerClassName="gap-2.5 px-4 pt-3"
+                >
+                  {meta.status === "loading" && (
+                    <SkeletonGroup label={t("simulationFlow.loading")} className="flex-row gap-2.5">
+                      {[0, 1, 2, 3].map((i) => (
+                        <CategoryTileSkeleton key={i} compact width={tileWidth} />
+                      ))}
+                    </SkeletonGroup>
+                  )}
+                  {categories.map((category) => (
+                    <CategoryTile key={category.id} compact category={category} width={tileWidth} onPress={() => openExplore({ category: category.id })} />
+                  ))}
+                </ScrollView>
+              </Animated.View>
+
+              {feed.status === "error" && (
+                <View className="mt-7 px-4">
+                  <FeedNotice title={t("market.home.loadFailed")} action={t("simulationFlow.tryAgain")} onAction={feed.retry} />
+                </View>
+              )}
+              {listings && listings.popular.length === 0 && (
+                <View className="mt-7 px-4">
+                  <FeedNotice title={t("market.home.emptyTitle", { city: cityName })} body={t("market.home.emptyBody")} />
+                </View>
+              )}
+
+              {(feed.status === "loading" || (listings && listings.popular.length > 0)) && (
+                <Animated.View entering={motion.rise(360)} className="mt-7">
+                  <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
+                  <Rail snap={railCard + GAP}>{listings ? listings.popular.map((product) => card(product, railCard)) : cardSkeletons(railCard, 3)}</Rail>
+                </Animated.View>
+              )}
+
+              {recent.length > 0 && (
+                <View className="mt-7">
+                  <SectionTitle title={t("market.home.recent")} />
+                  <Rail snap={railCard + GAP}>{recent.map((product) => card(product, railCard))}</Rail>
+                </View>
+              )}
+
+              {listings && listings.shops.length > 0 && (
+                <View className="mt-7">
+                  <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
+                  <Rail snap={shopCard + GAP}>
+                    {listings.shops.map((shop) => (
+                      <ShopCard
+                        key={shop.slug}
+                        shop={{
+                          name: shop.name,
+                          initials: shopInitials(shop.name),
+                          rating: shop.ratingAvg !== null ? shop.ratingAvg / 100 : null,
+                          products: shop.productCount,
+                          city: shop.city ? pickLocalized(shop.city, locale) : "",
+                          verified: shop.verified,
+                        }}
+                        width={shopCard}
+                        onPress={() => router.push(shopHref(shop.slug))}
+                      />
+                    ))}
+                  </Rail>
+                </View>
+              )}
+
+              {listings && listings.deals.length > 0 && (
+                <View className="mt-7">
+                  <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
+                  <Rail snap={railCard + GAP}>{listings.deals.map((product) => card(product, railCard))}</Rail>
+                </View>
+              )}
+
+              <View className="mt-7 px-4">
+                <SimulateCard onStart={startSimulation} />
+              </View>
+
+              {listings && listings.brands.length > 0 && (
+                <View className="mt-7">
+                  <SectionTitle title={t("market.home.brands")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
+                  <Rail>
+                    {listings.brands.map((brand) => (
+                      <BrandChip key={brand.slug} name={brand.name} onPress={() => openExplore({ brand: brand.slug })} />
+                    ))}
+                  </Rail>
+                </View>
+              )}
+
+              {(feed.status === "loading" || (listings && listings.newest.length > 0)) && (
+                <View className="mt-7">
+                  <SectionTitle title={t("market.home.newArrivals")} action={t("market.home.seeAll")} onAction={() => openExplore({ sort: "newest" })} />
+                  <View className="flex-row flex-wrap px-4 pt-2.5" style={{ gap: GAP }}>
+                    {listings ? listings.newest.map((product) => card(product, gridCard)) : cardSkeletons(gridCard, 2)}
+                  </View>
+                </View>
+              )}
+
+              {!runsShop && (
+                <View className="mt-9 px-4">
+                  <SellCard onOpen={() => requireAccount(() => router.push("/my-shop" as Href))} />
+                </View>
+              )}
+            </Animated.ScrollView>
+          </TabScrollMarker>
+        </Animated.View>
       )}
-      {revealed && <StickyBar shown={barShown} signedIn={isSignedIn === true} />}
+      <StatusVeil scrollY={scrollY} />
+      {revealed && <StickyBar shown={barShown} signedIn={isSignedIn === true} searching={searchFrom !== null} onSearch={setSearchFrom} />}
+      {searchFrom && <SearchOverlay from={searchFrom} onClose={() => setSearchFrom(null)} />}
     </View>
   );
 }
@@ -366,7 +383,7 @@ const BAR_HEIGHT = 60;
  * Home's sticky bar: full-bleed glass under the status bar with the Neem mark, a compact search and
  * the bell. `shown` (0 or 1) is driven by the scroll; the bar slides down from above the screen.
  */
-function StickyBar({ shown, signedIn }: { shown: SharedValue<number>; signedIn: boolean }) {
+function StickyBar({ shown, signedIn, searching, onSearch }: { shown: SharedValue<number>; signedIn: boolean; searching: boolean; onSearch: (from: SearchFrom) => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -386,7 +403,7 @@ function StickyBar({ shown, signedIn }: { shown: SharedValue<number>; signedIn: 
           <NeemMark size={28} />
         </View>
         <View className="flex-1">
-          <SearchField compact label={t("market.home.searchPlaceholder")} onPress={() => openExplore({ focus: true })} />
+          <SearchField compact label={t("market.home.searchPlaceholder")} hidden={searching} onOpen={onSearch} />
         </View>
         {signedIn && <NotificationsButton plain />}
         <CartButton plain />
@@ -499,30 +516,54 @@ function NotificationsButton({ plain = false }: { plain?: boolean }) {
 }
 
 /** Looks like a search field; opens Explore, where the search happens. */
-function SearchField({ label, onPress, compact = false }: { label: string; onPress: () => void; compact?: boolean }) {
+/**
+ * Home's search field. It doesn't navigate: it hands its place on screen to Home's search mode
+ * (SearchOverlay), whose real field starts right over it and glides up, and it hides meanwhile. It
+ * looks just like that field (Explore's), microphone included, so the hand-over can't be seen.
+ */
+function SearchField({
+  label,
+  onOpen,
+  hidden = false,
+  compact = false,
+}: {
+  label: string;
+  onOpen: (from: SearchFrom) => void;
+  hidden?: boolean;
+  compact?: boolean;
+}) {
+  const { t } = useTranslation();
   const colors = useThemeColors();
+  const box = useRef<View>(null);
+  const open = (voice: boolean) => box.current?.measureInWindow((x, y, width, height) => onOpen({ x, y, width, height, voice }));
   return (
-    <Pressable accessibilityRole="search" accessibilityLabel={label} onPress={onPress}>
-      {({ pressed }) => (
-        <View
-          className={`flex-row items-center rounded-full border ${compact ? "h-11 gap-2.5 px-4" : "h-[52px] gap-3 px-5"}`}
-          style={{
-            opacity: pressed ? 0.85 : 1,
-            backgroundColor: colors.searchField,
-            borderColor: colors.searchFieldEdge,
-            boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, spreadDistance: -6, color: colors.glassShadow }],
-          }}
-        >
-          <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={compact ? 18 : 20} weight="semibold" tintColor={colors.heading} />
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.2}
-            className={`flex-1 text-left font-sans text-foreground-muted ${compact ? "text-[15px]" : "text-[16px]"}`}
+    <Pressable accessibilityRole="search" accessibilityLabel={label} onPress={() => open(false)}>
+      <View
+        ref={box}
+        className={`flex-row items-center rounded-full border ${compact ? "h-11 gap-2.5 px-4" : "h-[52px] gap-3 ps-5 pe-1.5"}`}
+        style={{
+          opacity: hidden ? 0 : 1,
+          backgroundColor: colors.searchField,
+          borderColor: colors.searchFieldEdge,
+          boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, spreadDistance: -6, color: colors.glassShadow }],
+        }}
+      >
+        <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={compact ? 18 : 19} weight="semibold" tintColor={colors.mark} />
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className={`flex-1 text-left font-sans text-foreground-muted ${compact ? "text-[15px]" : "text-[16px]"}`}>
+          {label}
+        </Text>
+        {!compact && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("market.explore.voiceSearch")}
+            hitSlop={6}
+            onPress={() => open(true)}
+            className={`h-10 w-10 items-center justify-center rounded-full active:opacity-70 ${GLASS_LITE}`}
           >
-            {label}
-          </Text>
-        </View>
-      )}
+            <SymbolView name={{ ios: "mic.fill", android: "mic" }} size={17} tintColor={colors.mark} />
+          </Pressable>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -675,13 +716,33 @@ function SellCard({ onOpen }: { onOpen: () => void }) {
         <Text maxFontSizeMultiplier={1.25} className="mt-1 text-left font-sans text-[13px] leading-[19px] text-foreground-muted">
           {t("market.home.sellBody")}
         </Text>
-        <Pressable accessibilityRole="button" onPress={onOpen} className={`mt-3 rounded-full px-4 py-2 active:opacity-70 ${GLASS_LITE}`}>
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
-            {t("market.myShop.open")}
-          </Text>
-        </Pressable>
+        <CardAction label={t("market.myShop.open")} onPress={onOpen} />
       </View>
     </GlassSurface>
+  );
+}
+
+/** A card's own action (inside a glass card, so no glass of its own): a pale sage capsule with an arrow. */
+function CardAction({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      className="mt-3 flex-row items-center gap-1.5 rounded-full px-4 py-2.5 active:opacity-70"
+      style={{ backgroundColor: colors.marketSoftButton }}
+    >
+      <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
+        {label}
+      </Text>
+      <SymbolView
+        name={{ ios: "arrow.right", android: "arrow_forward" }}
+        size={13}
+        weight="semibold"
+        tintColor={colors.heading}
+        style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
+      />
+    </Pressable>
   );
 }
 
@@ -697,11 +758,7 @@ function FeedNotice({ title, body, action, onAction }: { title: string; body?: s
         </Text>
       ) : null}
       {action && onAction ? (
-        <Pressable accessibilityRole="button" onPress={onAction} className={`mt-1 rounded-full px-4 py-2 ${GLASS_LITE}`}>
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
-            {action}
-          </Text>
-        </Pressable>
+        <CardAction label={action} onPress={onAction} />
       ) : null}
     </GlassSurface>
   );

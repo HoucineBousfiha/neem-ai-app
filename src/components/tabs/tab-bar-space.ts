@@ -9,6 +9,9 @@ export const ANDROID_BAR_OFFSET = 12;
 export const NEEM_PLUS_BUTTON_SIZE = 58;
 export const NEEM_PLUS_BUTTON_LIFT = 58;
 
+/** How far what floats over Android's glass bar moves down while the bar slides away on scroll. */
+export const TAB_BAR_DROP = ANDROID_BAR_HEIGHT + 12;
+
 /**
  * Room kept above the bottom safe area so a tab's content ends clear of the tab bar and of the
  * Neem Plus button floating over its end. iOS: inside native tab screens the bottom safe area

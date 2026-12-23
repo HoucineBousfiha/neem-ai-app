@@ -20,7 +20,7 @@ describe("website copies of the app's shared code", () => {
     const names = (block: string) => [...block.matchAll(/--neem-[a-z0-9-]+/g)].map((match) => match[0]).sort();
     const [light, dark] = css.split(".dark {");
     assert.deepEqual(names(light), names(dark));
-    assert.match(light, /--neem-canvas: rgb\(247 242 232\);/);
+    assert.match(light, /--neem-canvas: rgb\(250 249 244\);/);
     assert.match(dark, /--neem-canvas: rgb\(11 17 14\);/);
   });
 

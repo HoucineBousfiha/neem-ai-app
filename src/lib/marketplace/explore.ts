@@ -91,6 +91,10 @@ export const setSort = (sort: SearchSort) => set({ sort });
 export const setAllCities = (allCities: boolean) => set({ allCities });
 export const setFilters = (patch: Partial<ExploreFilters>) => set({ filters: { ...state.filters, ...patch } });
 export const clearFilters = () => set({ filters: NO_FILTERS, sort: "relevance", allCities: false });
+/** Home's search mode starts a fresh search: no words, no filters. */
+export const startFreshSearch = () => set({ ...INITIAL, focus: state.focus });
+/** Explore's Clear all: the search words and every filter go. */
+export const clearExplore = () => set({ ...INITIAL, focus: state.focus });
 
 type ListKey = "brands" | "shops" | "concerns" | "ingredients";
 /** Adds or takes off one choice of a filter that holds several (brands, shops, concerns, ingredients). */

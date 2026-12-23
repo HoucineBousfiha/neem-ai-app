@@ -10,9 +10,10 @@ const LIQUID_GLASS = Platform.OS === "ios" && isLiquidGlassAvailable() && isGlas
 
 /**
  * Cheap glass for small, repeated elements (chips, secondary pills) where a native
- * glass view per item would be too much: translucent fill and a bright rim, no blur.
+ * glass view per item would be too much. Light: a pale sage fill with a hairline rim, so it holds
+ * on the white cards as well as on the ivory page and photos. Dark: translucent fill, bright rim.
  */
-export const GLASS_LITE = "border border-glass-edge/80 bg-glass/55 dark:bg-glass/60";
+export const GLASS_LITE = "border border-border bg-surface-muted/90 dark:border-glass-edge/80 dark:bg-glass/60";
 
 type Props = ViewProps & {
   className?: string;

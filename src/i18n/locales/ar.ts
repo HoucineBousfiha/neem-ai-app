@@ -1518,6 +1518,8 @@ const ar: Translation = {
       noResultsTitle: "لا توجد نتائج",
       noResultsBody: "جرّب كلمات أخرى أو فلاتر أقل.",
       clearFilters: "مسح الفلاتر",
+      clearAll: "مسح الكل",
+      clearAllHint: "مسح البحث وكل الفلاتر",
       understood: "هكذا فهم نيم بحثك",
       exactWords: "البحث بالكلمات نفسها",
       reset: "إعادة الضبط",

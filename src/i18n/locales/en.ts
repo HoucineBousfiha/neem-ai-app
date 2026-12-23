@@ -1519,6 +1519,8 @@ const en = {
       noResultsTitle: "Nothing found",
       noResultsBody: "Try other words, or fewer filters.",
       clearFilters: "Clear filters",
+      clearAll: "Clear all",
+      clearAllHint: "Clear the search and every filter",
       understood: "Neem read your search",
       exactWords: "Search the exact words",
       reset: "Reset",

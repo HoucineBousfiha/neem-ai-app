@@ -2,44 +2,44 @@
 // className (gradients, shadows, tint colors). Keep both files in sync.
 // Pure data (no React Native): the website reads it too (npm run web:sync).
 const light = {
-  canvas: "#F7F2E8",
-  canvasGlow: "#FCF8EF",
-  heading: "#0B3A24",
-  foreground: "#1F2937",
-  foregroundMuted: "#475569",
+  canvas: "#FAF9F4",
+  canvasGlow: "#FFFEFA",
+  heading: "#0E3B25",
+  foreground: "#1B2A21",
+  foregroundMuted: "#566A5D",
   // Same as --color-foreground-subtle in global.css (outlines such as the task check ring).
-  foregroundSubtle: "#94A3B8",
-  brand: "#1F6B40",
-  brandDeep: "#125230",
+  foregroundSubtle: "#9AABA0",
+  brand: "#1F7646",
+  brandDeep: "#135C36",
   onBrand: "#F7F2E8",
-  mark: "#1C683E",
-  accent: "#A7C4A0",
-  shadow: "rgba(15, 81, 50, 0.30)",
-  softShadow: "rgba(15, 81, 50, 0.10)",
+  mark: "#1C6E40",
+  accent: "#A9C29A",
+  shadow: "rgba(20, 84, 50, 0.24)",
+  softShadow: "rgba(20, 84, 50, 0.08)",
   sheen: "rgba(255, 255, 255, 0.18)",
   leavesOpacity: 0.85,
   // Calmer leaves behind scrolling pages (PageBackdrop): softened, veiled where content sits.
-  pageLeavesOpacity: 0.6,
-  pageVeil: 0.62,
+  pageLeavesOpacity: 0.34,
+  pageVeil: 0.8,
   // Neem Plus banner on Home: sage card, matching the illustration's own background.
-  plusBanner: "#ECEFE3",
+  plusBanner: "#EEF4E7",
   // Marketplace product card (design/Home-page-new-vision.png).
-  marketCard: "#FBF9F4",
-  marketCardEdge: "rgba(15, 81, 50, 0.08)",
+  marketCard: "#FFFFFF",
+  marketCardEdge: "rgba(20, 84, 50, 0.07)",
   // The search field on Home: solid, with a rim that holds its shape on the cream page.
   searchField: "#FFFFFF",
-  searchFieldEdge: "rgba(15, 81, 50, 0.16)",
-  marketBadge: "#DCEAD5",
-  marketSoftButton: "#EFEADB",
+  searchFieldEdge: "rgba(20, 84, 50, 0.13)",
+  marketBadge: "#E0EFD8",
+  marketSoftButton: "#EDF3E6",
   marketAdd: "#1F4A33",
   plusBannerCta: "#125A35",
   plusBannerCtaDeep: "#032A17",
   onPhoto: "#F5F2E7",
   forestDeep: "#032A17",
   // Welcome call to action: a lighter take on the forest fill in light mode.
-  ctaForest: "#24774B",
-  ctaForestDeep: "#125A35",
-  ctaForestGlow: "#4FA374",
+  ctaForest: "#258150",
+  ctaForestDeep: "#13603A",
+  ctaForestGlow: "#5AB27F",
   ctaLight: "#F5F5EE",
   ctaLightDeep: "#E6E9DC",
   onCtaLight: "#062E1A",
@@ -62,6 +62,10 @@ const light = {
   // Warm studio backdrop behind the simulation faces (transparent PNGs), top to bottom.
   studio: "#EFE9DE",
   studioDeep: "#DDD3C2",
+  // Behind product photos and their icons (cards, product page, cart, orders): a light sage mist
+  // from the logo's sage, top to bottom (or centre to edge).
+  stage: "#F3F6EE",
+  stageDeep: "#E3EBDA",
   // Dims the screen behind a confirmation sheet.
   scrim: "rgba(3, 42, 23, 0.30)",
   // Dims the app while the side menu is open.
@@ -69,16 +73,16 @@ const light = {
   // Hex ink for soft shadow lines drawn as gradients (dividers over pale photos).
   shadowInk: "#1E2A22",
   // Luxury glass (GlassSurface): warm cream tint, bright rim, soft forest shadow.
-  glassTint: "rgba(252, 248, 239, 0.30)",
-  glassFallback: "rgba(255, 255, 255, 0.62)",
-  glassSolid: "#FCF9F2",
-  glassRim: "rgba(255, 255, 255, 0.85)",
+  glassTint: "rgba(255, 255, 255, 0.36)",
+  glassFallback: "rgba(255, 255, 255, 0.74)",
+  glassSolid: "#FFFFFF",
+  glassRim: "rgba(255, 255, 255, 0.9)",
   glassSheen: "rgba(255, 255, 255, 0.45)",
   // Liquid glass on a ticked task (WaterFill): light on the forest water's surface, rim and crest.
   liquidSheen: "rgba(255, 255, 255, 0.22)",
   liquidRim: "rgba(255, 255, 255, 0.40)",
   liquidCrest: "rgba(255, 255, 255, 0.55)",
-  glassShadow: "rgba(15, 81, 50, 0.12)",
+  glassShadow: "rgba(20, 84, 50, 0.10)",
   // The Preparing screen's neon rings around the face and the product: a fresh leaf green, its glow and
   // the faint track it runs on. Hex where alpha is appended.
   neon: "#3FAE6A",
@@ -137,7 +141,7 @@ const light = {
   // Neem loader (NeemLoader): the mark's parts rest in the faint shade over the halo (which shows
   // through the mark's gaps and fills the progress track) and light up to the form color, the
   // bottles to the leaf color.
-  loaderHalo: "#E3EBD7",
+  loaderHalo: "#E5EFDC",
   loaderFormFaint: "#A8BBA6",
   loaderFormSoft: "#6D8A75",
   loaderForm: "#1F4A33",
@@ -171,8 +175,8 @@ const dark: ThemeColors = {
   canvasGlow: "#0B110E",
   heading: "#F1ECE0",
   foreground: "#F5F3EC",
-  foregroundMuted: "#A7B0AA",
-  foregroundSubtle: "#78847D",
+  foregroundMuted: "#A3B2A8",
+  foregroundSubtle: "#76877C",
   brand: "#2C744E",
   brandDeep: "#164C30",
   onBrand: "#F7F2E8",
@@ -215,6 +219,8 @@ const dark: ThemeColors = {
   attentionGlow: "#F6CF83",
   studio: "#1E2622",
   studioDeep: "#0B110E",
+  stage: "#1A251F",
+  stageDeep: "#111A15",
   scrim: "rgba(0, 0, 0, 0.55)",
   drawerScrim: "rgba(0, 0, 0, 0.6)",
   shadowInk: "#000000",

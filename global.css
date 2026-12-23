@@ -4,30 +4,30 @@
 
 /* Neem theme tokens as RGB channels (see tailwind.config.js). */
 :root {
-  --color-background: 250 250 246; /* Warm White #FAFAF6 */
+  --color-background: 250 249 244; /* Ivory #FAF9F4 */
   --color-surface: 255 255 255;
-  --color-surface-muted: 245 243 236; /* Cream #F5F3EC */
-  --color-foreground: 31 41 55; /* Charcoal #1F2937 */
-  --color-foreground-muted: 71 85 105; /* Slate #475569 */
-  --color-foreground-subtle: 148 163 184; /* Muted Gray #94A3B8 */
-  --color-border: 240 239 234; /* Border #F0EFEA */
-  --color-input: 229 231 235; /* Light Gray #E5E7EB */
+  --color-surface-muted: 242 245 238; /* Sage mist #F2F5EE */
+  --color-foreground: 27 42 33; /* Forest ink #1B2A21 */
+  --color-foreground-muted: 86 106 93; /* Moss gray #566A5D */
+  --color-foreground-subtle: 154 171 160; /* Sage gray #9AABA0 */
+  --color-border: 234 239 230; /* Border #EAEFE6 */
+  --color-input: 222 230 219; /* Input #DEE6DB */
   --color-primary: 15 81 50; /* Forest Green #0F5132 */
   --color-primary-foreground: 255 255 255;
   --color-secondary: 46 107 79; /* Sage Green #2E6B4F */
   --color-secondary-foreground: 255 255 255;
-  --color-accent: 167 196 160; /* Soft Green #A7C4A0 */
-  --color-highlight: 212 231 216; /* Highlight #D4E7D8 */
+  --color-accent: 169 194 154; /* Logo sage #A9C29A */
+  --color-highlight: 224 239 216; /* Highlight #E0EFD8 */
   --color-success: 34 197 94; /* #22C55E */
   --color-warning: 245 158 11; /* #F59E0B */
   --color-error: 239 68 68; /* #EF4444 */
   --color-info: 59 130 246; /* #3B82F6 */
-  --color-canvas: 247 242 232; /* Cream canvas behind full-bleed screens #F7F2E8 */
-  --color-heading: 11 58 36; /* Deep forest for display headings #0B3A24 */
-  --color-brand: 31 107 64; /* Button gradient start #1F6B40 */
-  --color-brand-deep: 18 82 48; /* Button gradient end #125230 */
+  --color-canvas: 250 249 244; /* Ivory canvas behind full-bleed screens #FAF9F4 */
+  --color-heading: 14 59 37; /* Deep forest for display headings #0E3B25 */
+  --color-brand: 31 118 70; /* Button gradient start #1F7646 */
+  --color-brand-deep: 19 92 54; /* Button gradient end #135C36 */
   --color-on-brand: 247 242 232; /* Text on brand surfaces #F7F2E8 */
-  --color-mark: 28 104 62; /* Logo mark + feature icons #1C683E */
+  --color-mark: 28 110 64; /* Logo mark + feature icons #1C6E40 */
   --color-on-photo: 245 242 231; /* Cream text over photo backdrops #F5F2E7 */
   --color-wordmark: 31 74 51; /* "Neem" in the logo lockup, logo Forest #1F4A33 */
   --color-tagline: 61 107 71; /* Logo lockup tagline, logo Leaf #3D6B47 */
@@ -50,8 +50,8 @@
   --color-surface: 23 31 27;
   --color-surface-muted: 32 42 37;
   --color-foreground: 245 243 236;
-  --color-foreground-muted: 167 176 170;
-  --color-foreground-subtle: 120 132 125;
+  --color-foreground-muted: 163 178 168;
+  --color-foreground-subtle: 118 135 124;
   --color-border: 44 56 50;
   --color-input: 58 72 65;
   --color-primary: 167 196 160;

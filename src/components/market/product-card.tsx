@@ -63,7 +63,7 @@ export function ProductCard({
         onPress={onOpen}
         style={{
           height: photoHeight,
-          experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+          experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
         }}
         className="items-center justify-center"
       >
@@ -72,7 +72,7 @@ export function ProductCard({
         ) : (
           <>
             {/* A stone pedestal under the product, like the shop photos in the design. */}
-            <View className="absolute bottom-[14%] h-[18px] w-[46%] rounded-[50%]" style={{ backgroundColor: colors.studioDeep }} />
+            <View className="absolute bottom-[14%] h-[18px] w-[46%] rounded-[50%]" style={{ backgroundColor: colors.stageDeep }} />
             <SymbolView name={categoryIcon(product.icon)} size={width * 0.24} weight="light" tintColor={colors.mark} />
           </>
         )}
@@ -218,7 +218,7 @@ export function ProductRow({
         style={{
           width: ROW_PHOTO,
           minHeight: ROW_PHOTO,
-          experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+          experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
         }}
         className="items-center justify-center"
       >

@@ -31,6 +31,9 @@ const TABS: Tab[] = [
  * The native bar always lays its items out left to right (it ignores the app's own right-to-left
  * switch), so in Arabic the tabs are listed in reverse: Home sits at the right edge, where an
  * Arabic reader starts.
+ *
+ * On iOS 26+ the bar shrinks while the buyer scrolls down and comes back on the way up (each tab's
+ * main scroll view sits in a TabScrollMarker so the bar knows which scroll to follow).
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -39,7 +42,7 @@ export default function TabsLayout() {
 
   return (
     <View className="flex-1">
-      <NativeTabs tintColor={colors.mark} minimizeBehavior="never">
+      <NativeTabs tintColor={colors.mark} minimizeBehavior="onScrollDown">
         {tabs.map((tab) => (
           <NativeTabs.Trigger key={tab.name} name={tab.name}>
             <NativeTabs.Trigger.Icon sf={tab.icon} />

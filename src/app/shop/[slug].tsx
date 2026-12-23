@@ -175,7 +175,7 @@ function ShopView({
         <View
           style={{
             height: heroHeight,
-            experimental_backgroundImage: `radial-gradient(ellipse 90% 120% at 50% 0%, ${colors.marketBadge} 0%, ${colors.studioDeep} 100%)`,
+            experimental_backgroundImage: `radial-gradient(ellipse 90% 120% at 50% 0%, ${colors.marketBadge} 0%, ${colors.stageDeep} 100%)`,
           }}
           className="overflow-hidden rounded-b-[32px]"
         >
