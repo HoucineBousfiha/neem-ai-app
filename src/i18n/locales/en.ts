@@ -1466,6 +1466,13 @@ const en = {
       products: "{{count}} products",
     },
     shopPage: {
+      statNew: "New",
+      statTo: "to {{city}}",
+      statNoDelivery: "No delivery",
+      etaOneShort: "Next day",
+      etaManyShort: "{{count}} days",
+      changeCity: "Change city",
+      all: "All",
       reviewsOne: "1 review",
       reviewsMany: "{{count}} reviews",
       noReviews: "No reviews yet",

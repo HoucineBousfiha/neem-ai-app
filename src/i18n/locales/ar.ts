@@ -1465,6 +1465,13 @@ const ar: Translation = {
       products: "{{count}} منتج",
     },
     shopPage: {
+      statNew: "جديد",
+      statTo: "إلى {{city}}",
+      statNoDelivery: "لا توصيل",
+      etaOneShort: "اليوم التالي",
+      etaManyShort: "{{count}} أيام",
+      changeCity: "تغيير المدينة",
+      all: "الكل",
       reviewsOne: "تقييم واحد",
       reviewsMany: "{{count}} تقييم",
       noReviews: "لا توجد تقييمات بعد",
