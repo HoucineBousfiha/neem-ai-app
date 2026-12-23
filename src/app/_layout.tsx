@@ -286,6 +286,9 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="simulate" />
               {/* Set up a routine later, or edit one, from My Schedule. */}
               <Stack.Screen name="routine-setup" />
+              {/* From Profile and Home's footer: open a shop, then follow and edit it (PLAN.md 7.2). */}
+              <Stack.Screen name="my-shop/index" />
+              <Stack.Screen name="my-shop/edit" />
             </Stack.Protected>
             {/* Sign-in, opened from the welcome, the Profile tab or an action that needs an account. Once
                 signed in these close, back to where the visitor was. */}
