@@ -20,19 +20,21 @@ export function fromMad(mad: number): Centimes {
 
 export const toMad = (centimes: Centimes) => centimes / 100;
 
+const NBSP = "\u00A0";
+
 /**
- * "149 MAD", "149,50 MAD" or "149.50 MAD": whole dirhams drop the decimals, as on the shelf.
- * Digits stay Latin in every language (prices in Morocco are written that way, Arabic included).
+ * The Moroccan way, as on price tags in Morocco: a space between thousands, a comma before the
+ * centimes, always two decimals: "149,00 MAD", "1 250,50 MAD". Same digits in every language (Latin,
+ * Arabic included); Arabic writes the dirham out: "149,00 درهم". The spaces are no-break, so a price
+ * never wraps onto two lines.
  */
 export function formatMad(centimes: Centimes, locale: "en" | "fr" | "ar" = "en"): string {
-  const whole = centimes % 100 === 0;
-  const number = new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-    useGrouping: true,
-  }).format(toMad(centimes));
-  // Arabic writes the dirham out (Latin digits, as on Moroccan price tags); English and French use MAD.
-  return locale === "ar" ? `${number} درهم` : `${number} ${CURRENCY}`;
+  const negative = centimes < 0;
+  const abs = Math.round(Math.abs(centimes));
+  const dirhams = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+  const cents = String(abs % 100).padStart(2, "0");
+  const number = `${negative ? "-" : ""}${dirhams},${cents}`;
+  return `${number}${NBSP}${locale === "ar" ? "درهم" : CURRENCY}`;
 }
 
 export const sum = (amounts: readonly Centimes[]): Centimes => amounts.reduce((total, amount) => total + amount, 0);

@@ -1502,6 +1502,7 @@ const en = {
     },
     explore: {
       title: "Explore",
+      remove: "Remove {{label}}",
       subtitle: "Skincare from shops across Morocco.",
       comingTitle: "Shops are setting up",
       comingBody: "Their products will appear here very soon.",
@@ -1614,6 +1615,9 @@ const en = {
     },
     cart: {
       title: "Cart",
+      open: "Cart",
+      openMany: "Cart, {{count}} items",
+      openOne: "Cart, 1 item",
       emptyTitle: "Your cart is empty",
       emptyBody: "Products you add wait for you here, grouped by shop.",
       explore: "Explore products",

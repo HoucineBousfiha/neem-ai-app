@@ -20,9 +20,9 @@ import { NeemMark } from "@/components/brand/neem-mark";
 import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { CartButton } from "@/components/market/cart-button";
 import { CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
 import { LocationPin } from "@/components/market/location-pin";
-import { TrustStrip } from "@/components/market/trust-strip";
 import { ProductCard, ProductCardSkeleton } from "@/components/market/product-card";
 import { ShopCard } from "@/components/market/shop-card";
 import { SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -56,8 +56,8 @@ const partOfDay = (hour: number) => (hour < 12 ? "morning" : hour < 18 ? "aftern
 
 /**
  * Marketplace Home (design/Home-page-new-vision.png): everything a visitor can do, in sections they
- * can scan top to bottom: the header with the delivery city, a greeting and the search, the reasons to
- * trust Neem, the Neem Plus banner, categories, popular products, trusted shops, deals, the way into a
+ * can scan top to bottom: the header with the delivery city, a greeting and the search, the Neem Plus
+ * banner, categories, popular products, trusted shops, deals, the way into a
  * simulation, brands and new arrivals. Open to guests.
  *
  * The product, shop and brand sections come from GET /api/marketplace/home for the delivery city
@@ -197,6 +197,7 @@ export default function Home() {
               </View>
               <CityChip city={cityName} onPress={() => router.push("/city" as Href)} />
               {isSignedIn && <NotificationsButton />}
+              <CartButton />
             </Animated.View>
           </Animated.View>
           <PullIndicator pull={pull} refreshing={refreshing} center={headerBottom + 8} />
@@ -232,10 +233,6 @@ export default function Home() {
               }}
             >
               <SearchField label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
-            </Animated.View>
-
-            <Animated.View entering={motion.rise(210)} className="mt-3">
-              <TrustStrip />
             </Animated.View>
 
             {!plusHidden && (
@@ -381,6 +378,7 @@ function StickyBar({ shown, signedIn }: { shown: SharedValue<number>; signedIn: 
           <SearchField compact label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
         </View>
         {signedIn && <NotificationsButton plain />}
+        <CartButton plain />
       </View>
     </Animated.View>
   );

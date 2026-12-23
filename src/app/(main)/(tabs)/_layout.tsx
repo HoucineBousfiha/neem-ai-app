@@ -6,7 +6,8 @@ import { NeemPlusButton } from "@/components/tabs/neem-plus-button";
 
 /**
  * Main tabs on Android (and any non-iOS fallback): JS tabs with the floating glass tab bar holding
- * Home, Explore, Simulate, Cart and Profile, and the Neem Plus button floating above its end.
+ * Home, Explore, Simulate and Profile (the cart is a page of its own), and the Neem Plus button
+ * floating above its end.
  * iOS uses native Liquid Glass tabs in `_layout.ios.tsx`; keep the two in step.
  */
 export default function TabsLayout() {
@@ -16,7 +17,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="home" />
         <Tabs.Screen name="explore" />
         <Tabs.Screen name="simulate" />
-        <Tabs.Screen name="cart" />
         <Tabs.Screen name="account" />
       </Tabs>
       <NeemPlusButton />

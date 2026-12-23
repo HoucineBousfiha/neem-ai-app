@@ -1501,6 +1501,7 @@ const ar: Translation = {
     },
     explore: {
       title: "استكشف",
+      remove: "إزالة {{label}}",
       subtitle: "منتجات العناية بالبشرة من متاجر في كل أنحاء المغرب.",
       comingTitle: "المتاجر تستعد",
       comingBody: "ستظهر منتجاتها هنا قريبًا جدًا.",
@@ -1613,6 +1614,9 @@ const ar: Translation = {
     },
     cart: {
       title: "السلة",
+      open: "السلة",
+      openMany: "السلة، {{count}} منتجات",
+      openOne: "السلة، منتج واحد",
       emptyTitle: "سلتك فارغة",
       emptyBody: "المنتجات التي تضيفها تنتظرك هنا، مجمّعة حسب المتجر.",
       explore: "استكشف المنتجات",

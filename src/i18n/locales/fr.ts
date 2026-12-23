@@ -1501,6 +1501,7 @@ const fr: Translation = {
     },
     explore: {
       title: "Explorer",
+      remove: "Retirer {{label}}",
       subtitle: "Des soins de boutiques partout au Maroc.",
       comingTitle: "Les boutiques s’installent",
       comingBody: "Leurs produits apparaîtront ici très bientôt.",
@@ -1613,6 +1614,9 @@ const fr: Translation = {
     },
     cart: {
       title: "Panier",
+      open: "Panier",
+      openMany: "Panier, {{count}} articles",
+      openOne: "Panier, 1 article",
       emptyTitle: "Votre panier est vide",
       emptyBody: "Les produits que vous ajoutez vous attendent ici, regroupés par boutique.",
       explore: "Explorer les produits",

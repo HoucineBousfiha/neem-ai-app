@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { CartButton } from "@/components/market/cart-button";
 import { categoryIcon } from "@/components/market/category-icon";
 import { ProductCard } from "@/components/market/product-card";
 import { TrustStrip } from "@/components/market/trust-strip";
@@ -489,13 +490,16 @@ function ProductView({
         reveal={galleryHeight - insets.top - COLLAPSING_BAR_HEIGHT}
         title={product.name}
         end={
-          <GlassIconButton
-            icon={favourite ? { ios: "heart.fill", android: "favorite" } : { ios: "heart", android: "favorite_border" }}
-            label={favourite ? t("market.product.unfavourite") : t("market.product.favourite")}
-            selected={favourite}
-            size={44}
-            onPress={() => toggleFavourite(product.slug)}
-          />
+          <View className="flex-row gap-2.5">
+            <GlassIconButton
+              icon={favourite ? { ios: "heart.fill", android: "favorite" } : { ios: "heart", android: "favorite_border" }}
+              label={favourite ? t("market.product.unfavourite") : t("market.product.favourite")}
+              selected={favourite}
+              size={44}
+              onPress={() => toggleFavourite(product.slug)}
+            />
+            <CartButton />
+          </View>
         }
       />
 

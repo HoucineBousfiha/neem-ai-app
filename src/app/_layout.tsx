@@ -216,6 +216,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* A product page, from any card (open to guests too). */}
               <Stack.Screen name="product/[slug]" />
               <Stack.Screen name="shop/[slug]" />
+              <Stack.Screen name="cart" />
               <Stack.Screen name="checkout" />
               {/* Placed: nothing to swipe back to. */}
               <Stack.Screen name="favorites" />
