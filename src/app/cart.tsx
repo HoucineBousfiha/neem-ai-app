@@ -303,7 +303,7 @@ function LineRow({ line, locale }: { line: LocalLine; locale: MarketLocale }) {
           width: THUMB,
           height: THUMB,
           opacity: blocked ? 0.5 : 1,
-          experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+          experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
         }}
       >
         {line.product.imagePath ? (

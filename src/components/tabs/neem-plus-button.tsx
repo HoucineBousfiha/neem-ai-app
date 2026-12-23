@@ -8,11 +8,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { usePlus } from "@/lib/purchases";
 import { useRequireAccount } from "@/lib/require-account";
+import { tabBarAway } from "@/lib/tab-bar-scroll";
 import { useKeyboardHeight } from "@/lib/use-keyboard-height";
 import { useThemeColors } from "@/theme/colors";
 import { usePressScale } from "@/theme/motion";
 
-import { ANDROID_BAR_HEIGHT, ANDROID_BAR_OFFSET, NEEM_PLUS_BUTTON_LIFT, NEEM_PLUS_BUTTON_SIZE } from "./tab-bar-space";
+import { ANDROID_BAR_HEIGHT, ANDROID_BAR_OFFSET, NEEM_PLUS_BUTTON_LIFT, NEEM_PLUS_BUTTON_SIZE, TAB_BAR_DROP } from "./tab-bar-space";
 
 // The forest core inside the glass ring.
 const CORE = NEEM_PLUS_BUTTON_SIZE - 12;
@@ -21,7 +22,8 @@ const CORE = NEEM_PLUS_BUTTON_SIZE - 12;
  * Neem Plus, the assistant becoming a shopping companion (PLAN.md 7.2): a forest core in a round
  * Liquid Glass ring floating just above the tab bar's end (the start in Arabic), on every tab. It
  * opens the assistant for Neem Plus, the plans for Neem Free, and sign-in first for a guest (then
- * goes on). It steps aside while the keyboard is up. Tab screens keep room for it at their end.
+ * goes on). It steps aside while the keyboard is up, and on Android drops into the bar's row while
+ * the bar slides away on scroll (src/lib/tab-bar-scroll.ts). Tab screens keep room for it at their end.
  */
 export function NeemPlusButton() {
   const { t } = useTranslation();
@@ -33,7 +35,8 @@ export function NeemPlusButton() {
   const requireAccount = useRequireAccount();
   const hidden = useAnimatedStyle(() => {
     const away = interpolate(keyboard.get(), [0, 60], [0, 1], "clamp");
-    return { opacity: 1 - away, transform: [{ translateY: away * 24 }] };
+    // When the tab bar steps aside, the button settles into the row it leaves.
+    return { opacity: 1 - away, transform: [{ translateY: away * 24 + tabBarAway.get() * TAB_BAR_DROP }] };
   });
   // iOS: above the native bar (the window's safe area doesn't count it). Android: above the glass bar.
   const bottom = Platform.OS === "ios" ? insets.bottom + NEEM_PLUS_BUTTON_LIFT : insets.bottom + ANDROID_BAR_OFFSET + ANDROID_BAR_HEIGHT + 12;

@@ -165,7 +165,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
             className="m-2 items-center justify-center overflow-hidden rounded-[20px]"
             style={{
               height: imageSize,
-              experimental_backgroundImage: `radial-gradient(circle at 50% 40%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+              experimental_backgroundImage: `radial-gradient(circle at 50% 40%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
             }}
           >
             {image ? (

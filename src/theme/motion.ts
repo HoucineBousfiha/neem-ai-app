@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useIsFocused, usePathname, useRoute } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Easing,
   FadeIn,
@@ -9,6 +10,7 @@ import {
   useReducedMotion,
   useSharedValue,
   withSpring,
+  withTiming,
   ZoomIn,
 } from "react-native-reanimated";
 
@@ -113,4 +115,41 @@ export function useCountUp(to: number, { duration = 1100, delay = 0 }: { duratio
   }, [to, duration, delay, reduce]);
 
   return reduce ? to : value;
+}
+
+// The main tabs' paths: moving between two of them is a tab switch (a pushed page is not).
+const TAB_PATHS = ["/home", "/explore", "/simulate", "/account"];
+
+/**
+ * Switching to a tab: its content fades up from a little below (220 ms), so changing tabs feels like
+ * changing page, not like a cut. Only between tabs: a page pushed over the tab, or the way back from
+ * it, leaves it be. A tab drops to the start as soon as another tab takes over (hidden by then), so
+ * it arrives already there, and rises as soon as it has the focus.
+ */
+export function useTabEntrance() {
+  const reduce = useReducedMotion();
+  const pathname = usePathname();
+  const focused = useIsFocused();
+  const shown = useSharedValue(1);
+  // This tab's own path, from its route ("explore" → "/explore"): native tabs render every tab at
+  // launch, so the path shown at first render says nothing about which tab this is.
+  const own = `/${useRoute().name}`;
+  const previous = useRef(pathname);
+
+  // Left for another tab: back to the start, out of sight.
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = pathname;
+    if (!reduce && before === own && pathname !== own && TAB_PATHS.includes(pathname)) shown.set(0);
+  }, [pathname, own, reduce, shown]);
+
+  // Shown again: rise into place.
+  useEffect(() => {
+    if (focused && shown.get() < 1) shown.set(withTiming(1, { duration: 220, easing: EASE_OUT }));
+  }, [focused, shown]);
+
+  return useAnimatedStyle(() => ({
+    opacity: 0.55 + 0.45 * shown.get(),
+    transform: [{ translateY: (1 - shown.get()) * 8 }],
+  }));
 }

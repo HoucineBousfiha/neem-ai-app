@@ -549,7 +549,7 @@ function Gallery({ product, width, height, topInset }: { product: ProductDetail;
     <View
       style={{
         height,
-        experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 50%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+        experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 50%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
       }}
       className="overflow-hidden rounded-b-[32px]"
     >
@@ -572,7 +572,7 @@ function Gallery({ product, width, height, topInset }: { product: ProductDetail;
         </ScrollView>
       ) : (
         <View className="flex-1 items-center justify-center" style={{ paddingTop: topInset }}>
-          <View className="absolute h-[22px] w-[36%] rounded-[50%]" style={{ bottom: "15%", backgroundColor: colors.studioDeep }} />
+          <View className="absolute h-[22px] w-[36%] rounded-[50%]" style={{ bottom: "15%", backgroundColor: colors.stageDeep }} />
           <SymbolView name={categoryIcon(product.category.icon)} size={width * 0.22} weight="ultraLight" tintColor={colors.mark} style={{ marginBottom: 12 }} />
         </View>
       )}

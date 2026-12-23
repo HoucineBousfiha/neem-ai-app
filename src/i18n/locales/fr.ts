@@ -1518,6 +1518,8 @@ const fr: Translation = {
       noResultsTitle: "Aucun résultat",
       noResultsBody: "Essayez d’autres mots, ou moins de filtres.",
       clearFilters: "Effacer les filtres",
+      clearAll: "Tout effacer",
+      clearAllHint: "Effacer la recherche et tous les filtres",
       understood: "Neem a compris votre recherche",
       exactWords: "Chercher les mots exacts",
       reset: "Réinitialiser",

@@ -93,7 +93,7 @@ function OrderCard({ order, locale }: { order: OrderSummary; locale: MarketLocal
           style={{
             width: THUMB,
             height: THUMB,
-            experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+            experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
           }}
         >
           {order.imagePath ? (

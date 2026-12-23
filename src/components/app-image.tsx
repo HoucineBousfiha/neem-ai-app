@@ -16,7 +16,7 @@ function sourceKey(source: ImageProps["source"]): string {
 
 /**
  * expo-image's Image, made calm when a photo fails to load (a network blip, a deleted or expired
- * file): it tries once more, then keeps the image's place and shape filled with the studio tone
+ * file): it tries once more, then keeps the image's place and shape filled with the stage tone
  * (light and dark) instead of a blank hole. Same props and statics as expo-image's.
  */
 function AppImage(props: ImageProps) {
@@ -42,7 +42,7 @@ function AppImage(props: ImageProps) {
   };
 
   if (current.gaveUp) {
-    return <ExpoImage {...props} source={null} placeholder={null} style={[props.style, { backgroundColor: colors.studio }]} />;
+    return <ExpoImage {...props} source={null} placeholder={null} style={[props.style, { backgroundColor: colors.stage }]} />;
   }
   return <ExpoImage key={`${key}#${current.attempt === 2 ? 2 : 0}`} {...props} onError={onError} />;
 }
