@@ -25,6 +25,15 @@ type Preferences = {
   plusBannerHidden?: boolean;
   /** The city the marketplace delivers to (a cities.id): prices and shops follow it. */
   marketCity?: string;
+  /**
+   * The cart (src/lib/marketplace/cart.ts): its lines, the account they belong to (null for a guest's
+   * cart) and whether a change hasn't reached that account's saved cart yet.
+   */
+  cart?: { lines: { offerVariantId: string; quantity: number }[]; owner: string | null; dirty: boolean };
+  /** The last checkout's name, phone and address, to fill the form in next time. */
+  checkoutContact?: { name: string; phone: string; address: string };
+  /** A guest's orders: each one's private token (the order link), newest first. */
+  guestOrders?: { number: string; token: string; placedAt: string }[];
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

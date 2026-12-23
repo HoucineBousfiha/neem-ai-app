@@ -137,3 +137,23 @@ export function splitCart(lines: readonly PricedLine[], deliveries: readonly Sho
     orderable: orders.length > 0 && lineProblems.length === 0 && shopProblems.length === 0,
   };
 }
+
+/** Most lines one cart can hold: a long shopping list, not a script. */
+export const MAX_CART_LINES = 50;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The lines a request sent, or null when they aren't a well-formed cart. */
+export function parseCartLines(value: unknown): CartLine[] | null {
+  if (!Array.isArray(value) || value.length > MAX_CART_LINES) return null;
+  const lines: CartLine[] = [];
+  for (const item of value as unknown[]) {
+    if (typeof item !== "object" || item === null) return null;
+    const { offerVariantId, quantity } = item as Record<string, unknown>;
+    if (typeof offerVariantId !== "string" || !UUID.test(offerVariantId) || !isValidQuantity(quantity)) return null;
+    const id = offerVariantId.toLowerCase();
+    if (lines.some((line) => line.offerVariantId === id)) return null;
+    lines.push({ offerVariantId: id, quantity });
+  }
+  return lines;
+}

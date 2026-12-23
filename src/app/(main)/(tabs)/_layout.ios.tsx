@@ -3,6 +3,7 @@ import type { SFSymbol } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { I18nManager, View } from "react-native";
 
+import { useCartCount } from "@/lib/marketplace/cart";
 import { NeemPlusButton } from "@/components/tabs/neem-plus-button";
 import { useThemeColors } from "@/theme/colors";
 
@@ -36,6 +37,7 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const tabs = I18nManager.isRTL ? [...TABS].reverse() : TABS;
+  const cartCount = useCartCount();
 
   return (
     <View className="flex-1">
@@ -44,6 +46,7 @@ export default function TabsLayout() {
           <NativeTabs.Trigger key={tab.name} name={tab.name}>
             <NativeTabs.Trigger.Icon sf={tab.icon} />
             <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>
+            {tab.name === "cart" && cartCount > 0 && <NativeTabs.Trigger.Badge>{cartCount > 99 ? "99+" : String(cartCount)}</NativeTabs.Trigger.Badge>}
           </NativeTabs.Trigger>
         ))}
       </NativeTabs>

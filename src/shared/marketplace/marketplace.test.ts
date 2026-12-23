@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { addToCart, MAX_QUANTITY_PER_LINE, mergeCarts, type PricedLine, setQuantity, splitCart } from "./cart.ts";
+import { addToCart, MAX_CART_LINES, MAX_QUANTITY_PER_LINE, mergeCarts, parseCartLines, type PricedLine, setQuantity, splitCart } from "./cart.ts";
 import { quoteDelivery } from "./delivery.ts";
 import { pickLocalized } from "./localized.ts";
 import { formatMad, fromMad, isCentimes } from "./money.ts";
@@ -79,6 +79,29 @@ describe("cart", () => {
       { offerVariantId: "a", quantity: 3 },
       { offerVariantId: "b", quantity: 1 },
     ]);
+  });
+
+  it("reads the lines a cart request sent, and refuses anything else", () => {
+    const a = "48D7A035-725E-44A6-ACDF-B496182AB68E";
+    const b = "8ee359bd-9bac-446e-a26c-38a04e2e36c0";
+    assert.deepEqual(parseCartLines([{ offerVariantId: a, quantity: 2 }, { offerVariantId: b, quantity: 1 }]), [
+      { offerVariantId: a.toLowerCase(), quantity: 2 },
+      { offerVariantId: b, quantity: 1 },
+    ]);
+    assert.deepEqual(parseCartLines([]), []);
+    assert.equal(parseCartLines(null), null);
+    assert.equal(parseCartLines([{ offerVariantId: "nope", quantity: 1 }]), null);
+    assert.equal(parseCartLines([{ offerVariantId: b, quantity: 0 }]), null);
+    assert.equal(parseCartLines([{ offerVariantId: b, quantity: MAX_QUANTITY_PER_LINE + 1 }]), null);
+    assert.equal(parseCartLines([{ offerVariantId: b, quantity: 1.5 }]), null);
+    // The same line twice, even in another case, is not a cart.
+    assert.equal(parseCartLines([{ offerVariantId: a, quantity: 1 }, { offerVariantId: a.toLowerCase(), quantity: 1 }]), null);
+    const many = Array.from({ length: MAX_CART_LINES + 1 }, (_, index) => ({
+      offerVariantId: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+      quantity: 1,
+    }));
+    assert.equal(parseCartLines(many), null);
+    assert.equal(parseCartLines(many.slice(1))?.length, MAX_CART_LINES);
   });
 
   const line = (offerVariantId: string, shopId: string, quantity: number, unitPrice: number, extra: Partial<PricedLine> = {}): PricedLine => ({
