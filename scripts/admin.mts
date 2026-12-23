@@ -1,5 +1,6 @@
-// Grants and revokes Neem admin access (the admin dashboard; PLAN.md 7.2). The person must have
-// signed in to Neem once, so their account exists.
+// Grants and revokes Neem admin access (the admin dashboard; PLAN.md 7.2). The person must have a
+// Neem account in the Clerk instance of CLERK_SECRET_KEY (signed up in the app or on /admin); their
+// row is created from Clerk when they haven't used the app yet.
 //   npm run admin                         (list admins)
 //   npm run admin -- grant someone@example.com
 //   npm run admin -- revoke someone@example.com
@@ -11,12 +12,28 @@ const sql = neon(process.env.DATABASE_URL!);
 
 const [command, email] = process.argv.slice(2);
 
+type ClerkUser = { id: string; first_name: string | null; last_name: string | null; image_url: string; email_addresses: { id: string; email_address: string }[]; primary_email_address_id: string | null };
+
+/** The Clerk account with this email, in the instance the server checks sign-ins against. */
+async function clerkUserFor(address: string) {
+  const url = `https://api.clerk.com/v1/users?email_address=${encodeURIComponent(address)}`;
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` } });
+  if (!response.ok) throw new Error(`Clerk answered ${response.status} for the user lookup (check CLERK_SECRET_KEY).`);
+  const found = (await response.json()) as ClerkUser[];
+  if (found.length > 1) throw new Error(`Several Clerk accounts use ${address}; grant by user id in the database instead.`);
+  return found[0] ?? null;
+}
+
 async function userIdFor(address: string | undefined) {
   if (!address) throw new Error("Give the account's email: npm run admin -- grant someone@example.com");
-  const rows = await sql`select id from users where lower(email) = lower(${address}) and deleted_at is null`;
-  if (rows.length === 0) throw new Error(`No Neem account with the email ${address}. They need to sign in once first.`);
-  if (rows.length > 1) throw new Error(`Several accounts use ${address}; grant by user id in the database instead.`);
-  return rows[0].id as string;
+  // The Clerk id, not the email, is what the API sees: a row for the same email from another Clerk
+  // instance (e.g. production keys against this database) wouldn't make this sign-in an admin.
+  const user = await clerkUserFor(address);
+  if (!user) throw new Error(`No Neem account with the email ${address} in this Clerk instance. They need to sign up once first.`);
+  const email = user.email_addresses.find((entry) => entry.id === user.primary_email_address_id)?.email_address ?? address;
+  // Same columns as the app's first sign-in (upsertUser); the free credit stays pending until then.
+  await sql`insert into users (id, email, first_name, last_name, image_url) values (${user.id}, ${email}, ${user.first_name}, ${user.last_name}, ${user.image_url}) on conflict (id) do nothing`;
+  return user.id;
 }
 
 if (command === "grant") {

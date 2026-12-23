@@ -49,7 +49,7 @@ export function AdminApp({ current, children }: { current: AdminSection; childre
   if (!isLoaded) return <ShellSkeleton />;
   if (!isSignedIn) return <SignInScreen />;
   if (access.status === "checking") return <ShellSkeleton />;
-  if (access.status === "denied") return <NoAccess />;
+  if (access.status === "denied") return <NoAccess onRetry={retry} />;
   if (access.status === "error") return <CheckFailed onRetry={retry} />;
   return <Shell current={current}>{children}</Shell>;
 }
@@ -139,17 +139,22 @@ function Notice({ title, body, children }: { title: string; body: string; childr
   );
 }
 
-function NoAccess() {
+function NoAccess({ onRetry }: { onRetry: () => void }) {
   const { signOut } = useAuth();
   return (
-    <Notice title="No admin access" body="This account isn't a Neem admin. An admin can grant access with npm run admin -- grant <email>.">
+    <Notice title="No admin access" body="This account isn't a Neem admin. An admin can grant access from the app folder with npm run admin -- grant <email>, then Try again.">
       <AccountEmail />
-      <button
-        type="button"
-        onClick={() => signOut({ redirectUrl: "/admin" })}
-        className="glass-lite mt-2 rounded-full px-5 py-2.5 text-[14px] font-semibold text-heading transition-[filter] hover:brightness-105">
-        Use another account
-      </button>
+      <div className="mt-2 flex flex-wrap justify-center gap-2.5">
+        <button type="button" onClick={onRetry} className="btn-primary rounded-full px-5 py-2.5 text-[14px] font-semibold">
+          Try again
+        </button>
+        <button
+          type="button"
+          onClick={() => signOut({ redirectUrl: "/admin" })}
+          className="glass-lite rounded-full px-5 py-2.5 text-[14px] font-semibold text-heading transition-[filter] hover:brightness-105">
+          Use another account
+        </button>
+      </div>
     </Notice>
   );
 }
