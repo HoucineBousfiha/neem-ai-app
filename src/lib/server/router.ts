@@ -27,6 +27,9 @@ import * as inngest from "./routes/inngest";
 import * as marketplaceCart from "./routes/marketplace/cart";
 import * as marketplaceHome from "./routes/marketplace/home";
 import * as marketplaceMeta from "./routes/marketplace/meta";
+import * as marketplaceOrders from "./routes/marketplace/orders";
+import * as marketplaceOrdersToken from "./routes/marketplace/orders/[token]";
+import * as marketplaceOrdersTokenCancel from "./routes/marketplace/orders/[token]/cancel";
 import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
@@ -35,6 +38,9 @@ import * as meFaceModel from "./routes/me/face-model";
 import * as meFreeSimulation from "./routes/me/free-simulation";
 import * as mePassword from "./routes/me/password";
 import * as meSimulationAllowance from "./routes/me/simulation-allowance";
+import * as orders from "./routes/orders";
+import * as ordersNumber from "./routes/orders/[number]";
+import * as ordersNumberCancel from "./routes/orders/[number]/cancel";
 import * as notifications from "./routes/notifications";
 import * as notificationsId from "./routes/notifications/[id]";
 import * as productScans from "./routes/product-scans";
@@ -86,6 +92,9 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/cart", marketplaceCart],
   ["marketplace/home", marketplaceHome],
   ["marketplace/meta", marketplaceMeta],
+  ["marketplace/orders", marketplaceOrders],
+  ["marketplace/orders/:token", marketplaceOrdersToken],
+  ["marketplace/orders/:token/cancel", marketplaceOrdersTokenCancel],
   ["marketplace/products/:slug", marketplaceProductsSlug],
   ["marketplace/shops/:slug", marketplaceShopsSlug],
   ["me", me],
@@ -95,6 +104,9 @@ export const routes: RouteTable<RouteModule> = [
   ["me/password", mePassword],
   ["me/simulation-allowance", meSimulationAllowance],
   ["notifications", notifications],
+  ["orders", orders],
+  ["orders/:number", ordersNumber],
+  ["orders/:number/cancel", ordersNumberCancel],
   ["notifications/:id", notificationsId],
   ["product-scans", productScans],
   ["product-scans/:id", productScansId],

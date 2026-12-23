@@ -64,6 +64,15 @@ export default function ProfileTab() {
       )}
       {state.status === "ready" && <MemberSections />}
 
+      <ListGroup title={t("market.profile.shopping")}>
+        <ListRow
+          icon={{ ios: "bag", android: "shopping_bag" }}
+          label={t("market.orders.title")}
+          hint={t("market.profile.ordersHint")}
+          onPress={() => router.push("/orders" as Href)}
+        />
+      </ListGroup>
+
       <ListGroup title={t("menu.app")}>
         <ListRow
           icon={{ ios: "globe", android: "language" }}

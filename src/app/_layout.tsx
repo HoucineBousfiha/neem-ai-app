@@ -215,6 +215,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="shop/[slug]" />
               <Stack.Screen name="checkout" />
               {/* Placed: nothing to swipe back to. */}
+              <Stack.Screen name="orders/index" />
+              <Stack.Screen name="orders/[ref]" />
               <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
               {/* Home's city chip: a native sheet (grabber, swipe down to close). */}
               <Stack.Screen
