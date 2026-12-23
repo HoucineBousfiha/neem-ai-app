@@ -28,6 +28,7 @@ export function ProductCard({
   onFavourite,
   onSimulate,
   onAdd,
+  hideShop = false,
 }: {
   product: ListingCard;
   width: number;
@@ -37,6 +38,8 @@ export function ProductCard({
   onFavourite: () => void;
   onSimulate: () => void;
   onAdd: () => void;
+  /** On the shop's own page, where every card would repeat its name. */
+  hideShop?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
@@ -120,6 +123,7 @@ export function ProductCard({
         <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[12px] text-foreground-muted">
           {product.brand}
         </Text>
+        {!hideShop && (
         <View className="mt-1.5 flex-row items-center gap-1.5">
           <View className="h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketSoftButton }}>
             <Text maxFontSizeMultiplier={1} className="font-sans-semibold text-[7px] text-heading">
@@ -130,6 +134,7 @@ export function ProductCard({
             {product.shop.name}
           </Text>
         </View>
+        )}
         <View className="mt-1.5 flex-row items-baseline gap-1.5">
           <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] text-heading">
             {formatMad(product.price, locale)}

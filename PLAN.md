@@ -455,10 +455,10 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 
 **P1 — Marketplace, basic sellers, orders**
 - [ ] Reusable **product card** (image, name, brand, shop, price in MAD, AI Simulate badge, Simulate + Add), used everywhere: app and web
-- [ ] Home as in `design/Home-page-new-vision.png` (greeting, search, Neem Plus banner, categories, Popular right now, Shops you can trust, city picker, notifications bell)
+- [x] Home as in `design/Home-page-new-vision.png` (greeting, search, Neem Plus banner, categories, Popular right now, Shops you can trust, city picker, notifications bell). Built: real listings from `marketplace/home` for the buyer's city, the city picker as a native sheet (`src/app/city.tsx`)
 - [ ] Explore: hybrid search (full text + trigram + cached AI filter extraction) and filters (price, brand, shop, category, ingredients, concerns, availability, city)
-- [ ] Product page: gallery, identity, offers from every shop (price, stock, delivery to the buyer's city, verified badge, rating), variants, description, benefits, ingredients (with their source), concerns, usage (only when verified), Simulate, reviews, related products. A bottom bar with Add to cart
-- [ ] Shop page: profile, verified badge, rating, delivery cities, return policy, products, Call / WhatsApp
+- [ ] Product page: gallery, identity, offers from every shop (price, stock, delivery to the buyer's city, verified badge, rating), variants, description, benefits, ingredients (with their source), concerns, usage (only when verified), Simulate, reviews, related products. A bottom bar with Add to cart. Built except reviews (they come with the Reviews item): `src/app/product/[slug].tsx`
+- [x] Shop page: profile, verified badge, rating, delivery cities, return policy, products, Call / WhatsApp. Built: `src/app/shop/[slug].tsx` from `marketplace/shops/:slug`, opened from Home's shop cards
 - [ ] Favorites and recently viewed
 - [ ] **Simulate from a listing**: reuse the saved face and confirmed profile, skip scan and analysis, catalog product as the product snapshot, relevance from its ingredients. First time: face → describe. Back to the product and its offers afterwards, with marketplace state kept. Credits and Plus unchanged
 - [ ] Scan → catalog match: "Available from N shops" on the analysis and the simulation

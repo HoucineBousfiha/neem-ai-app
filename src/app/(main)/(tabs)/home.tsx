@@ -1,6 +1,6 @@
 import { Image } from "@/components/app-image";
 import { useUser } from "@clerk/expo";
-import { router, useScrollToTop } from "expo-router";
+import { type Href, router, useScrollToTop } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +29,7 @@ import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useSplashDone } from "@/components/splash/animated-splash";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { useAccount } from "@/lib/account";
-import { type ListingCard, productHref, shopInitials, useHomeFeed } from "@/lib/marketplace/catalog";
+import { type ListingCard, productHref, shopHref, shopInitials, useHomeFeed } from "@/lib/marketplace/catalog";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useInbox } from "@/lib/notifications/inbox";
@@ -199,7 +199,7 @@ export default function Home() {
                   NEEM
                 </Text>
               </View>
-              <CityChip city={cityName} onPress={() => router.navigate("/explore")} />
+              <CityChip city={cityName} onPress={() => router.push("/city" as Href)} />
               {isSignedIn && <NotificationsButton />}
             </Animated.View>
           </Animated.View>
@@ -305,6 +305,7 @@ export default function Home() {
                       verified: shop.verified,
                     }}
                     width={shopCard}
+                    onPress={() => router.push(shopHref(shop.slug))}
                   />
                 ))}
               </Rail>

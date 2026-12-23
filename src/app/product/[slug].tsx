@@ -5,12 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
-  Extrapolation,
-  interpolate,
   type SharedValue,
   useAnimatedRef,
   useAnimatedScrollHandler,
-  useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,6 +17,7 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
 import { ProductCard } from "@/components/market/product-card";
 import { TrustStrip } from "@/components/market/trust-strip";
+import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -37,8 +35,6 @@ import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
 const GUTTER = 20;
-/** The compact bar that fades in once the gallery has scrolled away (under the status bar). */
-const BAR_HEIGHT = 56;
 
 /**
  * A product page (PLAN.md 7.6): photos, brand and name, the sizes with their prices, Simulate for
@@ -95,12 +91,6 @@ export default function ProductScreen() {
       )}
     </View>
   );
-}
-
-function BackButton() {
-  const { t } = useTranslation();
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/home"));
-  return <GlassIconButton icon={{ ios: "chevron.left", android: "arrow_back" }} label={t("market.product.back")} size={44} onPress={back} directional />;
 }
 
 /** The cheapest in-stock price of a variant across the offers, or null when no shop has it. */
@@ -183,7 +173,7 @@ function ProductView({
     selectionHaptic();
     setPicked(slug);
   };
-  const toOffers = () => scrollRef.current?.scrollTo({ y: Math.max(0, offersAt.current - insets.top - BAR_HEIGHT - 24), animated: true });
+  const toOffers = () => scrollRef.current?.scrollTo({ y: Math.max(0, offersAt.current - insets.top - COLLAPSING_BAR_HEIGHT - 24), animated: true });
 
   const description = pickLocalized(product.description, locale);
   const benefits = product.benefits.map((benefit) => pickLocalized(benefit, locale)).filter(Boolean);
@@ -495,12 +485,19 @@ function ProductView({
         )}
       </Animated.ScrollView>
 
-      <TopBar
+      <CollapsingBar
         scrollY={scrollY}
-        reveal={galleryHeight - insets.top - BAR_HEIGHT}
+        reveal={galleryHeight - insets.top - COLLAPSING_BAR_HEIGHT}
         title={product.name}
-        favourite={favourite}
-        onFavourite={() => requireAccount(() => setFavourite((on) => !on))}
+        end={
+          <GlassIconButton
+            icon={favourite ? { ios: "heart.fill", android: "favorite" } : { ios: "heart", android: "favorite_border" }}
+            label={favourite ? t("market.product.unfavourite") : t("market.product.favourite")}
+            selected={favourite}
+            size={44}
+            onPress={() => requireAccount(() => setFavourite((on) => !on))}
+          />
+        }
       />
 
       {/* Add to cart, always in reach: the price at the chosen shop and its delivery, then the forest button. */}
@@ -536,62 +533,6 @@ function ProductView({
         </GlassSurface>
       </View>
     </>
-  );
-}
-
-/**
- * Back and the heart, always in reach. Once the photos have scrolled away a canvas bar fades in
- * behind them with the product's name, so the visitor keeps their bearings (solid, not glass: the
- * buttons on it are glass already).
- */
-function TopBar({
-  scrollY,
-  reveal,
-  title,
-  favourite,
-  onFavourite,
-}: {
-  scrollY: SharedValue<number>;
-  /** The scroll offset at which the bar is fully shown. */
-  reveal: number;
-  title: string;
-  favourite: boolean;
-  onFavourite: () => void;
-}) {
-  const { t } = useTranslation();
-  const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const backdrop = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.value, [reveal - 60, reveal], [0, 1], Extrapolation.CLAMP) }));
-  const name = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [reveal - 10, reveal + 30], [0, 1], Extrapolation.CLAMP),
-    transform: [{ translateY: interpolate(scrollY.value, [reveal - 10, reveal + 30], [6, 0], Extrapolation.CLAMP) }],
-  }));
-  return (
-    <View pointerEvents="box-none" className="absolute start-0 end-0 top-0" style={{ paddingTop: insets.top, height: insets.top + BAR_HEIGHT + 8 }}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.canvas }, backdrop]}>
-        <View className="absolute bottom-0 start-0 end-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
-      </Animated.View>
-      <View pointerEvents="box-none" className="flex-1 flex-row items-center gap-3 px-4">
-        <BackButton />
-        <Animated.Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.1}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          className="flex-1 text-center font-sans-semibold text-[16px] text-heading"
-          style={name}
-        >
-          {title}
-        </Animated.Text>
-        <GlassIconButton
-          icon={favourite ? { ios: "heart.fill", android: "favorite" } : { ios: "heart", android: "favorite_border" }}
-          label={favourite ? t("market.product.unfavourite") : t("market.product.favourite")}
-          selected={favourite}
-          size={44}
-          onPress={onFavourite}
-        />
-      </View>
-    </View>
   );
 }
 

@@ -1,0 +1,384 @@
+import { Image } from "@/components/app-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { type SharedValue, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { LocationPin } from "@/components/market/location-pin";
+import { ProductCard, ProductCardSkeleton } from "@/components/market/product-card";
+import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
+import { PageBackdrop } from "@/components/page/page-backdrop";
+import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
+import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { PrimaryButton } from "@/components/welcome/primary-button";
+import { imageKitUrl } from "@/lib/imagekit";
+import { productHref, shopInitials, type ShopDetail, useShop } from "@/lib/marketplace/catalog";
+import { useMarketCity } from "@/lib/marketplace/city";
+import { useRequireAccount } from "@/lib/require-account";
+import { useStartSimulation } from "@/lib/start-simulation";
+import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, telUrl, whatsappUrl } from "@/shared/marketplace";
+import { useThemeColors } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
+
+const GUTTER = 20;
+const GAP = 12;
+const AVATAR = 84;
+
+/**
+ * A shop's page (PLAN.md 7.6): who they are (logo, name, Verified badge, rating, city, bio), Call and
+ * WhatsApp, where they deliver and for how much (the buyer's city first), the return policy, and
+ * everything they sell at their own price. Open to guests.
+ */
+export default function ShopScreen() {
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { state, refresh } = useShop(slug);
+  const { pull, refreshing, refreshControl } = useNeemRefresh(refresh);
+
+  return (
+    <View className="flex-1 bg-canvas">
+      <PageBackdrop />
+      {state.status === "ready" ? (
+        <ShopView shop={state.data} pull={pull} refreshControl={refreshControl}>
+          <PullIndicator pull={pull} refreshing={refreshing} center={insets.top + 30} />
+        </ShopView>
+      ) : (
+        <>
+          {state.status === "error" ? (
+            <View className="flex-1 justify-center px-6">
+              <GlassSurface radius={24} className="items-start gap-2 p-6">
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[24px] leading-[30px] text-heading">
+                  {state.notFound ? t("market.shopPage.notFoundTitle") : t("market.shopPage.loadFailed")}
+                </Text>
+                {state.notFound ? (
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[15px] leading-[21px] text-foreground-muted">
+                    {t("market.shopPage.notFoundBody")}
+                  </Text>
+                ) : null}
+                <View className="mt-3">
+                  <PrimaryButton
+                    compact
+                    label={state.notFound ? t("market.product.backHome") : t("simulationFlow.tryAgain")}
+                    onPress={state.notFound ? () => router.replace("/home") : state.retry}
+                  />
+                </View>
+              </GlassSurface>
+            </View>
+          ) : (
+            <ShopSkeleton />
+          )}
+          <View pointerEvents="box-none" className="absolute start-0 end-0 top-0 flex-row px-4" style={{ paddingTop: insets.top + 8 }}>
+            <BackButton />
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+
+function ShopView({
+  shop,
+  pull,
+  refreshControl,
+  children,
+}: {
+  shop: ShopDetail;
+  pull: SharedValue<number>;
+  refreshControl: ReturnType<typeof useNeemRefresh>["refreshControl"];
+  children: React.ReactNode;
+}) {
+  const { t, i18n } = useTranslation();
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const viewport = useWindowDimensions();
+  const motion = useMotion();
+  const city = useMarketCity();
+  const requireAccount = useRequireAccount();
+  const startSimulation = useStartSimulation();
+  const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
+  const count = (value: number) => new Intl.NumberFormat(locale === "ar" ? "ar-MA" : locale).format(value);
+
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    pull.set(Math.max(0, -event.contentOffset.y));
+    scrollY.set(event.contentOffset.y);
+  });
+  const heroHeight = insets.top + 150;
+  const cardWidth = Math.floor((viewport.width - GUTTER * 2 - GAP) / 2);
+
+  // Favourites and the cart arrive with their own P1 items: local for now, as on Home.
+  const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
+  const [allCities, setAllCities] = useState(false);
+
+  const bio = pickLocalized(shop.bio, locale);
+  const rating = shop.ratingAvg !== null ? (shop.ratingAvg / 100).toFixed(1) : null;
+  const here = shop.zones.find((zone) => zone.cityId === city);
+  const buyerCity = here ? pickLocalized(here.names, locale) : "";
+  const eta = (days: number | null) => (days ? (days <= 1 ? t("market.product.etaOne") : t("market.product.etaMany", { count: days })) : null);
+
+  return (
+    <>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} refreshControl={refreshControl} contentContainerStyle={{ paddingBottom: insets.bottom + 48 }} showsVerticalScrollIndicator={false}>
+        {children}
+        {/* The cover, or the studio's soft forest light while the shop has none. */}
+        <View
+          style={{
+            height: heroHeight,
+            experimental_backgroundImage: `radial-gradient(ellipse 90% 120% at 50% 0%, ${colors.marketBadge} 0%, ${colors.studioDeep} 100%)`,
+          }}
+          className="overflow-hidden rounded-b-[32px]"
+        >
+          {shop.coverPath ? (
+            <Image source={{ uri: imageKitUrl(shop.coverPath, { width: viewport.width }) }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+          ) : null}
+        </View>
+
+        <Animated.View entering={motion.rise(40)} className="px-5" style={{ marginTop: -AVATAR / 2 }}>
+          <View className="rounded-full p-1 self-start" style={{ backgroundColor: colors.canvas }}>
+            {shop.logoPath ? (
+              <Image
+                source={{ uri: imageKitUrl(shop.logoPath, { width: AVATAR * 2 }) }}
+                style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 }}
+                contentFit="cover"
+                accessibilityIgnoresInvertColors
+              />
+            ) : (
+              <View
+                className="items-center justify-center rounded-full"
+                style={{ width: AVATAR, height: AVATAR, experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+              >
+                <Text maxFontSizeMultiplier={1} className="font-display text-[28px] text-on-brand">
+                  {shopInitials(shop.name)}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View className="mt-3 flex-row items-center gap-1.5">
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} className="shrink text-left font-display text-[28px] leading-[34px] text-heading">
+              {shop.name}
+            </Text>
+            {shop.verified ? (
+              <View accessible accessibilityLabel={t("market.shop.verified")}>
+                <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={20} tintColor={colors.brand} />
+              </View>
+            ) : null}
+          </View>
+          <View className="mt-1.5 flex-row flex-wrap items-center gap-x-3 gap-y-1">
+            <View className="flex-row items-center gap-1">
+              <SymbolView name={{ ios: "star.fill", android: "star" }} size={13} tintColor={rating ? colors.plusHoney : colors.foregroundSubtle} />
+              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[14px] text-foreground-muted">
+                {rating ? (
+                  <>
+                    <Text className="font-sans-semibold text-heading">{rating}</Text>
+                    {` · ${shop.ratingCount === 1 ? t("market.shopPage.reviewsOne") : t("market.shopPage.reviewsMany", { count: count(shop.ratingCount) })}`}
+                  </>
+                ) : (
+                  t("market.shopPage.noReviews")
+                )}
+              </Text>
+            </View>
+            {shop.city ? (
+              <View className="flex-row items-center gap-1">
+                <LocationPin size={14} color={colors.foregroundMuted} />
+                <Text maxFontSizeMultiplier={1.2} className="font-sans text-[14px] text-foreground-muted">
+                  {pickLocalized(shop.city, locale)}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {bio ? (
+            <Text maxFontSizeMultiplier={1.3} className="mt-3 text-left font-sans text-[15px] leading-[22px] text-foreground">
+              {bio}
+            </Text>
+          ) : null}
+
+          {shop.phone || shop.whatsapp ? (
+            <View className="mt-5 flex-row gap-2.5">
+              {shop.phone ? (
+                <ContactButton
+                  icon={{ ios: "phone.fill", android: "call" }}
+                  label={t("market.shopPage.call")}
+                  a11y={t("market.shopPage.callShop", { shop: shop.name })}
+                  onPress={() => Linking.openURL(telUrl(shop.phone!))}
+                />
+              ) : null}
+              {shop.whatsapp ? (
+                <ContactButton
+                  icon={{ ios: "message.fill", android: "chat" }}
+                  label={t("market.shopPage.whatsapp")}
+                  a11y={t("market.shopPage.whatsappShop", { shop: shop.name })}
+                  onPress={() => Linking.openURL(whatsappUrl(shop.whatsapp!))}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </Animated.View>
+
+        {/* Delivery and returns: what a buyer wants settled before they shop here. */}
+        <Animated.View entering={motion.rise(100)} className="mt-6 px-5">
+          <GlassSurface radius={24} className="p-4">
+            <InfoRow icon={{ ios: "shippingbox", android: "local_shipping" }} title={t("market.shopPage.delivery")}>
+              {here ? (
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[14px] leading-[20px] text-foreground">
+                  {here.fee === 0
+                    ? t("market.product.deliveryFree", { city: buyerCity })
+                    : t("market.product.deliveryFee", { city: buyerCity, fee: formatMad(here.fee, locale) })}
+                  {eta(here.etaDays) ? ` · ${eta(here.etaDays)}` : ""}
+                </Text>
+              ) : null}
+              {here && here.freeOver !== null && here.fee > 0 ? (
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[13px] leading-[19px] text-foreground-muted">
+                  {t("market.shopPage.freeOverLine", { amount: formatMad(here.freeOver, locale) })}
+                </Text>
+              ) : null}
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: allCities }} hitSlop={6} onPress={() => setAllCities((on) => !on)} className="mt-1 self-start">
+                {({ pressed }) => (
+                  <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
+                    <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-mark">
+                      {shop.zones.length === 1 ? t("market.shopPage.zonesOne") : t("market.shopPage.zonesMany", { count: shop.zones.length })}
+                    </Text>
+                    <SymbolView
+                      name={{ ios: allCities ? "chevron.up" : "chevron.down", android: allCities ? "expand_less" : "expand_more" }}
+                      size={10}
+                      weight="bold"
+                      tintColor={colors.mark}
+                    />
+                  </View>
+                )}
+              </Pressable>
+              {allCities && (
+                <View className="mt-2 gap-1.5">
+                  {shop.zones.map((zone) => (
+                    <View key={zone.cityId} className="flex-row items-center justify-between gap-3">
+                      <Text maxFontSizeMultiplier={1.3} className={`shrink text-left text-[14px] ${zone.cityId === city ? "font-sans-semibold text-heading" : "font-sans text-foreground"}`}>
+                        {pickLocalized(zone.names, locale)}
+                      </Text>
+                      <Text maxFontSizeMultiplier={1.3} className="font-sans text-[13px] text-foreground-muted">
+                        {zone.fee === 0 ? t("market.product.deliveryFreeShort") : formatMad(zone.fee, locale)}
+                        {eta(zone.etaDays) ? ` · ${eta(zone.etaDays)}` : ""}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </InfoRow>
+            <View className="my-4" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+            <InfoRow icon={{ ios: "arrow.uturn.backward", android: "undo" }} title={t("market.shopPage.returns")}>
+              <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[14px] leading-[20px] text-foreground">
+                {t("market.shopPage.returnsBody", { days: RETURN_WINDOW_DAYS })}
+              </Text>
+            </InfoRow>
+          </GlassSurface>
+        </Animated.View>
+
+        <View className="mt-8 px-5">
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[21px] leading-[27px] text-heading">
+            {t("market.shopPage.products")}
+            {shop.products.length > 0 ? <Text className="font-sans text-[15px] text-foreground-muted">{`  ${count(shop.products.length)}`}</Text> : null}
+          </Text>
+          {shop.products.length === 0 ? (
+            <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
+              {t("market.shopPage.noProducts")}
+            </Text>
+          ) : (
+            <View className="mt-3 flex-row flex-wrap" style={{ gap: GAP }}>
+              {shop.products.map((card) => (
+                <ProductCard
+                  key={card.slug}
+                  product={card}
+                  width={cardWidth}
+                  hideShop
+                  favourite={favourites.has(card.slug)}
+                  added={false}
+                  onOpen={() => router.push(productHref(card.slug))}
+                  onFavourite={() =>
+                    requireAccount(() =>
+                      setFavourites((current) => {
+                        const next = new Set(current);
+                        if (next.has(card.slug)) next.delete(card.slug);
+                        else next.add(card.slug);
+                        return next;
+                      }),
+                    )
+                  }
+                  onSimulate={startSimulation}
+                  onAdd={() => router.push(productHref(card.slug))}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      </Animated.ScrollView>
+
+      <CollapsingBar scrollY={scrollY} reveal={heroHeight - insets.top - COLLAPSING_BAR_HEIGHT + AVATAR / 2} title={shop.name} />
+    </>
+  );
+}
+
+/** Call or WhatsApp: a secondary glass capsule (the shop page has no primary action). */
+function ContactButton({ icon, label, a11y, onPress }: { icon: SymbolViewProps["name"]; label: string; a11y: string; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} className="flex-1">
+      {({ pressed }) => (
+        <View className={`h-12 flex-row items-center justify-center gap-2 rounded-full ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
+          <SymbolView name={icon} size={15} weight="semibold" tintColor={colors.mark} />
+          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** An icon, a title and what it says, inside the delivery and returns card. */
+function InfoRow({ icon, title, children }: { icon: SymbolViewProps["name"]; title: string; children: React.ReactNode }) {
+  const colors = useThemeColors();
+  return (
+    <View className="flex-row gap-3">
+      <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketBadge }}>
+        <SymbolView name={icon} size={16} weight="semibold" tintColor={colors.mark} />
+      </View>
+      <View className="flex-1">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
+          {title}
+        </Text>
+        <View className="mt-0.5">{children}</View>
+      </View>
+    </View>
+  );
+}
+
+/** The page's outline while the shop loads. */
+function ShopSkeleton() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const viewport = useWindowDimensions();
+  const cardWidth = Math.floor((viewport.width - GUTTER * 2 - GAP) / 2);
+  return (
+    <SkeletonGroup label={t("simulationFlow.loading")}>
+      <Skeleton height={insets.top + 150} radius={32} />
+      <View className="gap-3 px-5" style={{ marginTop: -AVATAR / 2 }}>
+        <Skeleton height={AVATAR} width={AVATAR} radius={AVATAR / 2} />
+        <Skeleton height={28} width="60%" />
+        <Skeleton height={16} width="45%" />
+        <View className="mt-2 flex-row gap-2.5">
+          <Skeleton height={48} radius={24} className="flex-1" />
+          <Skeleton height={48} radius={24} className="flex-1" />
+        </View>
+        <Skeleton height={140} radius={24} className="mt-3" />
+        <View className="mt-4 flex-row" style={{ gap: GAP }}>
+          <ProductCardSkeleton width={cardWidth} />
+          <ProductCardSkeleton width={cardWidth} />
+        </View>
+      </View>
+    </SkeletonGroup>
+  );
+}
