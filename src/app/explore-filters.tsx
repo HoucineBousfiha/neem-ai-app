@@ -1,10 +1,12 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useExploreLabels } from "@/components/market/explore-labels";
 import { FilterChip } from "@/components/market/filter-chip";
+import { PriceRangeSlider } from "@/components/market/price-range-slider";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useMarketCity } from "@/lib/marketplace/city";
 import {
@@ -21,7 +23,7 @@ import {
 } from "@/lib/marketplace/explore";
 import { useThemeColors } from "@/theme/colors";
 
-const SORTS: SearchSort[] = ["relevance", "price_asc", "price_desc", "newest"];
+const SORTS: SearchSort[] = ["relevance", "nearby", "price_asc", "price_desc", "newest"];
 
 /**
  * Explore's filters, a native sheet from the Filters chip (PLAN.md 7.2): sort, delivery, price, then
@@ -33,6 +35,7 @@ export default function ExploreFilters() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const [footerHeight, setFooterHeight] = useState(96);
   const city = useMarketCity();
   const explore = useExplore();
   const labels = useExploreLabels();
@@ -55,108 +58,141 @@ export default function ExploreFilters() {
   const show =
     total === null ? t("market.explore.filters") : total === 0 ? t("market.explore.showNone") : t(total === 1 ? "market.explore.showOne" : "market.explore.showMany", { count: total });
 
-  // One scroll view, the sheet's root (native sheets size and drag by it), with the title row sticky;
-  // the button that shows the results and closes ends the list (a swipe down closes too).
+  // The scroll view comes first in the sheet (native sheets expand by it), with the title row sticky;
+  // the button that shows the results and closes stays pinned over its end (a swipe down closes too).
+  // Native form sheets want the scroll view first and at most one more view beside it (not collapsable).
   return (
-    <ScrollView
-      className="flex-1 bg-canvas"
-      stickyHeaderIndices={[0]}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View className="bg-canvas px-6 pb-3 pt-7">
-        <View pointerEvents="none" className="absolute bottom-0 start-0 end-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
-        <View className="flex-row items-center justify-between gap-3">
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="flex-1 text-left font-display text-[28px] leading-[34px] text-heading">
-            {t("market.explore.filters")}
-          </Text>
-          {filterCount(explore) > 0 && (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={clearFilters} className="active:opacity-60">
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-brand">
-                {t("market.explore.reset")}
-              </Text>
-            </Pressable>
-          )}
+    <>
+      <ScrollView
+        className="flex-1 bg-canvas"
+        stickyHeaderIndices={[0]}
+        contentContainerStyle={{ paddingBottom: footerHeight + 24 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="bg-canvas px-6 pb-3 pt-7">
+          <View pointerEvents="none" className="absolute bottom-0 start-0 end-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+          <View className="flex-row items-center justify-between gap-3">
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="flex-1 text-left font-display text-[28px] leading-[34px] text-heading">
+              {t("market.explore.filters")}
+            </Text>
+            {filterCount(explore) > 0 && (
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={clearFilters} className="active:opacity-60">
+                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-brand">
+                  {t("market.explore.reset")}
+                </Text>
+              </Pressable>
+            )}
+          </View>
         </View>
-      </View>
 
-      <Section title={t("market.explore.sortTitle")}>
-        {SORTS.map((sort) => (
-          <FilterChip key={sort} label={labels.sort(sort)} active={explore.sort === sort} onPress={() => setSort(sort)} />
-        ))}
-      </Section>
+        <Section title={t("market.explore.sortTitle")}>
+          {SORTS.map((sort) => (
+            <FilterChip key={sort} label={labels.sort(sort)} active={explore.sort === sort} onPress={() => setSort(sort)} />
+          ))}
+        </Section>
 
-      <Section title={t("market.explore.deliveryTitle")}>
-        <FilterChip
-          label={labels.cityName ? t("market.explore.deliversTo", { city: labels.cityName }) : t("market.explore.deliveryTitle")}
-          icon={{ ios: "shippingbox", android: "local_shipping" }}
-          active={!explore.allCities}
-          onPress={() => setAllCities(false)}
-        />
-        <FilterChip label={labels.allCities} active={explore.allCities} onPress={() => setAllCities(true)} />
-      </Section>
-
-      <Section title={t("market.explore.priceTitle")}>
-        {PRICE_CEILINGS.map((ceiling) => (
+        <Section title={t("market.explore.deliveryTitle")}>
           <FilterChip
-            key={ceiling}
-            label={labels.under(ceiling)}
-            active={filters.maxPrice === ceiling}
-            onPress={() => setFilters({ maxPrice: filters.maxPrice === ceiling ? null : ceiling })}
+            label={labels.cityName ? t("market.explore.deliversTo", { city: labels.cityName }) : t("market.explore.deliveryTitle")}
+            icon={{ ios: "shippingbox", android: "local_shipping" }}
+            active={!explore.allCities}
+            onPress={() => setAllCities(false)}
           />
-        ))}
-      </Section>
-
-      {categories.length > 0 && (
-        <Section title={t("market.explore.categoryTitle")}>
-          {categories.map((item) => (
-            <FilterChip
-              key={item.id}
-              label={labels.category(item.id)}
-              count={item.count || undefined}
-              active={filters.category === item.id}
-              onPress={() => setFilters({ category: filters.category === item.id ? null : item.id })}
-            />
-          ))}
+          <FilterChip label={labels.allCities} active={explore.allCities} onPress={() => setAllCities(true)} />
         </Section>
-      )}
 
-      {brands.length > 0 && (
-        <Section title={t("market.explore.brandTitle")}>
-          {brands.map((item) => (
-            <FilterChip key={item.slug} multi label={item.name} count={item.count || undefined} active={filters.brands.includes(item.slug)} onPress={() => toggleFilter("brands", item.slug)} />
-          ))}
+        <Section title={t("market.explore.priceTitle")}>
+          {facets?.price && facets.price.max > facets.price.min ? (
+            // Remounted when the filter changes from elsewhere (a chip, Reset), so the handles follow.
+            <View className="w-full">
+              <PriceRangeSlider
+                key={`${filters.minPrice}:${filters.maxPrice}:${facets.price.min}:${facets.price.max}`}
+                bounds={facets.price}
+                histogram={facets.histogram}
+                value={{ min: filters.minPrice, max: filters.maxPrice }}
+                format={labels.priceRange}
+                onChange={(range) => setFilters({ minPrice: range.min, maxPrice: range.max })}
+              />
+            </View>
+          ) : (
+            PRICE_CEILINGS.map((ceiling) => (
+              <FilterChip
+                key={ceiling}
+                label={labels.under(ceiling)}
+                active={filters.maxPrice === ceiling && filters.minPrice === null}
+                onPress={() => setFilters({ minPrice: null, maxPrice: filters.maxPrice === ceiling ? null : ceiling })}
+              />
+            ))
+          )}
         </Section>
-      )}
 
-      {shops.length > 0 && (
-        <Section title={t("market.explore.shopTitle")}>
-          {shops.map((item) => (
-            <FilterChip key={item.slug} multi label={item.name} count={item.count || undefined} active={filters.shops.includes(item.slug)} onPress={() => toggleFilter("shops", item.slug)} />
-          ))}
+        <Section title={t("market.explore.showOnlyTitle")}>
+          <FilterChip label={labels.deals} icon={{ ios: "tag", android: "sell" }} active={filters.deals} onPress={() => setFilters({ deals: !filters.deals })} />
+          <FilterChip
+            label={labels.canSimulate}
+            icon={{ ios: "sparkles", android: "auto_awesome" }}
+            active={filters.simulatable}
+            onPress={() => setFilters({ simulatable: !filters.simulatable })}
+          />
         </Section>
-      )}
 
-      {concerns.length > 0 && (
-        <Section title={t("market.explore.concernTitle")}>
-          {concerns.map((item) => (
-            <FilterChip key={item.id} multi label={labels.concern(item.id)} count={item.count || undefined} active={filters.concerns.includes(item.id)} onPress={() => toggleFilter("concerns", item.id)} />
-          ))}
-        </Section>
-      )}
+        {categories.length > 0 && (
+          <Section title={t("market.explore.categoryTitle")}>
+            {categories.map((item) => (
+              <FilterChip
+                key={item.id}
+                label={labels.category(item.id)}
+                count={item.count || undefined}
+                active={filters.category === item.id}
+                onPress={() => setFilters({ category: filters.category === item.id ? null : item.id })}
+              />
+            ))}
+          </Section>
+        )}
 
-      {ingredients.length > 0 && (
-        <Section title={t("market.explore.ingredientTitle")}>
-          {ingredients.map((item) => (
-            <FilterChip key={item.name} multi label={item.name} count={item.count || undefined} active={filters.ingredients.includes(item.name)} onPress={() => toggleFilter("ingredients", item.name)} />
-          ))}
-        </Section>
-      )}
+        {brands.length > 0 && (
+          <Section title={t("market.explore.brandTitle")}>
+            {brands.map((item) => (
+              <FilterChip key={item.slug} multi label={item.name} count={item.count || undefined} active={filters.brands.includes(item.slug)} onPress={() => toggleFilter("brands", item.slug)} />
+            ))}
+          </Section>
+        )}
 
-      <View className="mt-8 px-6">
+        {shops.length > 0 && (
+          <Section title={t("market.explore.shopTitle")}>
+            {shops.map((item) => (
+              <FilterChip key={item.slug} multi label={item.name} count={item.count || undefined} active={filters.shops.includes(item.slug)} onPress={() => toggleFilter("shops", item.slug)} />
+            ))}
+          </Section>
+        )}
+
+        {concerns.length > 0 && (
+          <Section title={t("market.explore.concernTitle")}>
+            {concerns.map((item) => (
+              <FilterChip key={item.id} multi label={labels.concern(item.id)} count={item.count || undefined} active={filters.concerns.includes(item.id)} onPress={() => toggleFilter("concerns", item.id)} />
+            ))}
+          </Section>
+        )}
+
+        {ingredients.length > 0 && (
+          <Section title={t("market.explore.ingredientTitle")}>
+            {ingredients.map((item) => (
+              <FilterChip key={item.name} multi label={item.name} count={item.count || undefined} active={filters.ingredients.includes(item.name)} onPress={() => toggleFilter("ingredients", item.name)} />
+            ))}
+          </Section>
+        )}
+
+      </ScrollView>
+      <View
+        collapsable={false}
+        onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+        className="absolute bottom-0 start-0 end-0 bg-canvas px-6 pt-3"
+        style={{ paddingBottom: insets.bottom + 12 }}
+      >
+        <View pointerEvents="none" className="absolute start-0 end-0 top-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
         <PrimaryButton label={show} onPress={() => router.back()} />
       </View>
-    </ScrollView>
+    </>
   );
 }
 

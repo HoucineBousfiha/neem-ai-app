@@ -26,11 +26,31 @@ export function useExploreLabels() {
   const concern = (id: string) => (i18n.exists(`skinConcerns.${id}`) ? t(`skinConcerns.${id}` as "skinConcerns.acne") : id.replace(/_/g, " "));
   // Price ceilings are round dirhams: "Under 100 MAD" reads cleaner than "Under 100,00 MAD".
   const under = (centimes: number) => t("market.explore.under", { price: formatMad(centimes, locale).replace(",00", "") });
+  const round = (centimes: number) => formatMad(centimes, locale).replace(",00", "");
+  /** A price range in words: "Under 200 MAD", "From 100 MAD", "100 – 200 MAD". */
+  const priceRange = (min: number | null, max: number | null) =>
+    min !== null && max !== null
+      ? t("market.explore.priceBetween", { min: round(min).replace(/\s*(MAD|درهم)$/u, ""), max: round(max) })
+      : max !== null
+        ? under(max)
+        : min !== null
+          ? t("market.explore.from", { price: round(min) })
+          : t("market.explore.anyPrice");
   const sort = (value: SearchSort) => t(`market.explore.sort.${value}`);
   const cityNames = meta.status === "ready" ? meta.meta.cities.find((entry) => entry.id === city)?.names : undefined;
   const cityName = cityNames ? pickLocalized(cityNames, locale) : "";
 
-  return { locale, category, concern, under, formatPrice: (centimes: number) => formatMad(centimes, locale), sort, brand: nameFor, shop: nameFor, cityName, allCities: t("market.explore.allCities") };
+  return {
+    locale,
+    category,
+    concern,
+    under,
+    priceRange,
+    round,
+    deals: t("market.explore.deals"),
+    canSimulate: t("market.explore.canSimulate"),
+    formatPrice: (centimes: number) => formatMad(centimes, locale),
+    sort, brand: nameFor, shop: nameFor, cityName, allCities: t("market.explore.allCities") };
 }
 
 /** Every filter set on Explore, in the order the sheet lists them, each with its own way off. */
@@ -48,7 +68,11 @@ export function activeFilters(
   const list: ActiveFilter[] = [];
   if (explore.sort !== "relevance") list.push({ key: "sort", label: labels.sort(explore.sort), remove: () => actions.setSort("relevance") });
   if (explore.allCities) list.push({ key: "cities", label: labels.allCities, remove: () => actions.setAllCities(false) });
-  if (filters.maxPrice !== null) list.push({ key: "price", label: labels.under(filters.maxPrice), remove: () => actions.setFilters({ maxPrice: null }) });
+  if (filters.minPrice !== null || filters.maxPrice !== null) {
+    list.push({ key: "price", label: labels.priceRange(filters.minPrice, filters.maxPrice), remove: () => actions.setFilters({ minPrice: null, maxPrice: null }) });
+  }
+  if (filters.deals) list.push({ key: "deals", label: labels.deals, remove: () => actions.setFilters({ deals: false }) });
+  if (filters.simulatable) list.push({ key: "sim", label: labels.canSimulate, remove: () => actions.setFilters({ simulatable: false }) });
   if (filters.category) list.push({ key: "category", label: labels.category(filters.category), remove: () => actions.setFilters({ category: null }) });
   for (const slug of filters.brands) list.push({ key: `brand:${slug}`, label: labels.brand(slug), remove: () => actions.toggleFilter("brands", slug) });
   for (const slug of filters.shops) list.push({ key: `shop:${slug}`, label: labels.shop(slug), remove: () => actions.toggleFilter("shops", slug) });

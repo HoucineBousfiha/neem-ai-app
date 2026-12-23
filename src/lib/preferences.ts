@@ -38,6 +38,10 @@ type Preferences = {
   favorites?: { owner: string; slugs: string[] };
   /** Products viewed on this device, newest first (slugs; src/lib/marketplace/recent.ts). */
   recentlyViewed?: string[];
+  /** Explore: the searches this device sent last, newest first. */
+  recentSearches?: string[];
+  /** Explore: results as a grid of cards or a list of rows. */
+  exploreView?: "grid" | "list";
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

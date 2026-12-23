@@ -2,7 +2,8 @@
   "ios": {
     "NSCameraUsageDescription": "Neem utilise votre caméra pour photographier le produit de soin que vous voulez essayer.",
     "NSPhotoLibraryUsageDescription": "Neem ouvre vos photos pour que vous puissiez choisir l’image d’un produit de soin ou une photo de profil.",
-    "NSMicrophoneUsageDescription": "Neem utilise votre micro pour que vous puissiez parler au lieu d’écrire, à l’assistant Neem ou pour décrire votre peau. Vos mots s’affichent en texte, que vous pouvez vérifier d’abord.",
-    "NSSpeechRecognitionUsageDescription": "Neem transforme ce que vous dites en texte, pour un message à l’assistant Neem ou la description de votre peau, que vous pouvez vérifier avant de l’utiliser."
+    "NSMicrophoneUsageDescription": "Neem utilise votre micro pour que vous puissiez parler au lieu d’écrire : pour chercher des produits, à l’assistant Neem ou pour décrire votre peau. Vos mots s’affichent en texte, que vous pouvez vérifier d’abord.",
+    "NSSpeechRecognitionUsageDescription": "Neem transforme ce que vous dites en texte, pour une recherche de produits, un message à l’assistant Neem ou la description de votre peau, que vous pouvez vérifier avant de l’utiliser.",
+    "NSLocationWhenInUseUsageDescription": "Neem utilise votre position approximative pour trouver votre ville, afin d’afficher d’abord les boutiques qui vous livrent. Elle n’est ni enregistrée ni partagée."
   }
 }
