@@ -8,7 +8,8 @@ import { useThemeColors } from "@/theme/colors";
 export type ShopCardData = {
   name: string;
   initials: string;
-  rating: number;
+  /** Out of 5; null until the first review. */
+  rating: number | null;
   products: number;
   city: string;
   verified: boolean;
@@ -21,7 +22,7 @@ export function ShopCard({ shop, width }: { shop: ShopCardData; width: number })
   return (
     <View
       accessible
-      accessibilityLabel={`${shop.name}${shop.verified ? `, ${t("market.shop.verified")}` : ""}, ${shop.rating.toFixed(1)}, ${t("market.shop.products", { count: shop.products })}, ${shop.city}`}
+      accessibilityLabel={`${shop.name}${shop.verified ? `, ${t("market.shop.verified")}` : ""}${shop.rating !== null ? `, ${shop.rating.toFixed(1)}` : ""}, ${t("market.shop.products", { count: shop.products })}, ${shop.city}`}
       style={{ width }}
       className={`flex-row items-center gap-2.5 rounded-[20px] px-2.5 py-2.5 ${GLASS_LITE}`}
     >
@@ -41,9 +42,10 @@ export function ShopCard({ shop, width }: { shop: ShopCardData; width: number })
           {shop.verified ? <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={13} tintColor={colors.brand} /> : null}
         </View>
         <View className="flex-row items-center gap-1">
-          <SymbolView name={{ ios: "star.fill", android: "star" }} size={11} tintColor={colors.plusHoney} />
+          {shop.rating !== null ? <SymbolView name={{ ios: "star.fill", android: "star" }} size={11} tintColor={colors.plusHoney} /> : null}
           <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
-            {shop.rating.toFixed(1)} · {t("market.shop.products", { count: shop.products })}
+            {shop.rating !== null ? `${shop.rating.toFixed(1)} · ` : ""}
+            {t("market.shop.products", { count: shop.products })}
           </Text>
         </View>
         <View className="flex-row items-center gap-1">

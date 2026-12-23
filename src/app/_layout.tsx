@@ -207,6 +207,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 so a visitor's place (tab, scroll, cart) survives signing in. */}
             <Stack.Protected guard={started || !!isSignedIn}>
               <Stack.Screen name="(main)" options={{ animation: "fade" }} />
+              {/* A product page, from any card (open to guests too). */}
+              <Stack.Screen name="product/[slug]" />
             </Stack.Protected>
             {/* The free simulation's guided flow, opened from Simulate while the free credit lasts. It
                 goes one way (no swipe back); using the credit closes it, back to where it was opened. */}

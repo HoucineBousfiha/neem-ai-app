@@ -22,13 +22,15 @@ import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
 import { LocationPin } from "@/components/market/location-pin";
-import { ProductCard } from "@/components/market/product-card";
+import { TrustStrip } from "@/components/market/trust-strip";
+import { ProductCard, ProductCardSkeleton } from "@/components/market/product-card";
 import { ShopCard } from "@/components/market/shop-card";
 import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useSplashDone } from "@/components/splash/animated-splash";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
-import { DEMO_CITY, type DemoProduct, demoBrands, demoDeals, demoNew, demoPopular, demoShops, shopById } from "@/lib/demo/marketplace-demo";
 import { useAccount } from "@/lib/account";
+import { type ListingCard, productHref, shopInitials, useHomeFeed } from "@/lib/marketplace/catalog";
+import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useInbox } from "@/lib/notifications/inbox";
 import { readPreferences, writePreferences } from "@/lib/preferences";
@@ -49,16 +51,15 @@ const GAP = 12;
 /** "morning" until noon, "afternoon" until 18:00, then "evening". */
 const partOfDay = (hour: number) => (hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening");
 
-const toCard = (product: DemoProduct) => ({ ...product, shop: shopById(product.shopId) });
-
 /**
  * Marketplace Home (design/Home-page-new-vision.png): everything a visitor can do, in sections they
  * can scan top to bottom: the header with the delivery city, a greeting and the search, the reasons to
  * trust Neem, the Neem Plus banner, categories, popular products, trusted shops, deals, the way into a
  * simulation, brands and new arrivals. Open to guests.
  *
- * DEMO: the product, shop and brand sections read src/lib/demo/marketplace-demo.ts until the catalog
- * API serves real listings (P1, PLAN.md 7.6). Favourites and "Add" are local for now.
+ * The product, shop and brand sections come from GET /api/marketplace/home for the delivery city
+ * (demo rows until shops list: npm run db:seed:demo-catalog). Favourites and "Add" are local for now
+ * (Favorites and Cart, P1).
  */
 export default function Home() {
   const { t, i18n } = useTranslation();
@@ -75,15 +76,17 @@ export default function Home() {
   const revealed = useSplashDone();
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
-  // Pull to refresh: the cities and categories, the account and the inbox (the product sections are
-  // demo data for now). The header row stays put while the page below is pulled down, and the Neem
-  // mark lights up in the space that opens under it.
+  const city = useMarketCity();
+  const { state: feed, refresh: refreshFeed } = useHomeFeed(city);
+  // Pull to refresh: the listings, the cities and categories, the account and the inbox. The header
+  // row stays put while the page below is pulled down, and the Neem mark lights up in the space that
+  // opens under it.
   const refreshMeta = useRefreshMarketplaceMeta();
   const { refresh: refreshAccount } = useAccount();
   const { reload: reloadInbox } = useInbox();
   const refreshHome = useCallback(
-    () => Promise.all([refreshMeta(), refreshAccount(), isSignedIn ? reloadInbox() : null]),
-    [refreshMeta, refreshAccount, reloadInbox, isSignedIn],
+    () => Promise.all([refreshFeed(), refreshMeta(), refreshAccount(), isSignedIn ? reloadInbox() : null]),
+    [refreshFeed, refreshMeta, refreshAccount, reloadInbox, isSignedIn],
   );
   const { pull, refreshing, refreshControl } = useNeemRefresh(refreshHome);
   const pinned = useAnimatedStyle(() => ({ transform: [{ translateY: -pull.value }] }));
@@ -129,6 +132,9 @@ export default function Home() {
   const greeting = name ? t(`market.home.greeting.${part}Named`, { name }) : t(`market.home.greeting.${part}`);
   const askNeem = () => requireAccount((account) => router.push(plus || account.isPro ? "/assistant" : "/paywall"));
   const categories = meta.status === "ready" ? meta.meta.categories.filter((category) => !category.parentId) : [];
+  const cityNames = meta.status === "ready" ? meta.meta.cities.find((entry) => entry.id === city)?.names : undefined;
+  const cityName = cityNames ? pickLocalized(cityNames, locale) : "";
+  const listings = feed.status === "ready" ? feed.data : null;
   // Two cards side by side, as in the design; four category tiles across.
   const gridCard = (viewport.width - GUTTER * 2 - GAP) / 2;
   // Rails show two cards and a slice of the third, so it reads as "swipe for more".
@@ -145,17 +151,26 @@ export default function Home() {
   // Favourites need an account (PLAN.md 7.2); the cart doesn't.
   const favourite = (id: string) => requireAccount(() => setFavourites((current) => toggle(current, id)));
   const add = (id: string) => setAdded((current) => toggle(current, id));
-  const card = (product: DemoProduct, width: number) => (
+  const card = (product: ListingCard, width: number) => (
     <ProductCard
-      key={product.id}
-      product={toCard(product)}
+      key={product.slug}
+      product={product}
       width={width}
-      favourite={favourites.has(product.id)}
-      added={added.has(product.id)}
-      onFavourite={() => favourite(product.id)}
+      favourite={favourites.has(product.slug)}
+      added={added.has(product.slug)}
+      onOpen={() => router.push(productHref(product.slug))}
+      onFavourite={() => favourite(product.slug)}
       onSimulate={startSimulation}
-      onAdd={() => add(product.id)}
+      onAdd={() => add(product.slug)}
     />
+  );
+  // While the listings load: card-shaped skeletons where the cards will be.
+  const cardSkeletons = (width: number, count: number) => (
+    <SkeletonGroup label={t("simulationFlow.loading")} className="flex-row flex-wrap" style={{ gap: GAP }}>
+      {Array.from({ length: count }, (_, index) => (
+        <ProductCardSkeleton key={index} width={width} />
+      ))}
+    </SkeletonGroup>
   );
 
   return (
@@ -184,7 +199,7 @@ export default function Home() {
                   NEEM
                 </Text>
               </View>
-              <CityChip city={pickLocalized(DEMO_CITY, locale)} onPress={() => router.navigate("/explore")} />
+              <CityChip city={cityName} onPress={() => router.navigate("/explore")} />
               {isSignedIn && <NotificationsButton />}
             </Animated.View>
           </Animated.View>
@@ -256,44 +271,76 @@ export default function Home() {
             </ScrollView>
           </Animated.View>
 
-          <Animated.View entering={motion.rise(360)} className="mt-7">
-            <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <Rail snap={railCard + GAP}>{demoPopular.map((product) => card(product, railCard))}</Rail>
-          </Animated.View>
+          {feed.status === "error" && (
+            <View className="mt-7 px-4">
+              <FeedNotice title={t("market.home.loadFailed")} action={t("simulationFlow.tryAgain")} onAction={feed.retry} />
+            </View>
+          )}
+          {listings && listings.popular.length === 0 && (
+            <View className="mt-7 px-4">
+              <FeedNotice title={t("market.home.emptyTitle", { city: cityName })} body={t("market.home.emptyBody")} />
+            </View>
+          )}
 
-          <View className="mt-7">
-            <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <Rail snap={shopCard + GAP}>
-              {demoShops.map((shop) => (
-                <ShopCard key={shop.id} shop={{ ...shop, city: pickLocalized(shop.city, locale) }} width={shopCard} />
-              ))}
-            </Rail>
-          </View>
+          {(feed.status === "loading" || (listings && listings.popular.length > 0)) && (
+            <Animated.View entering={motion.rise(360)} className="mt-7">
+              <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <Rail snap={railCard + GAP}>{listings ? listings.popular.map((product) => card(product, railCard)) : cardSkeletons(railCard, 3)}</Rail>
+            </Animated.View>
+          )}
 
-          <View className="mt-7">
-            <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <Rail snap={railCard + GAP}>{demoDeals.map((product) => card(product, railCard))}</Rail>
-          </View>
+          {listings && listings.shops.length > 0 && (
+            <View className="mt-7">
+              <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <Rail snap={shopCard + GAP}>
+                {listings.shops.map((shop) => (
+                  <ShopCard
+                    key={shop.slug}
+                    shop={{
+                      name: shop.name,
+                      initials: shopInitials(shop.name),
+                      rating: shop.ratingAvg !== null ? shop.ratingAvg / 100 : null,
+                      products: shop.productCount,
+                      city: shop.city ? pickLocalized(shop.city, locale) : "",
+                      verified: shop.verified,
+                    }}
+                    width={shopCard}
+                  />
+                ))}
+              </Rail>
+            </View>
+          )}
+
+          {listings && listings.deals.length > 0 && (
+            <View className="mt-7">
+              <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <Rail snap={railCard + GAP}>{listings.deals.map((product) => card(product, railCard))}</Rail>
+            </View>
+          )}
 
           <View className="mt-7 px-4">
             <SimulateCard onStart={startSimulation} />
           </View>
 
-          <View className="mt-7">
-            <SectionTitle title={t("market.home.brands")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <Rail>
-              {demoBrands.map((brand) => (
-                <BrandChip key={brand} name={brand} onPress={() => router.navigate("/explore")} />
-              ))}
-            </Rail>
-          </View>
-
-          <View className="mt-7">
-            <SectionTitle title={t("market.home.newArrivals")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
-            <View className="flex-row flex-wrap px-4 pt-2.5" style={{ gap: GAP }}>
-              {demoNew.map((product) => card(product, gridCard))}
+          {listings && listings.brands.length > 0 && (
+            <View className="mt-7">
+              <SectionTitle title={t("market.home.brands")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <Rail>
+                {listings.brands.map((brand) => (
+                  <BrandChip key={brand.slug} name={brand.name} onPress={() => router.navigate("/explore")} />
+                ))}
+              </Rail>
             </View>
-          </View>
+          )}
+
+          {(feed.status === "loading" || (listings && listings.newest.length > 0)) && (
+            <View className="mt-7">
+              <SectionTitle title={t("market.home.newArrivals")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <View className="flex-row flex-wrap px-4 pt-2.5" style={{ gap: GAP }}>
+                {listings ? listings.newest.map((product) => card(product, gridCard)) : cardSkeletons(gridCard, 2)}
+              </View>
+            </View>
+          )}
         </Animated.ScrollView>
       )}
       {revealed && <StickyBar shown={barShown} signedIn={isSignedIn === true} />}
@@ -371,29 +418,6 @@ function CityChip({ city, onPress }: { city: string; onPress: () => void }) {
         </View>
       )}
     </Pressable>
-  );
-}
-
-/** Why buying on Neem is safe: cash on delivery, the shop calls first, 7-day returns. */
-function TrustStrip() {
-  const { t } = useTranslation();
-  const colors = useThemeColors();
-  const items = [
-    { key: "cod", icon: { ios: "banknote", android: "payments" } },
-    { key: "call", icon: { ios: "phone", android: "call" } },
-    { key: "returns", icon: { ios: "arrow.uturn.backward", android: "undo" } },
-  ] as const;
-  return (
-    <View className="flex-row gap-2">
-      {items.map((item) => (
-        <View key={item.key} className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-2 py-2 ${GLASS_LITE}`}>
-          <SymbolView name={item.icon} size={13} weight="semibold" tintColor={colors.mark} />
-          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className="shrink font-sans-medium text-[12px] text-heading">
-            {t(`market.home.trust.${item.key}`)}
-          </Text>
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -618,6 +642,29 @@ function SimulateCard({ onStart }: { onStart: () => void }) {
         </GlassSurface>
       )}
     </Pressable>
+  );
+}
+
+/** In place of the listings: they didn't load (with Try again), or no shop delivers to the city yet. */
+function FeedNotice({ title, body, action, onAction }: { title: string; body?: string; action?: string; onAction?: () => void }) {
+  return (
+    <GlassSurface radius={24} className="items-start gap-2 p-5">
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[19px] leading-[24px] text-heading">
+        {title}
+      </Text>
+      {body ? (
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
+          {body}
+        </Text>
+      ) : null}
+      {action && onAction ? (
+        <Pressable accessibilityRole="button" onPress={onAction} className={`mt-1 rounded-full px-4 py-2 ${GLASS_LITE}`}>
+          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
+            {action}
+          </Text>
+        </Pressable>
+      ) : null}
+    </GlassSurface>
   );
 }
 

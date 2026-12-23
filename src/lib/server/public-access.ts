@@ -46,6 +46,8 @@ export const RATE_LIMITS = {
   checkout: { name: "checkout", limit: 10, windowSeconds: 3600 },
   cartPricing: { name: "cart", limit: 240, windowSeconds: 3600 },
   orderLookup: { name: "order", limit: 120, windowSeconds: 3600 },
+  // Browsing (Home, product pages, search): a busy visitor opens a few hundred pages an hour.
+  catalog: { name: "catalog", limit: 1500, windowSeconds: 3600 },
 } satisfies Record<string, RateLimit>;
 
 /**

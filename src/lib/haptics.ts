@@ -28,3 +28,26 @@ export function refreshHaptic() {
     // No haptics on this device (or Low Power Mode): nothing to do.
   });
 }
+
+/** A light tick when a choice changes: a size, a shop. */
+export function selectionHaptic() {
+  const h = load();
+  if (!h) return;
+  const done = Platform.OS === "android" ? h.performAndroidHapticsAsync(h.AndroidHaptics.Segment_Tick) : h.selectionAsync();
+  done.catch(() => {
+    // No haptics on this device: nothing to do.
+  });
+}
+
+/** The confirmation felt when something is done, e.g. added to the cart. */
+export function successHaptic() {
+  const h = load();
+  if (!h) return;
+  const done =
+    Platform.OS === "android"
+      ? h.performAndroidHapticsAsync(h.AndroidHaptics.Confirm)
+      : h.notificationAsync(h.NotificationFeedbackType.Success);
+  done.catch(() => {
+    // No haptics on this device: nothing to do.
+  });
+}

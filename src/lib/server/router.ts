@@ -22,7 +22,9 @@ import * as events from "./routes/events";
 import * as faceModels from "./routes/face-models";
 import * as health from "./routes/health";
 import * as inngest from "./routes/inngest";
+import * as marketplaceHome from "./routes/marketplace/home";
 import * as marketplaceMeta from "./routes/marketplace/meta";
+import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as me from "./routes/me";
 import * as meDisclaimer from "./routes/me/disclaimer";
 import * as meFaceModel from "./routes/me/face-model";
@@ -75,7 +77,9 @@ export const routes: RouteTable<RouteModule> = [
   ["face-models", faceModels],
   ["health", health],
   ["inngest", inngest],
+  ["marketplace/home", marketplaceHome],
   ["marketplace/meta", marketplaceMeta],
+  ["marketplace/products/:slug", marketplaceProductsSlug],
   ["me", me],
   ["me/disclaimer", meDisclaimer],
   ["me/face-model", meFaceModel],
