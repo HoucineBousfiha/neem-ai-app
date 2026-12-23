@@ -1387,6 +1387,7 @@ const ar: Translation = {
       notifications: "الإشعارات",
       notificationsUnread: "الإشعارات، {{count}} غير مقروءة",
       popular: "الأكثر رواجاً الآن",
+      recent: "شوهدت مؤخراً",
       shops: "متاجر موثوقة",
       deals: "عروض الأسبوع",
       dealsHint: "تخفيضات من المتاجر نفسها",
@@ -1504,6 +1505,15 @@ const ar: Translation = {
       comingTitle: "المتاجر تستعد",
       comingBody: "ستظهر منتجاتها هنا قريبًا جدًا.",
       categories: "الفئات",
+    },
+    favorites: {
+      title: "المفضلة",
+      loading: "جارٍ تحميل مفضلتك",
+      loadFailed: "تعذّر تحميل مفضلتك. تحقق من اتصالك وحاول مجدداً.",
+      emptyTitle: "لا مفضلة بعد",
+      emptyBody: "اضغط على القلب في أي منتج لتحتفظ به هنا.",
+      awayOne: "منتج مفضل آخر غير متوفر في {{city}} حالياً.",
+      awayMany: "{{count}} منتجات مفضلة أخرى غير متوفرة في {{city}} حالياً.",
     },
     orders: {
       title: "طلباتك",
@@ -1647,6 +1657,7 @@ const ar: Translation = {
     profile: {
       shopping: "التسوق",
       ordersHint: "تابع طلباتك وتواصل مع المتاجر",
+      favoritesHint: "المنتجات التي حفظتها بالقلب",
       title: "الملف",
       guestTitle: "اجعل نيم خاصًا بك",
       guestBody: "سجّل الدخول لمحاكاة المنتجات على بشرتك وحفظ مفضّلاتك وفتح متجرك الخاص.",

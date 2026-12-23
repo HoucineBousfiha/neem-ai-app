@@ -1387,6 +1387,7 @@ const fr: Translation = {
       notifications: "Notifications",
       notificationsUnread: "Notifications, {{count}} non lues",
       popular: "Populaires en ce moment",
+      recent: "Vus récemment",
       shops: "Des boutiques de confiance",
       deals: "Offres de la semaine",
       dealsHint: "Des prix baissés par les boutiques elles-mêmes",
@@ -1504,6 +1505,15 @@ const fr: Translation = {
       comingTitle: "Les boutiques s’installent",
       comingBody: "Leurs produits apparaîtront ici très bientôt.",
       categories: "Catégories",
+    },
+    favorites: {
+      title: "Favoris",
+      loading: "Chargement de vos favoris",
+      loadFailed: "Impossible de charger vos favoris. Vérifiez votre connexion et réessayez.",
+      emptyTitle: "Aucun favori pour l'instant",
+      emptyBody: "Touchez le cœur d'un produit pour le garder ici.",
+      awayOne: "{{count}} autre favori n'est pas vendu à {{city}} en ce moment.",
+      awayMany: "{{count}} autres favoris ne sont pas vendus à {{city}} en ce moment.",
     },
     orders: {
       title: "Vos commandes",
@@ -1647,6 +1657,7 @@ const fr: Translation = {
     profile: {
       shopping: "Achats",
       ordersHint: "Suivez vos commandes et contactez les boutiques",
+      favoritesHint: "Les produits gardés avec le cœur",
       title: "Profil",
       guestTitle: "Faites de Neem le vôtre",
       guestBody: "Connectez-vous pour simuler des produits sur votre peau, enregistrer vos favoris et ouvrir votre propre boutique.",

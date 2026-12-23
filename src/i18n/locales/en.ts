@@ -1388,6 +1388,7 @@ const en = {
       notifications: "Notifications",
       notificationsUnread: "Notifications, {{count}} unread",
       popular: "Popular right now",
+      recent: "Recently viewed",
       shops: "Shops you can trust",
       deals: "Deals of the week",
       dealsHint: "Prices cut by the shops themselves",
@@ -1505,6 +1506,15 @@ const en = {
       comingTitle: "Shops are setting up",
       comingBody: "Their products will appear here very soon.",
       categories: "Categories",
+    },
+    favorites: {
+      title: "Favorites",
+      loading: "Loading your favorites",
+      loadFailed: "Your favorites couldn't load. Check your connection and try again.",
+      emptyTitle: "No favorites yet",
+      emptyBody: "Tap the heart on a product to keep it here.",
+      awayOne: "{{count}} more favorite isn't sold to {{city}} right now.",
+      awayMany: "{{count}} more favorites aren't sold to {{city}} right now.",
     },
     orders: {
       title: "Your orders",
@@ -1648,6 +1658,7 @@ const en = {
     profile: {
       shopping: "Shopping",
       ordersHint: "Follow your orders and reach the shops",
+      favoritesHint: "Products you saved with the heart",
       title: "Profile",
       guestTitle: "Make Neem yours",
       guestBody: "Sign in to simulate products on your skin, save favourites and open your own shop.",

@@ -21,6 +21,8 @@ import * as billingSync from "./routes/billing/sync";
 import * as cart from "./routes/cart";
 import * as checkout from "./routes/checkout";
 import * as events from "./routes/events";
+import * as favorites from "./routes/favorites";
+import * as favoritesSlug from "./routes/favorites/[slug]";
 import * as faceModels from "./routes/face-models";
 import * as health from "./routes/health";
 import * as inngest from "./routes/inngest";
@@ -30,6 +32,7 @@ import * as marketplaceMeta from "./routes/marketplace/meta";
 import * as marketplaceOrders from "./routes/marketplace/orders";
 import * as marketplaceOrdersToken from "./routes/marketplace/orders/[token]";
 import * as marketplaceOrdersTokenCancel from "./routes/marketplace/orders/[token]/cancel";
+import * as marketplaceRecent from "./routes/marketplace/recent";
 import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
@@ -86,6 +89,8 @@ export const routes: RouteTable<RouteModule> = [
   ["cart", cart],
   ["checkout", checkout],
   ["events", events],
+  ["favorites", favorites],
+  ["favorites/:slug", favoritesSlug],
   ["face-models", faceModels],
   ["health", health],
   ["inngest", inngest],
@@ -96,6 +101,7 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/orders/:token", marketplaceOrdersToken],
   ["marketplace/orders/:token/cancel", marketplaceOrdersTokenCancel],
   ["marketplace/products/:slug", marketplaceProductsSlug],
+  ["marketplace/recent", marketplaceRecent],
   ["marketplace/shops/:slug", marketplaceShopsSlug],
   ["me", me],
   ["me/disclaimer", meDisclaimer],

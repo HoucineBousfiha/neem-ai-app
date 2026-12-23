@@ -21,6 +21,7 @@ import { ErrorState } from "@/components/states/error-state";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
+import { useRequireAccount } from "@/lib/require-account";
 import { openLegalPage } from "@/lib/legal";
 import { useInbox } from "@/lib/notifications/inbox";
 import { useNotificationPermission } from "@/lib/notifications/push";
@@ -48,6 +49,7 @@ export default function ProfileTab() {
   const [appearance, setAppearance] = useAppearanceSetting();
   const language = useAccountLanguage();
   const signedOut = state.status === "signed-out";
+  const requireAccount = useRequireAccount();
 
   return (
     <TabScreen title={t("market.profile.title")} trailing={<AboutMenu />} onRefresh={pullToRefresh}>
@@ -65,6 +67,12 @@ export default function ProfileTab() {
       {state.status === "ready" && <MemberSections />}
 
       <ListGroup title={t("market.profile.shopping")}>
+        <ListRow
+          icon={{ ios: "heart", android: "favorite_border" }}
+          label={t("market.favorites.title")}
+          hint={t("market.profile.favoritesHint")}
+          onPress={() => requireAccount(() => router.push("/favorites" as Href))}
+        />
         <ListRow
           icon={{ ios: "bag", android: "shopping_bag" }}
           label={t("market.orders.title")}

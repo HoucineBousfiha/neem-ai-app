@@ -34,6 +34,10 @@ type Preferences = {
   checkoutContact?: { name: string; phone: string; address: string };
   /** A guest's orders: each one's private token (the order link), newest first. */
   guestOrders?: { number: string; token: string; placedAt: string }[];
+  /** The signed-in account's favorite products (slugs), kept so the hearts show at once on launch. */
+  favorites?: { owner: string; slugs: string[] };
+  /** Products viewed on this device, newest first (slugs; src/lib/marketplace/recent.ts). */
+  recentlyViewed?: string[];
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export
