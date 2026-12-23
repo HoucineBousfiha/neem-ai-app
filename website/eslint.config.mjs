@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Wrangler's local build output.
     ".wrangler/**",
+    ".open-next/**",
+    // Copies of the app's code (npm run web:sync), linted in the app.
+    "neem/**",
   ]),
 ]);
 

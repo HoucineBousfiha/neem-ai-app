@@ -47,3 +47,8 @@ example
 # Face crop builder (scripts/face-crop/build_crop.py): local venv and downloaded models
 scripts/face-crop/.venv/
 scripts/face-crop/models/
+
+# Website on Cloudflare (OpenNext + wrangler)
+website/.open-next/
+website/.wrangler/
+website/.dev.vars

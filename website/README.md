@@ -1,6 +1,7 @@
 # Neem website
 
-Landing page, Terms of Service and Privacy Policy for the Neem app (Next.js 16, Tailwind CSS 4).
+Landing page, legal pages, blog and the admin area for Neem (Next.js 16, Tailwind CSS 4), on
+Cloudflare Workers.
 A separate project from the Expo app in the repo root: its own `package.json`, excluded from the
 app's TypeScript, ESLint and Metro configs.
 
@@ -12,18 +13,38 @@ npm run build && npm run lint
 
 ## Deploy (Cloudflare)
 
-Every page is static (`output: "export"` → `out/`), served as static assets by a Cloudflare
-Worker named `neem-website` (`wrangler.jsonc`).
+Server rendering on a Cloudflare Worker named `neem-website`, through OpenNext
+(`@opennextjs/cloudflare`; `open-next.config.ts`, `wrangler.jsonc`). Marketing, blog and legal pages
+are still prerendered at build time and served from the Worker's static assets (no R2 bucket);
+only dynamic pages render per request. There is no `proxy.ts`: Node proxy is experimental on
+OpenNext, so Clerk runs in the browser and the Expo API checks access on every call.
 
 ```bash
-npx wrangler login     # once, with the Cloudflare account that should own the site
-npm run deploy         # next build && wrangler deploy
-npm run preview        # same build, served locally by wrangler dev
+npx wrangler login     # once, with the Cloudflare account that owns the site
+npm run preview        # OpenNext build, served locally by the Workers runtime
+npm run deploy         # OpenNext build, then deploy
 ```
 
-`NEXT_PUBLIC_*` variables are read at build time, so set them in the shell (or `.env.local`)
-before `npm run deploy`. Add a custom domain in the Cloudflare dashboard (Workers → neem-website
-→ Settings → Domains & Routes), then set `NEXT_PUBLIC_SITE_URL` to it and redeploy.
+Environment: see `.env.example` (copy it to `.env.local` for `npm run dev`; `.dev.vars` holds
+`NEXTJS_ENV=development` plus the same values for `npm run preview`). `NEXT_PUBLIC_*` values are
+read at build time; set `NEON_READONLY_DATABASE_URL` as a Worker secret
+(`npx wrangler secret put NEON_READONLY_DATABASE_URL`), with a read-only Postgres role.
+
+## Code shared with the app
+
+The website builds on its own, so the app's code it needs is **copied**, not imported:
+`app/tokens.css` (the theme's colours) and `neem/` (the Drizzle schema and the marketplace rules
+in `src/shared/marketplace`). Run `npm run web:sync` in the app after changing them; an app test
+fails while a copy is stale. Never edit those files here.
+
+- `lib/data/`: server-only `SELECT`s for public pages (Neon over HTTP).
+- `lib/admin-api.ts`: calls to the Expo API with the Clerk session token (writes, admin).
+
+## Admin
+
+`/admin`: the Neem admin area, English only and `noindex`. Sign in with a Neem account that has
+admin access (`npm run admin -- grant <email>` in the app). The page checks `GET /api/admin/me`
+and shows the dashboard (today: Overview, from `GET /api/admin/overview`).
 
 ## Pages
 
