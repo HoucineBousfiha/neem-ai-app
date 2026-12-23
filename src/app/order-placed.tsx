@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { successHaptic } from "@/lib/haptics";
 import { type PlacedOrder, retryOrder, usePlacement } from "@/lib/marketplace/checkout";
+import { orderHref } from "@/lib/marketplace/orders";
 import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, telUrl, whatsappUrl } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -148,7 +149,12 @@ function OrderCard({ order, locale }: { order: PlacedOrder; locale: MarketLocale
   const whatsapp = order.shop.whatsapp;
   return (
     <GlassSurface radius={24} className="p-4">
-      <View className="flex-row items-start justify-between gap-3">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={t("market.placed.openOrder")}
+        onPress={() => router.push(orderHref(order.token ?? order.number))}
+        className="flex-row items-start justify-between gap-3"
+      >
         <View className="flex-1">
           <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
             {order.shop.name}
@@ -162,7 +168,7 @@ function OrderCard({ order, locale }: { order: PlacedOrder; locale: MarketLocale
         <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-heading">
           {formatMad(order.total, locale)}
         </Text>
-      </View>
+      </Pressable>
       <View className="mt-3 flex-row items-center gap-2 self-start rounded-full px-3 py-1.5" style={{ backgroundColor: colors.marketBadge }}>
         <SymbolView name={{ ios: "clock", android: "schedule" }} size={12} tintColor={colors.mark} />
         <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: colors.mark }}>

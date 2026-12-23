@@ -116,6 +116,8 @@ export async function placeCheckout(input: CheckoutInput, buyer: Buyer): Promise
             ${group.subtotal}, ${fee}, ${group.total}, ${input.contactName}, ${input.phone}, ${input.cityId}, ${input.address})
           returning id`);
         const orderId = orderRows[0]!.id;
+        await tx.execute(sql`
+          insert into order_events (order_id, status, actor, actor_id) values (${orderId}::uuid, 'placed', 'buyer', ${userId})`);
         for (const line of group.lines) {
           await tx.execute(sql`
             insert into order_items (order_id, offer_variant_id, product_id, snapshot, unit_price, quantity)

@@ -1,0 +1,152 @@
+import { useAuth } from "@clerk/expo";
+import * as Sentry from "@sentry/react-native";
+import type { Href } from "expo-router";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+
+import { useApi } from "@/lib/api";
+import { readPreferences } from "@/lib/preferences";
+import type { GuestOrdersResponse } from "@/lib/server/routes/marketplace/orders";
+import type { GuestOrderResponse } from "@/lib/server/routes/marketplace/orders/[token]";
+import type { OrdersResponse } from "@/lib/server/routes/orders";
+import type { MarketLocale, OrderStatus } from "@/shared/marketplace";
+
+import { useCatalog } from "./catalog";
+
+export type OrderSummary = OrdersResponse["orders"][number];
+export type OrderDetail = GuestOrderResponse;
+
+// A buyer's orders (PLAN.md 7.2): a member's from their account, plus those this device placed as a
+// guest (their private tokens are kept on the device). An order opens by its number for a member,
+// by its token for a guest.
+
+/** "23 Dec 2026", in the app's language (Western digits in Arabic, as everywhere in the app). */
+export const formatOrderDate = (iso: string, locale: MarketLocale) =>
+  new Date(iso).toLocaleDateString(locale === "ar" ? "ar-u-nu-latn" : locale, { day: "numeric", month: "short", year: "numeric" });
+
+const ORDER_NUMBER = /^NM-[2-9A-HJ-NP-Z]{6}$/;
+
+export const orderHref = (ref: string) => ({ pathname: "/orders/[ref]", params: { ref } }) as unknown as Href;
+
+const orderPath = (ref: string): `/api/${string}` => (ORDER_NUMBER.test(ref) ? `/api/orders/${ref}` : `/api/marketplace/orders/${ref}`);
+
+/** The tokens of the orders this device placed as a guest. */
+const deviceTokens = () => (readPreferences().guestOrders ?? []).map((order) => order.token);
+
+// Cancels sent from this session: the screens show them at once (rule 6), before the server answers.
+// A new set on every change, so memoized renders (React Compiler) see it change.
+let cancelled: ReadonlySet<string> = new Set<string>();
+const listeners = new Set<() => void>();
+const setCancelled = (ref: string, on: boolean) => {
+  const next = new Set(cancelled);
+  if (on) next.add(ref);
+  else next.delete(ref);
+  cancelled = next;
+  listeners.forEach((listener) => listener());
+};
+function useCancelled() {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    () => cancelled,
+  );
+}
+
+const withCancels = <T extends { ref: string; status: OrderStatus }>(order: T, cancels: ReadonlySet<string>): T =>
+  cancels.has(order.ref) && order.status !== "cancelled" ? { ...order, status: "cancelled" } : order;
+
+export type OrdersState = { status: "loading" } | { status: "error"; retry: () => void } | { status: "ready"; orders: OrderSummary[] };
+
+let lastOrders: OrderSummary[] | null = null;
+
+/** The buyer's orders, newest first (kept for the session, read again each time the list opens). */
+export function useOrders() {
+  const api = useApi();
+  const { isSignedIn } = useAuth();
+  const cancels = useCancelled();
+  const [orders, setOrders] = useState<OrderSummary[] | null>(lastOrders);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  const fetchOrders = useCallback(async () => {
+    const tokens = deviceTokens();
+    const [member, guest] = await Promise.all([
+      isSignedIn ? api("/api/orders").then(async (response) => ((await response.json()) as OrdersResponse).orders) : Promise.resolve([]),
+      tokens.length > 0
+        ? api("/api/marketplace/orders", { method: "POST", json: { tokens } }).then(async (response) => ((await response.json()) as GuestOrdersResponse).orders)
+        : Promise.resolve([]),
+    ]);
+    const byNumber = new Map<string, OrderSummary>();
+    for (const order of [...member, ...guest]) if (!byNumber.has(order.number)) byNumber.set(order.number, order);
+    const all = [...byNumber.values()].sort((a, b) => b.placedAt.localeCompare(a.placedAt));
+    lastOrders = all;
+    return all;
+  }, [api, isSignedIn]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchOrders()
+      .then((all) => {
+        if (cancelled) return;
+        setOrders(all);
+        setFailed(false);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.warn("Loading orders failed:", err);
+        setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchOrders, attempt]);
+
+  /** Pull to refresh: resolves once the fresh list shows. */
+  const refresh = useCallback(async () => {
+    setOrders(await fetchOrders());
+    setFailed(false);
+  }, [fetchOrders]);
+
+  let state: OrdersState;
+  if (orders) state = { status: "ready", orders: orders.map((order) => withCancels(order, cancels)) };
+  else if (failed) state = { status: "error", retry: () => setAttempt((n) => n + 1) };
+  else state = { status: "loading" };
+  return { state, refresh };
+}
+
+/** One order, by number (a member's) or token (a guest's). */
+export function useOrder(ref: string | undefined) {
+  const cancels = useCancelled();
+  const { state, refresh } = useCatalog<OrderDetail>(ref ? orderPath(ref) : null);
+  if (state.status !== "ready") return { state, refresh };
+  const order = withCancels(state.data, cancels);
+  return { state: { status: "ready" as const, data: cancels.has(order.ref) ? { ...order, canCancel: false } : order }, refresh };
+}
+
+/**
+ * Cancels an order: it shows as cancelled at once and the request goes in the background, tried
+ * twice. `onFailed` runs if it still fails (the order shows as it was again).
+ */
+export function cancelOrderSoon(api: ReturnType<typeof useApi>, ref: string, onFailed: (tooLate: boolean) => void) {
+  setCancelled(ref, true);
+  void (async () => {
+    for (const delay of [0, 1500]) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      try {
+        await api(`${orderPath(ref)}/cancel` as `/api/${string}`, { method: "POST" });
+        return;
+      } catch (err) {
+        const status = (err as { status?: number }).status;
+        if (status === 409 || delay > 0) {
+          if (status !== 409 && status !== undefined) Sentry.captureException(err, { tags: { area: "order-cancel" } });
+          setCancelled(ref, false);
+          onFailed(status === 409);
+          return;
+        }
+      }
+    }
+  })();
+}

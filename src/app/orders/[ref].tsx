@@ -1,0 +1,376 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { useTranslation } from "react-i18next";
+import { Alert, I18nManager, Linking, Pressable, Text, View } from "react-native";
+
+import { Image } from "@/components/app-image";
+import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { categoryIcon } from "@/components/market/category-icon";
+import { isClosed, OrderStatusPill, STATUS_ICONS } from "@/components/market/order-status";
+import { Subpage } from "@/components/menu/subpage";
+import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { ErrorState } from "@/components/states/error-state";
+import { useApi } from "@/lib/api";
+import { selectionHaptic } from "@/lib/haptics";
+import { imageKitUrl } from "@/lib/imagekit";
+import { productHref, shopHref, shopInitials } from "@/lib/marketplace/catalog";
+import { cancelOrderSoon, formatOrderDate, type OrderDetail, useOrder } from "@/lib/marketplace/orders";
+import {
+  formatMad,
+  formatMoroccanPhone,
+  isMarketLocale,
+  type MarketLocale,
+  type OrderStatus,
+  pickLocalized,
+  telUrl,
+  whatsappUrl,
+} from "@/shared/marketplace";
+import { useThemeColors } from "@/theme/colors";
+
+const THUMB = 56;
+const STEPS: OrderStatus[] = ["placed", "confirmed", "shipped", "delivered"];
+
+/**
+ * One order (PLAN.md 7.2): where it is (a timeline from placed to delivered), the shop with Call and
+ * WhatsApp, what was ordered, where it goes and what to pay at the door. Cancel while the shop hasn't
+ * shipped it. Opened by number (a member's order) or by the private token (a guest's).
+ */
+export default function OrderScreen() {
+  const { t, i18n } = useTranslation();
+  const { ref } = useLocalSearchParams<{ ref?: string }>();
+  const { state, refresh } = useOrder(ref);
+  const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
+
+  if (state.status !== "ready") {
+    return (
+      <Subpage title={t("market.orders.orderTitle")} backLabel={t("market.product.back")}>
+        {state.status === "loading" ? (
+          <SkeletonGroup label={t("market.orders.loading")} className="mt-6 gap-3">
+            <Skeleton height={180} radius={24} />
+            <Skeleton height={90} radius={24} />
+            <Skeleton height={140} radius={24} />
+          </SkeletonGroup>
+        ) : (
+          <View className="mt-6">
+            <ErrorState
+              reason={state.notFound ? "notFound" : "auto"}
+              title={state.notFound ? t("market.orders.notFoundTitle") : undefined}
+              body={state.notFound ? t("market.orders.notFoundBody") : t("market.orders.loadFailed")}
+              onRetry={state.notFound ? undefined : state.retry}
+            />
+          </View>
+        )}
+      </Subpage>
+    );
+  }
+
+  const order = state.data;
+  return (
+    <Subpage
+      title={t("market.orders.orderNumber", { number: order.number })}
+      subtitle={t("market.orders.placedOn", { date: formatOrderDate(order.placedAt, locale) })}
+      backLabel={t("market.product.back")}
+      onRefresh={refresh}
+    >
+      <StatusCard order={order} locale={locale} />
+      <ShopCard order={order} />
+      <ItemsCard order={order} locale={locale} />
+      <DeliveryCard order={order} locale={locale} />
+      {order.canCancel && <CancelButton order={order} />}
+    </Subpage>
+  );
+}
+
+function Card({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <View className="mt-5">
+      {title && (
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mb-2.5 px-1 text-left font-display text-[20px] text-heading">
+          {title}
+        </Text>
+      )}
+      <GlassSurface radius={24} className="p-4">
+        {children}
+      </GlassSurface>
+    </View>
+  );
+}
+
+/** Where the order is, in words, then the steps it has been through. */
+function StatusCard({ order, locale }: { order: OrderDetail; locale: MarketLocale }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const closed = isClosed(order.status);
+  const times: Record<OrderStatus, string | null> = {
+    placed: order.times.placed,
+    confirmed: order.times.confirmed,
+    shipped: order.times.shipped,
+    delivered: order.times.delivered,
+    cancelled: order.times.closed,
+    rejected: order.times.closed,
+    returned: order.times.closed,
+  };
+  // The usual steps up to where it is; a closed order ends on how it closed.
+  const reached = STEPS.filter((step) => times[step] !== null);
+  const steps: { status: OrderStatus; done: boolean }[] = closed
+    ? [...reached.map((status) => ({ status, done: true })), { status: order.status, done: true }]
+    : STEPS.map((status) => ({ status, done: times[status] !== null }));
+  const current = closed ? order.status : (steps.filter((step) => step.done).at(-1)?.status ?? "placed");
+
+  return (
+    <Card>
+      <OrderStatusPill status={order.status} />
+      <Text maxFontSizeMultiplier={1.3} className="mt-2.5 text-left font-sans text-[15px] leading-[22px] text-foreground">
+        {t(`market.orders.explain.${order.status}`, {
+          phone: formatMoroccanPhone(order.phone).replace(/ /g, "\u00A0"),
+          total: formatMad(order.total, locale),
+        })}
+      </Text>
+      <View className="mt-4">
+        {steps.map((step, index) => {
+          const last = index === steps.length - 1;
+          const terminal = closed && last;
+          const tint = terminal ? colors.danger : step.done ? colors.mark : colors.foregroundMuted;
+          const time = times[step.status];
+          return (
+            <View key={step.status} className="flex-row gap-3">
+              <View className="items-center" style={{ width: 28 }}>
+                <View
+                  className="h-7 w-7 items-center justify-center rounded-full"
+                  style={{
+                    backgroundColor: step.done && !terminal ? colors.marketBadge : "transparent",
+                    borderWidth: step.done && !terminal ? 0 : 1.5,
+                    borderColor: terminal ? colors.danger : colors.searchFieldEdge,
+                  }}
+                >
+                  <SymbolView name={STATUS_ICONS[step.status]} size={13} tintColor={tint} />
+                </View>
+                {!last && (
+                  <View className="my-1 w-[2px] flex-1 rounded-full" style={{ minHeight: 14, backgroundColor: steps[index + 1]?.done ? colors.mark : colors.searchFieldEdge }} />
+                )}
+              </View>
+              <View className={`flex-1 ${last ? "" : "pb-3"}`} style={{ paddingTop: 4 }}>
+                <Text
+                  maxFontSizeMultiplier={1.2}
+                  className={`text-left text-[15px] ${step.status === current ? "font-sans-semibold" : "font-sans"}`}
+                  style={{ color: step.done ? (terminal ? colors.danger : colors.heading) : colors.foregroundMuted }}
+                >
+                  {t(`market.orders.step.${step.status}`)}
+                </Text>
+                {time && (
+                  <Text maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[12px] text-foreground-muted">
+                    {formatOrderDate(time, locale)}
+                  </Text>
+                )}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
+function ShopCard({ order }: { order: OrderDetail }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const AVATAR = 40;
+  return (
+    <Card>
+      <Pressable accessibilityRole="link" onPress={() => router.push(shopHref(order.shop.slug))} className="flex-row items-center gap-3">
+        {({ pressed }) => (
+          <>
+            {order.shop.logoPath ? (
+              <Image
+                source={{ uri: imageKitUrl(order.shop.logoPath, { width: AVATAR * 3 }) }}
+                style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, opacity: pressed ? 0.6 : 1 }}
+                contentFit="cover"
+                accessible={false}
+              />
+            ) : (
+              <View
+                className="items-center justify-center rounded-full"
+                style={{
+                  width: AVATAR,
+                  height: AVATAR,
+                  opacity: pressed ? 0.6 : 1,
+                  experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+                }}
+              >
+                <Text maxFontSizeMultiplier={1} className="font-display text-[15px] text-on-brand">
+                  {shopInitials(order.shop.name)}
+                </Text>
+              </View>
+            )}
+            <View className="flex-1" style={{ opacity: pressed ? 0.6 : 1 }}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
+                {order.shop.name}
+              </Text>
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted">
+                {t("market.orders.shopHint")}
+              </Text>
+            </View>
+            <SymbolView
+              name={{ ios: "chevron.forward", android: "chevron_right" }}
+              size={12}
+              weight="semibold"
+              tintColor={colors.foregroundMuted}
+              style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+            />
+          </>
+        )}
+      </Pressable>
+      {(order.shop.phone || order.shop.whatsapp) && (
+        <View className="mt-3.5 flex-row gap-2.5">
+          {order.shop.phone && (
+            <ContactPill label={t("market.shopPage.call")} icon={{ ios: "phone.fill", android: "call" }} onPress={() => Linking.openURL(telUrl(order.shop.phone!))} />
+          )}
+          {order.shop.whatsapp && (
+            <ContactPill
+              label={t("market.shopPage.whatsapp")}
+              icon={{ ios: "message.fill", android: "chat" }}
+              onPress={() => Linking.openURL(whatsappUrl(order.shop.whatsapp!, t("market.placed.whatsappText", { number: order.number })))}
+            />
+          )}
+        </View>
+      )}
+    </Card>
+  );
+}
+
+function ContactPill({ label, icon, onPress }: { label: string; icon: SymbolViewProps["name"]; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} className={`h-10 flex-1 flex-row items-center justify-center rounded-full ${GLASS_LITE}`}>
+      {({ pressed }) => (
+        <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
+          <SymbolView name={icon} size={14} tintColor={colors.mark} />
+          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+function ItemsCard({ order, locale }: { order: OrderDetail; locale: MarketLocale }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const row = (label: string, value: string, strong = false) => (
+    <View className="flex-row items-center justify-between">
+      <Text maxFontSizeMultiplier={1.2} className={`text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans text-foreground-muted"}`}>
+        {label}
+      </Text>
+      <Text maxFontSizeMultiplier={1.2} className={`text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans-medium text-foreground"}`}>
+        {value}
+      </Text>
+    </View>
+  );
+  return (
+    <Card title={t("market.orders.items")}>
+      {order.items.map((item, index) => (
+        <View key={`${item.name}-${item.variant}-${index}`}>
+          {index > 0 && <View className="my-3 h-px" style={{ backgroundColor: colors.searchFieldEdge }} />}
+          <Pressable
+            accessibilityRole={item.productSlug ? "link" : undefined}
+            disabled={!item.productSlug}
+            onPress={() => item.productSlug && router.push(productHref(item.productSlug))}
+            className="flex-row items-center gap-3"
+          >
+            <View
+              className="items-center justify-center overflow-hidden rounded-[14px]"
+              style={{
+                width: THUMB,
+                height: THUMB,
+                experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+              }}
+            >
+              {item.imagePath ? (
+                <Image source={{ uri: imageKitUrl(item.imagePath, { width: THUMB * 3 }) }} style={{ width: THUMB, height: THUMB }} contentFit="contain" accessible={false} />
+              ) : (
+                <SymbolView name={categoryIcon(item.icon)} size={22} weight="light" tintColor={colors.mark} />
+              )}
+            </View>
+            <View className="flex-1">
+              <Text numberOfLines={2} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] leading-[20px] text-heading">
+                {item.name}
+              </Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[13px] text-foreground-muted">
+                {item.brand} · {item.variant} · {t("market.orders.quantity", { count: item.quantity })}
+              </Text>
+            </View>
+            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+              {formatMad(item.unitPrice * item.quantity, locale)}
+            </Text>
+          </Pressable>
+        </View>
+      ))}
+      <View className="my-3.5 h-px" style={{ backgroundColor: colors.searchFieldEdge }} />
+      <View className="gap-2">
+        {row(t("market.cart.subtotal"), formatMad(order.subtotal, locale))}
+        {row(t("market.cart.delivery"), order.deliveryFee === 0 ? t("market.product.deliveryFreeShort") : formatMad(order.deliveryFee, locale))}
+        {row(isClosed(order.status) ? t("market.cart.total") : t("market.placed.payOnDelivery"), formatMad(order.total, locale), true)}
+      </View>
+    </Card>
+  );
+}
+
+function DeliveryCard({ order, locale }: { order: OrderDetail; locale: MarketLocale }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const line = (icon: SymbolViewProps["name"], text: string) => (
+    <View className="flex-row items-start gap-2.5">
+      <SymbolView name={icon} size={15} tintColor={colors.mark} style={{ marginTop: 2 }} />
+      <Text selectable maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[15px] leading-[21px] text-foreground">
+        {text}
+      </Text>
+    </View>
+  );
+  return (
+    <Card title={t("market.checkout.delivery")}>
+      <View className="gap-2.5">
+        {line({ ios: "person", android: "person" }, order.contactName)}
+        {line({ ios: "phone", android: "call" }, formatMoroccanPhone(order.phone))}
+        {line({ ios: "mappin.and.ellipse", android: "location_on" }, `${order.address}, ${pickLocalized(order.city, locale)}`)}
+      </View>
+    </Card>
+  );
+}
+
+function CancelButton({ order }: { order: OrderDetail }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const api = useApi();
+  const cancel = () =>
+    Alert.alert(t("market.orders.cancelTitle"), t("market.orders.cancelBody", { shop: order.shop.name }), [
+      { text: t("market.orders.keep"), style: "cancel" },
+      {
+        text: t("market.orders.cancel"),
+        style: "destructive",
+        onPress: () => {
+          selectionHaptic();
+          cancelOrderSoon(api, order.ref, (tooLate) =>
+            Alert.alert(t("market.orders.cancelFailedTitle"), tooLate ? t("market.orders.cancelTooLate") : t("market.orders.cancelFailed")),
+          );
+        },
+      },
+    ]);
+  return (
+    <View className="mt-6">
+      <Pressable accessibilityRole="button" onPress={cancel} className={`h-[50px] flex-row items-center justify-center gap-2 rounded-full ${GLASS_LITE}`}>
+        {({ pressed }) => (
+          <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
+            <SymbolView name={{ ios: "xmark.circle", android: "cancel" }} size={16} tintColor={colors.danger} />
+            <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[16px]" style={{ color: colors.danger }}>
+              {t("market.orders.cancel")}
+            </Text>
+          </View>
+        )}
+      </Pressable>
+      <Text maxFontSizeMultiplier={1.3} className="mt-2 px-4 text-center font-sans text-[13px] leading-[18px] text-foreground-muted">
+        {t("market.orders.cancelHint")}
+      </Text>
+    </View>
+  );
+}
