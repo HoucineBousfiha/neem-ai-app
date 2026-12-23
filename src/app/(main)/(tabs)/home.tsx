@@ -37,6 +37,7 @@ import { useInbox } from "@/lib/notifications/inbox";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
 import { remoteImages } from "@/lib/remote-images";
+import { openExplore } from "@/lib/marketplace/explore";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { useRecentCards } from "@/lib/marketplace/recent";
 import { useRequireAccount } from "@/lib/require-account";
@@ -232,7 +233,7 @@ export default function Home() {
                 measureSearch();
               }}
             >
-              <SearchField label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
+              <SearchField label={t("market.home.searchPlaceholder")} onPress={() => openExplore({ focus: true })} />
             </Animated.View>
 
             {!plusHidden && (
@@ -243,7 +244,7 @@ export default function Home() {
           </View>
 
           <Animated.View entering={motion.rise(300)} className="mt-6">
-            <SectionTitle title={t("market.home.categories")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+            <SectionTitle title={t("market.home.categories")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -259,7 +260,7 @@ export default function Home() {
                 </SkeletonGroup>
               )}
               {categories.map((category) => (
-                <CategoryTile key={category.id} compact category={category} width={tileWidth} onPress={() => router.navigate("/explore")} />
+                <CategoryTile key={category.id} compact category={category} width={tileWidth} onPress={() => openExplore({ category: category.id })} />
               ))}
             </ScrollView>
           </Animated.View>
@@ -277,7 +278,7 @@ export default function Home() {
 
           {(feed.status === "loading" || (listings && listings.popular.length > 0)) && (
             <Animated.View entering={motion.rise(360)} className="mt-7">
-              <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
               <Rail snap={railCard + GAP}>{listings ? listings.popular.map((product) => card(product, railCard)) : cardSkeletons(railCard, 3)}</Rail>
             </Animated.View>
           )}
@@ -291,7 +292,7 @@ export default function Home() {
 
           {listings && listings.shops.length > 0 && (
             <View className="mt-7">
-              <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <SectionTitle title={t("market.home.shops")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
               <Rail snap={shopCard + GAP}>
                 {listings.shops.map((shop) => (
                   <ShopCard
@@ -314,7 +315,7 @@ export default function Home() {
 
           {listings && listings.deals.length > 0 && (
             <View className="mt-7">
-              <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <SectionTitle title={t("market.home.deals")} subtitle={t("market.home.dealsHint")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
               <Rail snap={railCard + GAP}>{listings.deals.map((product) => card(product, railCard))}</Rail>
             </View>
           )}
@@ -325,10 +326,10 @@ export default function Home() {
 
           {listings && listings.brands.length > 0 && (
             <View className="mt-7">
-              <SectionTitle title={t("market.home.brands")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <SectionTitle title={t("market.home.brands")} action={t("market.home.seeAll")} onAction={() => openExplore()} />
               <Rail>
                 {listings.brands.map((brand) => (
-                  <BrandChip key={brand.slug} name={brand.name} onPress={() => router.navigate("/explore")} />
+                  <BrandChip key={brand.slug} name={brand.name} onPress={() => openExplore({ brand: brand.slug })} />
                 ))}
               </Rail>
             </View>
@@ -336,7 +337,7 @@ export default function Home() {
 
           {(feed.status === "loading" || (listings && listings.newest.length > 0)) && (
             <View className="mt-7">
-              <SectionTitle title={t("market.home.newArrivals")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
+              <SectionTitle title={t("market.home.newArrivals")} action={t("market.home.seeAll")} onAction={() => openExplore({ sort: "newest" })} />
               <View className="flex-row flex-wrap px-4 pt-2.5" style={{ gap: GAP }}>
                 {listings ? listings.newest.map((product) => card(product, gridCard)) : cardSkeletons(gridCard, 2)}
               </View>
@@ -375,7 +376,7 @@ function StickyBar({ shown, signedIn }: { shown: SharedValue<number>; signedIn: 
           <NeemMark size={28} />
         </View>
         <View className="flex-1">
-          <SearchField compact label={t("market.home.searchPlaceholder")} onPress={() => router.navigate("/explore")} />
+          <SearchField compact label={t("market.home.searchPlaceholder")} onPress={() => openExplore({ focus: true })} />
         </View>
         {signedIn && <NotificationsButton plain />}
         <CartButton plain />

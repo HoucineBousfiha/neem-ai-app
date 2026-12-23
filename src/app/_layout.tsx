@@ -223,6 +223,17 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="orders/index" />
               <Stack.Screen name="orders/[ref]" />
               <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
+              {/* Explore's filters: a native sheet, like the city picker. */}
+              <Stack.Screen
+                name="explore-filters"
+                options={{
+                  presentation: "formSheet",
+                  sheetAllowedDetents: [0.85, 1],
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 28,
+                  sheetExpandsWhenScrolledToEdge: true,
+                }}
+              />
               {/* Home's city chip: a native sheet (grabber, swipe down to close). */}
               <Stack.Screen
                 name="city"

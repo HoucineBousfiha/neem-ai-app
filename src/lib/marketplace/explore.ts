@@ -85,14 +85,43 @@ export const filterCount = (explore: ExploreState) =>
   (explore.sort !== "relevance" ? 1 : 0) +
   (explore.allCities ? 1 : 0);
 
-/** Opens Explore from elsewhere (Home) with a fresh search: a category, a brand, or the cursor in the field. */
-export function openExplore(start: { category?: string; brand?: string; focus?: boolean } = {}) {
+/** Opens Explore from elsewhere (Home) with a fresh search: a category, a brand, a sort, or the cursor in the field. */
+export function openExplore(start: { category?: string; brand?: string; sort?: SearchSort; focus?: boolean } = {}) {
   set({
     ...INITIAL,
+    sort: start.sort ?? "relevance",
     filters: { ...NO_FILTERS, category: start.category ?? null, brands: start.brand ? [start.brand] : [] },
     focus: start.focus ? state.focus + 1 : state.focus,
   });
   router.navigate("/explore");
+}
+
+/** The price ceilings offered as quick choices, in centimes (100, 200, 300 and 500 MAD). */
+export const PRICE_CEILINGS = [10_000, 20_000, 30_000, 50_000] as const;
+
+// Brand and shop names by slug, as results bring them, so a chosen brand keeps its name on its chip
+// even when the current results no longer list it.
+const names = new Map<string, string>();
+export const nameFor = (slug: string) => names.get(slug) ?? slug;
+function rememberNames(facets: SearchFacets) {
+  for (const entry of [...facets.brands, ...facets.shops]) names.set(entry.slug, entry.name);
+}
+
+/**
+ * A search from a link (`neemaiapp://explore?q=serum&category=serums&sort=newest`, from the website or
+ * a notification): starts a fresh search with what the link names, sent as if the buyer pressed Search.
+ */
+export function applyExploreLink(link: { q?: string; category?: string; brand?: string; concern?: string; sort?: string }) {
+  const sort = (["relevance", "price_asc", "price_desc", "newest"] as const).find((value) => value === link.sort) ?? "relevance";
+  const text = (link.q ?? "").slice(0, 120);
+  set({
+    ...INITIAL,
+    text,
+    submitted: text.trim() !== "",
+    sort,
+    filters: { ...NO_FILTERS, category: link.category ?? null, brands: link.brand ? [link.brand] : [], concerns: link.concern ? [link.concern] : [] },
+    focus: state.focus,
+  });
 }
 
 const TYPING_DELAY_MS = 300;
@@ -129,6 +158,12 @@ export function useSearchResults(explore: ExploreState, city: string): { state: 
   const typed = explore.submitted || explore.text === "" ? explore.text : paused;
 
   const { state: current, refresh } = useCatalog<SearchResults>(searchPath(explore, typed, city));
+  const ready = current.status === "ready" ? current.data : null;
+  useEffect(() => {
+    if (!ready) return;
+    rememberNames(ready.facets);
+    if (ready.understood?.brand) names.set(ready.understood.brand.slug, ready.understood.brand.name);
+  }, [ready]);
   // The last answer shown (React's "store information from previous renders" pattern).
   const [last, setLast] = useState<SearchResults | null>(null);
   if (current.status === "ready" && current.data !== last) setLast(current.data);
