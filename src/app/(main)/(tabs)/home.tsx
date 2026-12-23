@@ -37,6 +37,8 @@ import { useInbox } from "@/lib/notifications/inbox";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
 import { remoteImages } from "@/lib/remote-images";
+import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
+import { useRecentCards } from "@/lib/marketplace/recent";
 import { useRequireAccount } from "@/lib/require-account";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { displayFirstName } from "@/lib/user-name";
@@ -59,8 +61,8 @@ const partOfDay = (hour: number) => (hour < 12 ? "morning" : hour < 18 ? "aftern
  * simulation, brands and new arrivals. Open to guests.
  *
  * The product, shop and brand sections come from GET /api/marketplace/home for the delivery city
- * (demo rows until shops list: npm run db:seed:demo-catalog). Favourites and "Add" are local for now
- * (Favorites and Cart, P1).
+ * (demo rows until shops list: npm run db:seed:demo-catalog). Recently viewed comes from the device
+ * (and the account, signed in); hearts are the account's favorites.
  */
 export default function Home() {
   const { t, i18n } = useTranslation();
@@ -118,7 +120,9 @@ export default function Home() {
   const measureSearch = () => {
     searchBottom.set(searchAt.current.group + searchAt.current.field);
   };
-  const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
+  const favourites = useFavorites();
+  const favourite = useToggleFavorite();
+  const recent = useRecentCards(city, isSignedIn === true);
   const cardCart = useCardCart();
   // Closing the Neem Plus banner is remembered: it doesn't come back on the next launch.
   const [plusHidden, setPlusHidden] = useState(() => readPreferences().plusBannerHidden === true);
@@ -143,14 +147,6 @@ export default function Home() {
   const tileWidth = (viewport.width - GUTTER * 2 - 10 * 3) / 4;
   const shopCard = Math.round(viewport.width * 0.62);
 
-  const toggle = (set: ReadonlySet<string>, id: string) => {
-    const next = new Set(set);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  };
-  // Favourites need an account (PLAN.md 7.2); the cart doesn't.
-  const favourite = (id: string) => requireAccount(() => setFavourites((current) => toggle(current, id)));
   const card = (product: ListingCard, width: number) => (
     <ProductCard
       key={product.slug}
@@ -287,6 +283,13 @@ export default function Home() {
               <SectionTitle title={t("market.home.popular")} action={t("market.home.seeAll")} onAction={() => router.navigate("/explore")} />
               <Rail snap={railCard + GAP}>{listings ? listings.popular.map((product) => card(product, railCard)) : cardSkeletons(railCard, 3)}</Rail>
             </Animated.View>
+          )}
+
+          {recent.length > 0 && (
+            <View className="mt-7">
+              <SectionTitle title={t("market.home.recent")} />
+              <Rail snap={railCard + GAP}>{recent.map((product) => card(product, railCard))}</Rail>
+            </View>
           )}
 
           {listings && listings.shops.length > 0 && (
@@ -669,7 +672,7 @@ function FeedNotice({ title, body, action, onAction }: { title: string; body?: s
   );
 }
 
-function SectionTitle({ title, subtitle, action, onAction }: { title: string; subtitle?: string; action: string; onAction: () => void }) {
+function SectionTitle({ title, subtitle, action, onAction }: { title: string; subtitle?: string; action?: string; onAction?: () => void }) {
   const colors = useThemeColors();
   return (
     <View className="flex-row items-center justify-between gap-3 px-4">
@@ -683,6 +686,7 @@ function SectionTitle({ title, subtitle, action, onAction }: { title: string; su
           </Text>
         ) : null}
       </View>
+      {action && onAction ? (
       <Pressable accessibilityRole="button" accessibilityLabel={action} hitSlop={10} onPress={onAction}>
         {({ pressed }) => (
           <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
@@ -696,6 +700,7 @@ function SectionTitle({ title, subtitle, action, onAction }: { title: string; su
           </View>
         )}
       </Pressable>
+      ) : null}
     </View>
   );
 }

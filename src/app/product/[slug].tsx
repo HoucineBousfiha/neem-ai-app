@@ -28,7 +28,8 @@ import { type ProductDetail, type ProductOffer, productHref, shopInitials, usePr
 import { addToCart as addOfferToCart, useCardCart } from "@/lib/marketplace/cart";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
-import { useRequireAccount } from "@/lib/require-account";
+import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
+import { noteViewed } from "@/lib/marketplace/recent";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { isSkinConcern } from "@/lib/skin-concerns";
 import { formatMad, isMarketLocale, type MarketLocale, pickLocalized } from "@/shared/marketplace";
@@ -119,7 +120,6 @@ function ProductView({
   const viewport = useWindowDimensions();
   const motion = useMotion();
   const meta = useMarketplaceMeta();
-  const requireAccount = useRequireAccount();
   const startSimulation = useStartSimulation();
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const cityNames = meta.status === "ready" ? meta.meta.cities.find((entry) => entry.id === city)?.names : undefined;
@@ -148,9 +148,13 @@ function ProductView({
     chosenPrice?.compareAtPrice && chosenPrice.compareAtPrice > chosenPrice.price
       ? Math.round((1 - chosenPrice.price / chosenPrice.compareAtPrice) * 100)
       : 0;
-  // Favourites and the cart arrive with their own P1 items: local for now, as on Home.
-  const [favourite, setFavourite] = useState(false);
-  const [relatedFavourites, setRelatedFavourites] = useState<ReadonlySet<string>>(new Set());
+  const favourites = useFavorites();
+  const toggleFavourite = useToggleFavorite();
+  const favourite = favourites.has(product.slug);
+  // Opening a product page puts it first in the recently viewed (Home).
+  useEffect(() => {
+    noteViewed(product.slug);
+  }, [product.slug]);
   // "Added" is a moment, not a state: the button says so, then is ready for another.
   const [added, setAdded] = useState(false);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -467,19 +471,10 @@ function ProductView({
                   key={card.slug}
                   product={card}
                   width={relatedWidth}
-                  favourite={relatedFavourites.has(card.slug)}
+                  favourite={favourites.has(card.slug)}
                   added={cardCart.inCart(card.offerVariantId)}
                   onOpen={() => router.push(productHref(card.slug))}
-                  onFavourite={() =>
-                    requireAccount(() =>
-                      setRelatedFavourites((current) => {
-                        const next = new Set(current);
-                        if (next.has(card.slug)) next.delete(card.slug);
-                        else next.add(card.slug);
-                        return next;
-                      }),
-                    )
-                  }
+                  onFavourite={() => toggleFavourite(card.slug)}
                   onSimulate={startSimulation}
                   onAdd={() => cardCart.add(card.offerVariantId)}
                 />
@@ -499,7 +494,7 @@ function ProductView({
             label={favourite ? t("market.product.unfavourite") : t("market.product.favourite")}
             selected={favourite}
             size={44}
-            onPress={() => requireAccount(() => setFavourite((on) => !on))}
+            onPress={() => toggleFavourite(product.slug)}
           />
         }
       />

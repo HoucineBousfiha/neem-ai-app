@@ -27,6 +27,7 @@ import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
 import { useCartSync } from "@/lib/marketplace/cart";
+import { useFavoritesSync } from "@/lib/marketplace/favorites";
 import { readPreferences } from "@/lib/preferences";
 import { usePendingAccountAction } from "@/lib/require-account";
 import { markStarted, useStarted } from "@/lib/started";
@@ -181,6 +182,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   usePendingAccountAction();
   // The cart joins the account once it's ready, and is saved to it as it changes.
   useCartSync(isSignedIn && accountReady && userId ? userId : null, isLoaded && !isSignedIn);
+  // The account's favorites, read once it's ready; forgotten (with the recently viewed) at sign-out.
+  useFavoritesSync(isSignedIn && accountReady && userId ? userId : null, isLoaded && !isSignedIn);
   // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
   useReminderNotifications(api, !!isSignedIn && accountReady && !forgetting);
   // Accounts whose email earned the free credit simulate through the free simulation's guided flow
@@ -215,6 +218,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="shop/[slug]" />
               <Stack.Screen name="checkout" />
               {/* Placed: nothing to swipe back to. */}
+              <Stack.Screen name="favorites" />
               <Stack.Screen name="orders/index" />
               <Stack.Screen name="orders/[ref]" />
               <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />

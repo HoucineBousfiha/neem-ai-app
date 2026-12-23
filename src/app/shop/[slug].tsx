@@ -21,7 +21,7 @@ import { productHref, shopInitials, type ShopDetail, useShop } from "@/lib/marke
 import { useCardCart } from "@/lib/marketplace/cart";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
-import { useRequireAccount } from "@/lib/require-account";
+import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, telUrl, whatsappUrl } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -101,7 +101,6 @@ function ShopView({
   const viewport = useWindowDimensions();
   const motion = useMotion();
   const city = useMarketCity();
-  const requireAccount = useRequireAccount();
   const startSimulation = useStartSimulation();
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const count = (value: number) => new Intl.NumberFormat(locale === "ar" ? "ar-MA" : locale).format(value);
@@ -115,8 +114,8 @@ function ShopView({
   const heroHeight = insets.top + (shop.coverPath ? 170 : 124);
   const cardWidth = Math.floor((viewport.width - GUTTER * 2 - GAP) / 2);
 
-  // Favourites and the cart arrive with their own P1 items: local for now, as on Home.
-  const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
+  const favourites = useFavorites();
+  const toggleFavourite = useToggleFavorite();
   const cardCart = useCardCart();
   const [allCities, setAllCities] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
@@ -368,16 +367,7 @@ function ShopView({
                   favourite={favourites.has(card.slug)}
                   added={cardCart.inCart(card.offerVariantId)}
                   onOpen={() => router.push(productHref(card.slug))}
-                  onFavourite={() =>
-                    requireAccount(() =>
-                      setFavourites((current) => {
-                        const next = new Set(current);
-                        if (next.has(card.slug)) next.delete(card.slug);
-                        else next.add(card.slug);
-                        return next;
-                      }),
-                    )
-                  }
+                  onFavourite={() => toggleFavourite(card.slug)}
                   onSimulate={startSimulation}
                   onAdd={() => cardCart.add(card.offerVariantId)}
                 />
