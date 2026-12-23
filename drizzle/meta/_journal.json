@@ -218,6 +218,13 @@
       "when": 1797963137243,
       "tag": "0030_marketplace_foundations",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798043248467,
+      "tag": "0031_catalog_search",
+      "breakpoints": true
     }
   ]
 }

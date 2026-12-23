@@ -35,11 +35,11 @@ export const cityParam = (request: Request) => {
 };
 
 /** Shops whose offers can show: approved, listings not hidden by an admin, delivering to the city. */
-const sellingShop = (cityId: string | null) => sql`
+export const sellingShop = (cityId: string | null) => sql`
   s.status = 'approved' and s.listings_hidden_at is null
   ${cityId ? sql`and exists (select 1 from shop_delivery_zones z where z.shop_id = s.id and z.city_id = ${cityId})` : sql``}`;
 
-type CardRow = {
+export type CardRow = {
   offer_variant_id: string;
   category_id: string;
   slug: string;
@@ -86,7 +86,12 @@ export async function listingCards({ cityId, where, order, limit }: { cityId: st
     where p.status = 'published' ${where ? sql`and ${where}` : sql``}
     order by ${order}
     limit ${limit}`);
-  return rows.map((row) => ({
+  return rows.map(toListingCard);
+}
+
+/** A card from a row of the listing query (`listingCards`, search). */
+export function toListingCard(row: CardRow): ListingCard {
+  return {
     slug: row.slug,
     name: row.name,
     brand: row.brand,
@@ -99,7 +104,7 @@ export async function listingCards({ cityId, where, order, limit }: { cityId: st
     offerVariantId: row.offer_variant_id,
     shop: { slug: row.shop_slug, name: row.shop_name, verified: row.verified },
     shopCount: row.shop_count,
-  }));
+  };
 }
 
 export type ShopSummary = {

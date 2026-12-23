@@ -26,11 +26,13 @@ describe("money", () => {
   });
 
   it("formats prices per language", () => {
-    assert.equal(formatMad(14900), "149 MAD");
-    assert.equal(formatMad(14950), "149.50 MAD");
-    assert.equal(formatMad(14950, "fr"), "149,50 MAD");
-    assert.equal(formatMad(14900, "ar"), "149 درهم");
-    assert.equal(formatMad(125000), "1,250 MAD");
+    assert.equal(formatMad(14900), "149,00\u00A0MAD");
+    assert.equal(formatMad(14950), "149,50\u00A0MAD");
+    assert.equal(formatMad(14950, "fr"), "149,50\u00A0MAD");
+    assert.equal(formatMad(14900, "ar"), "149,00\u00A0درهم");
+    assert.equal(formatMad(125000), "1\u00A0250,00\u00A0MAD");
+    assert.equal(formatMad(123456789), "1\u00A0234\u00A0567,89\u00A0MAD");
+    assert.equal(formatMad(5), "0,05\u00A0MAD");
   });
 });
 

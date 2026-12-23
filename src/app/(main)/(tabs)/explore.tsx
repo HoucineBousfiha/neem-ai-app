@@ -7,6 +7,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 import { CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
 import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
+import { CartButton } from "@/components/market/cart-button";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useThemeColors } from "@/theme/colors";
@@ -31,7 +32,7 @@ export default function Explore() {
   const categories = meta.status === "ready" ? meta.meta.categories.filter((category) => !category.parentId) : [];
 
   return (
-    <TabScreen title={t("market.explore.title")} subtitle={t("market.explore.subtitle")} onRefresh={refreshMeta}>
+    <TabScreen title={t("market.explore.title")} subtitle={t("market.explore.subtitle")} onRefresh={refreshMeta} trailing={<CartButton />}>
       <Animated.View entering={motion.rise(100)} className="mt-6">
         <GlassSurface radius={24} className="flex-row items-center gap-3 px-5 py-4">
           <SymbolView name={{ ios: "storefront", android: "storefront" }} size={24} tintColor={colors.mark} />

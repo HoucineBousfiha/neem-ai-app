@@ -8,10 +8,12 @@ import Animated, { FadeIn, LinearTransition, type SharedValue, useAnimatedScroll
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { CartButton } from "@/components/market/cart-button";
 import { LocationPin } from "@/components/market/location-pin";
 import { ProductCard, ProductCardSkeleton } from "@/components/market/product-card";
 import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
+import { StickyActionBar } from "@/components/page/sticky-action-bar";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
@@ -133,6 +135,32 @@ function ShopView({
       ? meta.meta.categories.filter((entry) => shop.products.some((card) => card.categoryId === entry.id))
       : [];
   const shown = category ? shop.products.filter((card) => card.categoryId === category) : shop.products;
+  // Where Call / WhatsApp end in the scroll content: past that (under the top bar) they come back in
+  // the sticky bar at the bottom, so the shop stays one tap away while the visitor browses.
+  const hasContact = Boolean(shop.phone || shop.whatsapp);
+  const [headerY, setHeaderY] = useState<number>();
+  const [contactEnd, setContactEnd] = useState<number>();
+  const contactReveal = headerY !== undefined && contactEnd !== undefined ? headerY + contactEnd - insets.top - COLLAPSING_BAR_HEIGHT : undefined;
+  const contacts = (
+    <>
+      {shop.phone ? (
+        <ContactButton
+          icon={{ ios: "phone.fill", android: "call" }}
+          label={t("market.shopPage.call")}
+          a11y={t("market.shopPage.callShop", { shop: shop.name })}
+          onPress={() => Linking.openURL(telUrl(shop.phone!))}
+        />
+      ) : null}
+      {shop.whatsapp ? (
+        <ContactButton
+          icon={{ ios: "message.fill", android: "chat" }}
+          label={t("market.shopPage.whatsapp")}
+          a11y={t("market.shopPage.whatsappShop", { shop: shop.name })}
+          onPress={() => Linking.openURL(whatsappUrl(shop.whatsapp!))}
+        />
+      ) : null}
+    </>
+  );
   const pickCategory = (id: string | null) => {
     if (id === category) return;
     selectionHaptic();
@@ -141,7 +169,7 @@ function ShopView({
 
   return (
     <>
-      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} refreshControl={refreshControl} contentContainerStyle={{ paddingBottom: insets.bottom + 48 }} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} refreshControl={refreshControl} contentContainerStyle={{ paddingBottom: insets.bottom + (hasContact ? 120 : 48) }} showsVerticalScrollIndicator={false}>
         {children}
         {/* The cover, or the studio's soft forest light while the shop has none. */}
         <View
@@ -156,7 +184,12 @@ function ShopView({
           ) : null}
         </View>
 
-        <Animated.View entering={motion.rise(40)} className="px-5" style={{ marginTop: -AVATAR / 2 }}>
+        <Animated.View
+          entering={motion.rise(40)}
+          className="px-5"
+          style={{ marginTop: -AVATAR / 2 }}
+          onLayout={(event) => setHeaderY(event.nativeEvent.layout.y)}
+        >
           <View className="rounded-full p-1 self-start" style={{ backgroundColor: colors.canvas }}>
             {shop.logoPath ? (
               <Image
@@ -237,24 +270,9 @@ function ShopView({
           </View>
 
 
-          {shop.phone || shop.whatsapp ? (
-            <View className="mt-5 flex-row gap-2.5">
-              {shop.phone ? (
-                <ContactButton
-                  icon={{ ios: "phone.fill", android: "call" }}
-                  label={t("market.shopPage.call")}
-                  a11y={t("market.shopPage.callShop", { shop: shop.name })}
-                  onPress={() => Linking.openURL(telUrl(shop.phone!))}
-                />
-              ) : null}
-              {shop.whatsapp ? (
-                <ContactButton
-                  icon={{ ios: "message.fill", android: "chat" }}
-                  label={t("market.shopPage.whatsapp")}
-                  a11y={t("market.shopPage.whatsappShop", { shop: shop.name })}
-                  onPress={() => Linking.openURL(whatsappUrl(shop.whatsapp!))}
-                />
-              ) : null}
+          {hasContact ? (
+            <View className="mt-5 flex-row gap-2.5" onLayout={(event) => setContactEnd(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}>
+              {contacts}
             </View>
           ) : null}
         </Animated.View>
@@ -378,7 +396,13 @@ function ShopView({
         </View>
       </Animated.ScrollView>
 
-      <CollapsingBar scrollY={scrollY} reveal={heroHeight - insets.top - COLLAPSING_BAR_HEIGHT + AVATAR / 2} title={shop.name} />
+      {hasContact ? (
+        <StickyActionBar scrollY={scrollY} reveal={contactReveal}>
+          {contacts}
+        </StickyActionBar>
+      ) : null}
+
+      <CollapsingBar scrollY={scrollY} reveal={heroHeight - insets.top - COLLAPSING_BAR_HEIGHT + AVATAR / 2} title={shop.name} end={<CartButton />} />
     </>
   );
 }

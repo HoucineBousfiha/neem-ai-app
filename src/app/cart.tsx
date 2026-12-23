@@ -9,9 +9,9 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
 import { LocationPin } from "@/components/market/location-pin";
 import { TrustStrip } from "@/components/market/trust-strip";
+import { Subpage } from "@/components/menu/subpage";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
-import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
@@ -28,10 +28,12 @@ const SHOP_AVATAR = 34;
 const layout = LinearTransition.duration(240);
 
 /**
- * Cart (PLAN.md 7.2): open to guests. The cart is grouped by shop, since each shop delivers its own
- * order: every group shows its lines with a stepper, its delivery to the buyer's city (and how far it
- * is from free delivery), then the summary for the whole cart and Checkout. Quantities and removals
- * change at once; prices and stock are checked again on the server right after.
+ * Cart (PLAN.md 7.2): open to guests, a focused page of its own (out of the tab bar: reached from the
+ * cart button in the shopping pages' headers, back to where the shopper was). The cart is grouped by
+ * shop, since each shop delivers its own order: every group shows its lines with a stepper, its
+ * delivery to the buyer's city (and how far it is from free delivery), then the summary for the
+ * whole cart. The total and Checkout stay fixed at the bottom, however long the cart. Quantities and
+ * removals change at once; prices and stock are checked again on the server right after.
  */
 export default function Cart() {
   const { t, i18n } = useTranslation();
@@ -48,7 +50,13 @@ export default function Cart() {
       : undefined;
 
   return (
-    <TabScreen title={t("market.cart.title")} subtitle={subtitle} onRefresh={priced.status === "ready" ? priced.refresh : undefined}>
+    <Subpage
+      title={t("market.cart.title")}
+      subtitle={subtitle}
+      backLabel={t("market.product.back")}
+      onRefresh={priced.status === "ready" ? priced.refresh : undefined}
+      footer={priced.status === "ready" ? <CheckoutBar locale={locale} total={priced.cart.grandTotal} orderable={priced.cart.orderable} /> : undefined}
+    >
       {priced.status === "empty" ? (
         <Animated.View entering={motion.rise(100)} className="mt-8">
           <EmptyCart />
@@ -93,7 +101,32 @@ export default function Cart() {
           )}
         </View>
       )}
-    </TabScreen>
+    </Subpage>
+  );
+}
+
+/** Fixed under the cart: the total, then the forest Checkout (off until every line can be ordered). */
+function CheckoutBar({ locale, total, orderable }: { locale: MarketLocale; total: number; orderable: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <View className="flex-row items-center gap-4">
+      <View className="flex-1">
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted">
+          {t("market.cart.total")}
+        </Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} className="text-left font-sans-semibold text-[20px] text-heading">
+          {formatMad(total, locale)}
+        </Text>
+      </View>
+      <View className="flex-[1.2]">
+        <PrimaryButton
+          label={t("market.cart.checkout")}
+          icon={{ ios: "lock.fill", android: "lock" }}
+          disabled={!orderable}
+          onPress={() => router.push("/checkout" as Href)}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -483,14 +516,6 @@ function Summary({
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
         {orderable || pending ? t("market.cart.ordersNote") : t("market.cart.fixFirst")}
       </Text>
-      <View className="mt-4">
-        <PrimaryButton
-          label={t("market.cart.checkout")}
-          icon={{ ios: "lock.fill", android: "lock" }}
-          disabled={!orderable}
-          onPress={() => router.push("/checkout" as Href)}
-        />
-      </View>
     </GlassSurface>
   );
 }
