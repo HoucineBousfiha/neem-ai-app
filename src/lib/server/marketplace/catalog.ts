@@ -15,10 +15,13 @@ export type ListingCard = {
   brand: string;
   /** The category's icon name, drawn while the product has no photo. */
   icon: string | null;
+  categoryId: string;
   imagePath: string | null;
   simulatable: boolean;
   price: number;
   compareAtPrice: number | null;
+  /** The best offer's variant: what Add puts in the cart. */
+  offerVariantId: string;
   shop: { slug: string; name: string; verified: boolean };
   /** How many shops sell it (to the buyer's city, when given). */
   shopCount: number;
@@ -37,6 +40,8 @@ const sellingShop = (cityId: string | null) => sql`
   ${cityId ? sql`and exists (select 1 from shop_delivery_zones z where z.shop_id = s.id and z.city_id = ${cityId})` : sql``}`;
 
 type CardRow = {
+  offer_variant_id: string;
+  category_id: string;
   slug: string;
   name: string;
   brand: string;
@@ -58,7 +63,7 @@ type CardRow = {
 export async function listingCards({ cityId, where, order, limit }: { cityId: string | null; where?: SQL; order: SQL; limit: number }): Promise<ListingCard[]> {
   const { rows } = await db.execute<CardRow>(sql`
     with best as (
-      select distinct on (o.product_id) o.product_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified
+      select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified
       from offers o
       join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
       join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
@@ -71,7 +76,7 @@ export async function listingCards({ cityId, where, order, limit }: { cityId: st
       where o.status = 'live'
       group by o.product_id
     )
-    select p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable,
+    select best.offer_variant_id, c.id as category_id, p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable,
       best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count
     from catalog_products p
     join brands b on b.id = p.brand_id
@@ -86,10 +91,12 @@ export async function listingCards({ cityId, where, order, limit }: { cityId: st
     name: row.name,
     brand: row.brand,
     icon: row.icon,
+    categoryId: row.category_id,
     imagePath: row.images[0]?.path ?? null,
     simulatable: row.simulatable,
     price: row.price,
     compareAtPrice: row.compare_at_price !== null && row.compare_at_price > row.price ? row.compare_at_price : null,
+    offerVariantId: row.offer_variant_id,
     shop: { slug: row.shop_slug, name: row.shop_name, verified: row.verified },
     shopCount: row.shop_count,
   }));
@@ -168,7 +175,7 @@ export type ProductOffer = {
   };
   note: LocalizedText;
   /** Price and stock per variant of the product (only the variants this shop sells). */
-  variants: { variantId: string; price: number; compareAtPrice: number | null; inStock: boolean }[];
+  variants: { variantId: string; /** What a cart line points at. */ offerVariantId: string; price: number; compareAtPrice: number | null; inStock: boolean }[];
   /** Delivery to the buyer's city, for one unit of the cheapest variant; null without a city. */
   delivery: DeliveryQuote | null;
 };
@@ -226,7 +233,7 @@ export async function productDetail(slug: string, cityId: string | null): Promis
           city: sql<LocalizedText | null>`(select names from cities where cities.id = ${shops.cityId})`,
         },
         zone: { cityId: shopDeliveryZones.cityId, fee: shopDeliveryZones.fee, freeOver: shopDeliveryZones.freeOver, etaDays: shopDeliveryZones.etaDays },
-        variant: { variantId: offerVariants.variantId, price: offerVariants.price, compareAtPrice: offerVariants.compareAtPrice, stock: offerVariants.stock, reserved: offerVariants.reserved },
+        variant: { offerVariantId: offerVariants.id, variantId: offerVariants.variantId, price: offerVariants.price, compareAtPrice: offerVariants.compareAtPrice, stock: offerVariants.stock, reserved: offerVariants.reserved },
       })
       .from(offers)
       .innerJoin(shops, and(eq(shops.id, offers.shopId), eq(shops.status, "approved"), sql`${shops.listingsHiddenAt} is null`))
@@ -245,8 +252,8 @@ export async function productDetail(slug: string, cityId: string | null): Promis
       offer = { shop: { ...shop, verified: verifiedAt !== null }, note: row.note, variants: [], delivery: null };
       byOffer.set(row.offerId, offer);
     }
-    const { variantId, price, compareAtPrice, stock, reserved } = row.variant;
-    offer.variants.push({ variantId, price, compareAtPrice: compareAtPrice !== null && compareAtPrice > price ? compareAtPrice : null, inStock: stock > reserved });
+    const { offerVariantId, variantId, price, compareAtPrice, stock, reserved } = row.variant;
+    offer.variants.push({ variantId, offerVariantId, price, compareAtPrice: compareAtPrice !== null && compareAtPrice > price ? compareAtPrice : null, inStock: stock > reserved });
   }
   const lowest = (offer: ProductOffer) => Math.min(...offer.variants.map((variant) => variant.price));
   const list = [...byOffer.values()];
@@ -334,13 +341,13 @@ export async function shopDetail(slug: string): Promise<ShopDetail | null> {
       ? Promise.resolve({ rows: [] as CardRow[] })
       : db.execute<CardRow>(sql`
           with mine as (
-            select distinct on (o.product_id) o.product_id, ov.price, ov.compare_at_price
+            select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price
             from offers o
             join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
             where o.shop_id = ${shop.id} and o.status = 'live'
             order by o.product_id, ov.price asc
           )
-          select p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable, mine.price, mine.compare_at_price,
+          select mine.offer_variant_id, c.id as category_id, p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable, mine.price, mine.compare_at_price,
             (select count(distinct o2.shop_id)::int from offers o2 join shops s2 on s2.id = o2.shop_id and s2.status = 'approved' and s2.listings_hidden_at is null
               where o2.product_id = p.id and o2.status = 'live') as shop_count
           from catalog_products p
@@ -371,10 +378,12 @@ export async function shopDetail(slug: string): Promise<ShopDetail | null> {
       name: row.name,
       brand: row.brand,
       icon: row.icon,
+      categoryId: row.category_id,
       imagePath: row.images[0]?.path ?? null,
       simulatable: row.simulatable,
       price: row.price,
       compareAtPrice: row.compare_at_price !== null && row.compare_at_price > row.price ? row.compare_at_price : null,
+      offerVariantId: row.offer_variant_id,
       shop: { slug: shop.slug, name: shop.name, verified: shop.verified },
       shopCount: row.shop_count,
     })),

@@ -1465,6 +1465,13 @@ const fr: Translation = {
       products: "{{count}} produits",
     },
     shopPage: {
+      statNew: "Nouveau",
+      statTo: "à {{city}}",
+      statNoDelivery: "Pas de livraison",
+      etaOneShort: "Le lendemain",
+      etaManyShort: "{{count}} jours",
+      changeCity: "Changer de ville",
+      all: "Tout",
       reviewsOne: "1 avis",
       reviewsMany: "{{count}} avis",
       noReviews: "Pas encore d’avis",

@@ -1,10 +1,10 @@
 import { Image } from "@/components/app-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { type Href, router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { type SharedValue, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, LinearTransition, type SharedValue, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
@@ -15,9 +15,11 @@ import { PageBackdrop } from "@/components/page/page-backdrop";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { productHref, shopInitials, type ShopDetail, useShop } from "@/lib/marketplace/catalog";
 import { useMarketCity } from "@/lib/marketplace/city";
+import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useRequireAccount } from "@/lib/require-account";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, telUrl, whatsappUrl } from "@/shared/marketplace";
@@ -108,18 +110,33 @@ function ShopView({
     pull.set(Math.max(0, -event.contentOffset.y));
     scrollY.set(event.contentOffset.y);
   });
-  const heroHeight = insets.top + 150;
+  // A cover deserves room; without one the band only frames the logo.
+  const heroHeight = insets.top + (shop.coverPath ? 170 : 124);
   const cardWidth = Math.floor((viewport.width - GUTTER * 2 - GAP) / 2);
 
   // Favourites and the cart arrive with their own P1 items: local for now, as on Home.
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
   const [allCities, setAllCities] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
+  const meta = useMarketplaceMeta();
 
   const bio = pickLocalized(shop.bio, locale);
   const rating = shop.ratingAvg !== null ? (shop.ratingAvg / 100).toFixed(1) : null;
   const here = shop.zones.find((zone) => zone.cityId === city);
-  const buyerCity = here ? pickLocalized(here.names, locale) : "";
+  const cityNames = here?.names ?? (meta.status === "ready" ? meta.meta.cities.find((entry) => entry.id === city)?.names : undefined);
+  const buyerCity = cityNames ? pickLocalized(cityNames, locale) : "";
   const eta = (days: number | null) => (days ? (days <= 1 ? t("market.product.etaOne") : t("market.product.etaMany", { count: days })) : null);
+  // The categories it sells in, in the marketplace's order, for the filter chips (only when there are several).
+  const categories =
+    meta.status === "ready"
+      ? meta.meta.categories.filter((entry) => shop.products.some((card) => card.categoryId === entry.id))
+      : [];
+  const shown = category ? shop.products.filter((card) => card.categoryId === category) : shop.products;
+  const pickCategory = (id: string | null) => {
+    if (id === category) return;
+    selectionHaptic();
+    setCategory(id);
+  };
 
   return (
     <>
@@ -169,34 +186,55 @@ function ShopView({
               </View>
             ) : null}
           </View>
-          <View className="mt-1.5 flex-row flex-wrap items-center gap-x-3 gap-y-1">
-            <View className="flex-row items-center gap-1">
-              <SymbolView name={{ ios: "star.fill", android: "star" }} size={13} tintColor={rating ? colors.plusHoney : colors.foregroundSubtle} />
+          {shop.city ? (
+            <View className="mt-1 flex-row items-center gap-1">
+              <LocationPin size={14} color={colors.foregroundMuted} />
               <Text maxFontSizeMultiplier={1.2} className="font-sans text-[14px] text-foreground-muted">
-                {rating ? (
-                  <>
-                    <Text className="font-sans-semibold text-heading">{rating}</Text>
-                    {` · ${shop.ratingCount === 1 ? t("market.shopPage.reviewsOne") : t("market.shopPage.reviewsMany", { count: count(shop.ratingCount) })}`}
-                  </>
-                ) : (
-                  t("market.shopPage.noReviews")
-                )}
+                {pickLocalized(shop.city, locale)}
               </Text>
             </View>
-            {shop.city ? (
-              <View className="flex-row items-center gap-1">
-                <LocationPin size={14} color={colors.foregroundMuted} />
-                <Text maxFontSizeMultiplier={1.2} className="font-sans text-[14px] text-foreground-muted">
-                  {pickLocalized(shop.city, locale)}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+          ) : null}
+
           {bio ? (
-            <Text maxFontSizeMultiplier={1.3} className="mt-3 text-left font-sans text-[15px] leading-[22px] text-foreground">
+            <Text maxFontSizeMultiplier={1.3} className="mt-2.5 text-left font-sans text-[15px] leading-[22px] text-foreground">
               {bio}
             </Text>
           ) : null}
+
+          {/* What a buyer weighs before trusting a shop, at a glance: rating, range, delivery to them. */}
+          <View className={`mt-4 flex-row items-stretch rounded-[20px] py-3 ${GLASS_LITE}`}>
+            <Stat
+              value={rating ?? t("market.shopPage.statNew")}
+              icon={rating ? { ios: "star.fill", android: "star" } : undefined}
+              iconColor={colors.plusHoney}
+              label={
+                rating
+                  ? shop.ratingCount === 1
+                    ? t("market.shopPage.reviewsOne")
+                    : t("market.shopPage.reviewsMany", { count: count(shop.ratingCount) })
+                  : t("market.shopPage.noReviews")
+              }
+            />
+            <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+            <Stat value={count(shop.products.length)} label={t("market.shopPage.products")} />
+            <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+            <Stat
+              value={
+                here
+                  ? here.etaDays
+                    ? here.etaDays <= 1
+                      ? t("market.shopPage.etaOneShort")
+                      : t("market.shopPage.etaManyShort", { count: here.etaDays })
+                    : here.fee === 0
+                      ? t("market.product.deliveryFreeShort")
+                      : formatMad(here.fee, locale)
+                  : t("market.shopPage.statNoDelivery")
+              }
+              muted={!here}
+              label={t("market.shopPage.statTo", { city: buyerCity })}
+            />
+          </View>
+
 
           {shop.phone || shop.whatsapp ? (
             <View className="mt-5 flex-row gap-2.5">
@@ -231,6 +269,23 @@ function ShopView({
                     : t("market.product.deliveryFee", { city: buyerCity, fee: formatMad(here.fee, locale) })}
                   {eta(here.etaDays) ? ` · ${eta(here.etaDays)}` : ""}
                 </Text>
+              ) : null}
+              {!here ? (
+                <View className="gap-1">
+                  <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[14px] leading-[20px] text-foreground">
+                    {t("market.product.noDelivery", { city: buyerCity })}
+                  </Text>
+                  <Pressable accessibilityRole="button" hitSlop={6} onPress={() => router.push("/city" as Href)} className="self-start">
+                    {({ pressed }) => (
+                      <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
+                        <LocationPin size={13} color={colors.mark} />
+                        <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[13px] text-mark">
+                          {t("market.shopPage.changeCity")}
+                        </Text>
+                      </View>
+                    )}
+                  </Pressable>
+                </View>
               ) : null}
               {here && here.freeOver !== null && here.fee > 0 ? (
                 <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[13px] leading-[19px] text-foreground-muted">
@@ -280,17 +335,31 @@ function ShopView({
         <View className="mt-8 px-5">
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[21px] leading-[27px] text-heading">
             {t("market.shopPage.products")}
-            {shop.products.length > 0 ? <Text className="font-sans text-[15px] text-foreground-muted">{`  ${count(shop.products.length)}`}</Text> : null}
           </Text>
+          {categories.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              directionalLockEnabled
+              alwaysBounceVertical={false}
+              className="-mx-5 mt-3"
+              contentContainerClassName="gap-2 px-5"
+            >
+              <FilterChip label={t("market.shopPage.all")} active={category === null} onPress={() => pickCategory(null)} />
+              {categories.map((entry) => (
+                <FilterChip key={entry.id} label={pickLocalized(entry.names, locale)} active={category === entry.id} onPress={() => pickCategory(entry.id)} />
+              ))}
+            </ScrollView>
+          )}
           {shop.products.length === 0 ? (
             <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
               {t("market.shopPage.noProducts")}
             </Text>
           ) : (
             <View className="mt-3 flex-row flex-wrap" style={{ gap: GAP }}>
-              {shop.products.map((card) => (
+              {shown.map((card) => (
+                <Animated.View key={card.slug} layout={LinearTransition.duration(240)} entering={FadeIn.duration(200)}>
                 <ProductCard
-                  key={card.slug}
                   product={card}
                   width={cardWidth}
                   hideShop
@@ -310,6 +379,7 @@ function ShopView({
                   onSimulate={startSimulation}
                   onAdd={() => router.push(productHref(card.slug))}
                 />
+                </Animated.View>
               ))}
             </View>
           )}
@@ -318,6 +388,37 @@ function ShopView({
 
       <CollapsingBar scrollY={scrollY} reveal={heroHeight - insets.top - COLLAPSING_BAR_HEIGHT + AVATAR / 2} title={shop.name} />
     </>
+  );
+}
+
+/** One figure in the stats row: a value (with an optional icon) over what it counts. */
+function Stat({ value, label, icon, iconColor, muted = false }: { value: string; label: string; icon?: SymbolViewProps["name"]; iconColor?: string; muted?: boolean }) {
+  return (
+    <View accessible accessibilityLabel={`${value}, ${label}`} className="flex-1 items-center justify-center gap-0.5 px-2">
+      <View className="flex-row items-center gap-1">
+        {icon ? <SymbolView name={icon} size={13} tintColor={iconColor} /> : null}
+        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} className={`font-sans-semibold text-[17px] ${muted ? "text-foreground-muted" : "text-heading"}`}>
+          {value}
+        </Text>
+      </View>
+      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} className="text-center font-sans text-[12px] text-foreground-muted">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** A category filter over the shop's products. */
+function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected: active }} onPress={onPress}>
+      <View className={`h-9 justify-center rounded-full px-4 ${active ? "" : GLASS_LITE}`} style={active ? { backgroundColor: colors.brand } : undefined}>
+        <Text maxFontSizeMultiplier={1.2} className={`font-sans-medium text-[14px] ${active ? "text-on-brand" : "text-heading"}`}>
+          {label}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
 
