@@ -18,6 +18,7 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { productHref, shopInitials, type ShopDetail, useShop } from "@/lib/marketplace/catalog";
+import { useCardCart } from "@/lib/marketplace/cart";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useRequireAccount } from "@/lib/require-account";
@@ -116,6 +117,7 @@ function ShopView({
 
   // Favourites and the cart arrive with their own P1 items: local for now, as on Home.
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
+  const cardCart = useCardCart();
   const [allCities, setAllCities] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
   const meta = useMarketplaceMeta();
@@ -364,7 +366,7 @@ function ShopView({
                   width={cardWidth}
                   hideShop
                   favourite={favourites.has(card.slug)}
-                  added={false}
+                  added={cardCart.inCart(card.offerVariantId)}
                   onOpen={() => router.push(productHref(card.slug))}
                   onFavourite={() =>
                     requireAccount(() =>
@@ -377,7 +379,7 @@ function ShopView({
                     )
                   }
                   onSimulate={startSimulation}
-                  onAdd={() => router.push(productHref(card.slug))}
+                  onAdd={() => cardCart.add(card.offerVariantId)}
                 />
                 </Animated.View>
               ))}

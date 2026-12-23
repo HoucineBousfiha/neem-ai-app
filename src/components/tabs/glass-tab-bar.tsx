@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { useCartCount } from "@/lib/marketplace/cart";
 import { useThemeColors } from "@/theme/colors";
 
 import { ANDROID_BAR_HEIGHT, ANDROID_BAR_OFFSET } from "./tab-bar-space";
@@ -45,6 +46,7 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
+  const cartCount = useCartCount();
   const focusedName = state.routes[state.index]?.name;
   const go = (name: string, key: string) => {
     const event = navigation.emit({ type: "tabPress", target: key, canPreventDefault: true });
@@ -70,7 +72,19 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
             >
               {({ pressed }) => (
                 <View className="items-center" style={{ opacity: pressed ? 0.6 : 1 }}>
-                  <SymbolView name={focused ? tab.icon.selected : tab.icon.default} size={21} weight={focused ? "semibold" : "regular"} tintColor={tint} />
+                  <View>
+                    <SymbolView name={focused ? tab.icon.selected : tab.icon.default} size={21} weight={focused ? "semibold" : "regular"} tintColor={tint} />
+                    {route.name === "cart" && cartCount > 0 && (
+                      <View
+                        className="absolute h-[16px] min-w-[16px] items-center justify-center rounded-full px-1"
+                        style={{ top: -5, end: -9, backgroundColor: colors.danger }}
+                      >
+                        <Text maxFontSizeMultiplier={1} className="font-sans-semibold text-[10px] leading-[12px] text-white">
+                          {cartCount > 99 ? "99+" : cartCount}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="mt-0.5 font-sans-medium text-[11px]" style={{ color: tint }}>
                     {t(tab.label)}
                   </Text>

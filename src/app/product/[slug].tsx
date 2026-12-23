@@ -25,6 +25,7 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic, successHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { type ProductDetail, type ProductOffer, productHref, shopInitials, useProduct } from "@/lib/marketplace/catalog";
+import { addToCart as addOfferToCart, useCardCart } from "@/lib/marketplace/cart";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useRequireAccount } from "@/lib/require-account";
@@ -156,7 +157,10 @@ function ProductView({
   useEffect(() => () => {
     if (addedTimer.current) clearTimeout(addedTimer.current);
   }, []);
+  const cardCart = useCardCart();
   const addToCart = () => {
+    if (!chosenPrice) return;
+    addOfferToCart(chosenPrice.offerVariantId);
     successHaptic();
     setAdded(true);
     if (addedTimer.current) clearTimeout(addedTimer.current);
@@ -464,7 +468,7 @@ function ProductView({
                   product={card}
                   width={relatedWidth}
                   favourite={relatedFavourites.has(card.slug)}
-                  added={false}
+                  added={cardCart.inCart(card.offerVariantId)}
                   onOpen={() => router.push(productHref(card.slug))}
                   onFavourite={() =>
                     requireAccount(() =>
@@ -477,7 +481,7 @@ function ProductView({
                     )
                   }
                   onSimulate={startSimulation}
-                  onAdd={() => router.push(productHref(card.slug))}
+                  onAdd={() => cardCart.add(card.offerVariantId)}
                 />
               ))}
             </ScrollView>
@@ -526,7 +530,7 @@ function ProductView({
             <PrimaryButton
               label={added ? t("market.product.added") : t("market.product.addToCart")}
               icon={added ? { ios: "checkmark", android: "check" } : { ios: "cart.badge.plus", android: "add_shopping_cart" }}
-              disabled={!chosen}
+              disabled={!chosenPrice}
               onPress={addToCart}
             />
           </View>

@@ -26,6 +26,7 @@ import { useApi } from "@/lib/api";
 import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
+import { useCartSync } from "@/lib/marketplace/cart";
 import { readPreferences } from "@/lib/preferences";
 import { usePendingAccountAction } from "@/lib/require-account";
 import { markStarted, useStarted } from "@/lib/started";
@@ -178,6 +179,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const appOpen = !!isSignedIn && accountReady;
   // An action that sent a guest to sign in (Simulate, Neem Plus) goes on once the account is ready.
   usePendingAccountAction();
+  // The cart joins the account once it's ready, and is saved to it as it changes.
+  useCartSync(isSignedIn && accountReady && userId ? userId : null, isLoaded && !isSignedIn);
   // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
   useReminderNotifications(api, !!isSignedIn && accountReady && !forgetting);
   // Accounts whose email earned the free credit simulate through the free simulation's guided flow
@@ -210,6 +213,9 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               {/* A product page, from any card (open to guests too). */}
               <Stack.Screen name="product/[slug]" />
               <Stack.Screen name="shop/[slug]" />
+              <Stack.Screen name="checkout" />
+              {/* Placed: nothing to swipe back to. */}
+              <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
               {/* Home's city chip: a native sheet (grabber, swipe down to close). */}
               <Stack.Screen
                 name="city"

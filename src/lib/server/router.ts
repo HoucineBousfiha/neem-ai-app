@@ -18,10 +18,13 @@ import * as assistantConversations from "./routes/assistant/conversations";
 import * as assistantConversationsId from "./routes/assistant/conversations/[id]";
 import * as assistantMessages from "./routes/assistant/messages";
 import * as billingSync from "./routes/billing/sync";
+import * as cart from "./routes/cart";
+import * as checkout from "./routes/checkout";
 import * as events from "./routes/events";
 import * as faceModels from "./routes/face-models";
 import * as health from "./routes/health";
 import * as inngest from "./routes/inngest";
+import * as marketplaceCart from "./routes/marketplace/cart";
 import * as marketplaceHome from "./routes/marketplace/home";
 import * as marketplaceMeta from "./routes/marketplace/meta";
 import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
@@ -74,10 +77,13 @@ export const routes: RouteTable<RouteModule> = [
   ["assistant/conversations/:id", assistantConversationsId],
   ["assistant/messages", assistantMessages],
   ["billing/sync", billingSync],
+  ["cart", cart],
+  ["checkout", checkout],
   ["events", events],
   ["face-models", faceModels],
   ["health", health],
   ["inngest", inngest],
+  ["marketplace/cart", marketplaceCart],
   ["marketplace/home", marketplaceHome],
   ["marketplace/meta", marketplaceMeta],
   ["marketplace/products/:slug", marketplaceProductsSlug],

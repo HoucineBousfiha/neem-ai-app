@@ -30,6 +30,7 @@ import { useSplashDone } from "@/components/splash/animated-splash";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { useAccount } from "@/lib/account";
 import { type ListingCard, productHref, shopHref, shopInitials, useHomeFeed } from "@/lib/marketplace/catalog";
+import { useCardCart } from "@/lib/marketplace/cart";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useInbox } from "@/lib/notifications/inbox";
@@ -118,7 +119,7 @@ export default function Home() {
     searchBottom.set(searchAt.current.group + searchAt.current.field);
   };
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set());
-  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
+  const cardCart = useCardCart();
   // Closing the Neem Plus banner is remembered: it doesn't come back on the next launch.
   const [plusHidden, setPlusHidden] = useState(() => readPreferences().plusBannerHidden === true);
   const hidePlus = () => {
@@ -150,18 +151,17 @@ export default function Home() {
   };
   // Favourites need an account (PLAN.md 7.2); the cart doesn't.
   const favourite = (id: string) => requireAccount(() => setFavourites((current) => toggle(current, id)));
-  const add = (id: string) => setAdded((current) => toggle(current, id));
   const card = (product: ListingCard, width: number) => (
     <ProductCard
       key={product.slug}
       product={product}
       width={width}
       favourite={favourites.has(product.slug)}
-      added={added.has(product.slug)}
+      added={cardCart.inCart(product.offerVariantId)}
       onOpen={() => router.push(productHref(product.slug))}
       onFavourite={() => favourite(product.slug)}
       onSimulate={startSimulation}
-      onAdd={() => add(product.slug)}
+      onAdd={() => cardCart.add(product.offerVariantId)}
     />
   );
   // While the listings load: card-shaped skeletons where the cards will be.
