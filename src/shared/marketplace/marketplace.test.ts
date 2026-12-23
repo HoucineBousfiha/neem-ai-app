@@ -10,6 +10,7 @@ import { formatMad, fromMad, isCentimes } from "./money.ts";
 import { buyerCanCancel, checkMove, confirmationExpired, holdsReservation, nextStatuses } from "./order-status.ts";
 import { formatMoroccanPhone, normalizeMoroccanPhone, whatsappUrl } from "./phone.ts";
 import { canOpenDispute, canRequestReturn, refundOwed } from "./returns.ts";
+import { checkShopForm, normalizeInstagram, type ShopForm, statusAfterSave } from "./shop-form.ts";
 import { slugify, slugWithSuffix } from "./slug.ts";
 
 const HOUR = 3_600_000;
@@ -250,5 +251,62 @@ describe("localized text and slugs", () => {
     assert.equal(slugify("صيدلية النور"), "");
     assert.equal(slugWithSuffix("", "a1b2c3"), "a1b2c3");
     assert.equal(slugWithSuffix("skinlab", "a1b2"), "skinlab-a1b2");
+  });
+});
+
+describe("shop form", () => {
+  const cities = new Set(["casablanca", "rabat"]);
+  const form: ShopForm = {
+    name: "  SkinLab   Beauty ",
+    cityId: "casablanca",
+    phone: "06 12 34 56 78",
+    whatsapp: null,
+    instagram: "https://www.instagram.com/SkinLab.ma/",
+    bio: "",
+    zones: [
+      { cityId: "casablanca", fee: 2_000, freeOver: 30_000, etaDays: 2 },
+      { cityId: "rabat", fee: 3_500, freeOver: null, etaDays: null },
+    ],
+    returnPolicyAccepted: true,
+  };
+
+  it("cleans a valid shop", () => {
+    const { problems, clean } = checkShopForm(form, cities);
+    assert.deepEqual(problems, {});
+    assert.equal(clean?.name, "SkinLab Beauty");
+    assert.equal(clean?.phone, "+212612345678");
+    assert.equal(clean?.whatsapp, "+212612345678");
+    assert.equal(clean?.instagram, "skinlab.ma");
+  });
+
+  it("names every field to fix", () => {
+    const { problems, clean } = checkShopForm(
+      { ...form, name: "A", cityId: "paris", phone: "123", whatsapp: "999", instagram: "not a handle!", zones: [], returnPolicyAccepted: false },
+      cities,
+    );
+    assert.equal(clean, null);
+    assert.deepEqual(Object.keys(problems).sort(), ["city", "instagram", "name", "phone", "returnPolicy", "whatsapp", "zones"]);
+  });
+
+  it("refuses repeated cities and odd fees", () => {
+    const twice = { cityId: "rabat", fee: 1_000, freeOver: null, etaDays: null };
+    assert.equal(checkShopForm({ ...form, zones: [twice, twice] }, cities).problems.zones, "city");
+    assert.equal(checkShopForm({ ...form, zones: [{ ...twice, fee: 60_000 }] }, cities).problems.zones, "fee");
+    assert.equal(checkShopForm({ ...form, zones: [{ ...twice, etaDays: 30 }] }, cities).problems.zones, "fee");
+    assert.equal(checkShopForm({ ...form, zones: [{ ...twice, fee: 0 }] }, cities).clean?.zones[0]?.fee, 0);
+  });
+
+  it("reads Instagram handles", () => {
+    assert.equal(normalizeInstagram("@neem.skin"), "neem.skin");
+    assert.equal(normalizeInstagram(" "), null);
+    assert.equal(normalizeInstagram("two words"), undefined);
+  });
+
+  it("sends new and rejected shops to review, keeps approval", () => {
+    assert.equal(statusAfterSave(null), "pending");
+    assert.equal(statusAfterSave("rejected"), "pending");
+    assert.equal(statusAfterSave("approved"), "approved");
+    assert.equal(statusAfterSave("pending"), "pending");
+    assert.equal(statusAfterSave("suspended"), null);
   });
 });

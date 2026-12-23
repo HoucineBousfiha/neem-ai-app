@@ -21,6 +21,7 @@ import { ErrorState } from "@/components/states/error-state";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
+import { useMyShop } from "@/lib/marketplace/my-shop";
 import { useRequireAccount } from "@/lib/require-account";
 import { openLegalPage } from "@/lib/legal";
 import { useInbox } from "@/lib/notifications/inbox";
@@ -79,6 +80,7 @@ export default function ProfileTab() {
           hint={t("market.profile.ordersHint")}
           onPress={() => router.push("/orders" as Href)}
         />
+        <ShopRow />
       </ListGroup>
 
       <ListGroup title={t("menu.app")}>
@@ -302,5 +304,41 @@ function AccountLoading() {
     >
       <NeemLoader size={180} />
     </Animated.View>
+  );
+}
+
+/**
+ * "Open your shop" (PLAN.md 7.2), or "My shop" with where it stands once the account runs one. A
+ * guest signs in first, then lands on My shop, which offers the form when there is no shop.
+ */
+function ShopRow() {
+  const { t } = useTranslation();
+  const requireAccount = useRequireAccount();
+  const { shop, reload } = useMyShop();
+  // The status hint stays current: read again whenever Profile shows.
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+  const current = shop.status === "ready" ? shop.shop : null;
+  const status = current ? (current.status === "draft" ? "pending" : current.status) : null;
+  const statusLabel = status
+    ? {
+        pending: t("market.myShop.statusPending"),
+        approved: t("market.myShop.statusApproved"),
+        rejected: t("market.myShop.statusRejected"),
+        suspended: t("market.myShop.statusSuspended"),
+      }[status]
+    : null;
+  const noShop = shop.status === "ready" && current === null;
+
+  return (
+    <ListRow
+      icon={{ ios: "storefront", android: "storefront" }}
+      label={current ? current.name : t("market.myShop.open")}
+      hint={statusLabel ? `${t("market.myShop.title")} · ${statusLabel}` : t("market.myShop.openHint")}
+      onPress={() => requireAccount(() => router.push((noShop ? "/my-shop/edit" : "/my-shop") as Href))}
+    />
   );
 }

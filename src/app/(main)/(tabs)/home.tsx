@@ -40,6 +40,7 @@ import { remoteImages } from "@/lib/remote-images";
 import { openExplore } from "@/lib/marketplace/explore";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { useRecentCards } from "@/lib/marketplace/recent";
+import { useMyShop } from "@/lib/marketplace/my-shop";
 import { useRequireAccount } from "@/lib/require-account";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { displayFirstName } from "@/lib/user-name";
@@ -75,6 +76,9 @@ export default function Home() {
   const meta = useMarketplaceMeta();
   const plus = usePlus();
   const requireAccount = useRequireAccount();
+  // The footer invites buyers to sell; an account that already runs a shop finds it in Profile.
+  const myShop = useMyShop().shop;
+  const runsShop = myShop.status === "ready" && myShop.shop !== null;
   const startSimulation = useStartSimulation();
   // The launch splash covers Home at first: its entrance waits for the splash to lift.
   const revealed = useSplashDone();
@@ -341,6 +345,12 @@ export default function Home() {
               <View className="flex-row flex-wrap px-4 pt-2.5" style={{ gap: GAP }}>
                 {listings ? listings.newest.map((product) => card(product, gridCard)) : cardSkeletons(gridCard, 2)}
               </View>
+            </View>
+          )}
+
+          {!runsShop && (
+            <View className="mt-9 px-4">
+              <SellCard onOpen={() => requireAccount(() => router.push("/my-shop" as Href))} />
             </View>
           )}
         </Animated.ScrollView>
@@ -649,6 +659,32 @@ function SimulateCard({ onStart }: { onStart: () => void }) {
 }
 
 /** In place of the listings: they didn't load (with Try again), or no shop delivers to the city yet. */
+/** Home's footer (PLAN.md 7.2): the way in for sellers, after everything there is to buy. */
+function SellCard({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  return (
+    <GlassSurface radius={24} className="flex-row items-center gap-4 p-5">
+      <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/25 dark:bg-accent/40">
+        <SymbolView name={{ ios: "storefront", android: "storefront" }} size={22} tintColor={colors.mark} />
+      </View>
+      <View className="flex-1 items-start">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[19px] leading-[24px] text-heading">
+          {t("market.home.sellTitle")}
+        </Text>
+        <Text maxFontSizeMultiplier={1.25} className="mt-1 text-left font-sans text-[13px] leading-[19px] text-foreground-muted">
+          {t("market.home.sellBody")}
+        </Text>
+        <Pressable accessibilityRole="button" onPress={onOpen} className={`mt-3 rounded-full px-4 py-2 active:opacity-70 ${GLASS_LITE}`}>
+          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
+            {t("market.myShop.open")}
+          </Text>
+        </Pressable>
+      </View>
+    </GlassSurface>
+  );
+}
+
 function FeedNotice({ title, body, action, onAction }: { title: string; body?: string; action?: string; onAction?: () => void }) {
   return (
     <GlassSurface radius={24} className="items-start gap-2 p-5">

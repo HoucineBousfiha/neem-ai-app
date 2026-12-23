@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,7 @@ import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic } from "@/lib/haptics";
 import { setMarketCity, useMarketCity } from "@/lib/marketplace/city";
+import { cityPickRequest } from "@/lib/marketplace/city-pick";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { isMarketLocale, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -26,25 +27,29 @@ const fold = (text: string) =>
 /**
  * The delivery city (PLAN.md 7.2), a sheet from Home's city chip: every city Neem's shops can serve,
  * searchable in any of the three languages. Picking one closes the sheet, and every price and delivery
- * fee follows.
+ * fee follows. Opened with `?pick=1`, it picks a city for a form instead (city-pick.ts).
  */
 export default function CityPicker() {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const meta = useMarketplaceMeta();
-  const current = useMarketCity();
+  const marketCity = useMarketCity();
+  const { pick: forForm } = useLocalSearchParams<{ pick?: string }>();
+  const [request] = useState(() => (forForm ? cityPickRequest() : null));
+  const current = request ? request.current : marketCity;
   const [query, setQuery] = useState("");
   const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
 
-  const cities = meta.status === "ready" ? meta.meta.cities : [];
+  const cities = meta.status === "ready" ? meta.meta.cities.filter((city) => !request?.exclude?.includes(city.id)) : [];
   const needle = fold(query);
   const shown = needle ? cities.filter((city) => [city.id, ...Object.values(city.names)].some((name) => fold(name ?? "").includes(needle))) : cities;
 
   const pick = (id: string) => {
     if (id !== current) {
       selectionHaptic();
-      setMarketCity(id);
+      if (request) request.onPick(id);
+      else setMarketCity(id);
     }
     router.back();
   };
@@ -61,10 +66,10 @@ export default function CityPicker() {
     >
       <View className="bg-canvas px-5 pb-3 pt-7">
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[26px] leading-[32px] text-heading">
-          {t("market.city.title")}
+          {request ? request.title : t("market.city.title")}
         </Text>
         <Text maxFontSizeMultiplier={1.2} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
-          {t("market.city.subtitle")}
+          {request ? request.subtitle : t("market.city.subtitle")}
         </Text>
         <View className={`mt-4 h-12 flex-row items-center gap-2.5 rounded-full px-4 ${GLASS_LITE}`}>
           <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={16} weight="semibold" tintColor={colors.foregroundMuted} />

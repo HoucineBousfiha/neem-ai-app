@@ -42,6 +42,7 @@ import * as meFaceModel from "./routes/me/face-model";
 import * as meFreeSimulation from "./routes/me/free-simulation";
 import * as mePassword from "./routes/me/password";
 import * as meSimulationAllowance from "./routes/me/simulation-allowance";
+import * as myShop from "./routes/my-shop";
 import * as orders from "./routes/orders";
 import * as ordersNumber from "./routes/orders/[number]";
 import * as ordersNumberCancel from "./routes/orders/[number]/cancel";
@@ -112,6 +113,7 @@ export const routes: RouteTable<RouteModule> = [
   ["me/password", mePassword],
   ["me/simulation-allowance", meSimulationAllowance],
   ["notifications", notifications],
+  ["my-shop", myShop],
   ["orders", orders],
   ["orders/:number", ordersNumber],
   ["orders/:number/cancel", ordersNumberCancel],
