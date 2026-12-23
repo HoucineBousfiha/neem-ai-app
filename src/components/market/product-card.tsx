@@ -174,6 +174,143 @@ export function ProductCard({
   );
 }
 
+const ROW_PHOTO = 112;
+
+/**
+ * The same listing as a row, for Explore's list view: the photo at the start, then name, brand, shop
+ * and price, with the heart on the photo and Simulate and Add as round buttons at the end. Denser
+ * than the card, to compare many products at a glance.
+ */
+export function ProductRow({
+  product,
+  favourite,
+  added,
+  onOpen,
+  onFavourite,
+  onSimulate,
+  onAdd,
+}: {
+  product: ListingCard;
+  favourite: boolean;
+  added: boolean;
+  onOpen: () => void;
+  onFavourite: () => void;
+  onSimulate: () => void;
+  onAdd: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const colors = useThemeColors();
+  const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
+  const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
+
+  return (
+    <View
+      style={{
+        backgroundColor: colors.marketCard,
+        borderColor: colors.marketCardEdge,
+        boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, spreadDistance: -8, color: colors.glassShadow }],
+      }}
+      className="flex-row overflow-hidden rounded-[18px] border"
+    >
+      <Pressable
+        accessible={false}
+        onPress={onOpen}
+        style={{
+          width: ROW_PHOTO,
+          minHeight: ROW_PHOTO,
+          experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
+        }}
+        className="items-center justify-center"
+      >
+        {product.imagePath ? (
+          <Image source={{ uri: imageKitUrl(product.imagePath, { width: ROW_PHOTO }) }} style={{ width: ROW_PHOTO, height: ROW_PHOTO }} contentFit="contain" accessible={false} />
+        ) : (
+          <SymbolView name={categoryIcon(product.icon)} size={34} weight="light" tintColor={colors.mark} />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={favourite ? t("market.card.unfavourite") : t("market.card.favourite")}
+          accessibilityState={{ selected: favourite }}
+          hitSlop={10}
+          onPress={onFavourite}
+          className="absolute start-2 top-2"
+        >
+          <SymbolView
+            name={favourite ? { ios: "heart.fill", android: "favorite" } : { ios: "heart", android: "favorite_border" }}
+            size={19}
+            tintColor={favourite ? colors.danger : colors.heading}
+          />
+        </Pressable>
+        {discount > 0 ? (
+          <View className="absolute bottom-2 start-2 rounded-full px-1.5 py-0.5" style={{ backgroundColor: colors.danger }}>
+            <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[10px] text-white">
+              −{discount}%
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
+
+      <View className="flex-1 flex-row items-end gap-2 px-3 py-2.5">
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t("market.card.open", { name: product.name, brand: product.brand, price: formatMad(product.price, locale), shop: product.shop.name })}
+          onPress={onOpen}
+          className="flex-1 self-stretch"
+        >
+          <Text numberOfLines={2} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] leading-[20px] text-heading">
+            {product.name}
+          </Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[12px] text-foreground-muted">
+            {product.brand} · {product.shop.name}
+          </Text>
+          {product.simulatable ? (
+            <View className="mt-1.5 flex-row items-center gap-1 self-start rounded-full px-2 py-[3px]" style={{ backgroundColor: colors.marketBadge }}>
+              <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={10} weight="semibold" tintColor={colors.heading} />
+              <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[10px] text-heading">
+                {t("market.card.aiSimulate")}
+              </Text>
+            </View>
+          ) : null}
+          <View className="mt-auto flex-row items-baseline gap-1.5 pt-1.5">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
+              {formatMad(product.price, locale)}
+            </Text>
+            {product.compareAtPrice ? (
+              <Text maxFontSizeMultiplier={1.1} className="font-sans text-[11px] text-foreground-subtle line-through">
+                {formatMad(product.compareAtPrice, locale)}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+        <View className="flex-row gap-1.5">
+          {product.simulatable && <CardButton iconOnly label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={onSimulate} />}
+          <CardButton
+            solid
+            iconOnly
+            label={added ? t("market.card.added") : t("market.card.add")}
+            icon={added ? { ios: "checkmark", android: "check" } : { ios: "cart.badge.plus", android: "add_shopping_cart" }}
+            onPress={onAdd}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function ProductRowSkeleton() {
+  const colors = useThemeColors();
+  return (
+    <View style={{ backgroundColor: colors.marketCard, borderColor: colors.marketCardEdge }} className="flex-row overflow-hidden rounded-[18px] border">
+      <Skeleton width={ROW_PHOTO} height={ROW_PHOTO} radius={0} />
+      <View className="flex-1 gap-2 px-3 py-3">
+        <Skeleton height={14} width="80%" />
+        <Skeleton height={11} width="55%" />
+        <Skeleton height={16} width="35%" className="mt-auto" />
+      </View>
+    </View>
+  );
+}
+
 /** The card's outline while listings load (inside a SkeletonGroup). */
 export function ProductCardSkeleton({ width }: { width: number }) {
   const colors = useThemeColors();

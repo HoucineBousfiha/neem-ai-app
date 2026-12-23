@@ -1,12 +1,13 @@
 import { router } from "expo-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import type { SearchFacets, SearchSort, Understood } from "@/lib/server/marketplace/search";
+import { readPreferences, writePreferences } from "@/lib/preferences";
+import type { SearchFacets, SearchSort, SearchSuggestions, Understood } from "@/lib/server/marketplace/search";
 import type { MarketplaceSearchResponse } from "@/lib/server/routes/marketplace/search";
 
 import { type CatalogState, useCatalog } from "./catalog";
 
-export type { SearchFacets, SearchSort, Understood };
+export type { SearchFacets, SearchSort, SearchSuggestions, Understood };
 export type SearchResults = MarketplaceSearchResponse;
 
 // Explore's search (PLAN.md 7.2): the words, filters and sort live here, outside the screen, so
@@ -20,7 +21,12 @@ export type ExploreFilters = {
   concerns: string[];
   ingredients: string[];
   /** Centimes. */
+  minPrice: number | null;
   maxPrice: number | null;
+  /** Only products on sale. */
+  deals: boolean;
+  /** Only products Neem can simulate. */
+  simulatable: boolean;
 };
 
 export type ExploreState = {
@@ -37,7 +43,17 @@ export type ExploreState = {
   focus: number;
 };
 
-export const NO_FILTERS: ExploreFilters = { category: null, brands: [], shops: [], concerns: [], ingredients: [], maxPrice: null };
+export const NO_FILTERS: ExploreFilters = {
+  category: null,
+  brands: [],
+  shops: [],
+  concerns: [],
+  ingredients: [],
+  minPrice: null,
+  maxPrice: null,
+  deals: false,
+  simulatable: false,
+};
 const INITIAL: ExploreState = { text: "", submitted: false, exact: false, filters: NO_FILTERS, sort: "relevance", allCities: false, focus: 0 };
 
 let state = INITIAL;
@@ -60,7 +76,16 @@ export function useExplore(): ExploreState {
 }
 
 export const setSearchText = (text: string) => set({ text, submitted: false, exact: false });
-export const submitSearch = () => set({ submitted: state.text.trim() !== "", exact: false });
+export function submitSearch() {
+  rememberSearch(state.text);
+  set({ submitted: state.text.trim() !== "", exact: false });
+}
+/** Searches for these words at once (a recent or trending search, or what was said). */
+export function searchFor(text: string) {
+  const words = text.replace(/\s+/g, " ").trim().slice(0, 120);
+  rememberSearch(words);
+  set({ text: words, submitted: words !== "", exact: false });
+}
 export const searchExactWords = () => set({ exact: true });
 export const setSort = (sort: SearchSort) => set({ sort });
 export const setAllCities = (allCities: boolean) => set({ allCities });
@@ -81,7 +106,9 @@ export const filterCount = (explore: ExploreState) =>
   explore.filters.shops.length +
   explore.filters.concerns.length +
   explore.filters.ingredients.length +
-  (explore.filters.maxPrice !== null ? 1 : 0) +
+  (explore.filters.minPrice !== null || explore.filters.maxPrice !== null ? 1 : 0) +
+  (explore.filters.deals ? 1 : 0) +
+  (explore.filters.simulatable ? 1 : 0) +
   (explore.sort !== "relevance" ? 1 : 0) +
   (explore.allCities ? 1 : 0);
 
@@ -112,7 +139,7 @@ function rememberNames(facets: SearchFacets) {
  * a notification): starts a fresh search with what the link names, sent as if the buyer pressed Search.
  */
 export function applyExploreLink(link: { q?: string; category?: string; brand?: string; concern?: string; sort?: string }) {
-  const sort = (["relevance", "price_asc", "price_desc", "newest"] as const).find((value) => value === link.sort) ?? "relevance";
+  const sort = (["relevance", "nearby", "price_asc", "price_desc", "newest"] as const).find((value) => value === link.sort) ?? "relevance";
   const text = (link.q ?? "").slice(0, 120);
   set({
     ...INITIAL,
@@ -136,7 +163,10 @@ function searchPath(explore: ExploreState, text: string, city: string): `/api/${
   filters.shops.forEach((value) => params.append("shop", value));
   filters.concerns.forEach((value) => params.append("concern", value));
   filters.ingredients.forEach((value) => params.append("ingredient", value));
+  if (filters.minPrice !== null) params.set("min", String(filters.minPrice));
   if (filters.maxPrice !== null) params.set("max", String(filters.maxPrice));
+  if (filters.deals) params.set("deal", "1");
+  if (filters.simulatable) params.set("sim", "1");
   if (explore.sort !== "relevance") params.set("sort", explore.sort);
   if (!explore.allCities) params.set("city", city);
   // The AI reads a search only once it's sent, and not when the buyer asked for the exact words.
@@ -169,4 +199,76 @@ export function useSearchResults(explore: ExploreState, city: string): { state: 
   if (current.status === "ready" && current.data !== last) setLast(current.data);
   if (current.status === "loading" && last) return { state: { status: "ready", data: last }, stale: true, refresh };
   return { state: current, stale: false, refresh };
+}
+
+// The searches this device sent last (newest first), offered again when the field is empty.
+const MAX_RECENT_SEARCHES = 8;
+let recent: string[] = readPreferences().recentSearches ?? [];
+const recentListeners = new Set<() => void>();
+function setRecent(next: string[]) {
+  recent = next;
+  writePreferences({ recentSearches: next });
+  recentListeners.forEach((listener) => listener());
+}
+function rememberSearch(text: string) {
+  const words = text.replace(/\s+/g, " ").trim();
+  if (words.length < 2) return;
+  const key = words.toLowerCase();
+  setRecent([words, ...recent.filter((entry) => entry.toLowerCase() !== key)].slice(0, MAX_RECENT_SEARCHES));
+}
+export const forgetSearch = (text: string) => setRecent(recent.filter((entry) => entry !== text));
+export const clearRecentSearches = () => setRecent([]);
+export function useRecentSearches(): string[] {
+  return useSyncExternalStore(
+    (listener) => {
+      recentListeners.add(listener);
+      return () => {
+        recentListeners.delete(listener);
+      };
+    },
+    () => recent,
+  );
+}
+
+// Results as a grid of cards or a list of rows: the buyer's choice, kept on the device.
+export type ExploreView = "grid" | "list";
+let view: ExploreView = readPreferences().exploreView ?? "grid";
+const viewListeners = new Set<() => void>();
+export function setExploreView(next: ExploreView) {
+  view = next;
+  writePreferences({ exploreView: next });
+  viewListeners.forEach((listener) => listener());
+}
+export function useExploreView(): ExploreView {
+  return useSyncExternalStore(
+    (listener) => {
+      viewListeners.add(listener);
+      return () => {
+        viewListeners.delete(listener);
+      };
+    },
+    () => view,
+  );
+}
+
+const SUGGEST_DELAY_MS = 120;
+
+/**
+ * Suggestions for what is being typed (products and brands), or with nothing typed, trending searches
+ * and the biggest brands. The last answer stays while the next one comes, so the list doesn't flash.
+ */
+export function useSuggestions(text: string, city: string, enabled: boolean): SearchSuggestions | null {
+  const [typed, setTyped] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setTyped(text), text.trim() === "" ? 0 : SUGGEST_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const words = typed.trim();
+  const path: `/api/${string}` | null = enabled
+    ? `/api/marketplace/search/suggest?${new URLSearchParams({ ...(words && { q: words }), city }).toString()}`
+    : null;
+  const { state: current } = useCatalog<SearchSuggestions>(path);
+  const [last, setLast] = useState<SearchSuggestions | null>(null);
+  if (current.status === "ready" && current.data !== last) setLast(current.data);
+  return current.status === "ready" ? current.data : last;
 }

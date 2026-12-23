@@ -5,7 +5,8 @@ import { categories, cities } from "@/db/schema";
 import type { LocalizedText } from "@/shared/marketplace";
 
 export type MarketplaceMetaResponse = {
-  cities: { id: string; names: LocalizedText }[];
+  /** In display order (biggest first); `region` lets a town Neem doesn't list fall back to its region's main city. */
+  cities: { id: string; names: LocalizedText; region: string | null }[];
   categories: { id: string; parentId: string | null; names: LocalizedText; icon: string | null; skincare: boolean }[];
 };
 
@@ -16,7 +17,7 @@ export type MarketplaceMetaResponse = {
  */
 export async function GET() {
   const [cityRows, categoryRows] = await Promise.all([
-    db.select({ id: cities.id, names: cities.names }).from(cities).where(eq(cities.active, true)).orderBy(asc(cities.sortOrder)),
+    db.select({ id: cities.id, names: cities.names, region: cities.region }).from(cities).where(eq(cities.active, true)).orderBy(asc(cities.sortOrder)),
     db
       .select({ id: categories.id, parentId: categories.parentId, names: categories.names, icon: categories.icon, skincare: categories.skincare })
       .from(categories)
