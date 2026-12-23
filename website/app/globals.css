@@ -1,29 +1,32 @@
 @import "tailwindcss";
+/* The app's colour tokens (generated: npm run web:sync in the app). */
+@import "./tokens.css";
 
 /* Dark mode follows the `dark` class on <html>, set before paint by the theme script in layout.tsx
    (Light, Dark or System, like the app's Appearance setting). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Neem tokens, the same palette as the app (global.css + src/theme/colors.ts), light then dark. */
+/* Neem tokens: the shared ones come from the app (tokens.css); the website's own (lines, logo,
+   glass) stay here. Light, then dark. */
 :root {
-  --canvas: #f7f2e8;
-  --background: #fafaf6;
-  --surface: #ffffff;
-  --surface-muted: #f5f3ec;
-  --heading: #0b3a24;
-  --foreground: #1f2937;
-  --foreground-muted: #475569;
-  --foreground-subtle: #94a3b8;
+  --canvas: var(--neem-canvas);
+  --background: var(--neem-background);
+  --surface: var(--neem-surface);
+  --surface-muted: var(--neem-surface-muted);
+  --heading: var(--neem-heading);
+  --foreground: var(--neem-foreground);
+  --foreground-muted: var(--neem-foreground-muted);
+  --foreground-subtle: var(--neem-foreground-subtle);
   --line: rgb(15 81 50 / 0.09);
-  --primary: #0f5132;
-  --brand: #1f6b40;
-  --brand-deep: #125230;
-  --on-brand: #f7f2e8;
-  --mark: #1c683e;
-  --accent: #a7c4a0;
-  --highlight: #d4e7d8;
-  --wordmark: #1f4a33;
-  --tagline: #3d6b47;
+  --primary: var(--neem-primary);
+  --brand: var(--neem-brand);
+  --brand-deep: var(--neem-brand-deep);
+  --on-brand: var(--neem-on-brand);
+  --mark: var(--neem-mark);
+  --accent: var(--neem-accent);
+  --highlight: var(--neem-highlight);
+  --wordmark: var(--neem-wordmark);
+  --tagline: var(--neem-tagline);
   --logo-front: #1f4a33;
   --logo-back: #a9c29a;
   --logo-leaf: #3d6b47;
@@ -42,24 +45,24 @@
 }
 
 .dark {
-  --canvas: #0b110e;
-  --background: #0e1411;
-  --surface: #171f1b;
-  --surface-muted: #202a25;
-  --heading: #f1ece0;
-  --foreground: #f5f3ec;
-  --foreground-muted: #a7b0aa;
-  --foreground-subtle: #78847d;
+  --canvas: var(--neem-canvas);
+  --background: var(--neem-background);
+  --surface: var(--neem-surface);
+  --surface-muted: var(--neem-surface-muted);
+  --heading: var(--neem-heading);
+  --foreground: var(--neem-foreground);
+  --foreground-muted: var(--neem-foreground-muted);
+  --foreground-subtle: var(--neem-foreground-subtle);
   --line: rgb(255 255 255 / 0.08);
-  --primary: #a7c4a0;
-  --brand: #2c744e;
-  --brand-deep: #164c30;
-  --on-brand: #f7f2e8;
-  --mark: #8fb898;
-  --accent: #2e6b4f;
-  --highlight: #1e3a2a;
-  --wordmark: #f5eedc;
-  --tagline: #b9cc9f;
+  --primary: var(--neem-primary);
+  --brand: var(--neem-brand);
+  --brand-deep: var(--neem-brand-deep);
+  --on-brand: var(--neem-on-brand);
+  --mark: var(--neem-mark);
+  --accent: var(--neem-accent);
+  --highlight: var(--neem-highlight);
+  --wordmark: var(--neem-wordmark);
+  --tagline: var(--neem-tagline);
   --logo-front: #f5eedc;
   --logo-back: #b9cc9f;
   --logo-leaf: #3d6b47;

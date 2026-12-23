@@ -1,0 +1,11 @@
+// Copied from src/shared/marketplace/index.ts by `npm run web:sync` in the app. Do not edit: change the app's file.
+// Marketplace rules shared by the Expo API, the app and the website (PLAN.md 7.3). Pure modules
+// only: nothing here touches the database, the network or the clock.
+export * from "./cart.ts";
+export * from "./delivery.ts";
+export * from "./localized.ts";
+export * from "./money.ts";
+export * from "./order-status.ts";
+export * from "./phone.ts";
+export * from "./returns.ts";
+export * from "./slug.ts";

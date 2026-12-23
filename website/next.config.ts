@@ -1,15 +1,18 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Every page is static: build plain HTML/CSS/JS into out/, served by Cloudflare (wrangler.jsonc).
-  output: "export",
+  // Server rendering on Cloudflare Workers through OpenNext (open-next.config.ts, wrangler.jsonc).
+  // Marketing, blog and legal pages are still prerendered at build time and served as they are.
   trailingSlash: false,
+  // A separate project inside the app repo: don't let Next pick the app's lockfile as the root. The
+  // app code the website shares is copied into neem/ (npm run web:sync in the app).
+  outputFileTracingRoot: import.meta.dirname,
   images: {
     loader: "custom",
     loaderFile: "./lib/imagekit-loader.ts",
   },
   turbopack: {
-    // A separate project inside the app repo: don't let Next pick the app's lockfile as the root.
     root: import.meta.dirname,
     rules: {
       "*.css": {
@@ -21,3 +24,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Cloudflare bindings and .dev.vars in `next dev`.
+initOpenNextCloudflareForDev();

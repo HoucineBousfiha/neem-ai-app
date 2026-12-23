@@ -17,14 +17,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import type { AssistantActionInput, AssistantActionKind, AssistantAttachment } from "@/lib/assistant-types";
-import type { FaceFraming } from "@/lib/face-framing";
-import type { ProductExtraction, Relevance } from "@/lib/product-analysis";
-import type { ReferenceInventory } from "@/lib/reference-inventory";
-import type { LabelDirections } from "@/lib/routine-schedule";
-import type { SimulationPlan } from "@/lib/simulation-plan";
-import type { ProfileConcern } from "@/lib/skin-profile";
-import type { LocalizedText } from "@/shared/marketplace/localized";
+import type { AssistantActionInput, AssistantActionKind, AssistantAttachment } from "../lib/assistant-types.ts";
+import type { FaceFraming } from "../lib/face-framing.ts";
+import type { ProductExtraction, Relevance } from "../lib/product-analysis.ts";
+import type { ReferenceInventory } from "../lib/reference-inventory.ts";
+import type { LabelDirections } from "../lib/routine-schedule.ts";
+import type { SimulationPlan } from "../lib/simulation-plan.ts";
+import type { ProfileConcern } from "../lib/skin-profile.ts";
+import type { LocalizedText } from "../shared/marketplace/localized.ts";
 
 export const gender = pgEnum("gender", ["female", "male"]);
 

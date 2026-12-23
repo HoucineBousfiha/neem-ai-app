@@ -10,6 +10,7 @@ import { preflight, withCors } from "./cors";
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
 import * as adminMe from "./routes/admin/me";
+import * as adminOverview from "./routes/admin/overview";
 import * as appVersion from "./routes/app-version";
 import * as assistant from "./routes/assistant";
 import * as assistantActionsId from "./routes/assistant/actions/[id]";
@@ -62,6 +63,7 @@ type RouteModule = Partial<Record<Method, Handler>>;
 
 export const routes: RouteTable<RouteModule> = [
   ["admin/me", adminMe],
+  ["admin/overview", adminOverview],
   ["app-version", appVersion],
   ["assistant", assistant],
   ["assistant/actions/:id", assistantActionsId],

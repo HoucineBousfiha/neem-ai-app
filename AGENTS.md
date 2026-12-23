@@ -18,8 +18,10 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 ### Navigation: native tabs (iOS only for now)
 
 - The main tab bar on **iOS** uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`). Put it in a `_layout.ios.tsx` file.
-- The native bar holds Home, Assistant and History. **Scan** is an action, set apart as a round glass button floating just above the bar's end (`src/components/tabs/scan-button.tsx`), because native tabs can't separate a tab. Tab screens' `useTabBarSpace()` room already clears it (inside native tab screens the bottom safe area already includes the tab bar). On the Assistant tab the message field shares the Scan button's line and narrows (on a spring) to make room for it.
-- On **Android** (and any non-iOS fallback) the tabs are JS tabs with the floating glass tab bar in `_layout.tsx` (`src/components/tabs/glass-tab-bar.tsx`), Scan as a round button at its end. This is the Android design for launch (decided 2026-10-23); keep both layouts in step when tabs change.
+- The bar holds the marketplace's five places (PLAN.md 7.2): **Home, Explore, Simulate, Cart, Profile**. History, Compare and My routine live in Profile. **Neem Plus** (the assistant) is a round glass sparkle button floating just above the bar's end (`src/components/tabs/neem-plus-button.tsx`), because native tabs can't separate a tab. Tab screens' `useTabBarSpace()` room already clears it (inside native tab screens the bottom safe area already includes the tab bar).
+- The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge).
+- The app is **guest-first**: first launch is the language picker, then Home with no sign-in. Actions that need an account (Simulate, Favorites, Neem Plus, Open your shop) go through `useRequireAccount()` (`src/lib/require-account.ts`), which opens sign-in and runs the action once the account is ready.
+- On **Android** (and any non-iOS fallback) the tabs are JS tabs with the floating glass tab bar in `_layout.tsx` (`src/components/tabs/glass-tab-bar.tsx`), Neem Plus as a round button at its end. Keep both layouts in step when tabs change.
 
 ## Expo has changed — do not trust your training data
 
