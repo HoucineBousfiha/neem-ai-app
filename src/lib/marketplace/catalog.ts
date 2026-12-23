@@ -5,11 +5,13 @@ import { useApi } from "@/lib/api";
 import type { ListingCard, ShopSummary } from "@/lib/server/marketplace/catalog";
 import type { MarketplaceHomeResponse } from "@/lib/server/routes/marketplace/home";
 import type { MarketplaceProductResponse } from "@/lib/server/routes/marketplace/products/[slug]";
+import type { MarketplaceShopResponse } from "@/lib/server/routes/marketplace/shops/[slug]";
 
 export type { ListingCard, ShopSummary };
 export type HomeFeed = MarketplaceHomeResponse;
 export type ProductDetail = MarketplaceProductResponse;
 export type ProductOffer = ProductDetail["offers"][number];
+export type ShopDetail = MarketplaceShopResponse;
 
 // Public catalog reads (Home, product pages). Answers are kept for the session by path, so going
 // back to a page shows it at once; it is read again in the background each time it opens, and a pull
@@ -82,6 +84,8 @@ export const useHomeFeed = (city: string) => useCatalog<HomeFeed>(`/api/marketpl
 export const useProduct = (slug: string | undefined, city: string) =>
   useCatalog<ProductDetail>(slug ? `/api/marketplace/products/${encodeURIComponent(slug)}?${cityQuery(city)}` : null);
 
+export const useShop = (slug: string | undefined) => useCatalog<ShopDetail>(slug ? `/api/marketplace/shops/${encodeURIComponent(slug)}` : null);
+
 /** Two letters for a shop without a logo: "SkinLab Beauty" → "SB", "DermaCare" → "D". */
 export function shopInitials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -94,3 +98,6 @@ export function shopInitials(name: string) {
 
 /** The product page of a listing. (Cast: typed routes list /product/[slug] once the dev server regenerates them.) */
 export const productHref = (slug: string) => ({ pathname: "/product/[slug]", params: { slug } }) as unknown as Href;
+
+/** A shop's page. (Cast: as for productHref.) */
+export const shopHref = (slug: string) => ({ pathname: "/shop/[slug]", params: { slug } }) as unknown as Href;

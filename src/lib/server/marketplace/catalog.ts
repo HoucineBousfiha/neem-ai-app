@@ -5,7 +5,7 @@
 import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import { brands, catalogProducts, categories, offers, offerVariants, productVariants, shopDeliveryZones, shops, type ProductImage } from "@/db/schema";
+import { brands, catalogProducts, categories, cities, offers, offerVariants, productVariants, shopDeliveryZones, shops, type ProductImage } from "@/db/schema";
 import { quoteDelivery, type DeliveryQuote, type LocalizedText } from "@/shared/marketplace";
 
 /** A listing as a card shows it: the product and its best (cheapest in-stock) offer. */
@@ -274,5 +274,109 @@ export async function productDetail(slug: string, cityId: string | null): Promis
     variants,
     offers: list,
     related,
+  };
+}
+
+export type ShopDetail = {
+  slug: string;
+  name: string;
+  logoPath: string | null;
+  coverPath: string | null;
+  bio: LocalizedText;
+  verified: boolean;
+  /** ×100 (4.8 ★ = 480); null until the first review. */
+  ratingAvg: number | null;
+  ratingCount: number;
+  city: LocalizedText | null;
+  phone: string | null;
+  whatsapp: string | null;
+  instagram: string | null;
+  /** Where it delivers, with the fee for each city, in the cities' display order. */
+  zones: { cityId: string; names: LocalizedText; fee: number; freeOver: number | null; etaDays: number | null }[];
+  /** What it sells live, at its own (cheapest in-stock) price; empty while an admin hides its listings. */
+  products: ListingCard[];
+};
+
+/** An approved shop's public page, or null when there is none at this slug. */
+export async function shopDetail(slug: string): Promise<ShopDetail | null> {
+  const { rows: found } = await db.execute<{
+    id: string;
+    slug: string;
+    name: string;
+    logo_path: string | null;
+    cover_path: string | null;
+    bio: LocalizedText;
+    verified: boolean;
+    rating_avg: number | null;
+    rating_count: number;
+    city: LocalizedText | null;
+    phone: string | null;
+    whatsapp: string | null;
+    instagram: string | null;
+    hidden: boolean;
+  }>(sql`
+    select s.id, s.slug, s.name, s.logo_path, s.cover_path, s.bio, s.verified_at is not null as verified, s.rating_avg, s.rating_count,
+      ci.names as city, s.phone, s.whatsapp, s.instagram, s.listings_hidden_at is not null as hidden
+    from shops s
+    left join cities ci on ci.id = s.city_id
+    where s.slug = ${slug} and s.status = 'approved'`);
+  const shop = found[0];
+  if (!shop) return null;
+
+  const [zones, products] = await Promise.all([
+    db
+      .select({ cityId: shopDeliveryZones.cityId, names: cities.names, fee: shopDeliveryZones.fee, freeOver: shopDeliveryZones.freeOver, etaDays: shopDeliveryZones.etaDays })
+      .from(shopDeliveryZones)
+      .innerJoin(cities, eq(cities.id, shopDeliveryZones.cityId))
+      .where(eq(shopDeliveryZones.shopId, shop.id))
+      .orderBy(asc(cities.sortOrder)),
+    shop.hidden
+      ? Promise.resolve({ rows: [] as CardRow[] })
+      : db.execute<CardRow>(sql`
+          with mine as (
+            select distinct on (o.product_id) o.product_id, ov.price, ov.compare_at_price
+            from offers o
+            join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+            where o.shop_id = ${shop.id} and o.status = 'live'
+            order by o.product_id, ov.price asc
+          )
+          select p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable, mine.price, mine.compare_at_price,
+            (select count(distinct o2.shop_id)::int from offers o2 join shops s2 on s2.id = o2.shop_id and s2.status = 'approved' and s2.listings_hidden_at is null
+              where o2.product_id = p.id and o2.status = 'live') as shop_count
+          from catalog_products p
+          join brands b on b.id = p.brand_id
+          join categories c on c.id = p.category_id
+          join mine on mine.product_id = p.id
+          where p.status = 'published'
+          order by p.created_at desc
+          limit 60`),
+  ]);
+
+  return {
+    slug: shop.slug,
+    name: shop.name,
+    logoPath: shop.logo_path,
+    coverPath: shop.cover_path,
+    bio: shop.bio,
+    verified: shop.verified,
+    ratingAvg: shop.rating_avg,
+    ratingCount: shop.rating_count,
+    city: shop.city,
+    phone: shop.phone,
+    whatsapp: shop.whatsapp,
+    instagram: shop.instagram,
+    zones,
+    products: products.rows.map((row) => ({
+      slug: row.slug,
+      name: row.name,
+      brand: row.brand,
+      icon: row.icon,
+      imagePath: row.images[0]?.path ?? null,
+      simulatable: row.simulatable,
+      price: row.price,
+      compareAtPrice: row.compare_at_price !== null && row.compare_at_price > row.price ? row.compare_at_price : null,
+      shop: { slug: shop.slug, name: shop.name, verified: shop.verified },
+      shopCount: row.shop_count,
+    })),
   };
 }

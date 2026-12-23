@@ -209,6 +209,18 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="(main)" options={{ animation: "fade" }} />
               {/* A product page, from any card (open to guests too). */}
               <Stack.Screen name="product/[slug]" />
+              <Stack.Screen name="shop/[slug]" />
+              {/* Home's city chip: a native sheet (grabber, swipe down to close). */}
+              <Stack.Screen
+                name="city"
+                options={{
+                  presentation: "formSheet",
+                  sheetAllowedDetents: [0.75, 1],
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: 28,
+                  sheetExpandsWhenScrolledToEdge: true,
+                }}
+              />
             </Stack.Protected>
             {/* The free simulation's guided flow, opened from Simulate while the free credit lasts. It
                 goes one way (no swipe back); using the credit closes it, back to where it was opened. */}
