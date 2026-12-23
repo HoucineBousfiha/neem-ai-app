@@ -1,44 +1,39 @@
+import { Image } from "@/components/app-image";
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { Skeleton } from "@/components/skeleton/skeleton";
+import { imageKitUrl } from "@/lib/imagekit";
+import { type ListingCard, shopInitials } from "@/lib/marketplace/catalog";
 import { formatMad, isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { usePressScale } from "@/theme/motion";
 
 import { categoryIcon } from "./category-icon";
 
-export type ProductCardData = {
-  name: string;
-  brand: string;
-  /** Category icon name, drawn on the studio backdrop while the listing has no photo. */
-  kind: string;
-  shop: { name: string; initials: string };
-  price: number;
-  wasPrice?: number;
-  rating?: number;
-  simulatable: boolean;
-};
-
 /**
  * A listing as in design/Home-page-new-vision.png: photo with the favourite heart and the
- * "AI Simulate" badge, name, brand, shop, price, then Simulate and Add. Light glass, since many sit
- * side by side. Without a photo the product's category icon stands on a studio backdrop.
+ * "AI Simulate" badge, name, brand, the shop with the best offer, its price, then Simulate and Add.
+ * Light glass, since many sit side by side. Without a photo the product's category icon stands on a
+ * studio backdrop. The photo and the text open the product page.
  */
 export function ProductCard({
   product,
   width,
   favourite,
   added,
+  onOpen,
   onFavourite,
   onSimulate,
   onAdd,
 }: {
-  product: ProductCardData;
+  product: ListingCard;
   width: number;
   favourite: boolean;
   added: boolean;
+  onOpen: () => void;
   onFavourite: () => void;
   onSimulate: () => void;
   onAdd: () => void;
@@ -46,7 +41,8 @@ export function ProductCard({
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
-  const discount = product.wasPrice ? Math.round((1 - product.price / product.wasPrice) * 100) : 0;
+  const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
+  const photoHeight = width * 0.74;
 
   return (
     <View
@@ -58,16 +54,25 @@ export function ProductCard({
       }}
       className="overflow-hidden rounded-[18px] border"
     >
-      <View
+      {/* The photo opens the product page too (the text below is the accessible link). */}
+      <Pressable
+        accessible={false}
+        onPress={onOpen}
         style={{
-          height: width * 0.74,
+          height: photoHeight,
           experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.studio} 0%, ${colors.studioDeep} 100%)`,
         }}
         className="items-center justify-center"
       >
-        {/* A stone pedestal under the product, like the shop photos in the design. */}
-        <View className="absolute bottom-[14%] h-[18px] w-[46%] rounded-[50%]" style={{ backgroundColor: colors.studioDeep }} />
-        <SymbolView name={categoryIcon(product.kind)} size={width * 0.24} weight="light" tintColor={colors.mark} />
+        {product.imagePath ? (
+          <Image source={{ uri: imageKitUrl(product.imagePath, { width }) }} style={{ width, height: photoHeight }} contentFit="contain" accessible={false} />
+        ) : (
+          <>
+            {/* A stone pedestal under the product, like the shop photos in the design. */}
+            <View className="absolute bottom-[14%] h-[18px] w-[46%] rounded-[50%]" style={{ backgroundColor: colors.studioDeep }} />
+            <SymbolView name={categoryIcon(product.icon)} size={width * 0.24} weight="light" tintColor={colors.mark} />
+          </>
+        )}
 
         <Pressable
           accessibilityRole="button"
@@ -101,9 +106,14 @@ export function ProductCard({
             </Text>
           </View>
         ) : null}
-      </View>
+      </Pressable>
 
       <View className="px-3 pb-3 pt-2.5">
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t("market.card.open", { name: product.name, brand: product.brand, price: formatMad(product.price, locale), shop: product.shop.name })}
+          onPress={onOpen}
+        >
         <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] leading-[20px] text-heading">
           {product.name}
         </Text>
@@ -113,7 +123,7 @@ export function ProductCard({
         <View className="mt-1.5 flex-row items-center gap-1.5">
           <View className="h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketSoftButton }}>
             <Text maxFontSizeMultiplier={1} className="font-sans-semibold text-[7px] text-heading">
-              {product.shop.initials}
+              {shopInitials(product.shop.name)}
             </Text>
           </View>
           <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[13px] text-foreground">
@@ -124,12 +134,13 @@ export function ProductCard({
           <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] text-heading">
             {formatMad(product.price, locale)}
           </Text>
-          {product.wasPrice ? (
+          {product.compareAtPrice ? (
             <Text maxFontSizeMultiplier={1.1} className="font-sans text-[12px] text-foreground-subtle line-through">
-              {formatMad(product.wasPrice, locale)}
+              {formatMad(product.compareAtPrice, locale)}
             </Text>
           ) : null}
         </View>
+        </Pressable>
 
         {/* Simulate keeps its word and the room; Add is a round cart at the end (a checkmark once added). */}
         <View className="mt-2.5 flex-row items-center gap-2">
@@ -153,6 +164,22 @@ export function ProductCard({
             />
           )}
         </View>
+      </View>
+    </View>
+  );
+}
+
+/** The card's outline while listings load (inside a SkeletonGroup). */
+export function ProductCardSkeleton({ width }: { width: number }) {
+  const colors = useThemeColors();
+  return (
+    <View style={{ width, backgroundColor: colors.marketCard, borderColor: colors.marketCardEdge }} className="overflow-hidden rounded-[18px] border">
+      <Skeleton height={width * 0.74} radius={0} />
+      <View className="gap-2 px-3 pb-3 pt-3">
+        <Skeleton height={14} width="85%" />
+        <Skeleton height={11} width="50%" />
+        <Skeleton height={16} width="40%" />
+        <Skeleton height={36} radius={18} className="mt-1" />
       </View>
     </View>
   );

@@ -23,6 +23,8 @@ type Preferences = {
   guestId?: string;
   /** The visitor closed the Neem Plus banner on Home: it stays hidden. */
   plusBannerHidden?: boolean;
+  /** The city the marketplace delivers to (a cities.id): prices and shops follow it. */
+  marketCity?: string;
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

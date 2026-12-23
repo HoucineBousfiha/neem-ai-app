@@ -1,0 +1,278 @@
+// Server-only: public catalog reads for the marketplace (Home, product pages; PLAN.md 7.2). Only
+// published products with a live offer from an approved shop show, and when the buyer has picked a
+// city, only offers from shops that deliver there.
+
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
+
+import { db } from "@/db";
+import { brands, catalogProducts, categories, offers, offerVariants, productVariants, shopDeliveryZones, shops, type ProductImage } from "@/db/schema";
+import { quoteDelivery, type DeliveryQuote, type LocalizedText } from "@/shared/marketplace";
+
+/** A listing as a card shows it: the product and its best (cheapest in-stock) offer. */
+export type ListingCard = {
+  slug: string;
+  name: string;
+  brand: string;
+  /** The category's icon name, drawn while the product has no photo. */
+  icon: string | null;
+  imagePath: string | null;
+  simulatable: boolean;
+  price: number;
+  compareAtPrice: number | null;
+  shop: { slug: string; name: string; verified: boolean };
+  /** How many shops sell it (to the buyer's city, when given). */
+  shopCount: number;
+};
+
+const CITY = /^[a-z][a-z-]{1,39}$/;
+/** The `city` query parameter, when it looks like a city id; anything else means no city filter. */
+export const cityParam = (request: Request) => {
+  const value = new URL(request.url).searchParams.get("city");
+  return value && CITY.test(value) ? value : null;
+};
+
+/** Shops whose offers can show: approved, listings not hidden by an admin, delivering to the city. */
+const sellingShop = (cityId: string | null) => sql`
+  s.status = 'approved' and s.listings_hidden_at is null
+  ${cityId ? sql`and exists (select 1 from shop_delivery_zones z where z.shop_id = s.id and z.city_id = ${cityId})` : sql``}`;
+
+type CardRow = {
+  slug: string;
+  name: string;
+  brand: string;
+  icon: string | null;
+  images: ProductImage[];
+  simulatable: boolean;
+  price: number;
+  compare_at_price: number | null;
+  shop_slug: string;
+  shop_name: string;
+  verified: boolean;
+  shop_count: number;
+};
+
+/**
+ * Cards for published products with a buyable offer. `where` and `order` are SQL over `p` (the
+ * product), `best` (its cheapest offer) and `counts` (its shop count).
+ */
+export async function listingCards({ cityId, where, order, limit }: { cityId: string | null; where?: SQL; order: SQL; limit: number }): Promise<ListingCard[]> {
+  const { rows } = await db.execute<CardRow>(sql`
+    with best as (
+      select distinct on (o.product_id) o.product_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified
+      from offers o
+      join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
+      join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+      where o.status = 'live'
+      order by o.product_id, ov.price asc
+    ), counts as (
+      select o.product_id, count(distinct o.shop_id)::int as shop_count
+      from offers o
+      join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
+      where o.status = 'live'
+      group by o.product_id
+    )
+    select p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable,
+      best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count
+    from catalog_products p
+    join brands b on b.id = p.brand_id
+    join categories c on c.id = p.category_id
+    join best on best.product_id = p.id
+    join counts on counts.product_id = p.id
+    where p.status = 'published' ${where ? sql`and ${where}` : sql``}
+    order by ${order}
+    limit ${limit}`);
+  return rows.map((row) => ({
+    slug: row.slug,
+    name: row.name,
+    brand: row.brand,
+    icon: row.icon,
+    imagePath: row.images[0]?.path ?? null,
+    simulatable: row.simulatable,
+    price: row.price,
+    compareAtPrice: row.compare_at_price !== null && row.compare_at_price > row.price ? row.compare_at_price : null,
+    shop: { slug: row.shop_slug, name: row.shop_name, verified: row.verified },
+    shopCount: row.shop_count,
+  }));
+}
+
+export type ShopSummary = {
+  slug: string;
+  name: string;
+  logoPath: string | null;
+  verified: boolean;
+  /** ×100 (4.8 ★ = 480); null until the first review. */
+  ratingAvg: number | null;
+  ratingCount: number;
+  city: LocalizedText | null;
+  /** Products it sells live. */
+  productCount: number;
+};
+
+/** Approved shops for Home: verified and best rated first, delivering to the city when given. */
+export async function shopSummaries(cityId: string | null, limit: number): Promise<ShopSummary[]> {
+  const { rows } = await db.execute<{
+    slug: string;
+    name: string;
+    logo_path: string | null;
+    verified: boolean;
+    rating_avg: number | null;
+    rating_count: number;
+    city: LocalizedText | null;
+    product_count: number;
+  }>(sql`
+    select s.slug, s.name, s.logo_path, s.verified_at is not null as verified, s.rating_avg, s.rating_count, ci.names as city,
+      (select count(*)::int from offers o where o.shop_id = s.id and o.status = 'live') as product_count
+    from shops s
+    left join cities ci on ci.id = s.city_id
+    where ${sellingShop(cityId)}
+    order by (s.verified_at is not null) desc, s.rating_avg desc nulls last, s.rating_count desc
+    limit ${limit}`);
+  return rows.map((row) => ({
+    slug: row.slug,
+    name: row.name,
+    logoPath: row.logo_path,
+    verified: row.verified,
+    ratingAvg: row.rating_avg,
+    ratingCount: row.rating_count,
+    city: row.city,
+    productCount: row.product_count,
+  }));
+}
+
+export type BrandSummary = { slug: string; name: string; logoPath: string | null };
+
+/** Brands with at least one product on sale, the ones with the most products first. */
+export async function brandSummaries(limit: number): Promise<BrandSummary[]> {
+  const { rows } = await db.execute<{ slug: string; name: string; logo_path: string | null }>(sql`
+    select b.slug, b.name, b.logo_path
+    from brands b
+    join catalog_products p on p.brand_id = b.id and p.status = 'published'
+    where b.status = 'active' and exists (select 1 from offers o where o.product_id = p.id and o.status = 'live')
+    group by b.id
+    order by count(p.id) desc, b.name
+    limit ${limit}`);
+  return rows.map((row) => ({ slug: row.slug, name: row.name, logoPath: row.logo_path }));
+}
+
+export type ProductOffer = {
+  shop: {
+    slug: string;
+    name: string;
+    logoPath: string | null;
+    verified: boolean;
+    ratingAvg: number | null;
+    ratingCount: number;
+    city: LocalizedText | null;
+    phone: string | null;
+    whatsapp: string | null;
+  };
+  note: LocalizedText;
+  /** Price and stock per variant of the product (only the variants this shop sells). */
+  variants: { variantId: string; price: number; compareAtPrice: number | null; inStock: boolean }[];
+  /** Delivery to the buyer's city, for one unit of the cheapest variant; null without a city. */
+  delivery: DeliveryQuote | null;
+};
+
+export type ProductDetail = {
+  slug: string;
+  name: string;
+  brand: { slug: string; name: string };
+  category: { id: string; names: LocalizedText; icon: string | null };
+  images: ProductImage[];
+  description: LocalizedText;
+  benefits: LocalizedText[];
+  ingredients: { inci: string[]; source: string } | null;
+  concerns: string[];
+  /** Only when a label, the brand, the seller or an admin confirmed it (PLAN.md 7.2). */
+  usage: { text: LocalizedText; source: string } | null;
+  simulatable: boolean;
+  variants: { id: string; label: string }[];
+  /** Shops selling it: those delivering to the city first, then by price. */
+  offers: ProductOffer[];
+  related: ListingCard[];
+};
+
+/** A published product with its offers, or null when there is none at this slug. */
+export async function productDetail(slug: string, cityId: string | null): Promise<ProductDetail | null> {
+  const [product] = await db
+    .select({ product: catalogProducts, brand: { slug: brands.slug, name: brands.name }, category: { id: categories.id, names: categories.names, icon: categories.icon } })
+    .from(catalogProducts)
+    .innerJoin(brands, eq(brands.id, catalogProducts.brandId))
+    .innerJoin(categories, eq(categories.id, catalogProducts.categoryId))
+    .where(and(eq(catalogProducts.slug, slug), eq(catalogProducts.status, "published")))
+    .limit(1);
+  if (!product) return null;
+  const { id } = product.product;
+
+  const [variants, offerRows, related] = await Promise.all([
+    db
+      .select({ id: productVariants.id, label: productVariants.label })
+      .from(productVariants)
+      .where(and(eq(productVariants.productId, id), eq(productVariants.active, true)))
+      .orderBy(asc(productVariants.sortOrder)),
+    db
+      .select({
+        offerId: offers.id,
+        note: offers.note,
+        shop: {
+          slug: shops.slug,
+          name: shops.name,
+          logoPath: shops.logoPath,
+          verifiedAt: shops.verifiedAt,
+          ratingAvg: shops.ratingAvg,
+          ratingCount: shops.ratingCount,
+          phone: shops.phone,
+          whatsapp: shops.whatsapp,
+          city: sql<LocalizedText | null>`(select names from cities where cities.id = ${shops.cityId})`,
+        },
+        zone: { cityId: shopDeliveryZones.cityId, fee: shopDeliveryZones.fee, freeOver: shopDeliveryZones.freeOver, etaDays: shopDeliveryZones.etaDays },
+        variant: { variantId: offerVariants.variantId, price: offerVariants.price, compareAtPrice: offerVariants.compareAtPrice, stock: offerVariants.stock, reserved: offerVariants.reserved },
+      })
+      .from(offers)
+      .innerJoin(shops, and(eq(shops.id, offers.shopId), eq(shops.status, "approved"), sql`${shops.listingsHiddenAt} is null`))
+      .innerJoin(offerVariants, and(eq(offerVariants.offerId, offers.id), eq(offerVariants.active, true)))
+      .leftJoin(shopDeliveryZones, and(eq(shopDeliveryZones.shopId, shops.id), eq(shopDeliveryZones.cityId, cityId ?? "")))
+      .where(and(eq(offers.productId, id), eq(offers.status, "live"))),
+    listingCards({ cityId, where: sql`p.category_id = ${product.category.id} and p.id <> ${id}`, order: sql`counts.shop_count desc, p.created_at desc`, limit: 8 }),
+  ]);
+
+  // One row per offer variant: group them by offer.
+  const byOffer = new Map<string, ProductOffer>();
+  for (const row of offerRows) {
+    let offer = byOffer.get(row.offerId);
+    if (!offer) {
+      const { verifiedAt, ...shop } = row.shop;
+      offer = { shop: { ...shop, verified: verifiedAt !== null }, note: row.note, variants: [], delivery: null };
+      byOffer.set(row.offerId, offer);
+    }
+    const { variantId, price, compareAtPrice, stock, reserved } = row.variant;
+    offer.variants.push({ variantId, price, compareAtPrice: compareAtPrice !== null && compareAtPrice > price ? compareAtPrice : null, inStock: stock > reserved });
+  }
+  const lowest = (offer: ProductOffer) => Math.min(...offer.variants.map((variant) => variant.price));
+  const list = [...byOffer.values()];
+  // The delivery fee for one unit of the cheapest variant (free when that alone reaches free_over).
+  for (const offer of list) {
+    if (!cityId) continue;
+    const zone = offerRows.find((row) => row.shop.slug === offer.shop.slug)?.zone;
+    offer.delivery = zone ? quoteDelivery([zone], cityId, lowest(offer)) : { delivers: false };
+  }
+  list.sort((a, b) => Number(b.delivery?.delivers ?? true) - Number(a.delivery?.delivers ?? true) || lowest(a) - lowest(b));
+
+  const { product: p } = product;
+  return {
+    slug: p.slug,
+    name: p.name,
+    brand: product.brand,
+    category: product.category,
+    images: p.images,
+    description: p.description,
+    benefits: p.benefits,
+    ingredients: p.ingredients,
+    concerns: p.concerns,
+    usage: p.usage,
+    simulatable: p.simulation === "eligible",
+    variants,
+    offers: list,
+    related,
+  };
+}
