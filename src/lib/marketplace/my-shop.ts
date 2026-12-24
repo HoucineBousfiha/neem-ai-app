@@ -203,3 +203,31 @@ export function sendVerification(api: ReturnType<typeof useApi>, draft: Verifica
 export function retrySendVerification() {
   lastVerification?.();
 }
+
+/**
+ * Staff leave the shop: the account runs no shop at once (Profile shows "Open your shop" again) and
+ * the leave is sent in the background, tried twice. If it fails, the shop comes back with an alert.
+ */
+export function leaveShopSoon(api: ReturnType<typeof useApi>) {
+  const userId = store.userId;
+  if (!userId || store.shop.status !== "ready" || !store.shop.shop) return;
+  const before = store.shop;
+  set({ shop: { status: "ready", shop: null } });
+  alerts.success({ id: "leave-shop", title: i18n.t("alerts.leftShop", { shop: before.shop?.name ?? "" }) });
+  void (async () => {
+    for (const delay of [0, 1500]) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      try {
+        await api(`/api/my-shop/team/members/${userId}`, { method: "DELETE" });
+        return;
+      } catch (err) {
+        if (err instanceof ApiError || delay > 0) {
+          if (!(err instanceof TypeError)) Sentry.captureException(err, { tags: { area: "team" } });
+          if (store.userId === userId) set({ shop: before });
+          alerts.error({ id: "leave-shop", title: i18n.t("alerts.leaveFailed"), message: i18n.t(err instanceof TypeError ? "alerts.offlineBody" : "alerts.failedBody") });
+          return;
+        }
+      }
+    }
+  })();
+}

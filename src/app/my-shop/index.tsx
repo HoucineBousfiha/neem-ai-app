@@ -2,7 +2,7 @@ import { type Href, router, useFocusEffect } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, Text, View } from "react-native";
+import { Alert, I18nManager, Pressable, Text, View } from "react-native";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
@@ -11,7 +11,8 @@ import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skelet
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { shopInitials } from "@/lib/marketplace/catalog";
-import { type MyShop, retrySendShop, useMyShop } from "@/lib/marketplace/my-shop";
+import { useApi } from "@/lib/api";
+import { leaveShopSoon, type MyShop, retrySendShop, useMyShop } from "@/lib/marketplace/my-shop";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -34,6 +35,21 @@ export default function MyShopScreen() {
   const current = shop.status === "ready" ? shop.shop : null;
   const owner = current?.role === "owner";
   const canEdit = owner && current?.status !== "suspended" && sending.status !== "sending";
+  const colors = useThemeColors();
+  const api = useApi();
+  const confirmLeave = () =>
+    Alert.alert(t("market.team.leaveTitle", { shop: current?.name ?? "" }), t("market.team.leaveBody"), [
+      { text: t("market.team.cancel"), style: "cancel" },
+      {
+        text: t("market.team.leaveConfirm"),
+        style: "destructive",
+        onPress: () => {
+          leaveShopSoon(api);
+          if (router.canGoBack()) router.back();
+          else router.replace("/home");
+        },
+      },
+    ]);
 
   return (
     <Subpage
@@ -78,12 +94,28 @@ export default function MyShopScreen() {
               onPress={() => router.push("/my-shop/products" as Href)}
             />
             <OrdersRow />
+            {owner && (
+              <ListRow
+                icon={{ ios: "person.2", android: "group" }}
+                label={t("market.team.title")}
+                hint={t("market.team.rowHint")}
+                onPress={() => router.push("/my-shop/team" as Href)}
+              />
+            )}
           </ListGroup>
           <Details shop={current} />
           {!owner && (
-            <Text maxFontSizeMultiplier={1.3} className="mt-4 px-2 text-left font-sans text-[13px] text-foreground-muted">
-              {t("market.myShop.staffNote")}
-            </Text>
+            <>
+              <Text maxFontSizeMultiplier={1.3} className="mt-4 px-2 text-left font-sans text-[13px] text-foreground-muted">
+                {t("market.myShop.staffNote")}
+              </Text>
+              <Pressable accessibilityRole="button" onPress={confirmLeave} className="mt-6 flex-row items-center gap-2 self-start px-2 active:opacity-60">
+                <SymbolView name={{ ios: "rectangle.portrait.and.arrow.right", android: "logout" }} size={16} tintColor={colors.danger} style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }} />
+                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px]" style={{ color: colors.danger }}>
+                  {t("market.team.leave")}
+                </Text>
+              </Pressable>
+            </>
           )}
         </>
       )}

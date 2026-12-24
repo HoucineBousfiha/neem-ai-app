@@ -60,6 +60,9 @@ import * as myShopOrdersNumberReturn from "./routes/my-shop/orders/[number]/retu
 import * as myShopOrdersNumberReturnRefunded from "./routes/my-shop/orders/[number]/return/refunded";
 import * as myShopProducts from "./routes/my-shop/products";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
+import * as myShopTeam from "./routes/my-shop/team";
+import * as myShopTeamInvitesId from "./routes/my-shop/team/invites/[id]";
+import * as myShopTeamMembersUserId from "./routes/my-shop/team/members/[userId]";
 import * as myShopVerification from "./routes/my-shop/verification";
 import * as orders from "./routes/orders";
 import * as ordersNumber from "./routes/orders/[number]";
@@ -81,6 +84,8 @@ import * as report from "./routes/report";
 import * as routines from "./routes/routines";
 import * as routinesId from "./routes/routines/[id]";
 import * as routinesIdTasks from "./routes/routines/[id]/tasks";
+import * as shopInvitesToken from "./routes/shop-invites/[token]";
+import * as shopInvitesTokenAccept from "./routes/shop-invites/[token]/accept";
 import * as simulations from "./routes/simulations";
 import * as simulationsId from "./routes/simulations/[id]";
 import * as simulationsIdInsights from "./routes/simulations/[id]/insights";
@@ -154,6 +159,9 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/orders/:number/return/refunded", myShopOrdersNumberReturnRefunded],
   ["my-shop/products", myShopProducts],
   ["my-shop/products/:slug", myShopProductsSlug],
+  ["my-shop/team", myShopTeam],
+  ["my-shop/team/invites/:id", myShopTeamInvitesId],
+  ["my-shop/team/members/:userId", myShopTeamMembersUserId],
   ["my-shop/verification", myShopVerification],
   ["orders", orders],
   ["orders/:number", ordersNumber],
@@ -174,6 +182,8 @@ export const routes: RouteTable<RouteModule> = [
   ["routines", routines],
   ["routines/:id", routinesId],
   ["routines/:id/tasks", routinesIdTasks],
+  ["shop-invites/:token", shopInvitesToken],
+  ["shop-invites/:token/accept", shopInvitesTokenAccept],
   ["simulations", simulations],
   ["simulations/:id", simulationsId],
   ["simulations/:id/insights", simulationsIdInsights],

@@ -617,7 +617,9 @@ export type InboxNotificationData =
   // One of a shop's orders closed without the shop, or a return on it (ShopUpdate).
   | { kind: "shop_order_closed"; orderNumber: string; update: ShopUpdate }
   // An admin decided on the shop's Verified badge request (shared/marketplace/verification.ts).
-  | { kind: "shop_verification"; status: "approved" | "rejected" };
+  | { kind: "shop_verification"; status: "approved" | "rejected" }
+  // Someone joined the owner's team, or a staff member was removed from a shop (marketplace/team.ts).
+  | { kind: "shop_team"; event: "joined" | "removed"; shopName: string; memberName: string | null };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,
