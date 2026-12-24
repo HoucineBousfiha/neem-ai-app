@@ -18,7 +18,7 @@ const QUEUES: { key: keyof AdminOverview["queues"]; label: string; hint: string;
 
 const TOTALS: { key: keyof AdminOverview["totals"]; label: string; href?: string }[] = [
   { key: "liveShops", label: "Approved shops" },
-  { key: "publishedProducts", label: "Published products" },
+  { key: "publishedProducts", label: "Published products", href: "/admin/catalog" },
   { key: "ordersLast7Days", label: "Orders, last 7 days", href: "/admin/orders?tab=all" },
 ];
 
