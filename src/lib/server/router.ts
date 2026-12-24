@@ -25,6 +25,7 @@ import * as adminReviewsIdAction from "./routes/admin/reviews/[id]/action";
 import * as adminShops from "./routes/admin/shops";
 import * as adminShopsIdAction from "./routes/admin/shops/[id]/action";
 import * as adminShopsIdReview from "./routes/admin/shops/[id]/review";
+import * as adminUsers from "./routes/admin/users";
 import * as adminVerifications from "./routes/admin/verifications";
 import * as adminVerificationsIdReview from "./routes/admin/verifications/[id]/review";
 import * as appVersion from "./routes/app-version";
@@ -135,6 +136,7 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/shops", adminShops],
   ["admin/shops/:id/action", adminShopsIdAction],
   ["admin/shops/:id/review", adminShopsIdReview],
+  ["admin/users", adminUsers],
   ["admin/verifications", adminVerifications],
   ["admin/verifications/:id/review", adminVerificationsIdReview],
   ["app-version", appVersion],
