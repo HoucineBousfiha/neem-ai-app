@@ -9,8 +9,8 @@ import { adminFetch, type AdminMe } from "@/lib/admin-api";
 
 export type AdminSection = "overview" | "shops" | "products" | "catalog" | "orders" | "disputes" | "reviews" | "users";
 
-// The dashboard's places (PLAN.md 7.6). Those without a page yet show as "Soon" until they arrive.
-const SECTIONS: { id: AdminSection; label: string; href?: string }[] = [
+// The dashboard's places (PLAN.md 7.6).
+const SECTIONS: { id: AdminSection; label: string; href: string }[] = [
   { id: "overview", label: "Overview", href: "/admin" },
   { id: "shops", label: "Shops", href: "/admin/shops" },
   { id: "products", label: "New products", href: "/admin/products" },
@@ -18,7 +18,7 @@ const SECTIONS: { id: AdminSection; label: string; href?: string }[] = [
   { id: "orders", label: "Orders", href: "/admin/orders" },
   { id: "disputes", label: "Disputes", href: "/admin/disputes" },
   { id: "reviews", label: "Reviews", href: "/admin/reviews" },
-  { id: "users", label: "Users" },
+  { id: "users", label: "Users", href: "/admin/users" },
 ];
 
 type Access = { status: "checking" } | { status: "admin" } | { status: "denied" } | { status: "error" };
@@ -79,13 +79,6 @@ function Shell({ current, children }: { current: AdminSection; children: React.R
           {SECTIONS.map((section) => {
             const active = section.id === current;
             const base = "flex shrink-0 items-center justify-between gap-3 rounded-full px-4 py-2 text-[14px] font-medium transition-colors";
-            if (!section.href)
-              return (
-                <span key={section.id} aria-disabled="true" className={`${base} cursor-default text-foreground-subtle`}>
-                  {section.label}
-                  <span className="glass-lite rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide">Soon</span>
-                </span>
-              );
             return (
               <Link
                 key={section.id}

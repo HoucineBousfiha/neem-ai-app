@@ -175,6 +175,25 @@ export type AdminCatalogProduct = {
 };
 export type AdminCatalogResponse = { products: AdminCatalogProduct[]; categories: { id: string; name: string }[] };
 
+// Users, read-only (routes/admin/users).
+export type AdminUserTab = "all" | "sellers" | "plus";
+export type AdminUser = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  locale: string | null;
+  joinedAt: string;
+  deletedAt: string | null;
+  admin: boolean;
+  plus: { active: boolean; period: string | null; expiresAt: string | null; store: string | null } | null;
+  freeSimulation: { credit: "pending" | "granted" | "ineligible"; completedAt: string | null };
+  scans: number;
+  simulations: number;
+  orders: { count: number; spent: number; lastAt: string | null; returns: number };
+  shop: { slug: string; name: string; status: string; role: "owner" | "staff" } | null;
+};
+export type AdminUsersResponse = { users: AdminUser[] };
+
 /** POST JSON to an admin route. */
 export const adminPost = <T = { ok: true; repeat: boolean }>(path: string, getToken: GetToken, body: unknown) =>
   adminFetch<T>(path, getToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

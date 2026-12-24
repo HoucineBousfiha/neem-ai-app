@@ -123,7 +123,7 @@ export function OrdersAdmin() {
             type="search"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Order number, phone, buyer or shop"
+            placeholder="Order number, phone, email, buyer or shop"
             aria-label="Search orders"
             maxLength={80}
             className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground-subtle focus:border-mark"

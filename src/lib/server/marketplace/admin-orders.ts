@@ -49,7 +49,7 @@ export type AdminOrder = {
 
 /**
  * Orders in one tab, newest first, a page at a time (`before`: the previous page's `next`). `q`
- * finds an order by number, the buyer's phone (any digits of it) or name, or the shop's name.
+ * finds an order by number, the buyer's phone (any digits of it), name or account email, or the shop's name.
  */
 export async function adminOrders(tab: AdminOrderTab, q: string, before: { at: string; id: string } | null): Promise<{ orders: AdminOrder[]; next: string | null }> {
   const statuses = STATUSES[tab];
@@ -59,6 +59,7 @@ export async function adminOrders(tab: AdminOrderTab, q: string, before: { at: s
   const phone = digits.startsWith("0") ? digits.slice(1) : digits;
   const search = text
     ? sql`and (lower(o.number) like ${"%" + text + "%"} or lower(o.contact_name) like ${"%" + text + "%"} or lower(s.name) like ${"%" + text + "%"}
+        or (o.user_id is not null and exists (select 1 from users bu where bu.id = o.user_id and lower(bu.email) = ${text}))
         ${phone.length >= 4 ? sql`or o.phone like ${"%" + phone + "%"}` : sql``})`
     : sql``;
   // One checkout's orders share a timestamp: the id breaks the tie.
