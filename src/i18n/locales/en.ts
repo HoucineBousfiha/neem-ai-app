@@ -1940,6 +1940,12 @@ const en = {
     },
   },
   alerts: {
+    favoriteSaved: "Saved to favorites",
+    favoriteRemoved: "Removed from favorites",
+    favoriteFailed: "Your favorites weren't updated",
+    undo: "Undo",
+    addedToCart: "Added to cart",
+    viewCart: "View cart",
     dismissHint: "Closes this message",
     retry: "Retry",
     view: "View",

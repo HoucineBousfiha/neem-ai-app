@@ -1939,6 +1939,12 @@ const ar: Translation = {
     },
   },
   alerts: {
+    favoriteSaved: "أُضيف إلى المفضلة",
+    favoriteRemoved: "أُزيل من المفضلة",
+    favoriteFailed: "لم تُحدَّث مفضلتك",
+    undo: "تراجع",
+    addedToCart: "أُضيف إلى السلة",
+    viewCart: "عرض السلة",
     dismissHint: "يغلق هذه الرسالة",
     retry: "إعادة المحاولة",
     view: "عرض",

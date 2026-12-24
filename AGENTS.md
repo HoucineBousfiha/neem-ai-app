@@ -127,7 +127,7 @@ Neem should feel **premium and unique**: the forest/cream design system from rul
 - With rule 6: show the success alert at once with the optimistic update, then let the background save replace it with an error alert (same `id`) if it fails.
 - `AlertHost` (`src/components/alerts/alert-host.tsx`) is mounted once in `src/app/_layout.tsx` and draws above every screen, full-screen flows and sheets included, so call `alerts.*` from anywhere (screens, stores, after `router.back()`). Never build another toast, banner or snackbar.
 - Native dialogs (`Alert.alert`) are only for **questions that need an answer** before anything happens (delete? cancel the order? leave without saving?). Never use them to report a result.
-- Don't alert what the screen already shows clearly (the add-to-cart flight, a toggle that flips, a field error under its field), or every small tap: alerts are for outcomes that matter.
+- Don't alert what the screen already shows clearly (a toggle that flips, a field error under its field), or every small tap: alerts are for outcomes that matter. An alert that follows something already felt (add to cart: "Added to cart · View cart" once the flight lands) passes `quiet: true` so it adds no second haptic.
 
 ### 8. Progress tracking
 - After a feature is implemented and verified, tick its item `[x]` in `PLAN.md` in the same change.

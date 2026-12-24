@@ -1,7 +1,8 @@
 import type { RefObject } from "react";
 import type { View } from "react-native";
-import { Dimensions } from "react-native";
+import { Dimensions, I18nManager } from "react-native";
 import { makeMutable } from "react-native-reanimated";
+import { initialWindowMetrics } from "react-native-safe-area-context";
 
 // Add to cart, as a little story told with the Neem mark (its leaves hold the products like a
 // basket): the product flies from where it was tapped to the cart button in the page's header, the
@@ -10,8 +11,8 @@ import { makeMutable } from "react-native-reanimated";
 // src/components/market/cart-flight-layer.tsx.
 
 export type Point = { x: number; y: number };
-/** `to`: the cart button's centre; null when none is in view; undefined while it is being found. */
-export type Flight = { id: number; from: Point; to?: Point | null; imagePath: string | null };
+/** `to`: the cart button's centre (or the corner it lives in); undefined while it is being found. */
+export type Flight = { id: number; from: Point; to?: Point; imagePath: string | null };
 
 /** Where the last touch began, in window points: the place a flight takes off from. */
 let lastTouch: Point | null = null;
@@ -34,6 +35,16 @@ function measure(ref: RefObject<View | null>) {
     if (!view) return resolve(null);
     view.measureInWindow((x, y, width, height) => resolve(width > 0 ? { x, y, width, height } : null));
   });
+}
+
+/**
+ * Where the headers keep the cart button (the top end corner): the flight's aim when no cart button
+ * is in view (the header scrolled away), so the product still goes up toward the cart, not nowhere.
+ */
+function cartCorner(): Point {
+  const { width } = Dimensions.get("window");
+  const top = initialWindowMetrics?.insets.top ?? 0;
+  return { x: I18nManager.isRTL ? 44 : width - 44, y: top + 32 };
 }
 
 /** The centre of a cart button that is on screen now, or null when none is (e.g. scrolled away). */
@@ -60,14 +71,14 @@ export const subscribeFlights = (listener: () => void) => {
 export const getFlights = () => flights;
 
 /** Items added whose flight hasn't landed yet: the cart's badge counts them only on landing. */
-export const inFlightCount = () => flights.filter((flight) => flight.to !== null).length;
+export const inFlightCount = () => flights.length;
 
 /** The cart button's bounce on landing (0 → 1 → 0), shared by every cart button in view. */
 export const cartBounce = makeMutable(0);
 
 /**
  * Sends an added product to the cart, from the last touch. `imagePath` is its ImageKit photo, shown
- * in the token that flies. With no cart button in view, the mark blooms where the tap was instead.
+ * in the token that flies. With no cart button in view, it flies to the corner the headers keep it in.
  */
 export function flyToCart(imagePath: string | null) {
   const from = lastTouch ?? { x: Dimensions.get("window").width / 2, y: Dimensions.get("window").height / 2 };
@@ -75,7 +86,8 @@ export function flyToCart(imagePath: string | null) {
   // Counted at once (the badge waits), drawn once the cart button is found.
   flights = [...flights, { id, from, imagePath }];
   emit();
-  void visibleCart().then((to) => {
+  void visibleCart().then((cart) => {
+    const to = cart ?? cartCorner();
     flights = flights.map((flight) => (flight.id === id ? { ...flight, to } : flight));
     emit();
   });
