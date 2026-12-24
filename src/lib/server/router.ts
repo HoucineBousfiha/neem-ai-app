@@ -61,6 +61,7 @@ import * as notificationsId from "./routes/notifications/[id]";
 import * as productScans from "./routes/product-scans";
 import * as productScansId from "./routes/product-scans/[id]";
 import * as productScansIdLabel from "./routes/product-scans/[id]/label";
+import * as productScansIdListing from "./routes/product-scans/[id]/listing";
 import * as productScansIdManual from "./routes/product-scans/[id]/manual";
 import * as productScansIdRelevance from "./routes/product-scans/[id]/relevance";
 import * as productScansListing from "./routes/product-scans/listing";
@@ -142,6 +143,7 @@ export const routes: RouteTable<RouteModule> = [
   ["product-scans", productScans],
   ["product-scans/:id", productScansId],
   ["product-scans/:id/label", productScansIdLabel],
+  ["product-scans/:id/listing", productScansIdListing],
   ["product-scans/:id/manual", productScansIdManual],
   ["product-scans/:id/relevance", productScansIdRelevance],
   ["product-scans/listing", productScansListing],

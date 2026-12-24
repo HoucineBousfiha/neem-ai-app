@@ -1294,6 +1294,10 @@ const ar: Translation = {
     },
   },
   productAnalysis: {
+    availableOne: "متوفر لدى متجر واحد",
+    availableMany: "متوفر لدى {{count}} متاجر",
+    availableFrom: "ابتداءً من {{price}} · توصيل إلى مدينتك",
+    availableHint: "يفتح المنتج وعروضه",
     reportProblem: "الإبلاغ عن مشكلة في هذا التحليل",
     title: "تحليل المنتج",
     subtitle: "ما استطعنا قراءته على ملصق منتجك.",

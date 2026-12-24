@@ -1294,6 +1294,10 @@ const fr: Translation = {
     },
   },
   productAnalysis: {
+    availableOne: "Disponible chez {{count}} boutique",
+    availableMany: "Disponible chez {{count}} boutiques",
+    availableFrom: "À partir de {{price}} · livré dans votre ville",
+    availableHint: "Ouvre le produit et ses offres",
     reportProblem: "Signaler un problème avec cette analyse",
     title: "Analyse du produit",
     subtitle: "Ce que nous avons pu lire sur l’étiquette de votre produit.",
