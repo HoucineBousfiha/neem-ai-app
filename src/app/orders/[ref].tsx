@@ -24,6 +24,7 @@ import {
   type OrderStatus,
   pickLocalized,
   telUrl,
+  TIMEOUT_REASON,
   whatsappUrl,
 } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -122,10 +123,12 @@ function StatusCard({ order, locale }: { order: OrderDetail; locale: MarketLocal
     <Card>
       <OrderStatusPill status={order.status} />
       <Text maxFontSizeMultiplier={1.3} className="mt-2.5 text-left font-sans text-[15px] leading-[22px] text-foreground">
-        {t(`market.orders.explain.${order.status}`, {
-          phone: formatMoroccanPhone(order.phone).replace(/ /g, "\u00A0"),
-          total: formatMad(order.total, locale),
-        })}
+        {order.status === "cancelled" && order.cancelReason === TIMEOUT_REASON
+          ? t("market.orders.explainTimeout")
+          : t(`market.orders.explain.${order.status}`, {
+              phone: formatMoroccanPhone(order.phone).replace(/ /g, "\u00A0"),
+              total: formatMad(order.total, locale),
+            })}
       </Text>
       <View className="mt-4">
         {steps.map((step, index) => {

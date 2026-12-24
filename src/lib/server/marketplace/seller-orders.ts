@@ -192,7 +192,7 @@ export async function shopOrderDetail(userId: string, number: string): Promise<S
   };
 }
 
-export type MoveResult = { status: "moved" } | { status: "not_found" } | { status: "not_allowed"; current: OrderStatus };
+export type MoveResult = { status: "moved"; repeat: boolean } | { status: "not_found" } | { status: "not_allowed"; current: OrderStatus };
 
 const TIMESTAMP: Partial<Record<OrderStatus, string>> = { confirmed: "confirmed_at", shipped: "shipped_at", delivered: "delivered_at" };
 
@@ -215,7 +215,7 @@ export async function moveShopOrder(
     const order = rows[0];
     if (!order) return { status: "not_found" };
     // The same move again (a retry after a lost answer).
-    if (order.status === to) return { status: "moved" };
+    if (order.status === to) return { status: "moved", repeat: true };
     const move = checkMove(order.status, to, "shop");
     if (!move.allowed || !isShopMove(order.status, to)) return { status: "not_allowed", current: order.status };
 
@@ -243,6 +243,6 @@ export async function moveShopOrder(
     await tx.execute(sql`
       insert into order_events (order_id, status, actor, actor_id, note)
       values (${order.id}::uuid, ${to}, 'shop', ${userId}, ${decline.note})`);
-    return { status: "moved" };
+    return { status: "moved", repeat: false };
   });
 }

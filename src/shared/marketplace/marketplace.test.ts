@@ -21,7 +21,7 @@ import {
 } from "./listing.ts";
 import { pickLocalized } from "./localized.ts";
 import { formatMad, fromMad, isCentimes } from "./money.ts";
-import { buyerCanCancel, checkMove, confirmationExpired, holdsReservation, nextStatuses, ORDER_STATUSES } from "./order-status.ts";
+import { buyerCanCancel, buyerUpdateOf, checkMove, confirmationExpired, holdsReservation, nextStatuses, ORDER_STATUSES, shopUpdateOf } from "./order-status.ts";
 import { formatMoroccanPhone, normalizeMoroccanPhone, whatsappUrl } from "./phone.ts";
 import { canOpenDispute, canRequestReturn, refundOwed } from "./returns.ts";
 import { checkShopForm, normalizeInstagram, type ShopForm, statusAfterSave } from "./shop-form.ts";
@@ -426,6 +426,25 @@ describe("seller listing", () => {
     assert.equal(listingState({ ...base, productStatus: "pending_review" }), "in_review");
     assert.equal(listingState({ ...base, productStatus: "rejected", offerStatus: "hidden" }), "rejected");
     assert.equal(listingState({ ...base, offerStatus: "hidden" }), "hidden");
+  });
+});
+
+describe("order updates", () => {
+  it("tells the buyer about the shop's and the system's moves, never their own", () => {
+    assert.equal(buyerUpdateOf("confirmed", "shop", null), "confirmed");
+    assert.equal(buyerUpdateOf("shipped", "admin", null), "shipped");
+    assert.equal(buyerUpdateOf("rejected", "shop", "out_of_stock"), "rejected");
+    assert.equal(buyerUpdateOf("cancelled", "shop", "unreachable"), "cancelled");
+    assert.equal(buyerUpdateOf("cancelled", "system", "timeout"), "timeout");
+    assert.equal(buyerUpdateOf("cancelled", "buyer", "buyer"), null);
+    assert.equal(buyerUpdateOf("returned", "shop", null), null);
+  });
+
+  it("tells the shop when an order closes without them", () => {
+    assert.equal(shopUpdateOf("cancelled", "buyer", "buyer"), "buyer_cancelled");
+    assert.equal(shopUpdateOf("cancelled", "system", "timeout"), "timeout");
+    assert.equal(shopUpdateOf("cancelled", "shop", "other"), null);
+    assert.equal(shopUpdateOf("confirmed", "shop", null), null);
   });
 });
 

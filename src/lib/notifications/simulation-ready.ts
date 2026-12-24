@@ -4,14 +4,22 @@ import type { TFunction } from "i18next";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
+import { orderHref } from "@/lib/marketplace/orders";
 import { shopOrderHref } from "@/lib/marketplace/shop-orders";
-import { isShopOrderData, isSimulationReadyData, SHOP_ORDER_CHANNEL, SIMULATION_READY_CHANNEL } from "@/lib/push-shared";
+import {
+  isOrderUpdateData,
+  isShopOrderData,
+  isSimulationReadyData,
+  ORDER_UPDATE_CHANNEL,
+  SHOP_ORDER_CHANNEL,
+  SIMULATION_READY_CHANNEL,
+} from "@/lib/push-shared";
 
 import { isReminderData } from "./reminders";
 
 /**
- * Android: the channels "your simulation is ready" and a shop's new orders arrive on (Settings lists
- * them apart from reminders).
+ * Android: the channels "your simulation is ready", a shop's orders and a buyer's order updates
+ * arrive on (Settings lists them apart from reminders).
  */
 export async function configureSimulationReadyChannel(t: TFunction) {
   if (Platform.OS !== "android") return;
@@ -25,6 +33,11 @@ export async function configureSimulationReadyChannel(t: TFunction) {
     description: t("notifications.shopOrderChannelDescription"),
     importance: Notifications.AndroidImportance.HIGH,
   });
+  await Notifications.setNotificationChannelAsync(ORDER_UPDATE_CHANNEL, {
+    name: t("notifications.orderUpdateChannelName"),
+    description: t("notifications.orderUpdateChannelDescription"),
+    importance: Notifications.AndroidImportance.HIGH,
+  });
 }
 
 /**
@@ -33,12 +46,13 @@ export async function configureSimulationReadyChannel(t: TFunction) {
  */
 export async function presentSimulationReady(data: Record<string, unknown>) {
   const { title, body } = data;
-  // A shop's new order arrives the same way, on its own channel.
-  if (isShopOrderData(data) && typeof title === "string" && typeof body === "string") {
+  // A shop's orders and a buyer's order updates arrive the same way, each on its own channel; a
+  // later notice about the same order replaces the earlier one.
+  if ((isShopOrderData(data) || isOrderUpdateData(data)) && typeof title === "string" && typeof body === "string") {
     await Notifications.scheduleNotificationAsync({
-      identifier: `shop-order:${data.orderNumber}`,
+      identifier: `${data.type}:${data.orderNumber}`,
       content: { title, body, data: { type: data.type, orderNumber: data.orderNumber }, sound: "default" },
-      trigger: { channelId: SHOP_ORDER_CHANNEL },
+      trigger: { channelId: data.type === "shop-order" ? SHOP_ORDER_CHANNEL : ORDER_UPDATE_CHANNEL },
     });
     return true;
   }
@@ -95,6 +109,12 @@ export function useNotificationTaps(enabled: boolean, freeSimulation: boolean) {
         handled.current.add(key);
         Notifications.clearLastNotificationResponse();
         router.push(shopOrderHref(data.orderNumber));
+        return;
+      }
+      if (isOrderUpdateData(data)) {
+        handled.current.add(key);
+        Notifications.clearLastNotificationResponse();
+        router.push(orderHref(data.orderNumber));
         return;
       }
       if (!isSimulationReadyData(data)) return;

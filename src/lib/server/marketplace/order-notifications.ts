@@ -1,47 +1,103 @@
-// Server-only: tells a shop about its new orders (PLAN.md 7.2, seller orders): each member of the
-// shop (owner and staff) gets it in the app's notification inbox and as a push on each device that
-// allows notifications. Run from an Inngest step after checkout; safe to repeat (the inbox keeps one
-// per order and member, and a retried step only resends pushes).
+// Server-only: tells people about orders (PLAN.md 7.2, seller orders and order jobs). A shop's
+// members (owner and staff) hear about a new order and about an order that closed without them; a
+// signed-in buyer hears where their order is. Each gets it in the app's notification inbox and as a
+// push on each device that allows notifications. Run from Inngest steps; safe to repeat (the inbox
+// keeps one per order, update and person, and a retried step only resends pushes). Guests have no
+// account to reach: they follow their order by its link.
 
 import { inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
+import type { FcmMessage } from "@/lib/server/fcm";
 import { fcmConfigured, sendFcm } from "@/lib/server/fcm";
 import { recordNotification } from "@/lib/server/notifications";
 import { forgetDevice } from "@/lib/server/reminders";
-import { shopOrderMessage } from "@/lib/server/shop-order-message";
+import { orderUpdateMessage, shopOrderClosedMessage, shopOrderMessage } from "@/lib/server/shop-order-message";
+import { buyerUpdateOf, type OrderActor, type OrderStatus, shopUpdateOf } from "@/shared/marketplace";
+
+type Device = typeof pushDevices.$inferSelect;
+
+/** One push per (person, message) to each of their devices; forgets devices FCM no longer knows. */
+async function pushTo(targets: { userId: string; message: (device: Device) => FcmMessage }[]) {
+  if (!fcmConfigured || targets.length === 0) return 0;
+  const devices = await db
+    .select()
+    .from(pushDevices)
+    .where(inArray(pushDevices.userId, [...new Set(targets.map((target) => target.userId))]));
+  let sent = 0;
+  for (const target of targets) {
+    for (const device of devices.filter((candidate) => candidate.userId === target.userId)) {
+      try {
+        const result = await sendFcm(target.message(device));
+        if (result === "unregistered") await forgetDevice(device.id);
+        else sent++;
+      } catch (err) {
+        console.error("Order push failed:", err instanceof Error ? err.message : err);
+      }
+    }
+  }
+  return sent;
+}
+
+const listOf = (numbers: readonly string[]) =>
+  sql.join(
+    numbers.map((number) => sql`${number}`),
+    sql`, `,
+  );
 
 export async function notifyNewOrders(numbers: readonly string[]) {
   if (numbers.length === 0) return { orders: 0, sent: 0 };
   const { rows } = await db.execute<{ number: string; total: number; user_id: string }>(sql`
     select o.number, o.total, m.user_id
     from orders o join shop_members m on m.shop_id = o.shop_id
-    where o.number in (${sql.join(
-      numbers.map((number) => sql`${number}`),
-      sql`, `,
-    )}) and o.status = 'placed'`);
+    where o.number in (${listOf(numbers)}) and o.status = 'placed'`);
 
   for (const row of rows) {
     await recordNotification(row.user_id, `shop-order:${row.number}`, { kind: "shop_order", orderNumber: row.number, total: row.total });
   }
-  if (!fcmConfigured || rows.length === 0) return { orders: rows.length, sent: 0 };
+  const sent = await pushTo(rows.map((row) => ({ userId: row.user_id, message: (device) => shopOrderMessage(device, { number: row.number, total: row.total }) })));
+  return { orders: rows.length, sent };
+}
 
-  const devices = await db
-    .select()
-    .from(pushDevices)
-    .where(inArray(pushDevices.userId, [...new Set(rows.map((row) => row.user_id))]));
-  let sent = 0;
-  for (const row of rows) {
-    for (const device of devices.filter((candidate) => candidate.userId === row.user_id)) {
-      try {
-        const result = await sendFcm(shopOrderMessage(device, { number: row.number, total: row.total }));
-        if (result === "unregistered") await forgetDevice(device.id);
-        else sent++;
-      } catch (err) {
-        console.error("New order push failed:", err instanceof Error ? err.message : err);
-      }
+/**
+ * An order moved to `status` by `actor`: the buyer hears about the shop's and the system's moves,
+ * the shop about the buyer's cancel and the 48-hour timeout. Skipped when the order has moved on
+ * since (the later move sends its own).
+ */
+export async function notifyOrderMoved(number: string, status: OrderStatus, actor: OrderActor) {
+  const { rows } = await db.execute<{ status: OrderStatus; cancel_reason: string | null; user_id: string | null; total: number; shop_id: string; shop_name: string }>(sql`
+    select o.status, o.cancel_reason, o.user_id, o.total, o.shop_id, s.name as shop_name
+    from orders o join shops s on s.id = o.shop_id where o.number = ${number}`);
+  const order = rows[0];
+  if (!order || order.status !== status) return { buyer: false, shop: 0, sent: 0 };
+
+  const buyerUpdate = buyerUpdateOf(status, actor, order.cancel_reason);
+  const shopUpdate = shopUpdateOf(status, actor, order.cancel_reason);
+  const targets: Parameters<typeof pushTo>[0] = [];
+
+  if (buyerUpdate && order.user_id) {
+    const update = { number, update: buyerUpdate, shopName: order.shop_name, total: order.total };
+    await recordNotification(order.user_id, `order:${number}:${buyerUpdate}`, {
+      kind: "order_update",
+      orderNumber: number,
+      update: buyerUpdate,
+      shopName: order.shop_name,
+      total: order.total,
+    });
+    targets.push({ userId: order.user_id, message: (device) => orderUpdateMessage(device, update) });
+  }
+
+  let members: string[] = [];
+  if (shopUpdate) {
+    const { rows: memberRows } = await db.execute<{ user_id: string }>(sql`select user_id from shop_members where shop_id = ${order.shop_id}::uuid`);
+    members = memberRows.map((row) => row.user_id);
+    for (const userId of members) {
+      await recordNotification(userId, `shop-order-closed:${number}`, { kind: "shop_order_closed", orderNumber: number, update: shopUpdate });
+      targets.push({ userId, message: (device) => shopOrderClosedMessage(device, { number, update: shopUpdate }) });
     }
   }
-  return { orders: rows.length, sent };
+
+  const sent = await pushTo(targets);
+  return { buyer: Boolean(buyerUpdate && order.user_id), shop: members.length, sent };
 }

@@ -604,7 +604,11 @@ export type InboxNotificationData =
   | { kind: "routine_reminder"; routineId: string; date: string; slot: "morning" | "evening"; productName: string }
   | { kind: "simulation_ready"; simulationId: string; productName: string | null }
   | { kind: "simulation_failed"; simulationId: string; productName: string | null }
-  | { kind: "shop_order"; orderNumber: string; total: number };
+  | { kind: "shop_order"; orderNumber: string; total: number }
+  // A buyer's order moved (shared/marketplace/order-status.ts, BuyerUpdate).
+  | { kind: "order_update"; orderNumber: string; update: "confirmed" | "shipped" | "delivered" | "rejected" | "cancelled" | "timeout"; shopName: string; total: number }
+  // One of a shop's orders closed without the shop (ShopUpdate).
+  | { kind: "shop_order_closed"; orderNumber: string; update: "buyer_cancelled" | "timeout" };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,

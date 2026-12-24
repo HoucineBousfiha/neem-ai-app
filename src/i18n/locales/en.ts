@@ -1237,6 +1237,29 @@ const en = {
     shopOrderBody: "{{total}} to collect on delivery. Call the buyer to confirm it.",
     shopOrderChannelName: "New orders",
     shopOrderChannelDescription: "When a buyer orders from your shop.",
+    orderUpdateTitle: {
+      confirmed: "Order {{number}} confirmed",
+      shipped: "Order {{number}} is on its way",
+      delivered: "Order {{number}} delivered",
+      rejected: "Order {{number}} declined",
+      cancelled: "Order {{number}} cancelled",
+      timeout: "Order {{number}} cancelled",
+    },
+    orderUpdateBody: {
+      confirmed: "{{shop}} is preparing it.",
+      shipped: "Pay {{total}} in cash when it arrives.",
+      delivered: "We hope you love your products.",
+      rejected: "{{shop}} couldn’t take it. You have nothing to pay.",
+      cancelled: "{{shop}} cancelled it. You have nothing to pay.",
+      timeout: "{{shop}} didn’t confirm it in time. You have nothing to pay.",
+    },
+    orderUpdateChannelName: "Order updates",
+    orderUpdateChannelDescription: "When a shop confirms, sends or delivers your order.",
+    shopOrderClosedTitle: "Order {{number}} cancelled",
+    shopOrderClosedBody: {
+      buyer_cancelled: "The buyer cancelled it. Don’t send it.",
+      timeout: "It wasn’t confirmed within 48 hours. Its stock is back on sale.",
+    },
   },
   simulationFlow: {
     loading: "Loading",
@@ -1642,6 +1665,7 @@ const en = {
         rejected: "The shop couldn’t take this order. You have nothing to pay.",
         returned: "This order went back to the shop.",
       },
+      explainTimeout: "The shop didn’t confirm this order in time, so it was cancelled. You have nothing to pay.",
     },
     checkout: {
       title: "Checkout",

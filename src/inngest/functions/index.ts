@@ -1,5 +1,6 @@
 import { deleteUser } from "./delete-user";
 import { notifyNewOrders } from "./notify-new-orders";
+import { notifyOrderMoved, orderJobs } from "./order-jobs";
 import { personalizeFace } from "./personalize-face";
 import { proposeSimulation } from "./propose-simulation";
 import { recoverStalledRuns } from "./recover-stalled-runs";
@@ -24,4 +25,6 @@ export const functions = [
   recoverStalledRuns,
   proposeSimulation,
   notifyNewOrders,
+  notifyOrderMoved,
+  orderJobs,
 ];

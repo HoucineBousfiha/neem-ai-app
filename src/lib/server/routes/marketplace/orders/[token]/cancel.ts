@@ -1,4 +1,5 @@
 import { error } from "@/lib/server/http";
+import { announceMove } from "@/lib/server/marketplace/order-moved";
 import { cancelOrder } from "@/lib/server/marketplace/orders";
 import { isOrderToken, RATE_LIMITS, withRateLimit } from "@/lib/server/public-access";
 
@@ -10,6 +11,8 @@ export async function POST(request: Request, params: Record<string, string>) {
     const result = await cancelOrder({ token }, null);
     if (result.status === "not_found") return error("not_found", 404);
     if (result.status === "too_late") return error("too_late", 409, { current: result.current });
+    // The shop hears about it, so it doesn’t send the order.
+    if (!result.repeat) await announceMove(result.number, "cancelled", "buyer");
     return new Response(null, { status: 204 });
   });
 }
