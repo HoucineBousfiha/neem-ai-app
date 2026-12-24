@@ -111,6 +111,46 @@ export type AdminProduct = {
 };
 export type AdminProductsResponse = { products: AdminProduct[] };
 
+// Orders, read-only (routes/admin/orders).
+export type AdminOrderTab = "open" | "delivered" | "closed" | "all";
+export type AdminOrderStatus = "placed" | "confirmed" | "shipped" | "delivered" | "cancelled" | "rejected" | "returned";
+export type AdminOrder = {
+  id: string;
+  number: string;
+  status: AdminOrderStatus;
+  shop: { slug: string; name: string };
+  buyer: { name: string; phone: string; member: boolean };
+  city: string;
+  address: string;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  cancelReason: string | null;
+  placedAt: string;
+  items: { name: string; brand: string; variant: string; quantity: number; unitPrice: number }[];
+  events: { status: AdminOrderStatus; actor: "buyer" | "shop" | "admin" | "system"; note: string | null; at: string }[];
+  return: { status: string; reason: string } | null;
+};
+export type AdminOrdersResponse = { orders: AdminOrder[]; next: string | null };
+
+// Reviews (routes/admin/reviews*).
+export type AdminReviewTab = "visible" | "hidden";
+export type AdminReview = {
+  id: string;
+  status: AdminReviewTab;
+  productRating: number;
+  shopRating: number;
+  text: string | null;
+  locale: string;
+  reviewer: string;
+  product: { slug: string; name: string; brand: string };
+  shop: { slug: string; name: string };
+  orderNumber: string;
+  createdAt: string;
+  hiddenReason: string | null;
+};
+export type AdminReviewsResponse = { reviews: AdminReview[] };
+
 /** POST JSON to an admin route. */
 export const adminPost = <T = { ok: true; repeat: boolean }>(path: string, getToken: GetToken, body: unknown) =>
   adminFetch<T>(path, getToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

@@ -9,16 +9,15 @@ import { adminFetch, type AdminMe } from "@/lib/admin-api";
 
 export type AdminSection = "overview" | "shops" | "products" | "catalog" | "orders" | "disputes" | "reviews" | "users";
 
-// The dashboard's places (PLAN.md 7.6). Overview, Shops and Disputes are built; the rest show as
-// "Soon" until they arrive.
+// The dashboard's places (PLAN.md 7.6). Those without a page yet show as "Soon" until they arrive.
 const SECTIONS: { id: AdminSection; label: string; href?: string }[] = [
   { id: "overview", label: "Overview", href: "/admin" },
   { id: "shops", label: "Shops", href: "/admin/shops" },
   { id: "products", label: "New products", href: "/admin/products" },
   { id: "catalog", label: "Catalog" },
-  { id: "orders", label: "Orders" },
+  { id: "orders", label: "Orders", href: "/admin/orders" },
   { id: "disputes", label: "Disputes", href: "/admin/disputes" },
-  { id: "reviews", label: "Reviews" },
+  { id: "reviews", label: "Reviews", href: "/admin/reviews" },
   { id: "users", label: "Users" },
 ];
 
