@@ -1,3 +1,4 @@
+import { inngest, ordersPlaced } from "@/inngest/client";
 import { authenticate } from "@/lib/server/clerk";
 import { error, jsonBody, noStore } from "@/lib/server/http";
 import { type CheckoutResult, placeCheckout } from "@/lib/server/marketplace/checkout";
@@ -48,6 +49,14 @@ export async function POST(request: Request) {
       { requestId, lines, cityId, contactName, phone, address, note, locale },
       userId ? { userId } : { guestId: guestId! },
     );
+    if (result.status === "placed") {
+      // The shops hear about their new orders (once per checkout, even if this tap is retried).
+      try {
+        await inngest.send(ordersPlaced.create({ numbers: result.orders.map((order) => order.number) }, { id: `orders-${result.checkoutId}` }));
+      } catch (err) {
+        console.error("Sending new order notifications failed:", err instanceof Error ? err.message : err);
+      }
+    }
     const status = result.status === "placed" ? 201 : 409;
     return Response.json(result, { status, headers: noStore });
   });

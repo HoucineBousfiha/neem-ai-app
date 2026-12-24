@@ -15,6 +15,7 @@ import { type MyShop, retrySendShop, useMyShop } from "@/lib/marketplace/my-shop
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
+import { useShopOrders } from "@/lib/marketplace/shop-orders";
 
 /**
  * My shop (PLAN.md 7.2): where the shop stands (in review, live, needs changes, suspended) with the
@@ -75,6 +76,7 @@ export default function MyShopScreen() {
               hint={t("market.listing.myProductsHint")}
               onPress={() => router.push("/my-shop/products" as Href)}
             />
+            <OrdersRow />
           </ListGroup>
           <Details shop={current} />
           {!owner && (
@@ -260,5 +262,21 @@ function Details({ shop }: { shop: MyShop }) {
         </Text>
       </View>
     </>
+  );
+}
+
+/** Selling › Orders, with how many new ones wait to be confirmed. */
+function OrdersRow() {
+  const { t } = useTranslation();
+  const { state } = useShopOrders("new");
+  const fresh = state.status === "ready" ? state.data.counts.new : 0;
+  return (
+    <ListRow
+      icon={{ ios: "bag", android: "shopping_bag" }}
+      label={t("market.sellerOrders.title")}
+      hint={fresh > 0 ? t("market.sellerOrders.rowNew", { count: fresh }) : t("market.sellerOrders.rowHint")}
+      badge={fresh}
+      onPress={() => router.push("/my-shop/orders" as Href)}
+    />
   );
 }

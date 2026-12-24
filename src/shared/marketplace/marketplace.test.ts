@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 
 import { addToCart, MAX_CART_LINES, MAX_QUANTITY_PER_LINE, mergeCarts, parseCartLines, type PricedLine, setQuantity, splitCart } from "./cart.ts";
 import { quoteDelivery } from "./delivery.ts";
+import { checkDecline, hoursToConfirm, isShopMove, shopActions, tabOfStatus, TAB_STATUSES } from "./seller-orders.ts";
 import {
   checkNewProductForm,
   checkOfferForm,
@@ -20,7 +21,7 @@ import {
 } from "./listing.ts";
 import { pickLocalized } from "./localized.ts";
 import { formatMad, fromMad, isCentimes } from "./money.ts";
-import { buyerCanCancel, checkMove, confirmationExpired, holdsReservation, nextStatuses } from "./order-status.ts";
+import { buyerCanCancel, checkMove, confirmationExpired, holdsReservation, nextStatuses, ORDER_STATUSES } from "./order-status.ts";
 import { formatMoroccanPhone, normalizeMoroccanPhone, whatsappUrl } from "./phone.ts";
 import { canOpenDispute, canRequestReturn, refundOwed } from "./returns.ts";
 import { checkShopForm, normalizeInstagram, type ShopForm, statusAfterSave } from "./shop-form.ts";
@@ -425,5 +426,43 @@ describe("seller listing", () => {
     assert.equal(listingState({ ...base, productStatus: "pending_review" }), "in_review");
     assert.equal(listingState({ ...base, productStatus: "rejected", offerStatus: "hidden" }), "rejected");
     assert.equal(listingState({ ...base, offerStatus: "hidden" }), "hidden");
+  });
+});
+
+describe("seller orders", () => {
+  it("offers only moves the order rules let a shop make", () => {
+    for (const status of ORDER_STATUSES) {
+      const { primary, secondary } = shopActions(status);
+      for (const to of [primary, secondary]) {
+        if (to) assert.equal(checkMove(status, to, "shop").allowed, true, `${status} → ${to}`);
+      }
+    }
+    assert.deepEqual(shopActions("placed"), { primary: "confirmed", secondary: "rejected" });
+    assert.deepEqual(shopActions("delivered"), { primary: null, secondary: null });
+    assert.equal(isShopMove("placed", "shipped"), false);
+    assert.equal(isShopMove("shipped", "returned"), true);
+  });
+
+  it("puts every status in exactly one tab", () => {
+    for (const status of ORDER_STATUSES) {
+      const tabs = Object.entries(TAB_STATUSES).filter(([, statuses]) => statuses.includes(status)).map(([tab]) => tab);
+      assert.deepEqual(tabs, [tabOfStatus(status)]);
+    }
+  });
+
+  it("asks a reason to decline, and a note for other", () => {
+    assert.deepEqual(checkDecline("confirmed", undefined, undefined), { ok: true, reason: null, note: null });
+    assert.deepEqual(checkDecline("rejected", "nope", ""), { ok: false, problem: "reason" });
+    assert.deepEqual(checkDecline("rejected", "other", " "), { ok: false, problem: "note" });
+    assert.deepEqual(checkDecline("cancelled", "other", "  Wrong  address "), { ok: true, reason: "other", note: "Wrong address" });
+    assert.deepEqual(checkDecline("rejected", "out_of_stock", ""), { ok: true, reason: "out_of_stock", note: null });
+    assert.deepEqual(checkDecline("rejected", "out_of_stock", "x".repeat(201)), { ok: false, problem: "note" });
+  });
+
+  it("counts the hours left to confirm", () => {
+    const placed = new Date("2026-12-20T10:00:00Z");
+    assert.equal(hoursToConfirm(placed, new Date("2026-12-20T10:00:00Z")), 48);
+    assert.equal(hoursToConfirm(placed, new Date("2026-12-22T09:30:00Z")), 1);
+    assert.equal(hoursToConfirm(placed, new Date("2026-12-22T10:00:00Z")), 0);
   });
 });

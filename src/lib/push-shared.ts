@@ -1,6 +1,7 @@
 // Shared by the app and the server: no app-only imports (the server's tests run it in plain Node).
 //
-// The "your simulation is ready" push: its data and, on Android, its notification channel.
+// The pushes the server sends besides reminders ("your simulation is ready", a shop's new order):
+// their data and, on Android, their notification channels.
 
 /** Android notification channel for "your simulation is ready" (apart from routine reminders). */
 export const SIMULATION_READY_CHANNEL = "simulation-ready";
@@ -14,4 +15,15 @@ export type SimulationReadyData = { type: "simulation-ready"; simulationId: stri
 export function isSimulationReadyData(data: unknown): data is SimulationReadyData {
   const value = data as Partial<SimulationReadyData> | null;
   return value?.type === "simulation-ready" && typeof value.simulationId === "string" && value.simulationId.length > 0;
+}
+
+/** Android notification channel for a shop's new orders. */
+export const SHOP_ORDER_CHANNEL = "shop-orders";
+
+/** A shop's "new order" push: which order to open when it's tapped. */
+export type ShopOrderData = { type: "shop-order"; orderNumber: string };
+
+export function isShopOrderData(data: unknown): data is ShopOrderData {
+  const value = data as Partial<ShopOrderData> | null;
+  return value?.type === "shop-order" && typeof value.orderNumber === "string" && value.orderNumber.length > 0;
 }

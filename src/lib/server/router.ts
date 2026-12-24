@@ -45,6 +45,9 @@ import * as mePassword from "./routes/me/password";
 import * as meSimulationAllowance from "./routes/me/simulation-allowance";
 import * as myShop from "./routes/my-shop";
 import * as myShopCatalog from "./routes/my-shop/catalog";
+import * as myShopOrders from "./routes/my-shop/orders";
+import * as myShopOrdersNumber from "./routes/my-shop/orders/[number]";
+import * as myShopOrdersNumberStatus from "./routes/my-shop/orders/[number]/status";
 import * as myShopProducts from "./routes/my-shop/products";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
 import * as orders from "./routes/orders";
@@ -120,6 +123,9 @@ export const routes: RouteTable<RouteModule> = [
   ["notifications", notifications],
   ["my-shop", myShop],
   ["my-shop/catalog", myShopCatalog],
+  ["my-shop/orders", myShopOrders],
+  ["my-shop/orders/:number", myShopOrdersNumber],
+  ["my-shop/orders/:number/status", myShopOrdersNumberStatus],
   ["my-shop/products", myShopProducts],
   ["my-shop/products/:slug", myShopProductsSlug],
   ["orders", orders],

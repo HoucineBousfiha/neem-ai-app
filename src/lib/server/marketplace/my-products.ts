@@ -30,7 +30,7 @@ type OfferStatus = "live" | "paused" | "hidden";
 type MemberShop = { id: string; status: ShopStatus };
 
 /** The shop the account works for, or null. */
-async function memberShop(userId: string): Promise<MemberShop | null> {
+export async function memberShop(userId: string): Promise<MemberShop | null> {
   const { rows } = await db.execute<MemberShop>(sql`
     select s.id, s.status from shop_members m join shops s on s.id = m.shop_id where m.user_id = ${userId} limit 1`);
   return rows[0] ?? null;

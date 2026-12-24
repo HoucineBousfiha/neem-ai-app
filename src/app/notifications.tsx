@@ -13,12 +13,14 @@ import { SwipeToDelete } from "@/components/notifications/swipe-to-delete";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
+import { shopOrderHref } from "@/lib/marketplace/shop-orders";
 import { type InboxNotificationDto, useInbox } from "@/lib/notifications/inbox";
 import { addDays, toDateKey } from "@/lib/routine-schedule";
+import { formatMad, isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
 /** A notification's title and text, written now in the app's language from what was sent. */
-function textOf(t: TFunction, n: InboxNotificationDto) {
+function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
   if (n.data.kind === "routine_reminder") {
     return {
       title: t(n.data.slot === "morning" ? "notifications.morningTitle" : "notifications.eveningTitle"),
@@ -28,6 +30,12 @@ function textOf(t: TFunction, n: InboxNotificationDto) {
   if (n.data.kind === "simulation_failed") {
     return { title: t("notifications.simulationFailedTitle"), body: t("notifications.simulationFailedBody") };
   }
+  if (n.data.kind === "shop_order") {
+    return {
+      title: t("notifications.shopOrderTitle", { number: n.data.orderNumber }),
+      body: t("notifications.shopOrderBody", { total: formatMad(n.data.total, isMarketLocale(language) ? language : "en") }),
+    };
+  }
   return {
     title: t("notifications.simulationReadyTitle"),
     body: n.data.productName ? t("notifications.simulationReadyBody", { product: n.data.productName }) : t("notifications.simulationReadyBodyGeneric"),
@@ -35,7 +43,9 @@ function textOf(t: TFunction, n: InboxNotificationDto) {
 }
 
 const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
-  n.data.kind === "simulation_ready"
+  n.data.kind === "shop_order"
+    ? { ios: "bag", android: "shopping_bag" }
+    : n.data.kind === "simulation_ready"
     ? { ios: "sparkles", android: "auto_awesome" }
     : n.data.kind === "simulation_failed"
       ? { ios: "arrow.clockwise", android: "refresh" }
@@ -78,6 +88,10 @@ export default function NotificationsScreen() {
     if (n.data.kind === "routine_reminder") {
       // Today's tasks; during the free simulation there is no schedule yet.
       if (!freeSimulation) router.navigate("/home");
+      return;
+    }
+    if (n.data.kind === "shop_order") {
+      router.push(shopOrderHref(n.data.orderNumber));
       return;
     }
     router.navigate({
@@ -200,7 +214,7 @@ function NotificationRow({
 }) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
-  const { title, body } = textOf(t, notification);
+  const { title, body } = textOf(t, i18n.language, notification);
   const unread = !notification.read;
   const when = whenOf(t, i18n.language, notification.createdAt);
 
