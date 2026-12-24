@@ -1,0 +1,3 @@
+ALTER TABLE "product_scans" ALTER COLUMN "front_image_path" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "product_scans" ADD COLUMN "catalog_product_id" uuid;--> statement-breakpoint
+ALTER TABLE "product_scans" ADD CONSTRAINT "product_scans_catalog_product_id_catalog_products_id_fk" FOREIGN KEY ("catalog_product_id") REFERENCES "public"."catalog_products"("id") ON DELETE set null ON UPDATE no action;

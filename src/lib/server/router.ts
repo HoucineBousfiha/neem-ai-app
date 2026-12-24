@@ -63,6 +63,7 @@ import * as productScansId from "./routes/product-scans/[id]";
 import * as productScansIdLabel from "./routes/product-scans/[id]/label";
 import * as productScansIdManual from "./routes/product-scans/[id]/manual";
 import * as productScansIdRelevance from "./routes/product-scans/[id]/relevance";
+import * as productScansListing from "./routes/product-scans/listing";
 import * as pushDevices from "./routes/push-devices";
 import * as report from "./routes/report";
 import * as routines from "./routes/routines";
@@ -143,6 +144,7 @@ export const routes: RouteTable<RouteModule> = [
   ["product-scans/:id/label", productScansIdLabel],
   ["product-scans/:id/manual", productScansIdManual],
   ["product-scans/:id/relevance", productScansIdRelevance],
+  ["product-scans/listing", productScansListing],
   ["push-devices", pushDevices],
   ["report", report],
   ["routines", routines],

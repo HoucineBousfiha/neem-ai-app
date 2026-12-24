@@ -49,6 +49,9 @@ import { reportServerError, serverLog } from "@/lib/server/sentry";
 import { createSimulation, plusAllowance } from "@/lib/server/simulations";
 import type { Locale } from "@/lib/server/simulation-prompts";
 
+/** A product's photo, when it has one (a listing without images has none). */
+const imageOrNull = (path: string | null) => (path ? signedImageUrl(path, THUMB) : null);
+
 /** Messages the app receives when it opens the conversation. */
 const SHOWN_MESSAGES = 40;
 /** Messages shown when a saved conversation is opened. */
@@ -226,7 +229,7 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
               status: sim.status,
               productName: sim.productSnapshot?.name ?? extraction.name,
               productBrand: sim.productSnapshot?.brand ?? extraction.brand,
-              imageUrl: signedImageUrl(sim.productSnapshot?.imagePath ?? photo, THUMB),
+              imageUrl: imageOrNull(sim.productSnapshot ? sim.productSnapshot.imagePath : photo),
               savedAt: sim.savedAt?.toISOString() ?? null,
               createdAt: sim.createdAt.toISOString(),
             },
@@ -244,7 +247,7 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
             brand: scan.extraction.brand,
             category: scan.extraction.category,
             verified: scan.verified,
-            imageUrl: signedImageUrl(scan.frontImagePath, THUMB),
+            imageUrl: imageOrNull(scan.frontImagePath),
           },
         },
       ];

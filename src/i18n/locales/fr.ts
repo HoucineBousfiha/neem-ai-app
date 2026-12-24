@@ -963,6 +963,7 @@ const fr: Translation = {
     reportProblem: "Signaler un problème avec cette analyse",
   },
   timelineSummary: {
+    seeOffers: "Voir les offres pour ce produit",
     reportProblem: "Signaler un problème avec ce résumé",
     title: "Résumé de l’évolution",
     subtitle: "Comment votre peau pourrait évoluer en 90 jours.",
@@ -1342,6 +1343,8 @@ const fr: Translation = {
     seeRelevance: "Voir la pertinence",
   },
   relevance: {
+    listingGoneTitle: "Ce produit ne peut pas être simulé",
+    listingGone: "Il n’est plus en vente, ou il n’est pas encore prêt pour la simulation. Essayez un autre produit.",
     reportProblem: "Signaler un problème avec ce résultat",
     title: "Produit et peau",
     subtitle: "Voici comment ce produit correspond à votre profil de peau.",

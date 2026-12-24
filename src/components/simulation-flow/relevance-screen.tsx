@@ -19,6 +19,8 @@ import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import { useMedicalDisclaimer } from "@/lib/medical-disclaimer";
 import type { ConcernRelevance } from "@/lib/product-analysis";
 import {
+  createListingScan,
+  latestSkinProfile,
   listSimulations,
   loadScan,
   newRequestId,
@@ -40,6 +42,9 @@ import { ProductCard, ReportLink, SectionTitle, StatusPill } from "./parts";
  * Product & skin relevance: how the product lines up with each concern of the profile (a match
  * that only the label's ingredients or claims can earn), labelled as AI-based and not medical
  * advice. Continue starts the simulation; repeated taps reuse one request, so only one is made.
+ * Simulating a marketplace product (the draft's listing), this is where its scan is made, from the
+ * catalog's facts; opened from the product page it also finds the skin profile to use (or goes to
+ * describing the skin first, when there is none yet).
  */
 export function RelevanceScreen({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
@@ -49,9 +54,16 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
   const api = useApi();
   const widths = useImageWidths();
   const draft = useFreeSimulationDraft();
-  const { scanId, profileId } = useLocalSearchParams<{ scanId: string; profileId: string }>();
+  const params = useLocalSearchParams<{ scanId?: string; profileId?: string }>();
+  const { listing, setListingScanId } = draft;
+  const scanId = params.scanId ?? listing?.scanId ?? null;
+  // From the product page: the latest confirmed profile (looked up below).
+  const [foundProfile, setFoundProfile] = useState<string | null>(null);
+  const profileId = params.profileId ?? foundProfile;
   const [scan, setScan] = useState<ProductScanDto | null>(null);
   const [failed, setFailed] = useState(false);
+  // The listing can't be simulated (taken off sale, or not confirmed for simulation): no retry.
+  const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
   // One request per scan and profile: a second tap (or a retry after a lost answer) is the same request.
@@ -62,25 +74,62 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(flowPath(flow, "analysis")));
 
+  // Opened from a product page without a profile: the one simulations start from, or describe first.
   useEffect(() => {
-    if (!scanId || !profileId) return;
+    if (params.profileId || !listing) return;
+    let cancelled = false;
+    latestSkinProfile(api)
+      .then((profile) => {
+        if (cancelled) return;
+        if (profile) setFoundProfile(profile.id);
+        else router.replace(flowPath(flow, "describe"));
+      })
+      .catch((err: unknown) => {
+        console.warn("Loading the skin profile failed:", err);
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, flow, params.profileId, listing, attempt]);
+
+  useEffect(() => {
+    if (!profileId || (!scanId && !listing)) return;
     let cancelled = false;
     (async () => {
       try {
-        let loaded = await loadScan(api, scanId, widths.thumb);
+        let id = scanId;
+        if (!id && listing) {
+          // The listing's scan, made once per request (a retry or a relaunch gets the same one).
+          const made = await createListingScan(api, { requestId: listing.requestId, slug: listing.slug, thumb: widths.thumb });
+          if (cancelled) return;
+          setListingScanId(listing.slug, made.id);
+          // Recorded with the step, so the flow reopens here with it.
+          router.setParams({ scanId: made.id });
+          id = made.id;
+        }
+        if (!id) return;
+        let loaded = await loadScan(api, id, widths.thumb);
         if (!loaded.relevance || loaded.relevanceProfileId !== profileId || loaded.relevance.locale !== currentLanguage()) {
-          loaded = await scanRelevance(api, scanId, profileId, widths.thumb);
+          // The product shows at once (its name, brand and photo); the relevance is written meanwhile.
+          if (cancelled) return;
+          setScan({ ...loaded, relevance: null });
+          loaded = await scanRelevance(api, id, profileId, widths.thumb);
         }
         if (!cancelled) setScan(loaded);
       } catch (err) {
         console.warn("Loading relevance failed:", err);
-        if (!cancelled) setFailed(true);
+        if (cancelled) return;
+        if (err instanceof ApiError && (err.code === "not_found" || err.code === "not_simulatable")) setUnavailable(true);
+        else setFailed(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [api, scanId, profileId, widths.thumb, attempt]);
+    // The listing's request id, not the object: setting its scan id doesn't start it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, scanId, profileId, listing?.slug, listing?.requestId, widths.thumb, attempt]);
 
   // `acknowledged`: called from the disclaimer sheet, before the account shows it accepted.
   const start = async (acknowledged = false) => {
@@ -134,7 +183,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
             }
           />
 
-          {!relevance && !failed && (
+          {!relevance && !failed && !unavailable && (
             // The match on its way: the section and its rows (concern, %, bar, note) in their places.
             <SkeletonGroup label={t("simulationFlow.loading")}>
               <View className="mt-6">
@@ -158,6 +207,21 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
                 ))}
               </GlassSurface>
             </SkeletonGroup>
+          )}
+          {unavailable && (
+            <View className="mt-6">
+              <ErrorState
+                reason="notFound"
+                title={t("relevance.listingGoneTitle")}
+                body={t("relevance.listingGone")}
+                // The free flow has no way back: this is the way out, to other products.
+                backLabel={t("market.cart.explore")}
+                onBack={() => {
+                  draft.clearListing();
+                  router.dismissTo("/explore");
+                }}
+              />
+            </View>
           )}
           {failed && !relevance && (
             <View className="mt-6">

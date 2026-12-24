@@ -10,6 +10,7 @@ export const EVENT_NAMES = [
   "signed_up",
   "skin_described",
   "product_scanned",
+  "listing_simulated",
   "paywall_viewed",
   "simulation_started",
   "simulation_completed",

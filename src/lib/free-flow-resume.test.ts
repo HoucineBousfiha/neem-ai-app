@@ -84,6 +84,18 @@ describe("resuming the free simulation", () => {
     });
   });
 
+  it("reopens the relevance of a listing being simulated, made again under the same request if needed", () => {
+    const listing = { slug: "cicaplast", requestId: "r1", scanId: null };
+    assert.deepEqual(resumeTarget({ ...none, checkpoint: at("relevance", { profileId: "p" }, draft({ listing })) }), {
+      step: "relevance",
+      params: { profileId: "p" },
+    });
+    assert.deepEqual(resumeTarget({ ...none, checkpoint: at("relevance", { profileId: "p" }, draft({ listing: { ...listing, scanId: "x" } })) }), {
+      step: "relevance",
+      params: { scanId: "x", profileId: "p" },
+    });
+  });
+
   it("reads a photo that was still being read again, under the same request", () => {
     const d = draft({ profile: { id: "p", inputKey: "k" }, productPhoto: photo, scan: { photoUri: photo.uri, requestId: "r", scanId: null } });
     assert.deepEqual(resumeTarget({ ...none, checkpoint: at("product-analysis", {}, d) }), { step: "product-analysis", params: { profileId: "p" } });
