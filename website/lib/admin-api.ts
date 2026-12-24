@@ -5,11 +5,12 @@ export const API_URL = process.env.NEXT_PUBLIC_NEEM_API_URL ?? "https://neemai.e
 
 export type GetToken = () => Promise<string | null>;
 
-/** A non-2xx answer, with the route's `{ error }` code when it sent one. */
+/** A non-2xx answer, with the route's `{ error }` code when it sent one, and the rest of its answer. */
 export class AdminApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string | null,
+    readonly body: Record<string, unknown> | null = null,
   ) {
     super(`Admin API answered ${status}${code ? ` (${code})` : ""}`);
   }
@@ -23,8 +24,8 @@ export async function adminFetch<T>(path: string, getToken: GetToken, init: Requ
     cache: "no-store",
   });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new AdminApiError(response.status, body?.error ?? null);
+    const body = (await response.json().catch(() => null)) as ({ error?: string } & Record<string, unknown>) | null;
+    throw new AdminApiError(response.status, body?.error ?? null, body);
   }
   return (await response.json()) as T;
 }
@@ -150,6 +151,29 @@ export type AdminReview = {
   hiddenReason: string | null;
 };
 export type AdminReviewsResponse = { reviews: AdminReview[] };
+
+// Catalog (routes/admin/catalog*).
+export type AdminCatalogTab = "published" | "hidden";
+export type AdminIngredientSource = "label" | "brand" | "seller" | "admin";
+export type AdminCatalogProduct = {
+  id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  categoryId: string;
+  category: string;
+  description: Localized;
+  ingredients: { inci: string[]; source: AdminIngredientSource } | null;
+  simulation: AdminProductSimulation;
+  status: AdminCatalogTab;
+  image: string | null;
+  variants: string[];
+  liveOffers: number;
+  orders: number;
+  reviewNote: string | null;
+  updatedAt: string;
+};
+export type AdminCatalogResponse = { products: AdminCatalogProduct[]; categories: { id: string; name: string }[] };
 
 /** POST JSON to an admin route. */
 export const adminPost = <T = { ok: true; repeat: boolean }>(path: string, getToken: GetToken, body: unknown) =>

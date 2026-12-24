@@ -14,7 +14,7 @@ const SECTIONS: { id: AdminSection; label: string; href?: string }[] = [
   { id: "overview", label: "Overview", href: "/admin" },
   { id: "shops", label: "Shops", href: "/admin/shops" },
   { id: "products", label: "New products", href: "/admin/products" },
-  { id: "catalog", label: "Catalog" },
+  { id: "catalog", label: "Catalog", href: "/admin/catalog" },
   { id: "orders", label: "Orders", href: "/admin/orders" },
   { id: "disputes", label: "Disputes", href: "/admin/disputes" },
   { id: "reviews", label: "Reviews", href: "/admin/reviews" },

@@ -9,6 +9,10 @@ import { withRequestDatabase } from "@/db";
 import { preflight, withCors } from "./cors";
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
+import * as adminCatalog from "./routes/admin/catalog";
+import * as adminCatalogIdAction from "./routes/admin/catalog/[id]/action";
+import * as adminCatalogIdEdit from "./routes/admin/catalog/[id]/edit";
+import * as adminCatalogIdMerge from "./routes/admin/catalog/[id]/merge";
 import * as adminMe from "./routes/admin/me";
 import * as adminOrders from "./routes/admin/orders";
 import * as adminOverview from "./routes/admin/overview";
@@ -115,6 +119,10 @@ type Handler = (request: Request, params: Record<string, string>) => Response | 
 type RouteModule = Partial<Record<Method, Handler>>;
 
 export const routes: RouteTable<RouteModule> = [
+  ["admin/catalog", adminCatalog],
+  ["admin/catalog/:id/action", adminCatalogIdAction],
+  ["admin/catalog/:id/edit", adminCatalogIdEdit],
+  ["admin/catalog/:id/merge", adminCatalogIdMerge],
   ["admin/me", adminMe],
   ["admin/orders", adminOrders],
   ["admin/overview", adminOverview],
