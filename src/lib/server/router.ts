@@ -32,10 +32,12 @@ import * as marketplaceMeta from "./routes/marketplace/meta";
 import * as marketplaceOrders from "./routes/marketplace/orders";
 import * as marketplaceOrdersToken from "./routes/marketplace/orders/[token]";
 import * as marketplaceOrdersTokenCancel from "./routes/marketplace/orders/[token]/cancel";
+import * as marketplaceOrdersTokenReview from "./routes/marketplace/orders/[token]/review";
 import * as marketplaceRecent from "./routes/marketplace/recent";
 import * as marketplaceSearch from "./routes/marketplace/search";
 import * as marketplaceSearchSuggest from "./routes/marketplace/search/suggest";
 import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
+import * as marketplaceProductsSlugReviews from "./routes/marketplace/products/[slug]/reviews";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
 import * as meDisclaimer from "./routes/me/disclaimer";
@@ -53,6 +55,7 @@ import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
 import * as orders from "./routes/orders";
 import * as ordersNumber from "./routes/orders/[number]";
 import * as ordersNumberCancel from "./routes/orders/[number]/cancel";
+import * as ordersNumberReview from "./routes/orders/[number]/review";
 import * as notifications from "./routes/notifications";
 import * as notificationsId from "./routes/notifications/[id]";
 import * as productScans from "./routes/product-scans";
@@ -109,7 +112,9 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/orders", marketplaceOrders],
   ["marketplace/orders/:token", marketplaceOrdersToken],
   ["marketplace/orders/:token/cancel", marketplaceOrdersTokenCancel],
+  ["marketplace/orders/:token/review", marketplaceOrdersTokenReview],
   ["marketplace/products/:slug", marketplaceProductsSlug],
+  ["marketplace/products/:slug/reviews", marketplaceProductsSlugReviews],
   ["marketplace/recent", marketplaceRecent],
   ["marketplace/search", marketplaceSearch],
   ["marketplace/search/suggest", marketplaceSearchSuggest],
@@ -131,6 +136,7 @@ export const routes: RouteTable<RouteModule> = [
   ["orders", orders],
   ["orders/:number", ordersNumber],
   ["orders/:number/cancel", ordersNumberCancel],
+  ["orders/:number/review", ordersNumberReview],
   ["notifications/:id", notificationsId],
   ["product-scans", productScans],
   ["product-scans/:id", productScansId],

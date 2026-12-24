@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedRef,
@@ -17,6 +17,8 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { CartButton } from "@/components/market/cart-button";
 import { categoryIcon } from "@/components/market/category-icon";
 import { ProductCard } from "@/components/market/product-card";
+import { RatingSummary, ReviewItem } from "@/components/market/reviews";
+import { Stars } from "@/components/market/stars";
 import { TrustStrip } from "@/components/market/trust-strip";
 import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
@@ -32,9 +34,10 @@ import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { noteViewed } from "@/lib/marketplace/recent";
+import { productReviewsHref, useProductReviews } from "@/lib/marketplace/reviews";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { isSkinConcern } from "@/lib/skin-concerns";
-import { formatMad, isMarketLocale, type MarketLocale, pickLocalized } from "@/shared/marketplace";
+import { formatMad, formatRating, isMarketLocale, type MarketLocale, pickLocalized, starsOf } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
@@ -184,6 +187,10 @@ function ProductView({
     selectionHaptic();
     setPicked(slug);
   };
+  const reviews = useProductReviews(product.slug);
+  const reviewSummary = reviews.state.status === "ready" ? reviews.state.data : null;
+  const reviewsAt = useRef(0);
+  const toReviews = () => scrollRef.current?.scrollTo({ y: Math.max(0, reviewsAt.current - insets.top - COLLAPSING_BAR_HEIGHT - 24), animated: true });
   const toOffers = () => scrollRef.current?.scrollTo({ y: Math.max(0, offersAt.current - insets.top - COLLAPSING_BAR_HEIGHT - 24), animated: true });
 
   const description = pickLocalized(product.description, locale);
@@ -320,6 +327,23 @@ function ProductView({
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} className="mt-1 text-left font-display text-[28px] leading-[34px] text-heading">
             {product.name}
           </Text>
+          {reviewSummary && reviewSummary.ratingAvg !== null && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("market.reviews.summaryLabel", { rating: formatRating(reviewSummary.ratingAvg), count: reviewSummary.count })}
+              onPress={toReviews}
+              hitSlop={8}
+              className="mt-1.5 flex-row items-center gap-1.5 self-start"
+            >
+              <Stars value={starsOf(reviewSummary.ratingAvg)} size={13} />
+              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[13px] text-heading">
+                {formatRating(reviewSummary.ratingAvg)}
+              </Text>
+              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[13px] text-foreground-muted underline">
+                {t("market.reviews.count", { count: reviewSummary.count })}
+              </Text>
+            </Pressable>
+          )}
           <View className="mt-2.5 flex-row flex-wrap items-center gap-x-2.5 gap-y-1">
             {chosenPrice ? (
               <>
@@ -453,6 +477,52 @@ function ProductView({
             </View>
           ))}
         </View>
+
+        {reviewSummary && (
+          <View
+            className="mt-10 px-5"
+            onLayout={(event) => {
+              reviewsAt.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <SectionTitle>{t("market.reviews.sectionTitle")}</SectionTitle>
+            {reviewSummary.count === 0 ? (
+              <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
+                {t("market.reviews.none")}
+              </Text>
+            ) : (
+              <GlassSurface radius={24} className="mt-3 p-4">
+                <RatingSummary reviews={reviewSummary} />
+                <View className="my-4" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+                {reviewSummary.reviews.slice(0, 3).map((review, index) => (
+                  <ReviewItem key={review.id} review={review} divider={index > 0} />
+                ))}
+                {reviewSummary.count > 3 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push(productReviewsHref(product.slug))}
+                    className={`mt-4 h-11 flex-row items-center justify-center gap-1.5 rounded-full ${GLASS_LITE}`}
+                  >
+                    {({ pressed }) => (
+                      <View className="flex-row items-center gap-1.5" style={{ opacity: pressed ? 0.6 : 1 }}>
+                        <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+                          {t("market.reviews.seeAll")}
+                        </Text>
+                        <SymbolView
+                          name={{ ios: "chevron.forward", android: "chevron_right" }}
+                          size={11}
+                          weight="semibold"
+                          tintColor={colors.foregroundMuted}
+                          style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+                        />
+                      </View>
+                    )}
+                  </Pressable>
+                )}
+              </GlassSurface>
+            )}
+          </View>
+        )}
 
         {product.related.length > 0 && (
           <View className="mt-10">

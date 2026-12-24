@@ -227,6 +227,18 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="favorites" />
                 <Stack.Screen name="orders/index" />
                 <Stack.Screen name="orders/[ref]" />
+                {/* Reviewing an order: a native sheet over the order. */}
+                <Stack.Screen
+                  name="orders/review"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: [0.9, 1],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    sheetExpandsWhenScrolledToEdge: true,
+                  }}
+                />
+                <Stack.Screen name="reviews/[slug]" />
                 <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
                 {/* Explore's filters: a native sheet, like the city picker. */}
                 <Stack.Screen

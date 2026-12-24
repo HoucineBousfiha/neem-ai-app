@@ -20,6 +20,7 @@ import {
   tidyVariantLabel,
 } from "./listing.ts";
 import { pickLocalized } from "./localized.ts";
+import { canReview, checkReview, formatRating, REVIEW_TEXT_MAX, reviewerName, starsOf } from "./reviews.ts";
 import { formatMad, fromMad, isCentimes } from "./money.ts";
 import { buyerCanCancel, buyerUpdateOf, checkMove, confirmationExpired, holdsReservation, nextStatuses, ORDER_STATUSES, shopUpdateOf } from "./order-status.ts";
 import { formatMoroccanPhone, normalizeMoroccanPhone, whatsappUrl } from "./phone.ts";
@@ -426,6 +427,42 @@ describe("seller listing", () => {
     assert.equal(listingState({ ...base, productStatus: "pending_review" }), "in_review");
     assert.equal(listingState({ ...base, productStatus: "rejected", offerStatus: "hidden" }), "rejected");
     assert.equal(listingState({ ...base, offerStatus: "hidden" }), "hidden");
+  });
+});
+
+describe("reviews", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = new Date("2026-12-24T12:00:00Z");
+
+  it("opens for delivered orders, for 90 days", () => {
+    assert.equal(canReview("delivered", new Date(now.getTime() - 10 * day), now), true);
+    assert.equal(canReview("delivered", new Date(now.getTime() - 91 * day), now), false);
+    assert.equal(canReview("shipped", null, now), false);
+    assert.equal(canReview("returned", new Date(now.getTime() - day), now), false);
+  });
+
+  it("needs the shop and every item rated, text optional and trimmed", () => {
+    const ids = ["a", "b"];
+    assert.deepEqual(checkReview({ shopRating: 5, items: [{ id: "a", rating: 4, text: "  Lovely  " }, { id: "b", rating: 3, text: "   " }, { id: "x", rating: 1 }] }, ids), {
+      ok: true,
+      review: { shopRating: 5, items: [{ id: "a", rating: 4, text: "Lovely" }, { id: "b", rating: 3, text: null }] },
+    });
+    assert.deepEqual(checkReview({ items: [] }, ids), { ok: false, problem: "shop_rating" });
+    assert.deepEqual(checkReview({ shopRating: 4, items: [{ id: "a", rating: 4 }] }, ids), { ok: false, problem: "item_rating" });
+    assert.deepEqual(checkReview({ shopRating: 4, items: [{ id: "a", rating: 6 }, { id: "b", rating: 2 }] }, ids), { ok: false, problem: "item_rating" });
+    assert.deepEqual(checkReview({ shopRating: 4.5, items: [] }, []), { ok: false, problem: "shop_rating" });
+    assert.deepEqual(checkReview({ shopRating: 4, items: [{ id: "a", rating: 4, text: "x".repeat(REVIEW_TEXT_MAX + 1) }, { id: "b", rating: 2 }] }, ids), { ok: false, problem: "text" });
+  });
+
+  it("shows reviewers by first name and initial, ratings to one decimal and half stars", () => {
+    assert.equal(reviewerName("  salma   el tazi "), "salma T.");
+    assert.equal(reviewerName("Youssef"), "Youssef");
+    assert.equal(reviewerName("سلمى التازي"), "سلمى ا.");
+    assert.equal(formatRating(467), "4.7");
+    assert.equal(formatRating(500), "5.0");
+    assert.equal(starsOf(467), 4.5);
+    assert.equal(starsOf(480), 5);
+    assert.equal(starsOf(420), 4);
   });
 });
 
