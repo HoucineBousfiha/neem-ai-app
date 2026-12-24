@@ -13,6 +13,8 @@ import * as adminMe from "./routes/admin/me";
 import * as adminOverview from "./routes/admin/overview";
 import * as adminReturns from "./routes/admin/returns";
 import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
+import * as adminVerifications from "./routes/admin/verifications";
+import * as adminVerificationsIdReview from "./routes/admin/verifications/[id]/review";
 import * as appVersion from "./routes/app-version";
 import * as assistant from "./routes/assistant";
 import * as assistantActionsId from "./routes/assistant/actions/[id]";
@@ -58,6 +60,7 @@ import * as myShopOrdersNumberReturn from "./routes/my-shop/orders/[number]/retu
 import * as myShopOrdersNumberReturnRefunded from "./routes/my-shop/orders/[number]/return/refunded";
 import * as myShopProducts from "./routes/my-shop/products";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
+import * as myShopVerification from "./routes/my-shop/verification";
 import * as orders from "./routes/orders";
 import * as ordersNumber from "./routes/orders/[number]";
 import * as ordersNumberCancel from "./routes/orders/[number]/cancel";
@@ -103,6 +106,8 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/overview", adminOverview],
   ["admin/returns", adminReturns],
   ["admin/returns/:id/resolve", adminReturnsIdResolve],
+  ["admin/verifications", adminVerifications],
+  ["admin/verifications/:id/review", adminVerificationsIdReview],
   ["app-version", appVersion],
   ["assistant", assistant],
   ["assistant/actions/:id", assistantActionsId],
@@ -149,6 +154,7 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/orders/:number/return/refunded", myShopOrdersNumberReturnRefunded],
   ["my-shop/products", myShopProducts],
   ["my-shop/products/:slug", myShopProductsSlug],
+  ["my-shop/verification", myShopVerification],
   ["orders", orders],
   ["orders/:number", ordersNumber],
   ["orders/:number/cancel", ordersNumberCancel],

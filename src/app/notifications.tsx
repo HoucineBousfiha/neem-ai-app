@@ -40,6 +40,10 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
   if (n.data.kind === "shop_order_closed") {
     return { title: t(`notifications.shopOrderClosedTitle.${n.data.update}`, { number: n.data.orderNumber }), body: t(`notifications.shopOrderClosedBody.${n.data.update}`) };
   }
+  if (n.data.kind === "shop_verification") {
+    const key = n.data.status === "approved" ? "Approved" : "Rejected";
+    return { title: t(`notifications.verification${key}Title`), body: t(`notifications.verification${key}Body`) };
+  }
   if (n.data.kind === "order_update") {
     return {
       title: t(`notifications.orderUpdateTitle.${n.data.update}`, { number: n.data.orderNumber }),
@@ -83,6 +87,10 @@ const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
     ? ORDER_UPDATE_ICONS[n.data.update]
     : n.data.kind === "shop_order_closed"
     ? SHOP_UPDATE_ICONS[n.data.update]
+    : n.data.kind === "shop_verification"
+    ? n.data.status === "approved"
+      ? { ios: "checkmark.seal", android: "verified" }
+      : { ios: "doc.badge.ellipsis", android: "description" }
     : n.data.kind === "shop_order"
     ? { ios: "bag", android: "shopping_bag" }
     : n.data.kind === "simulation_ready"
@@ -136,6 +144,10 @@ export default function NotificationsScreen() {
     }
     if (n.data.kind === "order_update") {
       router.push(orderHref(n.data.orderNumber));
+      return;
+    }
+    if (n.data.kind === "shop_verification") {
+      router.push("/my-shop");
       return;
     }
     router.navigate({

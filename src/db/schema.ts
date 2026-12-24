@@ -615,7 +615,9 @@ export type InboxNotificationData =
   // A buyer's order moved (shared/marketplace/order-status.ts, BuyerUpdate).
   | { kind: "order_update"; orderNumber: string; update: BuyerUpdate; shopName: string; total: number }
   // One of a shop's orders closed without the shop, or a return on it (ShopUpdate).
-  | { kind: "shop_order_closed"; orderNumber: string; update: ShopUpdate };
+  | { kind: "shop_order_closed"; orderNumber: string; update: ShopUpdate }
+  // An admin decided on the shop's Verified badge request (shared/marketplace/verification.ts).
+  | { kind: "shop_verification"; status: "approved" | "rejected" };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,

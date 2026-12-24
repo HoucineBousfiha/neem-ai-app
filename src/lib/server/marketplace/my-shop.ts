@@ -5,6 +5,7 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { type MyVerification, shopVerification } from "@/lib/server/marketplace/verification";
 import {
   type CleanShopForm,
   type DeliveryZone,
@@ -27,6 +28,8 @@ export type MyShop = {
   /** Why an admin turned the shop down (shown to the owner, who can fix it and send it again). */
   reviewNote: string | null;
   verified: boolean;
+  /** Where the Verified badge request stands (owner only; staff get "none"). */
+  verification: MyVerification;
   returnPolicyAccepted: boolean;
   submittedAt: string | null;
   zones: DeliveryZone[];
@@ -80,6 +83,10 @@ export async function readMyShop(userId: string): Promise<MyShop | null> {
     status: shop.status,
     reviewNote: shop.review_note,
     verified: shop.verified_at !== null,
+    verification:
+      shop.role === "owner"
+        ? await shopVerification(shop.id, shop.verified_at !== null)
+        : { state: shop.verified_at !== null ? "approved" : "none", note: null, submittedAt: null },
     returnPolicyAccepted: shop.return_policy_accepted_at !== null,
     submittedAt: shop.submitted_at ? new Date(shop.submitted_at).toISOString() : null,
     zones: zones.rows.map((zone) => ({ cityId: zone.city_id, fee: zone.fee, freeOver: zone.free_over, etaDays: zone.eta_days })),

@@ -5,7 +5,9 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { ApiError, useApi } from "@/lib/api";
 import type { MyShop } from "@/lib/server/marketplace/my-shop";
 import type { MyShopResponse } from "@/lib/server/routes/my-shop";
-import { type CleanShopForm, type MarketLocale, statusAfterSave } from "@/shared/marketplace";
+import type { ProductPhoto } from "@/lib/free-simulation-draft";
+import { uploadProductPhoto } from "@/lib/simulation-client";
+import { type BusinessDocument, type CleanShopForm, type MarketLocale, statusAfterSave } from "@/shared/marketplace";
 import i18n from "@/i18n";
 import { alerts } from "@/lib/alerts";
 
@@ -95,6 +97,7 @@ export function sendShop(api: ReturnType<typeof useApi>, form: CleanShopForm, lo
         status,
         reviewNote: resubmits ? null : (current?.reviewNote ?? null),
         verified: current?.verified ?? false,
+        verification: current?.verification ?? { state: "none", note: null, submittedAt: null },
         returnPolicyAccepted: true,
         submittedAt: resubmits || !current ? new Date().toISOString() : current.submittedAt,
         zones: form.zones,
@@ -136,4 +139,67 @@ export function sendShop(api: ReturnType<typeof useApi>, form: CleanShopForm, lo
 /** Tries the last send again (the same form: saving it twice changes nothing). */
 export function retrySendShop() {
   lastSend?.();
+}
+
+export type VerificationDraft = { document: BusinessDocument; number: string; documentPhoto: ProductPhoto; idPhoto: ProductPhoto };
+
+let lastVerification: (() => void) | null = null;
+
+/**
+ * Sends the Verified badge request (rule 6): My shop shows it in review at once, while the two photos
+ * upload privately and the request is sent in the background, tried again once. If it fails, the
+ * badge card goes back to where it was and an alert offers to try again (the uploads already done
+ * are kept).
+ */
+export function sendVerification(api: ReturnType<typeof useApi>, draft: VerificationDraft) {
+  const userId = store.userId;
+  const current = store.shop.status === "ready" ? store.shop.shop : null;
+  if (!current) return;
+  const before = current.verification;
+  const setVerification = (verification: MyShop["verification"]) => {
+    if (store.userId !== userId || store.shop.status !== "ready" || !store.shop.shop) return;
+    set({ shop: { status: "ready", shop: { ...store.shop.shop, verification } } });
+  };
+  setVerification({ state: "pending", note: null, submittedAt: new Date().toISOString() });
+
+  const uploaded: { document?: string; id?: string } = {};
+  const send = async () => {
+    setVerification({ state: "pending", note: null, submittedAt: new Date().toISOString() });
+    for (const delay of [0, 1500]) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      try {
+        uploaded.document ??= await uploadProductPhoto(api, draft.documentPhoto);
+        uploaded.id ??= await uploadProductPhoto(api, draft.idPhoto);
+        await api("/api/my-shop/verification", {
+          method: "POST",
+          json: { document: draft.document, number: draft.number, documentFileId: uploaded.document, idFileId: uploaded.id },
+        });
+        return;
+      } catch (err) {
+        // A refused upload won't pass on a retry (the server may have taken both already): upload both again.
+        if (err instanceof ApiError && (err.code === "invalid_document_photo" || err.code === "invalid_id_photo")) {
+          delete uploaded.document;
+          delete uploaded.id;
+        }
+        if (err instanceof ApiError || delay > 0) {
+          if (!(err instanceof TypeError)) Sentry.captureException(err, { tags: { area: "verification" } });
+          setVerification(before);
+          alerts.error({
+            id: "verification",
+            title: i18n.t("alerts.verificationFailed"),
+            message: i18n.t(err instanceof TypeError ? "alerts.offlineBody" : "alerts.failedBody"),
+            action: { label: i18n.t("alerts.retry"), onPress: retrySendVerification },
+          });
+          return;
+        }
+      }
+    }
+  };
+  lastVerification = () => void send();
+  void send();
+}
+
+/** Tries the last badge request again. */
+export function retrySendVerification() {
+  lastVerification?.();
 }

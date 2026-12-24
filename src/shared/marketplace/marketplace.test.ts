@@ -24,6 +24,7 @@ import { canReview, checkReview, formatRating, REVIEW_TEXT_MAX, reviewerName, st
 import { formatMad, fromMad, isCentimes } from "./money.ts";
 import { buyerCanCancel, buyerUpdateOf, checkMove, confirmationExpired, holdsReservation, nextStatuses, ORDER_STATUSES, shopUpdateOf } from "./order-status.ts";
 import { formatMoroccanPhone, normalizeMoroccanPhone, whatsappUrl } from "./phone.ts";
+import { checkVerification, cleanDocumentNumber, documentNumberOk } from "./verification.ts";
 import { canMoveReturn, canOpenDispute, canRequestReturn, checkReturnNote, checkReturnRequest, refundOwed, returnOpen, wholeOrderReturned } from "./returns.ts";
 import { checkShopForm, normalizeInstagram, type ShopForm, statusAfterSave } from "./shop-form.ts";
 import { slugify, slugWithSuffix } from "./slug.ts";
@@ -277,6 +278,25 @@ describe("returns", () => {
   it("knows when the whole order came back", () => {
     assert.equal(wholeOrderReturned(lines, [{ orderItemId: "a", quantity: 2 }, { orderItemId: "b", quantity: 1 }]), true);
     assert.equal(wholeOrderReturned(lines, [{ orderItemId: "a", quantity: 1 }, { orderItemId: "b", quantity: 1 }]), false);
+  });
+});
+
+describe("verification", () => {
+  it("checks document numbers", () => {
+    assert.equal(documentNumberOk("ice", "001 234 567 000 089"), true);
+    assert.equal(documentNumberOk("ice", "00123456700008"), false);
+    assert.equal(documentNumberOk("rc", "rc-12345"), true);
+    assert.equal(documentNumberOk("auto_entrepreneur", ""), false);
+    assert.equal(cleanDocumentNumber(" ab-12.3 "), "AB123");
+  });
+
+  it("checks a badge request", () => {
+    const ok = checkVerification({ document: "ice", number: "001234567000089", documentFileId: "file_abc1", idFileId: "file_def2" });
+    assert.deepEqual(ok, { ok: true, input: { document: "ice", number: "001234567000089", documentFileId: "file_abc1", idFileId: "file_def2" } });
+    assert.deepEqual(checkVerification({ document: "passport" }), { ok: false, problem: "document" });
+    assert.deepEqual(checkVerification({ document: "rc", number: "12" }), { ok: false, problem: "document_photo" });
+    assert.deepEqual(checkVerification({ document: "rc", number: "12", documentFileId: "file_abc1" }), { ok: false, problem: "id_photo" });
+    assert.deepEqual(checkVerification({ document: "ice", number: "12", documentFileId: "a", idFileId: "b" }), { ok: false, problem: "number" });
   });
 });
 
