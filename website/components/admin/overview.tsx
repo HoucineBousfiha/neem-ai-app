@@ -1,18 +1,19 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { adminFetch, type AdminOverview } from "@/lib/admin-api";
 
 type State = { status: "loading" } | { status: "ready"; data: AdminOverview } | { status: "error" };
 
-const QUEUES: { key: keyof AdminOverview["queues"]; label: string; hint: string }[] = [
-  { key: "shops", label: "Shops to approve", hint: "Sent for approval" },
-  { key: "verifications", label: "Verification documents", hint: "For the Verified badge" },
+const QUEUES: { key: keyof AdminOverview["queues"]; label: string; hint: string; href?: string }[] = [
+  { key: "shops", label: "Shops to approve", hint: "Sent for approval", href: "/admin/shops" },
+  { key: "verifications", label: "Verification documents", hint: "For the Verified badge", href: "/admin/shops?tab=badges" },
   { key: "products", label: "New products", hint: "Shared data to review" },
   { key: "corrections", label: "Catalog corrections", hint: "Suggested by shops" },
-  { key: "disputes", label: "Open disputes", hint: "Refused returns, escalated" },
+  { key: "disputes", label: "Open disputes", hint: "Refused returns, escalated", href: "/admin/disputes" },
 ];
 
 const TOTALS: { key: keyof AdminOverview["totals"]; label: string }[] = [
@@ -65,7 +66,7 @@ export function Overview() {
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {QUEUES.map((queue) => (
-                <Tile key={queue.key} label={queue.label} hint={queue.hint} value={state.status === "ready" ? state.data.queues[queue.key] : null} highlight />
+                <Tile key={queue.key} label={queue.label} hint={queue.hint} href={queue.href} value={state.status === "ready" ? state.data.queues[queue.key] : null} highlight />
               ))}
             </div>
           </section>
@@ -85,10 +86,10 @@ export function Overview() {
   );
 }
 
-function Tile({ label, hint, value, highlight = false }: { label: string; hint?: string; value: number | null; highlight?: boolean }) {
+function Tile({ label, hint, href, value, highlight = false }: { label: string; hint?: string; href?: string; value: number | null; highlight?: boolean }) {
   const waiting = highlight && value !== null && value > 0;
-  return (
-    <div className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5">
+  const body = (
+    <>
       <div className="flex items-center justify-between gap-3">
         <span className="text-[14px] font-medium text-heading">{label}</span>
         {waiting && <span className="h-2 w-2 rounded-full bg-mark" aria-hidden="true" />}
@@ -99,6 +100,14 @@ function Tile({ label, hint, value, highlight = false }: { label: string; hint?:
         <span className="font-display text-[38px] font-medium leading-none text-heading">{value.toLocaleString("en")}</span>
       )}
       {hint && <span className="text-[12.5px] text-foreground-subtle">{hint}</span>}
-    </div>
+    </>
+  );
+  const box = "flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5";
+  return href ? (
+    <Link href={href} className={`${box} transition-colors hover:border-mark/40`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={box}>{body}</div>
   );
 }

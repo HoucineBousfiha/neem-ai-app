@@ -1235,6 +1235,18 @@ const ar: Translation = {
     teamJoinedBody: "انضم {{name}} إلى فريق {{shop}}.",
     teamRemovedTitle: "لم تعد في فريق متجر",
     teamRemovedBody: "لم تعد تدير {{shop}}.",
+    shopStatusTitle: {
+      approved: "متجرك متاح الآن",
+      rejected: "متجرك يحتاج إلى بعض التعديلات",
+      suspended: "متجرك موقوف",
+      reinstated: "عاد متجرك",
+    },
+    shopStatusBody: {
+      approved: "يمكن للمشترين الآن إيجاده على Neem. أضف منتجاتك لتبدأ البيع.",
+      rejected: "افتح «متجري» لقراءة ملاحظة Neem، ثم أرسله من جديد.",
+      suspended: "متجرك ومنتجاته مخفية عن المشترين. افتح «متجري» للتواصل مع Neem.",
+      reinstated: "أصبح متجرك ومنتجاته مرئيين للمشترين من جديد.",
+    },
     simulationReadyTitle: "محاكاتك جاهزة",
     simulationReadyBody: "اكتشف كيف قد يغيّر {{product}} بشرتك خلال 90 يومًا.",
     simulationReadyBodyGeneric: "افتحها لترى نتائجك خلال 90 يومًا.",

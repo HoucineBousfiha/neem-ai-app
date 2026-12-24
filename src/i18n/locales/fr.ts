@@ -1235,6 +1235,18 @@ const fr: Translation = {
     teamJoinedBody: "{{name}} a rejoint l’équipe de {{shop}}.",
     teamRemovedTitle: "Vous avez quitté l’équipe d’une boutique",
     teamRemovedBody: "Vous ne gérez plus {{shop}}.",
+    shopStatusTitle: {
+      approved: "Votre boutique est en ligne",
+      rejected: "Votre boutique doit être corrigée",
+      suspended: "Votre boutique est suspendue",
+      reinstated: "Votre boutique est de retour",
+    },
+    shopStatusBody: {
+      approved: "Les acheteurs peuvent maintenant la trouver sur Neem. Ajoutez vos produits pour commencer à vendre.",
+      rejected: "Ouvrez Ma boutique pour lire la note de Neem, puis renvoyez-la.",
+      suspended: "Votre boutique et ses produits sont masqués aux acheteurs. Ouvrez Ma boutique pour contacter Neem.",
+      reinstated: "Votre boutique et ses produits sont de nouveau visibles par les acheteurs.",
+    },
     simulationReadyTitle: "Votre simulation est prête",
     simulationReadyBody: "Découvrez comment {{product}} pourrait changer votre peau en 90 jours.",
     simulationReadyBodyGeneric: "Ouvrez-la pour voir vos résultats sur 90 jours.",

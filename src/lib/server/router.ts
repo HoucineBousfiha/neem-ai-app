@@ -13,6 +13,9 @@ import * as adminMe from "./routes/admin/me";
 import * as adminOverview from "./routes/admin/overview";
 import * as adminReturns from "./routes/admin/returns";
 import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
+import * as adminShops from "./routes/admin/shops";
+import * as adminShopsIdAction from "./routes/admin/shops/[id]/action";
+import * as adminShopsIdReview from "./routes/admin/shops/[id]/review";
 import * as adminVerifications from "./routes/admin/verifications";
 import * as adminVerificationsIdReview from "./routes/admin/verifications/[id]/review";
 import * as appVersion from "./routes/app-version";
@@ -111,6 +114,9 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/overview", adminOverview],
   ["admin/returns", adminReturns],
   ["admin/returns/:id/resolve", adminReturnsIdResolve],
+  ["admin/shops", adminShops],
+  ["admin/shops/:id/action", adminShopsIdAction],
+  ["admin/shops/:id/review", adminShopsIdReview],
   ["admin/verifications", adminVerifications],
   ["admin/verifications/:id/review", adminVerificationsIdReview],
   ["app-version", appVersion],

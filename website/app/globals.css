@@ -18,6 +18,7 @@
   --foreground-muted: var(--neem-foreground-muted);
   --foreground-subtle: var(--neem-foreground-subtle);
   --line: rgb(15 81 50 / 0.09);
+  --danger: var(--neem-danger);
   --primary: var(--neem-primary);
   --brand: var(--neem-brand);
   --brand-deep: var(--neem-brand-deep);
@@ -54,6 +55,7 @@
   --foreground-muted: var(--neem-foreground-muted);
   --foreground-subtle: var(--neem-foreground-subtle);
   --line: rgb(255 255 255 / 0.08);
+  --danger: var(--neem-danger);
   --primary: var(--neem-primary);
   --brand: var(--neem-brand);
   --brand-deep: var(--neem-brand-deep);
@@ -89,6 +91,7 @@
   --color-foreground-muted: var(--foreground-muted);
   --color-foreground-subtle: var(--foreground-subtle);
   --color-line: var(--line);
+  --color-danger: var(--danger);
   --color-primary: var(--primary);
   --color-brand: var(--brand);
   --color-brand-deep: var(--brand-deep);

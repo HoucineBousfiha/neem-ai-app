@@ -618,6 +618,8 @@ export type InboxNotificationData =
   | { kind: "shop_order_closed"; orderNumber: string; update: ShopUpdate }
   // An admin decided on the shop's Verified badge request (shared/marketplace/verification.ts).
   | { kind: "shop_verification"; status: "approved" | "rejected" }
+  // An admin approved, rejected, suspended or reinstated the owner's shop (marketplace/admin-shops.ts).
+  | { kind: "shop_status"; status: "approved" | "rejected" | "suspended" | "reinstated" }
   // Someone joined the owner's team, or a staff member was removed from a shop (marketplace/team.ts).
   | { kind: "shop_team"; event: "joined" | "removed"; shopName: string; memberName: string | null };
 

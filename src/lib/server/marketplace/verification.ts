@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { logAdminAction } from "@/lib/server/admin";
 import { deleteFile, downloadImage, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import { recordNotification } from "@/lib/server/notifications";
 import { ownedUpload } from "@/lib/server/product-scans";
@@ -120,6 +121,7 @@ export async function reviewVerification(adminId: string, id: string, decision: 
   });
   if (result.status !== "reviewed") return result;
   if (!result.repeat) {
+    await logAdminAction(adminId, decision === "approved" ? "shop.verify" : "shop.verify_reject", { type: "shop_verification", id }, note ? { note } : {});
     const { rows: owners } = await db.execute<{ user_id: string }>(sql`
       select user_id from shop_members where shop_id = ${result.shopId}::uuid and role = 'owner'`);
     for (const owner of owners) await recordNotification(owner.user_id, `shop-verification:${id}:${decision}`, { kind: "shop_verification", status: decision });

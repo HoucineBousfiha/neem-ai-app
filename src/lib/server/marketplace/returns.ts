@@ -9,6 +9,7 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { logAdminAction } from "@/lib/server/admin";
 import {
   canMoveReturn,
   canOpenDispute,
@@ -215,7 +216,7 @@ export async function markRefunded(userId: string, number: string): Promise<Retu
  * the shop (buyer wins only), linked to this return: the start of the enforcement record.
  */
 export async function resolveReturn(adminId: string, returnId: string, winner: "buyer" | "shop", note: string, warn: boolean): Promise<ReturnMoveResult> {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx): Promise<ReturnMoveResult> => {
     const { rows } = await tx.execute<LockedRow>(sql`${lockedSelect} where r.id = ${returnId}::uuid for update of r`);
     if (!rows[0]) return { status: "not_found" };
     const locked = toLocked(rows[0]);
@@ -228,6 +229,10 @@ export async function resolveReturn(adminId: string, returnId: string, winner: "
     }
     return result;
   });
+  if (result.status === "moved" && !result.repeat) {
+    await logAdminAction(adminId, `return.resolve_${winner}`, { type: "return_request", id: returnId }, { note, warn: warn && winner === "buyer" });
+  }
+  return result;
 }
 
 export type DisputeSummary = {
@@ -241,6 +246,10 @@ export type DisputeSummary = {
   disputedAt: string | null;
   /** Earlier warnings on this shop. */
   warnings: number;
+  /** What the buyer sends back, and the order's total. */
+  items: { name: string; brand: string; variant: string; quantity: number; unitPrice: number }[];
+  total: number;
+  deliveredAt: string | null;
 };
 
 /** Open disputes for the admin, oldest first. */
@@ -256,9 +265,16 @@ export async function openDisputes(): Promise<DisputeSummary[]> {
     requested_at: Date | string;
     disputed_at: Date | string | null;
     warnings: number;
+    items: DisputeSummary["items"] | null;
+    total: number;
+    delivered_at: Date | string | null;
   }>(sql`
     select r.id, o.number, s.slug as shop_slug, s.name as shop_name, r.reason, r.details, r.shop_note, r.created_at as requested_at, r.disputed_at,
-      (select count(*)::int from shop_actions a where a.shop_id = s.id and a.kind = 'warning') as warnings
+      (select count(*)::int from shop_actions a where a.shop_id = s.id and a.kind = 'warning') as warnings,
+      o.total, o.delivered_at,
+      (select json_agg(json_build_object('name', oi.snapshot->>'name', 'brand', oi.snapshot->>'brand', 'variant', oi.snapshot->>'variant',
+          'quantity', (ri->>'quantity')::int, 'unitPrice', oi.unit_price))
+        from jsonb_array_elements(r.items) ri join order_items oi on oi.id = (ri->>'orderItemId')::uuid) as items
     from return_requests r join orders o on o.id = r.order_id join shops s on s.id = o.shop_id
     where r.status = 'disputed' order by r.disputed_at asc nulls first limit 100`);
   return rows.map((row) => ({
@@ -271,5 +287,8 @@ export async function openDisputes(): Promise<DisputeSummary[]> {
     requestedAt: iso(row.requested_at)!,
     disputedAt: iso(row.disputed_at),
     warnings: row.warnings,
+    items: row.items ?? [],
+    total: row.total,
+    deliveredAt: iso(row.delivered_at),
   }));
 }

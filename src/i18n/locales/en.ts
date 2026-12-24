@@ -1235,6 +1235,18 @@ const en = {
     teamJoinedBody: "{{name}} joined the team of {{shop}}.",
     teamRemovedTitle: "You left a shop’s team",
     teamRemovedBody: "You no longer manage {{shop}}.",
+    shopStatusTitle: {
+      approved: "Your shop is live",
+      rejected: "Your shop needs a few changes",
+      suspended: "Your shop is suspended",
+      reinstated: "Your shop is back",
+    },
+    shopStatusBody: {
+      approved: "Buyers can now find it on Neem. Add your products to start selling.",
+      rejected: "Open My shop to see Neem’s note, then send it again.",
+      suspended: "Your shop and its products are hidden from buyers. Open My shop to contact Neem.",
+      reinstated: "Your shop and its products are visible to buyers again.",
+    },
     simulationReadyTitle: "Your simulation is ready",
     simulationReadyBody: "See how {{product}} could change your skin over 90 days.",
     simulationReadyBodyGeneric: "Open it to see your 90-day results.",
