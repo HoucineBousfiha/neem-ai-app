@@ -962,6 +962,7 @@ const en = {
     reportProblem: "Report a problem with these insights",
   },
   timelineSummary: {
+    seeOffers: "See offers for this product",
     reportProblem: "Report a problem with this summary",
     title: "Timeline summary",
     subtitle: "How your skin could change over 90 days.",
@@ -1342,6 +1343,8 @@ const en = {
     seeRelevance: "See skin relevance",
   },
   relevance: {
+    listingGoneTitle: "This product can’t be simulated",
+    listingGone: "It’s no longer on sale, or it isn’t ready for simulation yet. Try another product.",
     reportProblem: "Report a problem with this result",
     title: "Product & skin relevance",
     subtitle: "Here’s how this product aligns with your skin profile.",

@@ -131,7 +131,7 @@ export async function reportData(userId: string): Promise<ReportData | null> {
   const routinePhoto = (routineId: string, catalogPath: string | null) => {
     if (catalogPath) return reportImageUrl(catalogPath, PRODUCT_PX, true);
     const scan = scans.find((s) => routineOf.get(s.id) === routineId);
-    return scan ? reportImageUrl(scan.frontImagePath, PRODUCT_PX) : null;
+    return scan?.frontImagePath ? reportImageUrl(scan.frontImagePath, PRODUCT_PX) : null;
   };
 
   const reportScans: ReportScan[] = scans.map((scan) => ({
@@ -147,7 +147,7 @@ export async function reportData(userId: string): Promise<ReportData | null> {
     claims: scan.extraction.claims,
     verified: scan.verified,
     source: scan.extraction.source,
-    image: reportImageUrl(scan.frontImagePath, PRODUCT_PX),
+    image: scan.frontImagePath ? reportImageUrl(scan.frontImagePath, PRODUCT_PX) : null,
     routineId: routineOf.get(scan.id) ?? null,
   }));
 

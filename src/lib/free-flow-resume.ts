@@ -61,6 +61,9 @@ export function resumeTarget({ open, saved, checkpointSimulation, checkpoint }: 
   const profileId = params.profileId ?? draft?.profile?.id;
   const withProfile = (rest: Record<string, string>): Record<string, string> => (profileId ? { ...rest, profileId } : rest);
   const scan = (): ResumeTarget | "profile" => {
+    // Simulating a listing: its relevance (the screen makes the scan again under the same request).
+    const listing = draft?.listing;
+    if (listing) return profileId ? { step: "relevance", params: listing.scanId ? { scanId: listing.scanId, profileId } : { profileId } } : "profile";
     const scanId = params.scanId ?? draft?.scan?.scanId ?? null;
     if (scanId) return { step: "product-analysis", params: withProfile({ scanId }) };
     // A photo taken but not read yet: read it again, under the same request (never read twice).

@@ -38,8 +38,8 @@ export type ProductScanDto = {
   verified: boolean;
   unverified: UnverifiedField[];
   hasLabelPhoto: boolean;
-  /** Signed, resized photo URL (private file). */
-  imageUrl: string;
+  /** Signed, resized photo URL; null for a listing without images. */
+  imageUrl: string | null;
   /** Present when computed for `relevanceProfileId`. */
   relevance: Relevance | null;
   relevanceProfileId: string | null;
@@ -53,7 +53,7 @@ export function scanDto(row: ProductScan, imageWidth: number): ProductScanDto {
     verified: row.verified,
     unverified: unverifiedFields(row.extraction),
     hasLabelPhoto: row.labelImagePath !== null,
-    imageUrl: signedImageUrl(row.frontImagePath, imageWidth),
+    imageUrl: row.frontImagePath ? signedImageUrl(row.frontImagePath, imageWidth) : null,
     relevance: row.relevance,
     relevanceProfileId: row.relevanceProfileId,
   };
@@ -175,8 +175,10 @@ export async function createScan(
 /** Recovery: add a photo of the ingredient list and read both photos again. */
 export async function addLabelPhoto(scan: ProductScan, fileId: unknown, locale: Locale): Promise<ScanResult> {
   const path = await ownedUpload(scan.userId, fileId);
-  if (!path) return { error: "invalid_upload" };
-  const read = await paidRead(scan.userId, "product", () => readLabel([scan.frontImagePath, path], locale));
+  // A listing's scan has no photo of the user's to read with it (and needs no label photo).
+  if (!path || !scan.frontImagePath || scan.catalogProductId) return { error: "invalid_upload" };
+  const front = scan.frontImagePath;
+  const read = await paidRead(scan.userId, "product", () => readLabel([front, path], locale));
   if ("blocked" in read) return { error: read.blocked, nextAt: read.nextAt ?? null };
   const { extraction, model } = read.value;
   if (!extraction) return { error: "analysis_failed" };

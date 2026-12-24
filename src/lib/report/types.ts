@@ -33,7 +33,7 @@ export type ReportScan = {
   claims: string[];
   verified: boolean;
   /** "manual": the user typed the name; nothing was read from a label. */
-  source: "photo" | "manual";
+  source: "photo" | "manual" | "catalog";
   image: ReportImage;
   /** The routine this product is in, when it is in one. */
   routineId: string | null;

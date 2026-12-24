@@ -36,7 +36,7 @@ export function ProductCard({
   added: boolean;
   onOpen: () => void;
   onFavourite: () => void;
-  onSimulate: () => void;
+  onSimulate: (slug: string) => void;
   onAdd: () => void;
   /** On the shop's own page, where every card would repeat its name. */
   hideShop?: boolean;
@@ -151,7 +151,7 @@ export function ProductCard({
         <View className="mt-2.5 flex-row items-center gap-2">
           {product.simulatable ? (
             <>
-              <CardButton label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={onSimulate} />
+              <CardButton label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={() => onSimulate(product.slug)} />
               <CardButton
                 solid
                 iconOnly
@@ -195,7 +195,7 @@ export function ProductRow({
   added: boolean;
   onOpen: () => void;
   onFavourite: () => void;
-  onSimulate: () => void;
+  onSimulate: (slug: string) => void;
   onAdd: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -283,7 +283,7 @@ export function ProductRow({
           </View>
         </Pressable>
         <View className="flex-row gap-1.5">
-          {product.simulatable && <CardButton iconOnly label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={onSimulate} />}
+          {product.simulatable && <CardButton iconOnly label={t("market.card.simulate")} icon={{ ios: "sparkles", android: "auto_awesome" }} onPress={() => onSimulate(product.slug)} />}
           <CardButton
             solid
             iconOnly

@@ -3,6 +3,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, sql } from "drizzle-
 
 import { db } from "@/db";
 import {
+  catalogProducts,
   faceModels,
   personalizedFaces,
   productScans,
@@ -162,11 +163,14 @@ export type SimulationDto = {
     category: string | null;
     verified: boolean;
     unverified: string[];
-    imageUrl: string;
+    /** The product's photo; null for a listing without images. */
+    imageUrl: string | null;
     /** The AI's usage plan for the product (its routine's "Follow product recommendations"); null on older scans. */
     usage: LabelDirections | null;
   };
   relevance: Pick<Relevance, "score" | "targeted"> | null;
+  /** Started from a marketplace listing that is still on sale: its page, to see the offers. */
+  listing: { slug: string } | null;
   /** Day 0 is settled: the face model with the user's skin profile applied (or its own photo). */
   dayZeroReady: boolean;
   /** Day 0 shows the user's described skin (false: the face model's own photo). */
@@ -187,6 +191,8 @@ type Loaded = {
   scan: typeof productScans.$inferSelect;
   /** Before Day 0 is settled: the user's personalized face if it's ready (it usually is). */
   dayZeroPreview: string | null;
+  /** The listing it was started from, while that product is on sale. */
+  listingSlug: string | null;
 };
 
 /** Day 0 as the app should show it: settled, or the personalized face about to become it. */
@@ -264,10 +270,11 @@ export function simulationDto(loaded: Loaded, widths: Widths): SimulationDto {
       category: product.category,
       verified: product.verified,
       unverified: product.unverified,
-      imageUrl: signedImageUrl(product.imagePath, widths.thumb),
+      imageUrl: product.imagePath ? signedImageUrl(product.imagePath, widths.thumb) : null,
       usage: scan.extraction.usage ?? null,
     },
     relevance: relevance ? { score: relevance.score, targeted: relevance.targeted } : null,
+    listing: loaded.listingSlug ? { slug: loaded.listingSlug } : null,
     dayZeroReady: sim.dayZeroImagePath !== null || sim.plan !== null,
     personalized: shownDayZero(loaded) !== sim.referenceImagePath,
     planned: sim.plan !== null,
@@ -278,7 +285,7 @@ export function simulationDto(loaded: Loaded, widths: Widths): SimulationDto {
 }
 
 async function load(sim: Simulation): Promise<Loaded> {
-  const [frames, [face], [profile], [scan]] = await Promise.all([
+  const [frames, [face], [profile], [scan], [listing]] = await Promise.all([
     db.select().from(simulationFrames).where(eq(simulationFrames.simulationId, sim.id)),
     db
       .select({ id: faceModels.id, gender: faceModels.gender, baseImagePath: faceModels.baseImagePath, framing: faceModels.framing })
@@ -286,6 +293,12 @@ async function load(sim: Simulation): Promise<Loaded> {
       .where(eq(faceModels.id, sim.faceModelId)),
     db.select({ concerns: skinProfiles.concerns }).from(skinProfiles).where(eq(skinProfiles.id, sim.skinProfileId)),
     db.select().from(productScans).where(eq(productScans.id, sim.productScanId)),
+    sim.catalogProductId
+      ? db
+          .select({ slug: catalogProducts.slug })
+          .from(catalogProducts)
+          .where(and(eq(catalogProducts.id, sim.catalogProductId), eq(catalogProducts.status, "published")))
+      : Promise.resolve([]),
   ]);
   let dayZeroPreview: string | null = null;
   if (!sim.dayZeroImagePath) {
@@ -301,7 +314,7 @@ async function load(sim: Simulation): Promise<Loaded> {
       );
     dayZeroPreview = ready?.imagePath ?? null;
   }
-  return { sim, frames, face, profile: profile.concerns, scan, dayZeroPreview };
+  return { sim, frames, face, profile: profile.concerns, scan, dayZeroPreview, listingSlug: listing?.slug ?? null };
 }
 
 /** One of the user's simulations, or null when it doesn't exist or belongs to someone else. */
@@ -487,6 +500,9 @@ export async function createSimulation(
         referenceImagePath: face.baseImagePath,
         skinProfileId: profile.id,
         productScanId: scan.id,
+        // Simulate on a listing: the marketplace product, to come back to its offers afterwards.
+        source: scan.catalogProductId ? "listing" : "scan",
+        catalogProductId: scan.catalogProductId,
         // Frozen now: later corrections of the scan never change this simulation.
         productSnapshot: {
           productId: scan.productId,

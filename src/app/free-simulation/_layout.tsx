@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { BackHandler } from "react-native";
 
 import { CHECKPOINT_STEPS, type CheckpointParams, type CheckpointStep, writeCheckpoint } from "@/lib/free-flow-checkpoint";
+import { ListingFromLink } from "@/components/simulation-flow/listing-from-link";
 import { FreeSimulationDraftProvider } from "@/lib/free-simulation-draft";
 import { SCREEN_TRANSITIONS } from "@/theme/transitions";
 
@@ -29,6 +30,7 @@ export default function FreeSimulationLayout() {
   return (
     <FreeSimulationDraftProvider persistFor={userId ?? null}>
       {userId && <StepRecorder userId={userId} />}
+      <ListingFromLink />
       <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS, gestureEnabled: false }}>
         <Stack.Screen name="index" />
       </Stack>

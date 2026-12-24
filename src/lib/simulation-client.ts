@@ -279,6 +279,15 @@ export async function enterProductManually(
   return (await response.json()) as ProductScanDto;
 }
 
+/** Simulate on a listing: the product scan made from a marketplace product's facts (no photo, no reading). */
+export async function createListingScan(api: Api, input: { requestId: string; slug: string; thumb: number }) {
+  const response = await api(`/api/product-scans/listing?t=${input.thumb}`, {
+    method: "POST",
+    json: { requestId: input.requestId, slug: input.slug, locale: locale() },
+  });
+  return (await response.json()) as ProductScanDto;
+}
+
 export async function loadScan(api: Api, scanId: string, thumb: number) {
   const response = await api(`/api/product-scans/${scanId}?t=${thumb}`);
   return (await response.json()) as ProductScanDto;

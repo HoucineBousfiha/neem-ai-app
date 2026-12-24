@@ -15,6 +15,7 @@ import { FaceThumb } from "@/components/simulation/face-thumb";
 import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { openAiReport } from "@/lib/ai-report";
+import { productHref } from "@/lib/marketplace/catalog";
 import { usePlus } from "@/lib/purchases";
 import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
@@ -218,6 +219,27 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
                 {t("insights.open")}
               </Text>
               {!plus && <SymbolView name={{ ios: "lock.fill", android: "lock" }} size={14} tintColor={colors.foregroundMuted} />}
+              <SymbolView
+                name={{ ios: "chevron.right", android: "chevron_right" }}
+                size={13}
+                tintColor={colors.foregroundMuted}
+                style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+              />
+            </Pressable>
+          )}
+          {/* Simulated from a marketplace product: back to it, to see its offers and buy it. */}
+          {simulation?.listing && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("timelineSummary.seeOffers")}
+              onPress={() => simulation.listing && router.push(productHref(simulation.listing.slug))}
+              className={`mt-2 h-11 flex-row items-center gap-2.5 rounded-full px-4 ${GLASS_LITE}`}
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            >
+              <SymbolView name={{ ios: "bag", android: "shopping_bag" }} size={18} tintColor={colors.mark} />
+              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="flex-1 text-left font-sans-medium text-[14px] text-heading">
+                {t("timelineSummary.seeOffers")}
+              </Text>
               <SymbolView
                 name={{ ios: "chevron.right", android: "chevron_right" }}
                 size={13}

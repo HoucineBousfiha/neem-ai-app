@@ -61,7 +61,7 @@ async function withPhotos<T extends { productId: string | null; productImagePath
         .where(and(eq(productScans.userId, userId), inArray(productScans.productId, ids)))
         .orderBy(desc(productScans.createdAt))
         .then((scans) => {
-          for (const scan of scans) if (scan.productId && !latest.has(scan.productId)) latest.set(scan.productId, scan.path);
+          for (const scan of scans) if (scan.productId && scan.path && !latest.has(scan.productId)) latest.set(scan.productId, scan.path);
         }),
     simulationIds.length > 0 &&
       db
@@ -70,7 +70,10 @@ async function withPhotos<T extends { productId: string | null; productImagePath
         .innerJoin(productScans, eq(productScans.id, simulations.productScanId))
         .where(and(eq(simulations.userId, userId), inArray(simulations.id, simulationIds)))
         .then((sims) => {
-          for (const sim of sims) simulationPhotos.set(sim.id, sim.snapshot?.imagePath ?? sim.path);
+          for (const sim of sims) {
+            const path = sim.snapshot ? sim.snapshot.imagePath : sim.path;
+            if (path) simulationPhotos.set(sim.id, path);
+          }
         }),
   ]);
   return rows.map((row) => {

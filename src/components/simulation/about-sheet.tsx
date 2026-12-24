@@ -1,4 +1,3 @@
-import { Image } from "@/components/app-image";
 import { SymbolView } from "expo-symbols";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { ProductPhoto } from "@/components/simulation/product-photo";
 import { useThemeColors } from "@/theme/colors";
 
 /**
@@ -26,7 +26,7 @@ export function AboutSheet({
   /** Another screen's own heading and text (the comparison's); the simulation's by default. */
   title?: string;
   body?: string;
-  product?: { name: string | null; brand: string | null; imageUrl: string } | null;
+  product?: { name: string | null; brand: string | null; imageUrl: string | null } | null;
   onClose: () => void;
   onReport?: () => void;
 }) {
@@ -107,7 +107,7 @@ export function AboutSheet({
 const PHOTO = 56;
 
 /** The product this simulation is about: the user's own photo of it, its name and brand. */
-function ProductRow({ product }: { product: { name: string | null; brand: string | null; imageUrl: string } }) {
+function ProductRow({ product }: { product: { name: string | null; brand: string | null; imageUrl: string | null } }) {
   const { t } = useTranslation();
   const title = product.name ?? product.brand ?? t("history.latestName");
   return (
@@ -117,14 +117,7 @@ function ProductRow({ product }: { product: { name: string | null; brand: string
       className="mt-4 flex-row items-center gap-3.5 self-stretch rounded-[22px] bg-accent/15 p-3 dark:bg-accent/20"
     >
       <View className={`overflow-hidden rounded-[16px] ${GLASS_LITE}`} style={{ width: PHOTO, height: PHOTO }}>
-        <Image
-          // Signed URL that changes daily: cached under its stable file path.
-          source={{ uri: product.imageUrl, cacheKey: product.imageUrl.split("?")[0] }}
-          style={{ width: PHOTO, height: PHOTO }}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          transition={200}
-        />
+        <ProductPhoto url={product.imageUrl} />
       </View>
       <View className="flex-1">
         <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[11px] uppercase tracking-[0.6px] text-foreground-muted">

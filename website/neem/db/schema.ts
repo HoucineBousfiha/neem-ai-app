@@ -1,6 +1,7 @@
 // Copied from src/db/schema.ts by `npm run web:sync` in the app. Do not edit: change the app's file.
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   customType,
   boolean,
   check,
@@ -308,7 +309,9 @@ export const productScans = pgTable(
       .references(() => users.id),
     requestId: uuid("request_id").notNull(),
     // Private ImageKit paths under neem/users/<userId>/scans (the front one a small copy after 30 days).
-    frontImagePath: text("front_image_path").notNull(),
+    // A scan made from a marketplace listing (catalogProductId) has no photo of the user's: the
+    // catalog's own public image when it has one, else null.
+    frontImagePath: text("front_image_path"),
     labelImagePath: text("label_image_path"),
     status: productScanStatus("status").notNull(),
     extraction: jsonb("extraction").$type<ProductExtraction>().notNull(),
@@ -317,6 +320,9 @@ export const productScans = pgTable(
     productId: uuid("product_id").references(() => products.id),
     relevance: jsonb("relevance").$type<Relevance>(),
     relevanceProfileId: uuid("relevance_profile_id").references(() => skinProfiles.id),
+    // Simulate on a listing (PLAN.md 7.2): the marketplace product this scan was made from, with
+    // no camera and no label reading; its facts come from the catalog.
+    catalogProductId: uuid("catalog_product_id").references((): AnyPgColumn => catalogProducts.id, { onDelete: "set null" }),
     model: text("model"),
     // Set once the photos are past the 30 days they're kept: the label photo deleted, the front
     // photo replaced by a small copy (see photo-retention.ts).
@@ -345,8 +351,8 @@ export type ProductSnapshot = {
   verified: boolean;
   /** Fields not confirmed by the label (see product-analysis unverifiedFields). */
   unverified: string[];
-  /** The user's photo of it (private ImageKit path). */
-  imagePath: string;
+  /** The user's photo of it (private ImageKit path), the catalog's image (a listing), or none. */
+  imagePath: string | null;
 };
 
 /**

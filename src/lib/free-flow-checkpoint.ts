@@ -38,6 +38,8 @@ export type CheckpointDraft = {
   productPhoto: CheckpointPhoto | null;
   /** The analysis request for the photo (same id on resume, so it is never read twice). */
   scan: { photoUri: string; requestId: string; scanId: string | null } | null;
+  /** Simulate on a listing: the marketplace product instead of a photo (its scan once made). */
+  listing?: { slug: string; requestId: string; scanId: string | null } | null;
 };
 
 export type Checkpoint = {
@@ -86,6 +88,7 @@ function parseDraft(raw: unknown): CheckpointDraft | null {
   const profile = d.profile as Record<string, unknown> | null;
   const photo = d.productPhoto as Record<string, unknown> | null;
   const scan = d.scan as Record<string, unknown> | null;
+  const listing = d.listing as Record<string, unknown> | null | undefined;
   return {
     description: typeof d.description === "string" ? d.description.slice(0, 1000) : "",
     concerns: Array.isArray(d.concerns) ? [...new Set(d.concerns.filter(isConcern))] : [],
@@ -97,6 +100,10 @@ function parseDraft(raw: unknown): CheckpointDraft | null {
     scan:
       scan && isString(scan.photoUri) && isString(scan.requestId)
         ? { photoUri: scan.photoUri, requestId: scan.requestId, scanId: isString(scan.scanId) ? scan.scanId : null }
+        : null,
+    listing:
+      listing && isString(listing.slug) && isString(listing.requestId)
+        ? { slug: listing.slug, requestId: listing.requestId, scanId: isString(listing.scanId) ? listing.scanId : null }
         : null,
   };
 }

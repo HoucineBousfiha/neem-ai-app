@@ -25,6 +25,7 @@ import { LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion, usePressScale } from "@/theme/motion";
 import { PageBackdrop } from "@/components/page/page-backdrop";
+import { ProductPhoto } from "@/components/simulation/product-photo";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 
 const THUMB = 84;
@@ -303,7 +304,7 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
 }
 
 /** The product used: the user's own photo of it and its brand, under a hairline. */
-function ProductUsed({ imageUrl, name }: { imageUrl: string; name: string | null }) {
+function ProductUsed({ imageUrl, name }: { imageUrl: string | null; name: string | null }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   return (
@@ -316,14 +317,7 @@ function ProductUsed({ imageUrl, name }: { imageUrl: string; name: string | null
         </Text>
         <View className="flex-1 flex-row items-center justify-end gap-2">
           <View className={`overflow-hidden rounded-[8px] ${GLASS_LITE}`} style={{ width: PRODUCT, height: PRODUCT }}>
-            <Image
-              // Signed URL that changes daily: cached under its stable file path.
-              source={{ uri: imageUrl, cacheKey: imageUrl.split("?")[0] }}
-              style={{ width: PRODUCT, height: PRODUCT }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              transition={200}
-            />
+            <ProductPhoto url={imageUrl} iconSize={12} />
           </View>
           {name && (
             <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="shrink text-left font-sans-medium text-[13px] text-heading">

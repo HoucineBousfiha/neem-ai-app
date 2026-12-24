@@ -47,7 +47,7 @@ export default function Simulate() {
             </Text>
           )}
           <View className="mt-5">
-            <PrimaryButton label={t("market.simulate.scanCta")} icon={{ ios: "barcode.viewfinder", android: "barcode_scanner" }} onPress={startSimulation} />
+            <PrimaryButton label={t("market.simulate.scanCta")} icon={{ ios: "barcode.viewfinder", android: "barcode_scanner" }} onPress={() => startSimulation()} />
           </View>
         </GlassSurface>
       </Animated.View>

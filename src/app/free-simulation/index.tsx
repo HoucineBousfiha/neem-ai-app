@@ -1,6 +1,6 @@
 import { Image } from "@/components/app-image";
 import { useAuth } from "@clerk/expo";
-import { type Href, router } from "expo-router";
+import { type Href, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, useWindowDimensions, View } from "react-native";
@@ -23,6 +23,9 @@ import { useThemeColors } from "@/theme/colors";
 const PADDING_X = STEP_PADDING_X;
 /** How long resuming waits for the server before going on the checkpoint alone. */
 const RESUME_WAIT_MS = 6000;
+
+// Steps that show a simulation (made or being made): reopened even when a listing is linked.
+const SIMULATION_STEPS: readonly string[] = ["preparing", "simulation", "timeline-summary", "routine-setup"];
 
 /**
  * Free simulation, step 1: pick the face the simulation runs on. After a relaunch the flow reopens
@@ -47,7 +50,10 @@ export default function ChooseModel() {
   // go back to, step 1 stays hidden until it is decided, so it never flashes on the way.
   const { userId } = useAuth();
   const [checkpoint] = useState(() => (userId ? readCheckpoint(userId) : null));
-  const [resuming, setResuming] = useState(!!checkpoint?.step);
+  // Opened from Simulate on a marketplace product: that product, rather than where the flow was.
+  const { listing } = useLocalSearchParams<{ listing?: string }>();
+  const linked = typeof listing === "string" && listing.length > 0;
+  const [resuming, setResuming] = useState(!!checkpoint?.step || linked);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,13 +74,16 @@ export default function ChooseModel() {
       if (cancelled) return;
 
       let target: ResumeTarget | "profile" | null = resumeTarget({ open, saved, checkpointSimulation, checkpoint: cp });
+      // A listing to simulate: a simulation already made or being made still comes first (the
+      // free one is one simulation); otherwise the steps before the product, then its relevance.
+      if (linked && target !== "profile" && !SIMULATION_STEPS.includes(target.step)) target = "profile";
       if (target === "profile") {
         // Nothing to reopen from the checkpoint: don't try it again on the way back here.
         if (userId && cp.step) writeCheckpoint(userId, { step: null, params: {} });
         // The skin was already described (the free simulation has one description): carry on from it.
         const profile = await ask(latestSkinProfile(api, true));
         if (cancelled) return;
-        target = profile ? { step: profile.confirmed ? "scan-product" : "skin-profile", params: { profileId: profile.id } } : null;
+        target = profile ? { step: profile.confirmed ? (linked ? "relevance" : "scan-product") : "skin-profile", params: { profileId: profile.id } } : null;
       }
       if (target) router.push({ pathname: `/free-simulation/${target.step}`, params: target.params } as Href);
       else setResuming(false);

@@ -1,4 +1,3 @@
-import { Image } from "@/components/app-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
@@ -15,6 +14,7 @@ import { useIsFree } from "@/lib/purchases";
 import { isActive, listSimulations, type SimulationDto, useImageWidths, useSimulation } from "@/lib/simulation-client";
 import { useThemeColors } from "@/theme/colors";
 
+import { ProductPhoto } from "@/components/simulation/product-photo";
 import { productTitle } from "./pair-compare";
 
 const PHOTO = 56;
@@ -133,14 +133,7 @@ function Choice({ simulation, otherFace, onPress }: { simulation: SimulationDto;
       {({ pressed }) => (
         <GlassSurface radius={24} className="flex-row items-center gap-3.5 p-3.5" style={{ opacity: pressed ? 0.85 : 1 }}>
           <View className={`overflow-hidden rounded-[16px] ${GLASS_LITE}`} style={{ width: PHOTO, height: PHOTO }}>
-            <Image
-              // Signed URL that changes daily: cached under its stable file path.
-              source={{ uri: imageUrl, cacheKey: imageUrl.split("?")[0] }}
-              style={{ width: PHOTO, height: PHOTO }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              transition={200}
-            />
+            <ProductPhoto url={imageUrl} />
           </View>
           <View className="flex-1">
             <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[17px] leading-[22px] text-heading">

@@ -963,6 +963,7 @@ const ar: Translation = {
     reportProblem: "الإبلاغ عن مشكلة في هذا التحليل",
   },
   timelineSummary: {
+    seeOffers: "عرض عروض هذا المنتج",
     reportProblem: "الإبلاغ عن مشكلة في هذا الملخص",
     title: "ملخص التطور",
     subtitle: "كيف يمكن أن تتغير بشرتك خلال 90 يومًا.",
@@ -1342,6 +1343,8 @@ const ar: Translation = {
     seeRelevance: "اعرض الملاءمة لبشرتك",
   },
   relevance: {
+    listingGoneTitle: "لا يمكن محاكاة هذا المنتج",
+    listingGone: "لم يعد معروضًا للبيع، أو أنه غير جاهز للمحاكاة بعد. جرّب منتجًا آخر.",
     reportProblem: "الإبلاغ عن مشكلة في هذه النتيجة",
     title: "المنتج وملاءمته لبشرتك",
     subtitle: "إليك مدى توافق هذا المنتج مع ملف بشرتك.",

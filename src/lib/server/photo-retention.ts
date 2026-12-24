@@ -18,7 +18,8 @@ export async function scansToTrim(limit: number, now = new Date()) {
   const rows = await db
     .select({ id: productScans.id })
     .from(productScans)
-    .where(and(isNull(productScans.photosTrimmedAt), lt(productScans.createdAt, cutoff)))
+    // A listing's scan holds the catalog's own image, never the user's: nothing to trim.
+    .where(and(isNull(productScans.photosTrimmedAt), isNull(productScans.catalogProductId), lt(productScans.createdAt, cutoff)))
     .orderBy(productScans.createdAt)
     .limit(limit);
   return rows.map((r) => r.id);
@@ -36,6 +37,10 @@ export async function trimScanPhotos(scanId: string) {
     .from(productScans)
     .where(eq(productScans.id, scanId));
   if (!scan) return "gone";
+  if (!scan.front) {
+    await db.update(productScans).set({ labelImagePath: null, photosTrimmedAt: new Date() }).where(eq(productScans.id, scanId));
+    return "missing";
+  }
 
   const original = scan.front.endsWith(THUMB_SUFFIX) ? scan.front.slice(0, -THUMB_SUFFIX.length) : scan.front;
   if (scan.label) await deleteFile(scan.label);

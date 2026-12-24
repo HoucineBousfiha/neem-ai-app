@@ -432,7 +432,7 @@ function ProductView({
                   {t("market.product.simulateBody")}
                 </Text>
               </View>
-              <Pressable accessibilityRole="button" onPress={startSimulation} className={`rounded-full px-4 py-2.5 ${GLASS_LITE}`}>
+              <Pressable accessibilityRole="button" onPress={() => startSimulation(product.slug)} className={`rounded-full px-4 py-2.5 ${GLASS_LITE}`}>
                 <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
                   {t("market.product.simulateCta")}
                 </Text>

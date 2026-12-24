@@ -10,6 +10,7 @@ import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { type FaceGeometry, FrameLayer, Handle } from "@/components/simulation/compare-viewer";
 import type { SimulationDto } from "@/lib/simulation-client";
 import { lockedTeaser } from "@/lib/simulation-timeline";
+import { ProductPhoto } from "@/components/simulation/product-photo";
 import { useThemeColors } from "@/theme/colors";
 
 export type CompareMode = "overlay" | "sideBySide";
@@ -277,14 +278,7 @@ function ProductChip({ label, product, name, tone }: { label: string; product: S
       }
     >
       <View className="h-[34px] w-[34px] overflow-hidden rounded-full border-2 border-glass-edge" style={{ backgroundColor: colors.glassSolid }}>
-        <Image
-          // Signed URL that changes daily: cached under its stable file path.
-          source={{ uri: product.imageUrl, cacheKey: product.imageUrl.split("?")[0] }}
-          style={{ width: "100%", height: "100%" }}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          transition={200}
-        />
+        <ProductPhoto url={product.imageUrl} iconSize={14} />
       </View>
       <View className="shrink">
         <Text numberOfLines={1} maxFontSizeMultiplier={1.15} className={`text-left font-sans-semibold text-[13px] leading-[17px] ${forest ? "text-on-brand" : "text-heading"}`}>

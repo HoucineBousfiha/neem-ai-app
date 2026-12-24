@@ -41,8 +41,8 @@ export type ProductExtraction = {
   claims: string[];
   /** How sure the reading is: only "high" earns the Verified badge and the shared catalog. */
   confidence: "high" | "medium" | "low";
-  /** Where the information came from. */
-  source: "photo" | "manual";
+  /** Where the information came from (catalog: a marketplace listing's reviewed facts). */
+  source: "photo" | "manual" | "catalog";
   /**
    * How often and when to use it: the printed directions when legible, else the AI's
    * recommendation for the product's type and actives. Absent on products read before plans existed.

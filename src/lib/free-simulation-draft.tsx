@@ -13,6 +13,9 @@ export type ProductPhoto = { uri: string; width: number; height: number; source:
 /** The analysis of the current photo: one request id per photo, so retries never read it twice. */
 type Scan = { photoUri: string; requestId: string; scanId: string | null };
 
+/** Simulate on a listing: the marketplace product (one request id per product, so its scan is made once). */
+export type Listing = { slug: string; requestId: string; scanId: string | null };
+
 /** The description being read into a profile: in progress, or failed (with the error to show). */
 export type ProfileReading = { inputKey: string; status: "reading" } | { inputKey: string; status: "failed"; error: unknown };
 
@@ -39,6 +42,13 @@ type Draft = {
   /** The scan of the current photo (created on the analysis step). */
   scan: Scan | null;
   setScanId: (photoUri: string, scanId: string) => void;
+  /** The listing being simulated instead of a photo (Simulate on a marketplace product). */
+  listing: Listing | null;
+  /** Simulates this listing (a new product clears the photo); the same slug keeps its request. */
+  setListing: (slug: string) => void;
+  setListingScanId: (slug: string, scanId: string) => void;
+  /** Forgets the listing (it can't be simulated), so the flow doesn't reopen on it. */
+  clearListing: () => void;
 };
 
 const DraftContext = createContext<Draft | null>(null);
@@ -73,6 +83,7 @@ export function FreeSimulationDraftProvider({ children, persistFor = null }: { c
   const [profile, setProfile] = useState<{ id: string; inputKey: string } | null>(restored?.profile ?? null);
   const [productPhoto, setPhoto] = useState<ProductPhoto | null>(restored?.productPhoto ?? null);
   const [scan, setScan] = useState<Scan | null>(restored?.scan ?? null);
+  const [listing, setListingState] = useState<Listing | null>(restored?.listing ?? null);
   const [reading, setReading] = useState<ProfileReading | null>(null);
   // The input read last: an older read that finishes late doesn't replace it.
   const latestRead = useRef<string | null>(null);
@@ -82,11 +93,11 @@ export function FreeSimulationDraftProvider({ children, persistFor = null }: { c
   const latest = useRef<CheckpointDraft | null>(null);
   useEffect(() => {
     if (!persistFor) return;
-    const draft: CheckpointDraft = { description, concerns: [...concerns], profile, productPhoto, scan };
+    const draft: CheckpointDraft = { description, concerns: [...concerns], profile, productPhoto, scan, listing };
     latest.current = draft;
     const timer = setTimeout(() => writeCheckpoint(persistFor, { draft }), SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [persistFor, description, concerns, profile, productPhoto, scan]);
+  }, [persistFor, description, concerns, profile, productPhoto, scan, listing]);
   useEffect(() => {
     if (!persistFor) return;
     const subscription = AppState.addEventListener("change", (state) => {
@@ -122,12 +133,22 @@ export function FreeSimulationDraftProvider({ children, persistFor = null }: { c
 
   const setProductPhoto = (photo: ProductPhoto | null) => {
     setPhoto(photo);
+    // A photo is the product now, not a listing.
+    if (photo) setListingState(null);
     // A new photo is a new analysis request; the same photo keeps its request (and its scan).
     setScan((current) => (photo && current?.photoUri === photo.uri ? current : photo ? { photoUri: photo.uri, requestId: randomUUID(), scanId: null } : null));
   };
 
   const setScanId = (photoUri: string, scanId: string) =>
     setScan((current) => (current?.photoUri === photoUri ? { ...current, scanId } : current));
+
+  const setListing = (slug: string) => {
+    setListingState((current) => (current?.slug === slug ? current : { slug, requestId: randomUUID(), scanId: null }));
+    setPhoto(null);
+    setScan(null);
+  };
+  const setListingScanId = (slug: string, scanId: string) =>
+    setListingState((current) => (current?.slug === slug ? { ...current, scanId } : current));
 
   return (
     <DraftContext
@@ -148,6 +169,10 @@ export function FreeSimulationDraftProvider({ children, persistFor = null }: { c
         setProductPhoto,
         scan,
         setScanId,
+        listing,
+        setListing,
+        setListingScanId,
+        clearListing: () => setListingState(null),
       }}
     >
       {children}

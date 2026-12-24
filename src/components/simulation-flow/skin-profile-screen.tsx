@@ -113,6 +113,11 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
       router.dismissTo(params.returnTo === "/scan-product" ? "/scan-product" : "/face-model");
       return;
     }
+    // Simulating a marketplace product: no photo to take, straight to how it suits this skin.
+    if (draft.listing) {
+      router.push({ pathname: flowPath(flow, "relevance"), params: { profileId: profile.id } });
+      return;
+    }
     // A photo is already waiting (a scan from the Scan tab): analyze it straight away.
     if (flow === "plus" && draft.productPhoto) {
       router.push({ pathname: flowPath(flow, "analysis"), params: { profileId: profile.id } });
