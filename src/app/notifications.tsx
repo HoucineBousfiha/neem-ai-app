@@ -13,6 +13,7 @@ import { SwipeToDelete } from "@/components/notifications/swipe-to-delete";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
+import { offerHref } from "@/lib/marketplace/my-products";
 import { orderHref } from "@/lib/marketplace/orders";
 import { shopOrderHref } from "@/lib/marketplace/shop-orders";
 import { type InboxNotificationDto, useInbox } from "@/lib/notifications/inbox";
@@ -47,6 +48,9 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
     return n.data.event === "joined"
       ? { title: t("notifications.teamJoinedTitle"), body: t("notifications.teamJoinedBody", { name: n.data.memberName ?? t("market.team.member"), shop: n.data.shopName }) }
       : { title: t("notifications.teamRemovedTitle"), body: t("notifications.teamRemovedBody", { shop: n.data.shopName }) };
+  }
+  if (n.data.kind === "product_review") {
+    return { title: t(`notifications.productReviewTitle.${n.data.status}`), body: t(`notifications.productReviewBody.${n.data.status}`, { product: n.data.productName }) };
   }
   if (n.data.kind === "shop_verification") {
     const key = n.data.status === "approved" ? "Approved" : "Rejected";
@@ -108,6 +112,10 @@ const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
     ? n.data.event === "joined"
       ? { ios: "person.badge.plus", android: "person_add" }
       : { ios: "person.badge.minus", android: "person_remove" }
+    : n.data.kind === "product_review"
+    ? n.data.status === "published"
+      ? { ios: "checkmark.circle", android: "check_circle" }
+      : { ios: "exclamationmark.bubble", android: "feedback" }
     : n.data.kind === "shop_verification"
     ? n.data.status === "approved"
       ? { ios: "checkmark.seal", android: "verified" }
@@ -169,6 +177,10 @@ export default function NotificationsScreen() {
     }
     if (n.data.kind === "shop_verification" || n.data.kind === "shop_status") {
       router.push("/my-shop");
+      return;
+    }
+    if (n.data.kind === "product_review") {
+      router.push(n.data.status === "published" ? offerHref(n.data.slug) : ("/my-shop/products" as Href));
       return;
     }
     if (n.data.kind === "shop_team") {

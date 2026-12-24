@@ -622,7 +622,9 @@ export type InboxNotificationData =
   // An admin approved, rejected, suspended or reinstated the owner's shop (marketplace/admin-shops.ts).
   | { kind: "shop_status"; status: "approved" | "rejected" | "suspended" | "reinstated" }
   // Someone joined the owner's team, or a staff member was removed from a shop (marketplace/team.ts).
-  | { kind: "shop_team"; event: "joined" | "removed"; shopName: string; memberName: string | null };
+  | { kind: "shop_team"; event: "joined" | "removed"; shopName: string; memberName: string | null }
+  // An admin published a product the shop added to the catalog, or sent it back (marketplace/admin-products.ts).
+  | { kind: "product_review"; status: "published" | "rejected"; productName: string; slug: string };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,

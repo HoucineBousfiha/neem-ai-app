@@ -11,7 +11,7 @@ type State = { status: "loading" } | { status: "ready"; data: AdminOverview } | 
 const QUEUES: { key: keyof AdminOverview["queues"]; label: string; hint: string; href?: string }[] = [
   { key: "shops", label: "Shops to approve", hint: "Sent for approval", href: "/admin/shops" },
   { key: "verifications", label: "Verification documents", hint: "For the Verified badge", href: "/admin/shops?tab=badges" },
-  { key: "products", label: "New products", hint: "Shared data to review" },
+  { key: "products", label: "New products", hint: "Shared data to review", href: "/admin/products" },
   { key: "corrections", label: "Catalog corrections", hint: "Suggested by shops" },
   { key: "disputes", label: "Open disputes", hint: "Refused returns, escalated", href: "/admin/disputes" },
 ];

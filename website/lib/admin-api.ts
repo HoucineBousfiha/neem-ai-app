@@ -90,6 +90,27 @@ export type AdminDispute = {
 };
 export type AdminDisputesResponse = { disputes: AdminDispute[] };
 
+// New products waiting for review (routes/admin/products*).
+type Localized = Partial<Record<"en" | "fr" | "ar", string>>;
+export type AdminProductSimulation = "proposed_yes" | "proposed_no" | "eligible" | "ineligible";
+export type AdminProduct = {
+  id: string;
+  slug: string;
+  name: string;
+  brand: { name: string; isNew: boolean };
+  category: string;
+  description: Localized;
+  ingredients: { inci: string[]; source: "label" | "brand" | "seller" | "admin" } | null;
+  images: { url: string; full: string }[];
+  simulation: AdminProductSimulation;
+  variants: { label: string; price: number; compareAtPrice: number | null; stock: number }[];
+  shop: { name: string; slug: string } | null;
+  offerNote: Localized;
+  createdAt: string;
+  similar: { slug: string; name: string; brand: string; similarity: number }[];
+};
+export type AdminProductsResponse = { products: AdminProduct[] };
+
 /** POST JSON to an admin route. */
 export const adminPost = <T = { ok: true; repeat: boolean }>(path: string, getToken: GetToken, body: unknown) =>
   adminFetch<T>(path, getToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

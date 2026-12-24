@@ -11,6 +11,8 @@ import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
 import * as adminMe from "./routes/admin/me";
 import * as adminOverview from "./routes/admin/overview";
+import * as adminProducts from "./routes/admin/products";
+import * as adminProductsIdReview from "./routes/admin/products/[id]/review";
 import * as adminReturns from "./routes/admin/returns";
 import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
 import * as adminShops from "./routes/admin/shops";
@@ -112,6 +114,8 @@ type RouteModule = Partial<Record<Method, Handler>>;
 export const routes: RouteTable<RouteModule> = [
   ["admin/me", adminMe],
   ["admin/overview", adminOverview],
+  ["admin/products", adminProducts],
+  ["admin/products/:id/review", adminProductsIdReview],
   ["admin/returns", adminReturns],
   ["admin/returns/:id/resolve", adminReturnsIdResolve],
   ["admin/shops", adminShops],
