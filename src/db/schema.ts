@@ -27,6 +27,7 @@ import type { LabelDirections } from "../lib/routine-schedule.ts";
 import type { SimulationPlan } from "../lib/simulation-plan.ts";
 import type { ProfileConcern } from "../lib/skin-profile.ts";
 import type { LocalizedText } from "../shared/marketplace/localized.ts";
+import type { BuyerUpdate, ShopUpdate } from "../shared/marketplace/order-status.ts";
 
 export const gender = pgEnum("gender", ["female", "male"]);
 
@@ -612,9 +613,9 @@ export type InboxNotificationData =
   | { kind: "simulation_failed"; simulationId: string; productName: string | null }
   | { kind: "shop_order"; orderNumber: string; total: number }
   // A buyer's order moved (shared/marketplace/order-status.ts, BuyerUpdate).
-  | { kind: "order_update"; orderNumber: string; update: "confirmed" | "shipped" | "delivered" | "rejected" | "cancelled" | "timeout"; shopName: string; total: number }
-  // One of a shop's orders closed without the shop (ShopUpdate).
-  | { kind: "shop_order_closed"; orderNumber: string; update: "buyer_cancelled" | "timeout" };
+  | { kind: "order_update"; orderNumber: string; update: BuyerUpdate; shopName: string; total: number }
+  // One of a shop's orders closed without the shop, or a return on it (ShopUpdate).
+  | { kind: "shop_order_closed"; orderNumber: string; update: ShopUpdate };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,

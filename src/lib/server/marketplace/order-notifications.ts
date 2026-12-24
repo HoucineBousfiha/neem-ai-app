@@ -14,7 +14,7 @@ import { fcmConfigured, sendFcm } from "@/lib/server/fcm";
 import { recordNotification } from "@/lib/server/notifications";
 import { forgetDevice } from "@/lib/server/reminders";
 import { orderUpdateMessage, shopOrderClosedMessage, shopOrderMessage } from "@/lib/server/shop-order-message";
-import { buyerUpdateOf, type OrderActor, type OrderStatus, shopUpdateOf } from "@/shared/marketplace";
+import { buyerUpdateOf, type OrderActor, type OrderStatus, returnUpdatesOf, type ReturnStatus, shopUpdateOf } from "@/shared/marketplace";
 
 type Device = typeof pushDevices.$inferSelect;
 
@@ -100,4 +100,44 @@ export async function notifyOrderMoved(number: string, status: OrderStatus, acto
 
   const sent = await pushTo(targets);
   return { buyer: Boolean(buyerUpdate && order.user_id), shop: members.length, sent };
+}
+
+/**
+ * A return on an order reached `status`: the signed-in buyer hears the shop's answer, the dispute's
+ * outcome and the refund; the shop's members hear a new request, a dispute and the outcome. Skipped
+ * when the return has moved on since (the later move sends its own).
+ */
+export async function notifyReturnMoved(number: string, status: ReturnStatus) {
+  const { rows } = await db.execute<{ status: ReturnStatus; user_id: string | null; total: number; shop_id: string; shop_name: string }>(sql`
+    select r.status, o.user_id, o.total, o.shop_id, s.name as shop_name
+    from return_requests r join orders o on o.id = r.order_id join shops s on s.id = o.shop_id
+    where o.number = ${number} order by r.created_at limit 1`);
+  const found = rows[0];
+  if (!found || found.status !== status) return { buyer: false, shop: 0, sent: 0 };
+
+  const updates = returnUpdatesOf(status);
+  const targets: Parameters<typeof pushTo>[0] = [];
+  if (updates.buyer && found.user_id) {
+    const update = { number, update: updates.buyer, shopName: found.shop_name, total: found.total };
+    await recordNotification(found.user_id, `order:${number}:${updates.buyer}`, {
+      kind: "order_update",
+      orderNumber: number,
+      update: updates.buyer,
+      shopName: found.shop_name,
+      total: found.total,
+    });
+    targets.push({ userId: found.user_id, message: (device) => orderUpdateMessage(device, update) });
+  }
+  let members: string[] = [];
+  const shopUpdate = updates.shop;
+  if (shopUpdate) {
+    const { rows: memberRows } = await db.execute<{ user_id: string }>(sql`select user_id from shop_members where shop_id = ${found.shop_id}::uuid`);
+    members = memberRows.map((row) => row.user_id);
+    for (const userId of members) {
+      await recordNotification(userId, `shop-return:${number}:${shopUpdate}`, { kind: "shop_order_closed", orderNumber: number, update: shopUpdate });
+      targets.push({ userId, message: (device) => shopOrderClosedMessage(device, { number, update: shopUpdate }) });
+    }
+  }
+  const sent = await pushTo(targets);
+  return { buyer: Boolean(updates.buyer && found.user_id), shop: members.length, sent };
 }

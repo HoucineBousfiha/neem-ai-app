@@ -24,7 +24,7 @@ import { canReview, checkReview, formatRating, REVIEW_TEXT_MAX, reviewerName, st
 import { formatMad, fromMad, isCentimes } from "./money.ts";
 import { buyerCanCancel, buyerUpdateOf, checkMove, confirmationExpired, holdsReservation, nextStatuses, ORDER_STATUSES, shopUpdateOf } from "./order-status.ts";
 import { formatMoroccanPhone, normalizeMoroccanPhone, whatsappUrl } from "./phone.ts";
-import { canOpenDispute, canRequestReturn, refundOwed } from "./returns.ts";
+import { canMoveReturn, canOpenDispute, canRequestReturn, checkReturnNote, checkReturnRequest, refundOwed, returnOpen, wholeOrderReturned } from "./returns.ts";
 import { checkShopForm, normalizeInstagram, type ShopForm, statusAfterSave } from "./shop-form.ts";
 import { slugify, slugWithSuffix } from "./slug.ts";
 
@@ -232,6 +232,51 @@ describe("returns", () => {
     assert.equal(canOpenDispute("accepted", deliveredAt, new Date(deliveredAt.getTime() + 9 * DAY)), false);
     assert.equal(refundOwed("resolved_buyer"), true);
     assert.equal(refundOwed("resolved_shop"), false);
+  });
+
+  const lines = [
+    { id: "a", quantity: 2 },
+    { id: "b", quantity: 1 },
+  ];
+
+  it("checks a return request against the order's lines", () => {
+    const ok = checkReturnRequest({ items: [{ orderItemId: "a", quantity: 1 }], reason: "damaged", details: "  Cap broken  " }, lines);
+    assert.deepEqual(ok, { ok: true, request: { items: [{ orderItemId: "a", quantity: 1 }], reason: "damaged", details: "Cap broken" } });
+    assert.deepEqual(checkReturnRequest({ items: [], reason: "damaged" }, lines), { ok: false, problem: "items" });
+    assert.deepEqual(checkReturnRequest({ items: [{ orderItemId: "a", quantity: 3 }], reason: "damaged" }, lines), { ok: false, problem: "items" });
+    assert.deepEqual(checkReturnRequest({ items: [{ orderItemId: "z", quantity: 1 }], reason: "damaged" }, lines), { ok: false, problem: "items" });
+    assert.deepEqual(
+      checkReturnRequest({ items: [{ orderItemId: "a", quantity: 1 }, { orderItemId: "a", quantity: 1 }], reason: "damaged" }, lines),
+      { ok: false, problem: "items" },
+    );
+    assert.deepEqual(checkReturnRequest({ items: [{ orderItemId: "b", quantity: 1 }], reason: "broken" }, lines), { ok: false, problem: "reason" });
+    assert.deepEqual(checkReturnRequest({ items: [{ orderItemId: "b", quantity: 1 }], reason: "other", details: "no" }, lines), { ok: false, problem: "details" });
+    assert.equal(checkReturnRequest({ items: [{ orderItemId: "b", quantity: 1 }], reason: "changed_mind" }, lines).ok, true);
+  });
+
+  it("checks notes", () => {
+    assert.deepEqual(checkReturnNote("  Opened   jar ", true), { ok: true, note: "Opened jar" });
+    assert.deepEqual(checkReturnNote("", true), { ok: false });
+    assert.deepEqual(checkReturnNote(undefined, false), { ok: true, note: null });
+    assert.deepEqual(checkReturnNote("x".repeat(301), false), { ok: false });
+  });
+
+  it("moves a return only by its actor", () => {
+    assert.equal(canMoveReturn("requested", "accepted", "shop"), true);
+    assert.equal(canMoveReturn("requested", "accepted", "buyer"), false);
+    assert.equal(canMoveReturn("refused", "disputed", "buyer"), true);
+    assert.equal(canMoveReturn("accepted", "disputed", "buyer"), false);
+    assert.equal(canMoveReturn("disputed", "resolved_buyer", "admin"), true);
+    assert.equal(canMoveReturn("disputed", "resolved_buyer", "shop"), false);
+    assert.equal(canMoveReturn("resolved_buyer", "refunded", "shop"), true);
+    assert.equal(canMoveReturn("resolved_shop", "refunded", "shop"), false);
+    assert.equal(returnOpen("disputed"), true);
+    assert.equal(returnOpen("refused"), false);
+  });
+
+  it("knows when the whole order came back", () => {
+    assert.equal(wholeOrderReturned(lines, [{ orderItemId: "a", quantity: 2 }, { orderItemId: "b", quantity: 1 }]), true);
+    assert.equal(wholeOrderReturned(lines, [{ orderItemId: "a", quantity: 1 }, { orderItemId: "b", quantity: 1 }]), false);
   });
 });
 

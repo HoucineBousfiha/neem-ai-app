@@ -5,7 +5,7 @@ import { eventType, Inngest, staticSchema } from "inngest";
 import "@/lib/server/sentry";
 
 import type { DateKey, LabelDirections, RoutineConfig, RoutineStatus } from "@/lib/routine-schedule";
-import type { OrderActor, OrderStatus } from "@/shared/marketplace";
+import type { OrderActor, OrderStatus, ReturnStatus } from "@/shared/marketplace";
 
 export const inngest = new Inngest({ id: "neem-ai-app" });
 
@@ -159,6 +159,11 @@ export const ordersPlaced = eventType("marketplace/orders.placed", {
 /** An order moved (by the shop, the buyer or the system): tell whoever should hear about it (order jobs). */
 export const orderMoved = eventType("marketplace/order.moved", {
   schema: staticSchema<{ number: string; status: OrderStatus; actor: OrderActor }>(),
+});
+
+/** A return moved (asked for, answered, disputed, decided, refunded): tell the buyer or the shop. */
+export const returnMoved = eventType("marketplace/return.moved", {
+  schema: staticSchema<{ number: string; status: ReturnStatus }>(),
 });
 
 export const simulationRequested = eventType("simulation/requested", {

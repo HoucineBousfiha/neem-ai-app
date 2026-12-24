@@ -71,7 +71,20 @@ export const TIMEOUT_REASON = "timeout";
  * What the buyer is told about a move (a push and their inbox). Their own cancel isn't news to
  * them, and a parcel refused at the door (`returned`) is something they did themselves.
  */
-export const BUYER_UPDATES = ["confirmed", "shipped", "delivered", "rejected", "cancelled", "timeout"] as const;
+export const BUYER_UPDATES = [
+  "confirmed",
+  "shipped",
+  "delivered",
+  "rejected",
+  "cancelled",
+  "timeout",
+  // Their return (shared/marketplace/returns.ts): the shop's answer, the dispute's outcome, the refund.
+  "return_accepted",
+  "return_refused",
+  "return_won",
+  "return_lost",
+  "return_refunded",
+] as const;
 export type BuyerUpdate = (typeof BUYER_UPDATES)[number];
 
 export const isBuyerUpdate = (value: unknown): value is BuyerUpdate => BUYER_UPDATES.includes(value as BuyerUpdate);
@@ -83,8 +96,16 @@ export function buyerUpdateOf(status: OrderStatus, actor: OrderActor, cancelReas
   return null;
 }
 
-/** What the shop is told besides new orders: an order closed without them (so they don't send it). */
-export const SHOP_UPDATES = ["buyer_cancelled", "timeout"] as const;
+/** What the shop is told besides new orders: an order closed without them (so they don't send it), and returns. */
+export const SHOP_UPDATES = [
+  "buyer_cancelled",
+  "timeout",
+  // A return on one of its orders: asked for, disputed, decided by an admin.
+  "return_requested",
+  "return_disputed",
+  "return_buyer_won",
+  "return_shop_won",
+] as const;
 export type ShopUpdate = (typeof SHOP_UPDATES)[number];
 
 export const isShopUpdate = (value: unknown): value is ShopUpdate => SHOP_UPDATES.includes(value as ShopUpdate);

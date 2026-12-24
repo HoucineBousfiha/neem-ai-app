@@ -16,6 +16,9 @@ import {
   type OrderStatus,
   type OrderTab,
   ORDER_TABS,
+  refundOwed,
+  RETURN_NEEDS_SHOP,
+  type ReturnStatus,
   shopActions,
   type ShopActions,
   type ShopDeclineReason,
@@ -23,6 +26,7 @@ import {
 } from "@/shared/marketplace";
 
 import { memberShop } from "./my-products";
+import { returnOf, type ReturnInfo } from "./returns";
 
 export type ShopOrderSummary = {
   number: string;
@@ -37,9 +41,12 @@ export type ShopOrderSummary = {
   icon: string | null;
   /** A placed order's deadline to confirm (ISO); null once confirmed or closed. */
   confirmBy: string | null;
+  /** Its return's status, when the buyer asked for one. */
+  returnStatus: ReturnStatus | null;
 };
 
 export type ShopOrderItem = {
+  id: string;
   name: string;
   brand: string;
   variant: string;
@@ -63,6 +70,8 @@ export type ShopOrderDetail = ShopOrderSummary & {
   items: ShopOrderItem[];
   events: ShopOrderEvent[];
   actions: ShopActions;
+  /** A return the buyer asked for, with what the shop can do about it now. */
+  return: (ReturnInfo & { canAnswer: boolean; canRefund: boolean }) | null;
 };
 
 export type ShopOrders = { counts: Record<OrderTab, number>; orders: ShopOrderSummary[] };
@@ -80,10 +89,18 @@ type SummaryRow = {
   city: LocalizedText;
   image_path: string | null;
   icon: string | null;
+  return_status: ReturnStatus | null;
 };
+
+/** The order has a return waiting for the shop (shared RETURN_NEEDS_SHOP). */
+const needsShop = sql`exists (select 1 from return_requests r where r.order_id = o.id and r.status in (${sql.join(
+  RETURN_NEEDS_SHOP.map((status) => sql`${status}`),
+  sql`, `,
+)}))`;
 
 const summarySelect = sql`
   select o.id, o.number, o.status, o.created_at as placed_at, o.total, o.contact_name, ci.names as city,
+    (select r.status from return_requests r where r.order_id = o.id order by r.created_at limit 1) as return_status,
     (select coalesce(sum(quantity), 0)::int from order_items where order_id = o.id) as item_count,
     first_item.image_path, first_item.icon
   from orders o
@@ -107,6 +124,7 @@ const toSummary = (row: SummaryRow): ShopOrderSummary => ({
   imagePath: row.image_path,
   icon: row.icon,
   confirmBy: row.status === "placed" ? confirmBy(row.placed_at) : null,
+  returnStatus: row.return_status,
 });
 
 const statusList = (statuses: readonly OrderStatus[]) =>
@@ -114,6 +132,14 @@ const statusList = (statuses: readonly OrderStatus[]) =>
     statuses.map((status) => sql`${status}`),
     sql`, `,
   );
+
+/** A tab's orders: by status, with orders whose return waits for the shop moved to "active". */
+const tabWhere = (tab: OrderTab) =>
+  tab === "active"
+    ? sql`(o.status in (${statusList(TAB_STATUSES.active)}) or ${needsShop})`
+    : tab === "done"
+      ? sql`o.status in (${statusList(TAB_STATUSES.done)}) and not ${needsShop}`
+      : sql`o.status in (${statusList(TAB_STATUSES[tab])})`;
 
 /**
  * One tab of the shop's orders with every tab's count. New orders oldest first (the one closest to
@@ -126,14 +152,16 @@ export async function shopOrders(userId: string, tab: OrderTab): Promise<ShopOrd
   const [{ rows }, { rows: countRows }] = await Promise.all([
     db.execute<SummaryRow>(sql`
       ${summarySelect}
-      where o.shop_id = ${shop.id}::uuid and o.status in (${statusList(TAB_STATUSES[tab])})
+      where o.shop_id = ${shop.id}::uuid and ${tabWhere(tab)}
       order by ${order} limit 200`),
-    db.execute<{ status: OrderStatus; count: number }>(sql`
-      select status, count(*)::int as count from orders where shop_id = ${shop.id}::uuid group by status`),
+    db.execute<{ status: OrderStatus; needs_shop: boolean; count: number }>(sql`
+      select o.status, ${needsShop} as needs_shop, count(*)::int as count from orders o where o.shop_id = ${shop.id}::uuid group by 1, 2`),
   ]);
   const counts = Object.fromEntries(ORDER_TABS.map((key) => [key, 0])) as Record<OrderTab, number>;
   for (const row of countRows) {
-    for (const key of ORDER_TABS) if (TAB_STATUSES[key].includes(row.status)) counts[key] += row.count;
+    // A delivered order whose return waits for the shop counts as active again.
+    if (row.needs_shop) counts.active += row.count;
+    else for (const key of ORDER_TABS) if (TAB_STATUSES[key].includes(row.status)) counts[key] += row.count;
   }
   return { counts, orders: rows.map(toSummary) };
 }
@@ -153,18 +181,21 @@ export async function shopOrderDetail(userId: string, number: string): Promise<S
   if (!row) return null;
   const [{ rows: items }, { rows: events }] = await Promise.all([
     db.execute<{
+      id: string;
       snapshot: { name: string; brand: string; variant: string; imagePath: string | null };
       unit_price: number;
       quantity: number;
       icon: string | null;
     }>(sql`
-      select oi.snapshot, oi.unit_price, oi.quantity, c.icon
+      select oi.id, oi.snapshot, oi.unit_price, oi.quantity, c.icon
       from order_items oi left join catalog_products p on p.id = oi.product_id left join categories c on c.id = p.category_id
       where oi.order_id = ${row.id}::uuid order by oi.id`),
     db.execute<{ status: OrderStatus; actor: OrderActor; note: string | null; created_at: Date | string }>(sql`
       select status, actor, note, created_at from order_events where order_id = ${row.id}::uuid order by created_at`),
   ]);
+  const info = await returnOf(row.id);
   const orderItems: ShopOrderItem[] = items.map((item) => ({
+    id: item.id,
     name: item.snapshot.name,
     brand: item.snapshot.brand,
     variant: item.snapshot.variant,
@@ -189,6 +220,7 @@ export async function shopOrderDetail(userId: string, number: string): Promise<S
     items: orderItems,
     events: events.map((event) => ({ status: event.status, actor: event.actor, note: event.note, at: iso(event.created_at)! })),
     actions: shopActions(row.status),
+    return: info ? { ...info, canAnswer: info.status === "requested", canRefund: refundOwed(info.status) } : null,
   };
 }
 

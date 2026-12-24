@@ -11,6 +11,8 @@ import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
 import * as adminMe from "./routes/admin/me";
 import * as adminOverview from "./routes/admin/overview";
+import * as adminReturns from "./routes/admin/returns";
+import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
 import * as appVersion from "./routes/app-version";
 import * as assistant from "./routes/assistant";
 import * as assistantActionsId from "./routes/assistant/actions/[id]";
@@ -33,6 +35,8 @@ import * as marketplaceOrders from "./routes/marketplace/orders";
 import * as marketplaceOrdersToken from "./routes/marketplace/orders/[token]";
 import * as marketplaceOrdersTokenCancel from "./routes/marketplace/orders/[token]/cancel";
 import * as marketplaceOrdersTokenReview from "./routes/marketplace/orders/[token]/review";
+import * as marketplaceOrdersTokenReturn from "./routes/marketplace/orders/[token]/return";
+import * as marketplaceOrdersTokenReturnDispute from "./routes/marketplace/orders/[token]/return/dispute";
 import * as marketplaceRecent from "./routes/marketplace/recent";
 import * as marketplaceSearch from "./routes/marketplace/search";
 import * as marketplaceSearchSuggest from "./routes/marketplace/search/suggest";
@@ -50,12 +54,16 @@ import * as myShopCatalog from "./routes/my-shop/catalog";
 import * as myShopOrders from "./routes/my-shop/orders";
 import * as myShopOrdersNumber from "./routes/my-shop/orders/[number]";
 import * as myShopOrdersNumberStatus from "./routes/my-shop/orders/[number]/status";
+import * as myShopOrdersNumberReturn from "./routes/my-shop/orders/[number]/return";
+import * as myShopOrdersNumberReturnRefunded from "./routes/my-shop/orders/[number]/return/refunded";
 import * as myShopProducts from "./routes/my-shop/products";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
 import * as orders from "./routes/orders";
 import * as ordersNumber from "./routes/orders/[number]";
 import * as ordersNumberCancel from "./routes/orders/[number]/cancel";
 import * as ordersNumberReview from "./routes/orders/[number]/review";
+import * as ordersNumberReturn from "./routes/orders/[number]/return";
+import * as ordersNumberReturnDispute from "./routes/orders/[number]/return/dispute";
 import * as notifications from "./routes/notifications";
 import * as notificationsId from "./routes/notifications/[id]";
 import * as productScans from "./routes/product-scans";
@@ -93,6 +101,8 @@ type RouteModule = Partial<Record<Method, Handler>>;
 export const routes: RouteTable<RouteModule> = [
   ["admin/me", adminMe],
   ["admin/overview", adminOverview],
+  ["admin/returns", adminReturns],
+  ["admin/returns/:id/resolve", adminReturnsIdResolve],
   ["app-version", appVersion],
   ["assistant", assistant],
   ["assistant/actions/:id", assistantActionsId],
@@ -115,6 +125,8 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/orders/:token", marketplaceOrdersToken],
   ["marketplace/orders/:token/cancel", marketplaceOrdersTokenCancel],
   ["marketplace/orders/:token/review", marketplaceOrdersTokenReview],
+  ["marketplace/orders/:token/return", marketplaceOrdersTokenReturn],
+  ["marketplace/orders/:token/return/dispute", marketplaceOrdersTokenReturnDispute],
   ["marketplace/products/:slug", marketplaceProductsSlug],
   ["marketplace/products/:slug/reviews", marketplaceProductsSlugReviews],
   ["marketplace/recent", marketplaceRecent],
@@ -133,12 +145,16 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/orders", myShopOrders],
   ["my-shop/orders/:number", myShopOrdersNumber],
   ["my-shop/orders/:number/status", myShopOrdersNumberStatus],
+  ["my-shop/orders/:number/return", myShopOrdersNumberReturn],
+  ["my-shop/orders/:number/return/refunded", myShopOrdersNumberReturnRefunded],
   ["my-shop/products", myShopProducts],
   ["my-shop/products/:slug", myShopProductsSlug],
   ["orders", orders],
   ["orders/:number", ordersNumber],
   ["orders/:number/cancel", ordersNumberCancel],
   ["orders/:number/review", ordersNumberReview],
+  ["orders/:number/return", ordersNumberReturn],
+  ["orders/:number/return/dispute", ordersNumberReturnDispute],
   ["notifications/:id", notificationsId],
   ["product-scans", productScans],
   ["product-scans/:id", productScansId],

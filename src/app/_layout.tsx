@@ -238,6 +238,17 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                     sheetExpandsWhenScrolledToEdge: true,
                   }}
                 />
+                {/* Asking for a return: a native sheet over the order. */}
+                <Stack.Screen
+                  name="orders/return"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: [0.9, 1],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    sheetExpandsWhenScrolledToEdge: true,
+                  }}
+                />
                 <Stack.Screen name="reviews/[slug]" />
                 <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
                 {/* Explore's filters: a native sheet, like the city picker. */}
@@ -312,6 +323,17 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="my-shop/products/[slug]" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/orders/index" />
                 <Stack.Screen name="my-shop/orders/[number]" />
+                {/* Refusing a return: a native sheet over the order. */}
+                <Stack.Screen
+                  name="my-shop/orders/refuse-return"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: [0.6, 1],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    sheetExpandsWhenScrolledToEdge: true,
+                  }}
+                />
                 {/* Turning an order down: a native sheet over the order. */}
                 <Stack.Screen
                   name="my-shop/orders/decline"
