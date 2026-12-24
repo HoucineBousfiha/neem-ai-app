@@ -150,6 +150,11 @@ export const productProposalRequested = eventType("catalog/product.proposal.requ
   schema: staticSchema<{ productId: string }>(),
 });
 
+/** A checkout placed orders: tell each shop about its new one (seller orders). */
+export const ordersPlaced = eventType("marketplace/orders.placed", {
+  schema: staticSchema<{ numbers: string[] }>(),
+});
+
 export const simulationRequested = eventType("simulation/requested", {
   schema: staticSchema<{ userId: string; simulationId: string; run: string }>(),
 });

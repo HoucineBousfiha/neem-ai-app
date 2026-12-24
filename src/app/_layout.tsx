@@ -298,6 +298,19 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="my-shop/products/add" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/new" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/[slug]" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/orders/index" />
+                <Stack.Screen name="my-shop/orders/[number]" />
+                {/* Turning an order down: a native sheet over the order. */}
+                <Stack.Screen
+                  name="my-shop/orders/decline"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: [0.8, 1],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    sheetExpandsWhenScrolledToEdge: true,
+                  }}
+                />
               </Stack.Protected>
               {/* Sign-in, opened from the welcome, the Profile tab or an action that needs an account. Once
                   signed in these close, back to where the visitor was. */}

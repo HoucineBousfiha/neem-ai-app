@@ -604,7 +604,8 @@ export type AssistantAction = typeof assistantActions.$inferSelect;
 export type InboxNotificationData =
   | { kind: "routine_reminder"; routineId: string; date: string; slot: "morning" | "evening"; productName: string }
   | { kind: "simulation_ready"; simulationId: string; productName: string | null }
-  | { kind: "simulation_failed"; simulationId: string; productName: string | null };
+  | { kind: "simulation_failed"; simulationId: string; productName: string | null }
+  | { kind: "shop_order"; orderNumber: string; total: number };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,

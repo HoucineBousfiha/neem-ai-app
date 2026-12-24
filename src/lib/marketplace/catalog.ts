@@ -17,6 +17,29 @@ export type ShopDetail = MarketplaceShopResponse;
 // back to a page shows it at once; it is read again in the background each time it opens, and a pull
 // to refresh waits for the fresh copy.
 const cache = new Map<string, unknown>();
+// Pages read again from outside (refreshCatalog): their open screens take the fresh copy.
+const cacheListeners = new Set<(path: string) => void>();
+
+/**
+ * Reads these pages again now (those already opened this session) and shows the fresh copies on the
+ * screens that have them open, e.g. after a change made elsewhere (an order moved). Resolves once
+ * they show; a page that can't be read keeps its copy.
+ */
+export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: readonly `/api/${string}`[]) {
+  await Promise.all(
+    paths
+      .filter((path) => cache.has(path))
+      .map(async (path) => {
+        try {
+          const response = await api(path);
+          cache.set(path, await response.json());
+          cacheListeners.forEach((listener) => listener(path));
+        } catch (err) {
+          console.warn(`Reading ${path} again failed:`, err);
+        }
+      }),
+  );
+}
 
 export type CatalogState<T> =
   | { status: "loading" }
@@ -59,6 +82,17 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
       cancelled = true;
     };
   }, [path, load, attempt]);
+
+  useEffect(() => {
+    if (!path) return;
+    const listener = (changed: string) => {
+      if (changed === path) setData({ path, value: cache.get(path) as T });
+    };
+    cacheListeners.add(listener);
+    return () => {
+      cacheListeners.delete(listener);
+    };
+  }, [path]);
 
   /** Pull to refresh: resolves once the fresh copy shows. */
   const refresh = useCallback(async () => {

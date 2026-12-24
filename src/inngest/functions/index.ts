@@ -1,4 +1,5 @@
 import { deleteUser } from "./delete-user";
+import { notifyNewOrders } from "./notify-new-orders";
 import { personalizeFace } from "./personalize-face";
 import { proposeSimulation } from "./propose-simulation";
 import { recoverStalledRuns } from "./recover-stalled-runs";
@@ -22,4 +23,5 @@ export const functions = [
   trimScanPhotosNightly,
   recoverStalledRuns,
   proposeSimulation,
+  notifyNewOrders,
 ];

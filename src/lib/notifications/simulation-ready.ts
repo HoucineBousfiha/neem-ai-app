@@ -4,16 +4,25 @@ import type { TFunction } from "i18next";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
-import { isSimulationReadyData, SIMULATION_READY_CHANNEL } from "@/lib/push-shared";
+import { shopOrderHref } from "@/lib/marketplace/shop-orders";
+import { isShopOrderData, isSimulationReadyData, SHOP_ORDER_CHANNEL, SIMULATION_READY_CHANNEL } from "@/lib/push-shared";
 
 import { isReminderData } from "./reminders";
 
-/** Android: the channel "your simulation is ready" notices arrive on (Settings lists it apart from reminders). */
+/**
+ * Android: the channels "your simulation is ready" and a shop's new orders arrive on (Settings lists
+ * them apart from reminders).
+ */
 export async function configureSimulationReadyChannel(t: TFunction) {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(SIMULATION_READY_CHANNEL, {
     name: t("notifications.simulationChannelName"),
     description: t("notifications.simulationChannelDescription"),
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+  await Notifications.setNotificationChannelAsync(SHOP_ORDER_CHANNEL, {
+    name: t("notifications.shopOrderChannelName"),
+    description: t("notifications.shopOrderChannelDescription"),
     importance: Notifications.AndroidImportance.HIGH,
   });
 }
@@ -24,6 +33,15 @@ export async function configureSimulationReadyChannel(t: TFunction) {
  */
 export async function presentSimulationReady(data: Record<string, unknown>) {
   const { title, body } = data;
+  // A shop's new order arrives the same way, on its own channel.
+  if (isShopOrderData(data) && typeof title === "string" && typeof body === "string") {
+    await Notifications.scheduleNotificationAsync({
+      identifier: `shop-order:${data.orderNumber}`,
+      content: { title, body, data: { type: data.type, orderNumber: data.orderNumber }, sound: "default" },
+      trigger: { channelId: SHOP_ORDER_CHANNEL },
+    });
+    return true;
+  }
   if (!isSimulationReadyData(data) || typeof title !== "string" || typeof body !== "string") return false;
   await Notifications.scheduleNotificationAsync({
     // One notice per simulation.
@@ -71,6 +89,12 @@ export function useNotificationTaps(enabled: boolean, freeSimulation: boolean) {
         Notifications.clearLastNotificationResponse();
         // Today's tasks; during the free simulation there is no schedule yet, the app just opens.
         if (!free.current) router.navigate("/home");
+        return;
+      }
+      if (isShopOrderData(data)) {
+        handled.current.add(key);
+        Notifications.clearLastNotificationResponse();
+        router.push(shopOrderHref(data.orderNumber));
         return;
       }
       if (!isSimulationReadyData(data)) return;
