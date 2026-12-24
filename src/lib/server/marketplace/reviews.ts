@@ -37,21 +37,30 @@ export async function saveReview(key: OrderKey, body: unknown, locale: string): 
           product_rating = excluded.product_rating, shop_rating = excluded.shop_rating, text = excluded.text, locale = excluded.locale`);
     }
 
-    // One vote per reviewed order (an order with three products rates its shop once).
-    await tx.execute(sql`
-      update shops s set rating_avg = agg.avg, rating_count = agg.count
-      from (
-        select round(avg(per_order.rating) * 100)::int as avg, count(*)::int as count
-        from (
-          select distinct on (oi.order_id) r.shop_rating as rating
-          from reviews r join order_items oi on oi.id = r.order_item_id
-          where r.shop_id = ${order.shop_id}::uuid and r.status = 'visible'
-          order by oi.order_id
-        ) per_order
-      ) agg
-      where s.id = ${order.shop_id}::uuid`);
+    await refreshShopRating(tx, order.shop_id);
     return { status: "saved" };
   });
+}
+
+type Executor = Pick<typeof db, "execute">;
+
+/**
+ * Recomputes a shop's rating from its visible reviews: one vote per reviewed order (an order with
+ * three products rates its shop once). Run in the transaction that changed a review.
+ */
+export async function refreshShopRating(tx: Executor, shopId: string) {
+  await tx.execute(sql`
+    update shops s set rating_avg = agg.avg, rating_count = agg.count
+    from (
+      select round(avg(per_order.rating) * 100)::int as avg, count(*)::int as count
+      from (
+        select distinct on (oi.order_id) r.shop_rating as rating
+        from reviews r join order_items oi on oi.id = r.order_item_id
+        where r.shop_id = ${shopId}::uuid and r.status = 'visible'
+        order by oi.order_id
+      ) per_order
+    ) agg
+    where s.id = ${shopId}::uuid`);
 }
 
 export type ProductReview = {

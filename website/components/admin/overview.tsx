@@ -16,10 +16,10 @@ const QUEUES: { key: keyof AdminOverview["queues"]; label: string; hint: string;
   { key: "disputes", label: "Open disputes", hint: "Refused returns, escalated", href: "/admin/disputes" },
 ];
 
-const TOTALS: { key: keyof AdminOverview["totals"]; label: string }[] = [
+const TOTALS: { key: keyof AdminOverview["totals"]; label: string; href?: string }[] = [
   { key: "liveShops", label: "Approved shops" },
   { key: "publishedProducts", label: "Published products" },
-  { key: "ordersLast7Days", label: "Orders, last 7 days" },
+  { key: "ordersLast7Days", label: "Orders, last 7 days", href: "/admin/orders?tab=all" },
 ];
 
 /** The admin dashboard's first page: what waits for an admin, and a few totals. */
@@ -76,7 +76,7 @@ export function Overview() {
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {TOTALS.map((total) => (
-                <Tile key={total.key} label={total.label} value={state.status === "ready" ? state.data.totals[total.key] : null} />
+                <Tile key={total.key} label={total.label} href={total.href} value={state.status === "ready" ? state.data.totals[total.key] : null} />
               ))}
             </div>
           </section>

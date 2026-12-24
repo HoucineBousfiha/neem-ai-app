@@ -10,11 +10,14 @@ import { preflight, withCors } from "./cors";
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
 import * as adminMe from "./routes/admin/me";
+import * as adminOrders from "./routes/admin/orders";
 import * as adminOverview from "./routes/admin/overview";
 import * as adminProducts from "./routes/admin/products";
 import * as adminProductsIdReview from "./routes/admin/products/[id]/review";
 import * as adminReturns from "./routes/admin/returns";
 import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
+import * as adminReviews from "./routes/admin/reviews";
+import * as adminReviewsIdAction from "./routes/admin/reviews/[id]/action";
 import * as adminShops from "./routes/admin/shops";
 import * as adminShopsIdAction from "./routes/admin/shops/[id]/action";
 import * as adminShopsIdReview from "./routes/admin/shops/[id]/review";
@@ -113,11 +116,14 @@ type RouteModule = Partial<Record<Method, Handler>>;
 
 export const routes: RouteTable<RouteModule> = [
   ["admin/me", adminMe],
+  ["admin/orders", adminOrders],
   ["admin/overview", adminOverview],
   ["admin/products", adminProducts],
   ["admin/products/:id/review", adminProductsIdReview],
   ["admin/returns", adminReturns],
   ["admin/returns/:id/resolve", adminReturnsIdResolve],
+  ["admin/reviews", adminReviews],
+  ["admin/reviews/:id/action", adminReviewsIdAction],
   ["admin/shops", adminShops],
   ["admin/shops/:id/action", adminShopsIdAction],
   ["admin/shops/:id/review", adminShopsIdReview],
