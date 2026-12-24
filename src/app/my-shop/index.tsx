@@ -69,6 +69,7 @@ export default function MyShopScreen() {
         <>
           {sending.status !== "idle" && <SendingNotice failed={sending.status === "failed"} offline={sending.status === "failed" && sending.offline} />}
           <StatusCard shop={current} sending={sending.status === "sending"} />
+          {owner && (current.status === "approved" || current.status === "pending") && sending.status !== "sending" && <VerifiedCard verification={current.verification} />}
           <ListGroup title={t("market.listing.sellingTitle")}>
             <ListRow
               icon={{ ios: "shippingbox", android: "inventory_2" }}
@@ -196,6 +197,68 @@ function StatusCard({ shop, sending }: { shop: MyShop; sending: boolean }) {
       )}
       {status === "suspended" && (
         <SecondaryLink label={t("market.myShop.contactNeem")} icon={{ ios: "envelope", android: "mail" }} onPress={() => router.push("/report-problem")} />
+      )}
+    </GlassSurface>
+  );
+}
+
+/**
+ * The Verified badge: what it is and how to get it, then where the request stands. Buyers see the
+ * badge on the shop once Neem has checked its business document and the owner's ID.
+ */
+function VerifiedCard({ verification }: { verification: MyShop["verification"] }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const { state } = verification;
+  const icon: SymbolViewProps["name"] =
+    state === "approved"
+      ? { ios: "checkmark.seal.fill", android: "verified" }
+      : state === "pending"
+        ? { ios: "hourglass", android: "hourglass_top" }
+        : state === "rejected"
+          ? { ios: "exclamationmark.bubble", android: "feedback" }
+          : { ios: "checkmark.seal", android: "verified" };
+  const tone = state === "rejected" ? colors.danger : colors.mark;
+  const title = {
+    none: t("market.verify.cardTitle"),
+    pending: t("market.verify.pendingTitle"),
+    approved: t("market.verify.approvedTitle"),
+    rejected: t("market.verify.rejectedTitle"),
+  }[state];
+  const body = {
+    none: t("market.verify.cardBody"),
+    pending: t("market.verify.pendingBody"),
+    approved: t("market.verify.approvedBody"),
+    rejected: verification.note ?? t("market.verify.rejectedNoNote"),
+  }[state];
+
+  return (
+    <GlassSurface radius={26} className="mt-4 p-5">
+      <View className="flex-row items-center gap-3">
+        <View
+          className={`h-10 w-10 items-center justify-center rounded-full ${state === "rejected" ? "" : "bg-accent/25 dark:bg-accent/40"}`}
+          style={state === "rejected" ? { backgroundColor: `${colors.danger}1F` } : undefined}
+        >
+          <SymbolView name={icon} size={19} tintColor={tone} />
+        </View>
+        <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-display text-[19px] leading-[25px] text-heading">
+          {title}
+        </Text>
+      </View>
+      {state === "rejected" && verification.note && (
+        <Text maxFontSizeMultiplier={1.2} className="mt-3.5 text-left font-sans-semibold text-[13px] text-foreground-muted">
+          {t("market.verify.noteLabel")}
+        </Text>
+      )}
+      <Text maxFontSizeMultiplier={1.3} className={`${state === "rejected" && verification.note ? "mt-1" : "mt-3"} text-left font-sans text-[15px] leading-[22px] text-foreground`}>
+        {body}
+      </Text>
+      {(state === "none" || state === "rejected") && (
+        <SecondaryLink
+          label={state === "none" ? t("market.verify.start") : t("market.verify.sendAgain")}
+          icon={{ ios: "checkmark.seal", android: "verified" }}
+          onPress={() => router.push("/my-shop/verify" as Href)}
+        />
       )}
     </GlassSurface>
   );

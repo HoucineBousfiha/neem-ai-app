@@ -317,6 +317,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 {/* From Profile and Home's footer: open a shop, then follow and edit it (PLAN.md 7.2). */}
                 <Stack.Screen name="my-shop/index" />
                 <Stack.Screen name="my-shop/edit" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/verify" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/index" />
                 <Stack.Screen name="my-shop/products/add" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/new" options={STEP_FLOW} />
