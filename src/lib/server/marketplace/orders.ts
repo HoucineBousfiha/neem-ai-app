@@ -194,7 +194,7 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
   };
 }
 
-export type CancelResult = { status: "cancelled" } | { status: "not_found" } | { status: "too_late"; current: OrderStatus };
+export type CancelResult = { status: "cancelled"; number: string; repeat: boolean } | { status: "not_found" } | { status: "too_late"; current: OrderStatus };
 
 /**
  * The buyer cancels before the order ships: status, timestamps, an event, and its reserved stock
@@ -203,10 +203,10 @@ export type CancelResult = { status: "cancelled" } | { status: "not_found" } | {
 export async function cancelOrder(key: OrderKey, actorId: string | null): Promise<CancelResult> {
   const where = await whereOf(key);
   return db.transaction(async (tx) => {
-    const { rows } = await tx.execute<{ id: string; status: OrderStatus }>(sql`select o.id, o.status from orders o where ${where} for update`);
+    const { rows } = await tx.execute<{ id: string; number: string; status: OrderStatus }>(sql`select o.id, o.number, o.status from orders o where ${where} for update`);
     const order = rows[0];
     if (!order) return { status: "not_found" };
-    if (order.status === "cancelled") return { status: "cancelled" };
+    if (order.status === "cancelled") return { status: "cancelled", number: order.number, repeat: true };
     const move = checkMove(order.status, "cancelled", "buyer");
     if (!move.allowed) return { status: "too_late", current: order.status };
     await tx.execute(sql`
@@ -220,6 +220,6 @@ export async function cancelOrder(key: OrderKey, actorId: string | null): Promis
     }
     await tx.execute(sql`
       insert into order_events (order_id, status, actor, actor_id) values (${order.id}::uuid, 'cancelled', 'buyer', ${actorId})`);
-    return { status: "cancelled" };
+    return { status: "cancelled", number: order.number, repeat: false };
   });
 }

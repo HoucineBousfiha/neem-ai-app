@@ -27,3 +27,14 @@ export function isShopOrderData(data: unknown): data is ShopOrderData {
   const value = data as Partial<ShopOrderData> | null;
   return value?.type === "shop-order" && typeof value.orderNumber === "string" && value.orderNumber.length > 0;
 }
+
+/** Android notification channel for a buyer's order updates (confirmed, on its way, delivered…). */
+export const ORDER_UPDATE_CHANNEL = "order-updates";
+
+/** A buyer's order update push: which of their orders to open when it's tapped. */
+export type OrderUpdateData = { type: "order-update"; orderNumber: string };
+
+export function isOrderUpdateData(data: unknown): data is OrderUpdateData {
+  const value = data as Partial<OrderUpdateData> | null;
+  return value?.type === "order-update" && typeof value.orderNumber === "string" && value.orderNumber.length > 0;
+}

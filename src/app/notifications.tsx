@@ -13,6 +13,7 @@ import { SwipeToDelete } from "@/components/notifications/swipe-to-delete";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
+import { orderHref } from "@/lib/marketplace/orders";
 import { shopOrderHref } from "@/lib/marketplace/shop-orders";
 import { type InboxNotificationDto, useInbox } from "@/lib/notifications/inbox";
 import { addDays, toDateKey } from "@/lib/routine-schedule";
@@ -36,14 +37,39 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
       body: t("notifications.shopOrderBody", { total: formatMad(n.data.total, isMarketLocale(language) ? language : "en") }),
     };
   }
+  if (n.data.kind === "shop_order_closed") {
+    return { title: t("notifications.shopOrderClosedTitle", { number: n.data.orderNumber }), body: t(`notifications.shopOrderClosedBody.${n.data.update}`) };
+  }
+  if (n.data.kind === "order_update") {
+    return {
+      title: t(`notifications.orderUpdateTitle.${n.data.update}`, { number: n.data.orderNumber }),
+      body: t(`notifications.orderUpdateBody.${n.data.update}`, {
+        shop: n.data.shopName,
+        total: formatMad(n.data.total, isMarketLocale(language) ? language : "en"),
+      }),
+    };
+  }
   return {
     title: t("notifications.simulationReadyTitle"),
     body: n.data.productName ? t("notifications.simulationReadyBody", { product: n.data.productName }) : t("notifications.simulationReadyBodyGeneric"),
   };
 }
 
+const ORDER_UPDATE_ICONS = {
+  confirmed: { ios: "checkmark.circle", android: "check_circle" },
+  shipped: { ios: "shippingbox", android: "local_shipping" },
+  delivered: { ios: "house", android: "home" },
+  rejected: { ios: "xmark.circle", android: "cancel" },
+  cancelled: { ios: "xmark.circle", android: "cancel" },
+  timeout: { ios: "clock", android: "schedule" },
+} as const satisfies Record<string, SymbolViewProps["name"]>;
+
 const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
-  n.data.kind === "shop_order"
+  n.data.kind === "order_update"
+    ? ORDER_UPDATE_ICONS[n.data.update]
+    : n.data.kind === "shop_order_closed"
+    ? { ios: "xmark.circle", android: "cancel" }
+    : n.data.kind === "shop_order"
     ? { ios: "bag", android: "shopping_bag" }
     : n.data.kind === "simulation_ready"
     ? { ios: "sparkles", android: "auto_awesome" }
@@ -90,8 +116,12 @@ export default function NotificationsScreen() {
       if (!freeSimulation) router.navigate("/home");
       return;
     }
-    if (n.data.kind === "shop_order") {
+    if (n.data.kind === "shop_order" || n.data.kind === "shop_order_closed") {
       router.push(shopOrderHref(n.data.orderNumber));
+      return;
+    }
+    if (n.data.kind === "order_update") {
+      router.push(orderHref(n.data.orderNumber));
       return;
     }
     router.navigate({

@@ -1237,6 +1237,29 @@ const ar: Translation = {
     shopOrderBody: "{{total}} للتحصيل عند التسليم. اتصل بالمشتري لتأكيده.",
     shopOrderChannelName: "الطلبات الجديدة",
     shopOrderChannelDescription: "عندما يطلب مشترٍ من متجرك.",
+    orderUpdateTitle: {
+      confirmed: "تم تأكيد الطلب {{number}}",
+      shipped: "الطلب {{number}} في الطريق",
+      delivered: "تم توصيل الطلب {{number}}",
+      rejected: "تم رفض الطلب {{number}}",
+      cancelled: "تم إلغاء الطلب {{number}}",
+      timeout: "تم إلغاء الطلب {{number}}",
+    },
+    orderUpdateBody: {
+      confirmed: "{{shop}} يجهّزه الآن.",
+      shipped: "ادفع {{total}} نقدًا عند الاستلام.",
+      delivered: "نتمنى أن تنال منتجاتك إعجابك.",
+      rejected: "لم يتمكن {{shop}} من تلبية الطلب. لا شيء عليك دفعه.",
+      cancelled: "ألغى {{shop}} الطلب. لا شيء عليك دفعه.",
+      timeout: "لم يؤكد {{shop}} الطلب في الوقت المحدد. لا شيء عليك دفعه.",
+    },
+    orderUpdateChannelName: "تحديثات الطلبات",
+    orderUpdateChannelDescription: "عندما يؤكد متجر طلبك أو يرسله أو يوصله.",
+    shopOrderClosedTitle: "تم إلغاء الطلب {{number}}",
+    shopOrderClosedBody: {
+      buyer_cancelled: "ألغى المشتري الطلب. لا ترسله.",
+      timeout: "لم يُؤكَّد خلال 48 ساعة. عاد مخزونه إلى البيع.",
+    },
   },
   simulationFlow: {
     loading: "جارٍ التحميل",
@@ -1641,6 +1664,7 @@ const ar: Translation = {
         rejected: "لم يتمكن المتجر من قبول هذا الطلب. لا شيء عليك دفعه.",
         returned: "عاد هذا الطلب إلى المتجر.",
       },
+      explainTimeout: "لم يؤكد المتجر هذا الطلب في الوقت المحدد، فتم إلغاؤه. لا شيء عليك دفعه.",
     },
     checkout: {
       title: "إتمام الطلب",

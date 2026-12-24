@@ -1237,6 +1237,29 @@ const fr: Translation = {
     shopOrderBody: "{{total}} à encaisser à la livraison. Appelez l'acheteur pour la confirmer.",
     shopOrderChannelName: "Nouvelles commandes",
     shopOrderChannelDescription: "Quand un acheteur commande dans votre boutique.",
+    orderUpdateTitle: {
+      confirmed: "Commande {{number}} confirmée",
+      shipped: "Commande {{number}} en route",
+      delivered: "Commande {{number}} livrée",
+      rejected: "Commande {{number}} refusée",
+      cancelled: "Commande {{number}} annulée",
+      timeout: "Commande {{number}} annulée",
+    },
+    orderUpdateBody: {
+      confirmed: "{{shop}} la prépare.",
+      shipped: "Payez {{total}} en espèces à la livraison.",
+      delivered: "Nous espérons que vos produits vous plairont.",
+      rejected: "{{shop}} n’a pas pu la prendre. Vous n’avez rien à payer.",
+      cancelled: "{{shop}} l’a annulée. Vous n’avez rien à payer.",
+      timeout: "{{shop}} ne l’a pas confirmée à temps. Vous n’avez rien à payer.",
+    },
+    orderUpdateChannelName: "Suivi des commandes",
+    orderUpdateChannelDescription: "Quand une boutique confirme, envoie ou livre votre commande.",
+    shopOrderClosedTitle: "Commande {{number}} annulée",
+    shopOrderClosedBody: {
+      buyer_cancelled: "L’acheteur l’a annulée. Ne l’envoyez pas.",
+      timeout: "Elle n’a pas été confirmée sous 48 heures. Son stock est de nouveau en vente.",
+    },
   },
   simulationFlow: {
     loading: "Chargement",
@@ -1641,6 +1664,7 @@ const fr: Translation = {
         rejected: "La boutique n’a pas pu prendre cette commande. Vous n’avez rien à payer.",
         returned: "Cette commande est retournée à la boutique.",
       },
+      explainTimeout: "La boutique n’a pas confirmé cette commande à temps : elle a été annulée. Vous n’avez rien à payer.",
     },
     checkout: {
       title: "Commande",

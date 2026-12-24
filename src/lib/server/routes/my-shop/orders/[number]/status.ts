@@ -1,5 +1,6 @@
 import { authenticate, unauthorized } from "@/lib/server/clerk";
 import { error, jsonBody } from "@/lib/server/http";
+import { announceMove } from "@/lib/server/marketplace/order-moved";
 import { moveShopOrder } from "@/lib/server/marketplace/seller-orders";
 import { checkDecline, isOrderStatus } from "@/shared/marketplace";
 
@@ -22,5 +23,7 @@ export async function POST(request: Request, params: Record<string, string>) {
   const result = await moveShopOrder(userId, number, body.to, { reason: decline.reason, note: decline.note });
   if (result.status === "not_found") return error("not_found", 404);
   if (result.status === "not_allowed") return error("not_allowed", 409, { current: result.current });
+  // The buyer hears about it.
+  if (!result.repeat) await announceMove(number, body.to, "shop");
   return new Response(null, { status: 204 });
 }

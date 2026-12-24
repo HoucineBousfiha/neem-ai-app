@@ -63,3 +63,35 @@ export const nextStatuses = (from: OrderStatus, actor: OrderActor): OrderStatus[
 /** The order waited too long for the shop's confirmation. */
 export const confirmationExpired = (status: OrderStatus, placedAt: Date, now: Date) =>
   status === "placed" && now.getTime() - placedAt.getTime() >= CONFIRMATION_TIMEOUT_MS;
+
+/** `orders.cancel_reason` when the system cancelled an order the shop never confirmed. */
+export const TIMEOUT_REASON = "timeout";
+
+/**
+ * What the buyer is told about a move (a push and their inbox). Their own cancel isn't news to
+ * them, and a parcel refused at the door (`returned`) is something they did themselves.
+ */
+export const BUYER_UPDATES = ["confirmed", "shipped", "delivered", "rejected", "cancelled", "timeout"] as const;
+export type BuyerUpdate = (typeof BUYER_UPDATES)[number];
+
+export const isBuyerUpdate = (value: unknown): value is BuyerUpdate => BUYER_UPDATES.includes(value as BuyerUpdate);
+
+export function buyerUpdateOf(status: OrderStatus, actor: OrderActor, cancelReason: string | null): BuyerUpdate | null {
+  if (actor === "buyer") return null;
+  if (status === "cancelled") return cancelReason === TIMEOUT_REASON ? "timeout" : "cancelled";
+  if (status === "confirmed" || status === "shipped" || status === "delivered" || status === "rejected") return status;
+  return null;
+}
+
+/** What the shop is told besides new orders: an order closed without them (so they don't send it). */
+export const SHOP_UPDATES = ["buyer_cancelled", "timeout"] as const;
+export type ShopUpdate = (typeof SHOP_UPDATES)[number];
+
+export const isShopUpdate = (value: unknown): value is ShopUpdate => SHOP_UPDATES.includes(value as ShopUpdate);
+
+export function shopUpdateOf(status: OrderStatus, actor: OrderActor, cancelReason: string | null): ShopUpdate | null {
+  if (status !== "cancelled") return null;
+  if (actor === "buyer") return "buyer_cancelled";
+  if (actor === "system" && cancelReason === TIMEOUT_REASON) return "timeout";
+  return null;
+}
