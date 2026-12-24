@@ -17,7 +17,7 @@ import { orderHref } from "@/lib/marketplace/orders";
 import { shopOrderHref } from "@/lib/marketplace/shop-orders";
 import { type InboxNotificationDto, useInbox } from "@/lib/notifications/inbox";
 import { addDays, toDateKey } from "@/lib/routine-schedule";
-import { formatMad, isMarketLocale } from "@/shared/marketplace";
+import { type BuyerUpdate, formatMad, isMarketLocale, type ShopUpdate } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
 /** A notification's title and text, written now in the app's language from what was sent. */
@@ -38,7 +38,7 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
     };
   }
   if (n.data.kind === "shop_order_closed") {
-    return { title: t("notifications.shopOrderClosedTitle", { number: n.data.orderNumber }), body: t(`notifications.shopOrderClosedBody.${n.data.update}`) };
+    return { title: t(`notifications.shopOrderClosedTitle.${n.data.update}`, { number: n.data.orderNumber }), body: t(`notifications.shopOrderClosedBody.${n.data.update}`) };
   }
   if (n.data.kind === "order_update") {
     return {
@@ -62,13 +62,27 @@ const ORDER_UPDATE_ICONS = {
   rejected: { ios: "xmark.circle", android: "cancel" },
   cancelled: { ios: "xmark.circle", android: "cancel" },
   timeout: { ios: "clock", android: "schedule" },
-} as const satisfies Record<string, SymbolViewProps["name"]>;
+  return_accepted: { ios: "arrow.uturn.backward.circle", android: "assignment_return" },
+  return_refused: { ios: "xmark.circle", android: "cancel" },
+  return_won: { ios: "checkmark.seal", android: "verified" },
+  return_lost: { ios: "scale.3d", android: "gavel" },
+  return_refunded: { ios: "banknote", android: "payments" },
+} as const satisfies Record<BuyerUpdate, SymbolViewProps["name"]>;
+
+const SHOP_UPDATE_ICONS = {
+  buyer_cancelled: { ios: "xmark.circle", android: "cancel" },
+  timeout: { ios: "xmark.circle", android: "cancel" },
+  return_requested: { ios: "arrow.uturn.backward.circle", android: "assignment_return" },
+  return_disputed: { ios: "exclamationmark.bubble", android: "report" },
+  return_buyer_won: { ios: "scale.3d", android: "gavel" },
+  return_shop_won: { ios: "checkmark.seal", android: "verified" },
+} as const satisfies Record<ShopUpdate, SymbolViewProps["name"]>;
 
 const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
   n.data.kind === "order_update"
     ? ORDER_UPDATE_ICONS[n.data.update]
     : n.data.kind === "shop_order_closed"
-    ? { ios: "xmark.circle", android: "cancel" }
+    ? SHOP_UPDATE_ICONS[n.data.update]
     : n.data.kind === "shop_order"
     ? { ios: "bag", android: "shopping_bag" }
     : n.data.kind === "simulation_ready"

@@ -2,10 +2,13 @@
 // the private tokens their device kept from checkout (only hashes are stored). Cancelling before the
 // order ships releases its reserved stock, in one transaction with the status change.
 
-import { type SQL, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { hashOrderToken } from "@/lib/server/public-access";
+
+import { type OrderKey, whereOf } from "./order-key";
+import { buyerReturn, type ReturnInfo } from "./returns";
 import { buyerCanCancel, canReview, checkMove, type LocalizedText, type OrderStatus } from "@/shared/marketplace";
 
 export type OrderSummary = {
@@ -55,6 +58,14 @@ export type OrderDetail = OrderSummary & {
   canReview: boolean;
   /** The buyer's rating of the shop for this order, once reviewed. */
   shopRating: number | null;
+  /** The order's return, once asked for (one per order). */
+  return: ReturnInfo | null;
+  /** Delivered, within the 7-day window, and no return asked for yet. */
+  canReturn: boolean;
+  /** When the return window closes (delivered orders). */
+  returnUntil: string | null;
+  /** The return can be taken to Neem (refused, or unanswered for 3 days). */
+  canDispute: boolean;
 };
 
 type SummaryRow = {
@@ -121,12 +132,7 @@ export async function guestOrders(tokens: readonly string[]): Promise<OrderSumma
   return rows.map((row) => toSummary(row, tokenOf.get(row.guest_token_hash)!));
 }
 
-/** Which order: a member's by number, or a guest's by token. */
-export type OrderKey = { userId: string; number: string } | { token: string };
-
-export async function whereOf(key: OrderKey): Promise<SQL> {
-  return "token" in key ? sql`o.guest_token_hash = ${await hashOrderToken(key.token)}` : sql`o.user_id = ${key.userId} and o.number = ${key.number}`;
-}
+export { type OrderKey, whereOf } from "./order-key";
 
 export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
   const where = await whereOf(key);
@@ -184,7 +190,9 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
     unitPrice: item.unit_price,
     quantity: item.quantity,
   }));
+  const returns = await buyerReturn({ id: row.id, status: row.status, deliveredAt: row.delivered_at === null ? null : new Date(row.delivered_at) });
   return {
+    ...returns,
     ref: "token" in key ? key.token : row.number,
     number: row.number,
     status: row.status,

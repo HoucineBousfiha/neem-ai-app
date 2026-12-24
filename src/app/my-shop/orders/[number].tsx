@@ -6,12 +6,13 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native"
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ProductThumb } from "@/components/market/listing-parts";
 import { isClosed, OrderStatusPill, STATUS_ICONS } from "@/components/market/order-status";
+import { ReturnDetails } from "@/components/market/return-details";
 import { Subpage } from "@/components/menu/subpage";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
-import { moveShopOrder, type ShopOrderDetail, useShopOrder } from "@/lib/marketplace/shop-orders";
+import { moveShopOrder, moveShopReturn, type ShopOrderDetail, useShopOrder } from "@/lib/marketplace/shop-orders";
 import {
   formatMad,
   formatMoroccanPhone,
@@ -21,6 +22,7 @@ import {
   type MarketLocale,
   type OrderStatus,
   pickLocalized,
+  SHOP_ANSWER_MS,
   telUrl,
   whatsappUrl,
 } from "@/shared/marketplace";
@@ -72,9 +74,16 @@ export default function ShopOrderScreen() {
       subtitle={formatWhen(order.placedAt, locale)}
       backLabel={t("market.product.back")}
       onRefresh={refresh}
-      footer={order.actions.primary || order.actions.secondary ? <Actions order={order} locale={locale} /> : undefined}
+      footer={
+        order.actions.primary || order.actions.secondary ? (
+          <Actions order={order} locale={locale} />
+        ) : order.return?.canAnswer || order.return?.canRefund ? (
+          <ReturnActions order={order} />
+        ) : undefined
+      }
     >
       <StatusCard order={order} locale={locale} />
+      {order.return && <ReturnCard order={order} locale={locale} />}
       <BuyerCard order={order} locale={locale} />
       <ItemsCard order={order} locale={locale} />
       <HistoryCard order={order} locale={locale} />
@@ -126,6 +135,63 @@ function StatusCard({ order, locale }: { order: ShopOrderDetail; locale: MarketL
         </Text>
       )}
     </Card>
+  );
+}
+
+/** The buyer's return: what and why, what it means for the shop now, and the deadline to answer. */
+function ReturnCard({ order, locale }: { order: ShopOrderDetail; locale: MarketLocale }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const info = order.return!;
+  const answerBy = new Date(new Date(info.requestedAt).getTime() + SHOP_ANSWER_MS).toISOString();
+  return (
+    <Card title={t("market.returns.shopTitle")}>
+      <ReturnDetails
+        info={info}
+        explain={t(`market.returns.shopExplain.${info.status}`)}
+        items={order.items}
+        shopNoteLabel={t("market.returns.yourAnswer")}
+        detailsLabel={t("market.returns.buyerSays")}
+      />
+      {info.canAnswer && (
+        <View className="mt-3 flex-row items-center gap-1.5">
+          <SymbolView name={{ ios: "clock", android: "schedule" }} size={12} tintColor={colors.alertWarning} />
+          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px]" style={{ color: colors.alertWarning }}>
+            {t("market.returns.answerBy", { date: formatWhen(answerBy, locale) })}
+          </Text>
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/** Pinned under a delivered order with a return: accept or refuse it, or record the refund owed. */
+function ReturnActions({ order }: { order: ShopOrderDetail }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const api = useApi();
+  const info = order.return!;
+  if (info.canRefund) {
+    const refund = () =>
+      Alert.alert(t("market.returns.refundTitle"), t("market.returns.refundBody"), [
+        { text: t("market.returns.notYet"), style: "cancel" },
+        { text: t("market.returns.refundConfirm"), onPress: () => moveShopReturn(api, order.number, "refunded") },
+      ]);
+    return <PrimaryButton label={t("market.returns.refund")} icon={{ ios: "banknote", android: "payments" }} onPress={refund} />;
+  }
+  return (
+    <View className="gap-1">
+      <PrimaryButton label={t("market.returns.accept")} icon={{ ios: "checkmark", android: "check" }} onPress={() => moveShopReturn(api, order.number, "accepted")} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: "/my-shop/orders/refuse-return", params: { number: order.number } } as unknown as Href)}
+        className="h-11 items-center justify-center active:opacity-60"
+      >
+        <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[15px]" style={{ color: colors.alertError }}>
+          {t("market.returns.refuse")}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 

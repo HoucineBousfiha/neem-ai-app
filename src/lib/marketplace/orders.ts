@@ -8,7 +8,7 @@ import { readPreferences } from "@/lib/preferences";
 import type { GuestOrdersResponse } from "@/lib/server/routes/marketplace/orders";
 import type { GuestOrderResponse } from "@/lib/server/routes/marketplace/orders/[token]";
 import type { OrdersResponse } from "@/lib/server/routes/orders";
-import type { MarketLocale, OrderStatus } from "@/shared/marketplace";
+import type { MarketLocale, OrderStatus, ReturnReason } from "@/shared/marketplace";
 
 import { refreshCatalog, useCatalog } from "./catalog";
 
@@ -154,13 +154,65 @@ const withReview = (order: OrderDetail, review: OrderReview | undefined): OrderD
       }
     : order;
 
+/** What the buyer sends to ask for a return (shared checkReturnRequest). */
+export type ReturnRequestInput = { items: { orderItemId: string; quantity: number }[]; reason: ReturnReason; details: string | null };
+
+// Returns asked for or disputed from this session and not yet saved: the order shows them at once (rule 6).
+type PendingReturn = { kind: "request"; input: ReturnRequestInput; at: string } | { kind: "dispute"; at: string };
+let pendingReturns: ReadonlyMap<string, PendingReturn> = new Map();
+const returnListeners = new Set<() => void>();
+const setPendingReturn = (ref: string, pending: PendingReturn | null) => {
+  const next = new Map(pendingReturns);
+  if (pending) next.set(ref, pending);
+  else next.delete(ref);
+  pendingReturns = next;
+  returnListeners.forEach((listener) => listener());
+};
+function usePendingReturns() {
+  return useSyncExternalStore(
+    (listener) => {
+      returnListeners.add(listener);
+      return () => {
+        returnListeners.delete(listener);
+      };
+    },
+    () => pendingReturns,
+  );
+}
+
+const withReturn = (order: OrderDetail, pending: PendingReturn | undefined): OrderDetail => {
+  if (!pending) return order;
+  if (pending.kind === "request") {
+    if (order.return) return order;
+    return {
+      ...order,
+      canReturn: false,
+      canDispute: false,
+      return: {
+        id: "pending",
+        status: "requested",
+        ...pending.input,
+        shopNote: null,
+        adminNote: null,
+        requestedAt: pending.at,
+        answeredAt: null,
+        disputedAt: null,
+        resolvedAt: null,
+        refundedAt: null,
+      },
+    };
+  }
+  return order.return ? { ...order, canDispute: false, return: { ...order.return, status: "disputed", disputedAt: pending.at } } : order;
+};
+
 /** One order, by number (a member's) or token (a guest's). */
 export function useOrder(ref: string | undefined) {
   const cancels = useCancelled();
   const reviews = usePendingReviews();
+  const returns = usePendingReturns();
   const { state, refresh } = useCatalog<OrderDetail>(ref ? orderPath(ref) : null);
   if (state.status !== "ready") return { state, refresh };
-  const order = withReview(withCancels(state.data, cancels), reviews.get(state.data.ref));
+  const order = withReturn(withReview(withCancels(state.data, cancels), reviews.get(state.data.ref)), returns.get(state.data.ref));
   return { state: { status: "ready" as const, data: cancels.has(order.ref) ? { ...order, canCancel: false } : order }, refresh };
 }
 
@@ -223,3 +275,40 @@ export function cancelOrderSoon(api: ReturnType<typeof useApi>, ref: string, onF
     }
   })();
 }
+
+/** Sends a return move in the background, tried twice; the order shows it meanwhile. */
+function sendReturnSoon(api: ReturnType<typeof useApi>, ref: string, pending: PendingReturn, path: string, json: unknown, onFailed: (refused: boolean) => void) {
+  setPendingReturn(ref, pending);
+  void (async () => {
+    for (const delay of [0, 1500]) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      try {
+        await api(path as `/api/${string}`, { method: "POST", ...(json === undefined ? {} : { json }) });
+        await refreshCatalog(api, [orderPath(ref)]);
+        setPendingReturn(ref, null);
+        return;
+      } catch (err) {
+        const status = (err as { status?: number }).status;
+        if (status === 409 || status === 400 || delay > 0) {
+          if (status !== 409 && status !== undefined) Sentry.captureException(err, { tags: { area: "order-return" } });
+          setPendingReturn(ref, null);
+          onFailed(status === 409);
+          return;
+        }
+      }
+    }
+  })();
+}
+
+/**
+ * Asks for a return of a delivered order: the order shows it at once, the request goes in the
+ * background. `onFailed(closed)`: it didn't go through (`closed`: the 7-day window ended meanwhile).
+ */
+export const requestReturnSoon = (api: ReturnType<typeof useApi>, order: OrderDetail, input: ReturnRequestInput, onFailed: (closed: boolean) => void) =>
+  sendReturnSoon(api, order.ref, { kind: "request", input, at: new Date().toISOString() }, `${orderPath(order.ref)}/return`, input, onFailed);
+
+/** Takes the order's return to Neem (refused, or unanswered for 3 days); shows at once. */
+export const disputeReturnSoon = (api: ReturnType<typeof useApi>, order: OrderDetail, onFailed: (notAllowed: boolean) => void) =>
+  sendReturnSoon(api, order.ref, { kind: "dispute", at: new Date().toISOString() }, `${orderPath(order.ref)}/return/dispute`, undefined, onFailed);
+
+export const returnOrderHref = (ref: string) => ({ pathname: "/orders/return", params: { ref } }) as unknown as Href;

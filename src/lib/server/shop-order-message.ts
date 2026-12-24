@@ -26,7 +26,7 @@ export function shopOrderText(locale: string, order: { number: string; total: nu
 
 export function shopOrderClosedText(locale: string, order: { number: string; update: ShopUpdate }) {
   const strings = STRINGS[languageOf(locale)];
-  return { title: strings.shopOrderClosedTitle.replace("{{number}}", order.number), body: strings.shopOrderClosedBody[order.update] };
+  return { title: strings.shopOrderClosedTitle[order.update].replace("{{number}}", order.number), body: strings.shopOrderClosedBody[order.update] };
 }
 
 export function orderUpdateText(locale: string, order: { number: string; update: BuyerUpdate; shopName: string; total: number }) {

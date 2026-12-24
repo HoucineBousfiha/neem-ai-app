@@ -7,6 +7,7 @@ import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ProductThumb } from "@/components/market/listing-parts";
 import { OrderStatusPill } from "@/components/market/order-status";
+import { ReturnStatusPill } from "@/components/market/return-details";
 import { Subpage } from "@/components/menu/subpage";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -182,6 +183,9 @@ function OrderRow({ order, locale }: { order: ShopOrderSummary; locale: MarketLo
                 {hours === 0 ? t("market.sellerOrders.confirmDue") : t("market.sellerOrders.confirmWithin", { hours })}
               </Text>
             </View>
+          ) : order.returnStatus ? (
+            // A return is what matters now on a delivered order.
+            <ReturnStatusPill status={order.returnStatus} />
           ) : (
             <OrderStatusPill status={order.status} />
           )}

@@ -1,9 +1,9 @@
 import { cron } from "inngest";
 
 import { closeReturnWindows, expireOrder, expiredOrderNumbers } from "@/lib/server/marketplace/order-jobs";
-import { notifyOrderMoved as notify } from "@/lib/server/marketplace/order-notifications";
+import { notifyOrderMoved as notify, notifyReturnMoved as notifyReturn } from "@/lib/server/marketplace/order-notifications";
 
-import { inngest, orderMoved } from "../client";
+import { inngest, orderMoved, returnMoved } from "../client";
 
 // Timed-out orders handled per run; a backlog clears over the next runs.
 const BATCH = 100;
@@ -12,6 +12,12 @@ const BATCH = 100;
 export const notifyOrderMoved = inngest.createFunction(
   { id: "notify-order-moved", triggers: [orderMoved], retries: 3 },
   async ({ event, step }) => step.run("notify", () => notify(event.data.number, event.data.status, event.data.actor)),
+);
+
+/** A return moved: the buyer or the shop hears about it (inbox and push). */
+export const notifyReturnMoved = inngest.createFunction(
+  { id: "notify-return-moved", triggers: [returnMoved], retries: 3 },
+  async ({ event, step }) => step.run("notify", () => notifyReturn(event.data.number, event.data.status)),
 );
 
 /**

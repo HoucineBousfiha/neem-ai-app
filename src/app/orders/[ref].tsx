@@ -7,6 +7,7 @@ import { Image } from "@/components/app-image";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
 import { isClosed, OrderStatusPill, STATUS_ICONS } from "@/components/market/order-status";
+import { ReturnDetails } from "@/components/market/return-details";
 import { Stars } from "@/components/market/stars";
 import { Subpage } from "@/components/menu/subpage";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -17,7 +18,7 @@ import { useApi } from "@/lib/api";
 import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { productHref, shopHref, shopInitials } from "@/lib/marketplace/catalog";
-import { cancelOrderSoon, formatOrderDate, type OrderDetail, useOrder } from "@/lib/marketplace/orders";
+import { cancelOrderSoon, disputeReturnSoon, formatOrderDate, type OrderDetail, returnOrderHref, useOrder } from "@/lib/marketplace/orders";
 import { reviewOrderHref } from "@/lib/marketplace/reviews";
 import {
   formatMad,
@@ -26,6 +27,7 @@ import {
   type MarketLocale,
   type OrderStatus,
   pickLocalized,
+  SHOP_ANSWER_MS,
   telUrl,
   TIMEOUT_REASON,
   whatsappUrl,
@@ -38,7 +40,7 @@ const STEPS: OrderStatus[] = ["placed", "confirmed", "shipped", "delivered"];
 /**
  * One order (PLAN.md 7.2): where it is (a timeline from placed to delivered), the shop with Call and
  * WhatsApp, what was ordered, where it goes and what to pay at the door. Cancel while the shop hasn't
- * shipped it. Opened by number (a member's order) or by the private token (a guest's).
+ * shipped it; once delivered, review it and ask for a return within 7 days. Opened by number (a member's order) or by the private token (a guest's).
  */
 export default function OrderScreen() {
   const { t, i18n } = useTranslation();
@@ -79,6 +81,7 @@ export default function OrderScreen() {
     >
       <StatusCard order={order} locale={locale} />
       {(order.canReview || order.shopRating !== null) && <ReviewCard order={order} />}
+      {(order.canReturn || order.return) && <ReturnCard order={order} locale={locale} />}
       <ShopCard order={order} />
       <ItemsCard order={order} locale={locale} />
       <DeliveryCard order={order} locale={locale} />
@@ -234,6 +237,81 @@ function ReviewCard({ order }: { order: OrderDetail }) {
         </Pressable>
       )}
     </Card>
+  );
+}
+
+/** Delivered: ask for a return within the window, or follow the one asked for (and take it to Neem). */
+function ReturnCard({ order, locale }: { order: OrderDetail; locale: MarketLocale }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const api = useApi();
+  const info = order.return;
+
+  if (!info) {
+    return (
+      <Card>
+        <View className="flex-row items-start gap-3">
+          <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketBadge }}>
+            <SymbolView name={{ ios: "arrow.uturn.backward", android: "undo" }} size={18} tintColor={colors.mark} />
+          </View>
+          <View className="flex-1">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
+              {t("market.returns.askTitle")}
+            </Text>
+            <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+              {t("market.returns.askHint", { date: order.returnUntil ? formatOrderDate(order.returnUntil, locale) : "" })}
+            </Text>
+          </View>
+        </View>
+        <GlassAction label={t("market.returns.ask")} icon={{ ios: "arrow.uturn.backward", android: "undo" }} onPress={() => router.push(returnOrderHref(order.ref))} />
+      </Card>
+    );
+  }
+
+  const dispute = () =>
+    Alert.alert(t("market.returns.disputeTitle"), t("market.returns.disputeBody", { shop: order.shop.name }), [
+      { text: t("market.returns.keep"), style: "cancel" },
+      {
+        text: t("market.returns.disputeConfirm"),
+        onPress: () => {
+          selectionHaptic();
+          const id = `return:${order.number}`;
+          alerts.success({ id, title: t("market.returns.disputed"), message: t("market.returns.disputedBody") });
+          disputeReturnSoon(api, order, (notAllowed) =>
+            alerts.error({ id, title: t("market.returns.disputeFailed"), message: notAllowed ? t("market.returns.disputeNotAllowed") : t("market.returns.failed") }),
+          );
+        },
+      },
+    ]);
+  // Asked for and still unanswered: from when Neem can be asked instead.
+  const disputeFrom = new Date(new Date(info.requestedAt).getTime() + SHOP_ANSWER_MS).toISOString();
+  return (
+    <Card title={t("market.returns.cardTitle")}>
+      <ReturnDetails info={info} explain={t(`market.returns.buyerExplain.${info.status}`, { shop: order.shop.name })} items={order.items} shopNoteLabel={t("market.returns.shopNote", { shop: order.shop.name })} />
+      {info.status === "requested" && !order.canDispute && (
+        <Text maxFontSizeMultiplier={1.3} className="mt-3 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+          {t("market.returns.disputeWait", { shop: order.shop.name, date: formatOrderDate(disputeFrom, locale) })}
+        </Text>
+      )}
+      {order.canDispute && <GlassAction label={t("market.returns.dispute")} icon={{ ios: "scale.3d", android: "gavel" }} onPress={dispute} />}
+    </Card>
+  );
+}
+
+/** A secondary action at the bottom of a card (glass, so the forest call to action keeps its weight). */
+function GlassAction({ label, icon, onPress }: { label: string; icon: SymbolViewProps["name"]; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} className={`mt-3.5 h-11 flex-row items-center justify-center rounded-full ${GLASS_LITE}`}>
+      {({ pressed }) => (
+        <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
+          <SymbolView name={icon} size={15} tintColor={colors.mark} />
+          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[15px] text-heading">
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
