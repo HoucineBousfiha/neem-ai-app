@@ -19,10 +19,12 @@ export type AlertOptions = {
   duration?: number;
   /** Showing the same id again replaces it instead of queueing a copy (e.g. one per failed save). */
   id?: string;
+  /** No haptic of its own: for an alert that follows something already felt (an add to cart landing). */
+  quiet?: boolean;
 };
 
 export type AlertItem = Required<Pick<AlertOptions, "title" | "id" | "duration">> &
-  Pick<AlertOptions, "message" | "action"> & { kind: AlertKind; key: number };
+  Pick<AlertOptions, "message" | "action" | "quiet"> & { kind: AlertKind; key: number };
 
 // Errors and warnings stay long enough to read twice; an action adds time to reach it.
 const DURATION: Record<AlertKind, number> = { success: 3200, info: 4200, warning: 5200, error: 6000 };
@@ -42,7 +44,7 @@ export const subscribeAlerts = (listener: () => void) => {
 export const getAlerts = () => queue;
 
 export function showAlert(kind: AlertKind, options: AlertOptions | string) {
-  const { title, message, action, duration, id } = typeof options === "string" ? { title: options } : options;
+  const { title, message, action, duration, id, quiet } = typeof options === "string" ? { title: options } : options;
   const key = nextKey++;
   const item: AlertItem = {
     kind,
@@ -51,6 +53,7 @@ export function showAlert(kind: AlertKind, options: AlertOptions | string) {
     title,
     message,
     action,
+    quiet,
     duration: duration ?? DURATION[kind] + (action ? ACTION_EXTRA : 0),
   };
   const same = queue.findIndex((shown) => shown.id === item.id);

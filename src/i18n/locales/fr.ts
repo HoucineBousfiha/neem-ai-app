@@ -1939,6 +1939,12 @@ const fr: Translation = {
     },
   },
   alerts: {
+    favoriteSaved: "Ajouté aux favoris",
+    favoriteRemoved: "Retiré des favoris",
+    favoriteFailed: "Vos favoris n'ont pas été mis à jour",
+    undo: "Annuler",
+    addedToCart: "Ajouté au panier",
+    viewCart: "Voir le panier",
     dismissHint: "Ferme ce message",
     retry: "Réessayer",
     view: "Voir",

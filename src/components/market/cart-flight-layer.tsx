@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useEffect, useSyncExternalStore } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
@@ -18,6 +19,8 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { Image } from "@/components/app-image";
 import { MARK } from "@/components/brand/neem-mark-paths";
+import i18n from "@/i18n";
+import { alerts } from "@/lib/alerts";
 import { landHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { cartBounce, type Flight, getFlights, landFlight, type Point, subscribeFlights } from "@/lib/marketplace/cart-flight";
@@ -28,7 +31,6 @@ import { palette } from "@/theme/colors";
 
 const TOKEN = 46; // the flying product photo
 const CRADLE = 112; // the mark that forms around the cart
-const BLOOM = 88; // the mark that forms at the tap when no cart is in view
 
 const FLY_MS = 560;
 const LEAVES_AT = 300;
@@ -56,6 +58,13 @@ function land(id: number) {
   landHaptic();
   cartBounce.set(withSequence(withTiming(1, { duration: 140, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 260 })));
   landFlight(id);
+  // Said once it's in (the same alert refreshed for each add), with the way to the cart.
+  alerts.success({
+    id: "cart-added",
+    title: i18n.t("alerts.addedToCart"),
+    action: { label: i18n.t("alerts.viewCart"), onPress: () => router.navigate("/cart") },
+    quiet: true,
+  });
 }
 
 /** Reduce Motion: no flight, only the cart's bounce as the count goes up. */
@@ -66,11 +75,11 @@ function QuietLanding({ id }: { id: number }) {
   return null;
 }
 
-function FlightView({ flight, to }: { flight: Flight; to: Point | null }) {
+function FlightView({ flight, to }: { flight: Flight; to: Point }) {
   const { colorScheme } = useColorScheme();
   const colors = colorScheme === "dark" ? palette.dark : palette.light;
-  const at = to ?? flight.from;
-  const size = to ? CRADLE : BLOOM;
+  const at = to;
+  const size = CRADLE;
   // The cradle forms beside the cart, whole on screen (a header's cart sits near the edge), and its
   // fold carries it into the cart.
   const screen = useWindowDimensions();
@@ -80,21 +89,20 @@ function FlightView({ flight, to }: { flight: Flight; to: Point | null }) {
     y: Math.min(Math.max(at.y, edge), screen.height - edge),
   };
 
-  const fly = useSharedValue(to ? 0 : 1);
+  const fly = useSharedValue(0);
   const leaves = useSharedValue(0);
   const dropper = useSharedValue(0);
   const pump = useSharedValue(0);
   const fold = useSharedValue(0);
 
   useEffect(() => {
-    const start = to ? 0 : -LEAVES_AT; // a bloom has no flight: its leaves start at once
-    if (to) fly.set(withTiming(1, { duration: FLY_MS, easing: Easing.bezier(0.45, 0, 0.25, 1) }));
-    leaves.set(withDelay(LEAVES_AT + start, withSpring(1, { damping: 13, stiffness: 120, mass: 0.9 })));
-    dropper.set(withDelay(GOODS_AT + start, withSpring(1, { damping: 11, stiffness: 180 })));
-    pump.set(withDelay(GOODS_AT + 90 + start, withSpring(1, { damping: 11, stiffness: 180 })));
+    fly.set(withTiming(1, { duration: FLY_MS, easing: Easing.bezier(0.45, 0, 0.25, 1) }));
+    leaves.set(withDelay(LEAVES_AT, withSpring(1, { damping: 13, stiffness: 120, mass: 0.9 })));
+    dropper.set(withDelay(GOODS_AT, withSpring(1, { damping: 11, stiffness: 180 })));
+    pump.set(withDelay(GOODS_AT + 90, withSpring(1, { damping: 11, stiffness: 180 })));
     fold.set(
       withDelay(
-        FOLD_AT + start,
+        FOLD_AT,
         withTiming(1, { duration: FOLD_MS, easing: Easing.in(Easing.cubic) }, (done) => {
           if (done) scheduleOnRN(land, flight.id);
         }),
@@ -111,7 +119,7 @@ function FlightView({ flight, to }: { flight: Flight; to: Point | null }) {
     const x = u * u * from.x + 2 * u * t * control.x + t * t * stage.x;
     const y = u * u * from.y + 2 * u * t * control.y + t * t * stage.y;
     return {
-      opacity: to ? interpolate(t, [0, 0.08, 0.82, 1], [0, 1, 1, 0]) : 0,
+      opacity: interpolate(t, [0, 0.08, 0.82, 1], [0, 1, 1, 0]),
       transform: [
         { translateX: x - TOKEN / 2 },
         { translateY: y - TOKEN / 2 },

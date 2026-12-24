@@ -70,12 +70,12 @@ function AlertCard({ item, queued }: { item: AlertItem; queued: boolean }) {
   useEffect(() => {
     leaving.set(false);
     startedAt.current = Date.now();
-    alertHaptic(item.kind);
+    if (!item.quiet) alertHaptic(item.kind);
     AccessibilityInfo.announceForAccessibility(item.message ? `${item.title}. ${item.message}` : item.title);
     shown.set(reduce ? withTiming(1, { duration: 180 }) : withSpring(1, { damping: 18, stiffness: 190, mass: 0.9 }));
     left.set(1);
     left.set(withTiming(0, { duration: item.duration, easing: Easing.linear }));
-  }, [item.key, item.kind, item.title, item.message, item.duration, reduce, shown, left, leaving]);
+  }, [item.key, item.kind, item.title, item.message, item.duration, item.quiet, reduce, shown, left, leaving]);
 
   // It leaves when its time is up, sooner when another alert waits.
   useEffect(() => {
