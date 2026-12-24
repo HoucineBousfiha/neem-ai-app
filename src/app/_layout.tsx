@@ -318,6 +318,9 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="my-shop/index" />
                 <Stack.Screen name="my-shop/edit" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/verify" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/team" />
+                {/* An invitation to a shop's team, from the link the owner shared. */}
+                <Stack.Screen name="join/[token]" />
                 <Stack.Screen name="my-shop/products/index" />
                 <Stack.Screen name="my-shop/products/add" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/new" options={STEP_FLOW} />

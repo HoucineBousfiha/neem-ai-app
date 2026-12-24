@@ -46,6 +46,7 @@ export const RATE_LIMITS = {
   checkout: { name: "checkout", limit: 10, windowSeconds: 3600 },
   cartPricing: { name: "cart", limit: 240, windowSeconds: 3600 },
   orderLookup: { name: "order", limit: 120, windowSeconds: 3600 },
+  inviteLookup: { name: "invite", limit: 60, windowSeconds: 3600 },
   // Browsing (Home, product pages, search): a busy visitor opens a few hundred pages an hour.
   catalog: { name: "catalog", limit: 1500, windowSeconds: 3600 },
   // Searches read by the AI (not cached yet): over this, search uses the words alone.
@@ -99,6 +100,9 @@ export function newOrderToken() {
 }
 
 export const hashOrderToken = (token: string) => sha256Hex(`order:${token}`);
+
+/** A shop invitation's token (made with newOrderToken) as stored: its hash only. */
+export const hashInviteToken = (token: string) => sha256Hex(`invite:${token}`);
 
 export const isOrderToken = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
 

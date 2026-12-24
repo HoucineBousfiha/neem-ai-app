@@ -20,6 +20,7 @@ import {
   tidyVariantLabel,
 } from "./listing.ts";
 import { pickLocalized } from "./localized.ts";
+import { INVITE_DAYS, inviteLink, inviteState, inviteTokenIn, isInviteToken, memberName } from "./team.ts";
 import { canReview, checkReview, formatRating, REVIEW_TEXT_MAX, reviewerName, starsOf } from "./reviews.ts";
 import { formatMad, fromMad, isCentimes } from "./money.ts";
 import { buyerCanCancel, buyerUpdateOf, checkMove, confirmationExpired, holdsReservation, nextStatuses, ORDER_STATUSES, shopUpdateOf } from "./order-status.ts";
@@ -585,5 +586,35 @@ describe("seller orders", () => {
     assert.equal(hoursToConfirm(placed, new Date("2026-12-20T10:00:00Z")), 48);
     assert.equal(hoursToConfirm(placed, new Date("2026-12-22T09:30:00Z")), 1);
     assert.equal(hoursToConfirm(placed, new Date("2026-12-22T10:00:00Z")), 0);
+  });
+});
+
+describe("team", () => {
+  const token = "a".repeat(40) + "-_Z";
+  it("checks invitation tokens", () => {
+    assert.equal(isInviteToken(token), true);
+    assert.equal(isInviteToken(token.slice(1)), false);
+    assert.equal(isInviteToken(`${token}!`.slice(1)), false);
+  });
+  it("says whether a link still works", () => {
+    const now = new Date("2026-12-24T12:00:00Z");
+    const later = new Date(now.getTime() + INVITE_DAYS * 86_400_000);
+    assert.equal(inviteState({ usedAt: null, expiresAt: later }, now), "open");
+    assert.equal(inviteState({ usedAt: now, expiresAt: later }, now), "used");
+    assert.equal(inviteState({ usedAt: null, expiresAt: now }, now), "expired");
+  });
+  it("builds and reads links", () => {
+    const link = inviteLink("https://neemai.app/", token);
+    assert.equal(link, `https://neemai.app/join/${token}`);
+    assert.equal(inviteTokenIn(link), token);
+    assert.equal(inviteTokenIn(`Join my shop on Neem: ${link}?x=1`), token);
+    assert.equal(inviteTokenIn(`neemaiapp://join/${token}`), token);
+    assert.equal(inviteTokenIn(` ${token} `), token);
+    assert.equal(inviteTokenIn("https://neemai.app/join/short"), null);
+  });
+  it("shows member names", () => {
+    assert.equal(memberName("Salma", "tazi"), "Salma T.");
+    assert.equal(memberName("Salma", null), "Salma");
+    assert.equal(memberName(" ", ""), null);
   });
 });

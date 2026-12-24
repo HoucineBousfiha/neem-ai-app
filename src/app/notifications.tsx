@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { type Href, router, useFocusEffect } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { TFunction } from "i18next";
 import { useCallback } from "react";
@@ -39,6 +39,11 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
   }
   if (n.data.kind === "shop_order_closed") {
     return { title: t(`notifications.shopOrderClosedTitle.${n.data.update}`, { number: n.data.orderNumber }), body: t(`notifications.shopOrderClosedBody.${n.data.update}`) };
+  }
+  if (n.data.kind === "shop_team") {
+    return n.data.event === "joined"
+      ? { title: t("notifications.teamJoinedTitle"), body: t("notifications.teamJoinedBody", { name: n.data.memberName ?? t("market.team.member"), shop: n.data.shopName }) }
+      : { title: t("notifications.teamRemovedTitle"), body: t("notifications.teamRemovedBody", { shop: n.data.shopName }) };
   }
   if (n.data.kind === "shop_verification") {
     const key = n.data.status === "approved" ? "Approved" : "Rejected";
@@ -87,6 +92,10 @@ const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
     ? ORDER_UPDATE_ICONS[n.data.update]
     : n.data.kind === "shop_order_closed"
     ? SHOP_UPDATE_ICONS[n.data.update]
+    : n.data.kind === "shop_team"
+    ? n.data.event === "joined"
+      ? { ios: "person.badge.plus", android: "person_add" }
+      : { ios: "person.badge.minus", android: "person_remove" }
     : n.data.kind === "shop_verification"
     ? n.data.status === "approved"
       ? { ios: "checkmark.seal", android: "verified" }
@@ -148,6 +157,10 @@ export default function NotificationsScreen() {
     }
     if (n.data.kind === "shop_verification") {
       router.push("/my-shop");
+      return;
+    }
+    if (n.data.kind === "shop_team") {
+      if (n.data.event === "joined") router.push("/my-shop/team" as Href);
       return;
     }
     router.navigate({
