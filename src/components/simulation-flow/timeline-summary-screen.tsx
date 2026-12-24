@@ -24,6 +24,7 @@ import { DAY_SUMMARY, DAYS, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
+import { AvailableInShops } from "./available-in-shops";
 import { ReportLink, SecondaryButton } from "./parts";
 
 // Thumbnails are this size when the screen has room, and shrink (down to MIN_THUMB) on short
@@ -227,6 +228,8 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
               />
             </Pressable>
           )}
+          {/* A scanned product sold in the marketplace: its offers. */}
+          {simulation && !simulation.listing && <AvailableInShops scanId={simulation.product.scanId} className="mt-2" />}
           {/* Simulated from a marketplace product: back to it, to see its offers and buy it. */}
           {simulation?.listing && (
             <Pressable

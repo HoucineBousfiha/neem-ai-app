@@ -29,6 +29,7 @@ import { useMotion } from "@/theme/motion";
 
 import { AnalysisLoader } from "./analysis-loader";
 import { alertFlowError, flowErrorText, isTryLater } from "./flow-errors";
+import { AvailableInShops } from "./available-in-shops";
 import { ProductCard, ReportLink, SecondaryButton, SectionTitle, StatusPill } from "./parts";
 
 /** "Good match" and friends, from the 0–10 relevance score. */
@@ -191,6 +192,8 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
                 }
               />
             )}
+            {/* Sold in the marketplace: its offers, once the results show. */}
+            {resultsShown && usable && <AvailableInShops scanId={scan.id} className="mt-3" />}
 
             {failure !== null && (
               <Animated.View entering={enter}>

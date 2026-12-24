@@ -1294,6 +1294,10 @@ const en = {
     },
   },
   productAnalysis: {
+    availableOne: "Available from {{count}} shop",
+    availableMany: "Available from {{count}} shops",
+    availableFrom: "From {{price}} · delivered to your city",
+    availableHint: "Opens the product and its offers",
     reportProblem: "Report a problem with this analysis",
     title: "Product analysis",
     subtitle: "What we could read on your product’s label.",
