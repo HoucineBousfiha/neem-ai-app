@@ -68,6 +68,14 @@ export default function MyShopScreen() {
         <>
           {sending.status !== "idle" && <SendingNotice failed={sending.status === "failed"} offline={sending.status === "failed" && sending.offline} />}
           <StatusCard shop={current} sending={sending.status === "sending"} />
+          <ListGroup title={t("market.listing.sellingTitle")}>
+            <ListRow
+              icon={{ ios: "shippingbox", android: "inventory_2" }}
+              label={t("market.listing.myProducts")}
+              hint={t("market.listing.myProductsHint")}
+              onPress={() => router.push("/my-shop/products" as Href)}
+            />
+          </ListGroup>
           <Details shop={current} />
           {!owner && (
             <Text maxFontSizeMultiplier={1.3} className="mt-4 px-2 text-left font-sans text-[13px] text-foreground-muted">

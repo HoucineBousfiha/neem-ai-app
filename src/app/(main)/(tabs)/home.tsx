@@ -173,7 +173,7 @@ export default function Home() {
       onOpen={() => router.push(productHref(product.slug))}
       onFavourite={() => favourite(product.slug)}
       onSimulate={startSimulation}
-      onAdd={() => cardCart.add(product.offerVariantId)}
+      onAdd={() => cardCart.add(product.offerVariantId, product.imagePath)}
     />
   );
   // While the listings load: card-shaped skeletons where the cards will be.

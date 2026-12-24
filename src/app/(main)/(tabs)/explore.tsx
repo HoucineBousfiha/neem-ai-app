@@ -454,7 +454,7 @@ export default function Explore() {
                               onOpen={() => openProduct(card.slug)}
                               onFavourite={() => toggleFavourite(card.slug)}
                               onSimulate={startSimulation}
-                              onAdd={() => cardCart.add(card.offerVariantId)}
+                              onAdd={() => cardCart.add(card.offerVariantId, card.imagePath)}
                             />
                           ) : (
                             <ProductCard
@@ -465,7 +465,7 @@ export default function Explore() {
                               onOpen={() => openProduct(card.slug)}
                               onFavourite={() => toggleFavourite(card.slug)}
                               onSimulate={startSimulation}
-                              onAdd={() => cardCart.add(card.offerVariantId)}
+                              onAdd={() => cardCart.add(card.offerVariantId, card.imagePath)}
                             />
                           )}
                         </Animated.View>

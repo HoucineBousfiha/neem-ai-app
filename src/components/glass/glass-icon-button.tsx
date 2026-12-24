@@ -62,7 +62,9 @@ export function GlassIconButton({
             size={Math.round(size * 0.42)}
             weight="semibold"
             tintColor={selected ? colors.mark : tone === "night" ? colors.onPhoto : colors.heading}
-            style={{ transform: directional && I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
+            // Always a transform (never removed): taking it away sends null, which React Native
+            // refuses, e.g. when a flow's back chevron turns into its close button in Arabic.
+            style={{ transform: [{ scaleX: directional && I18nManager.isRTL ? -1 : 1 }] }}
           />
         </GlassSurface>
       </Animated.View>

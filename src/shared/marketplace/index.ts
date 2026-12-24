@@ -2,6 +2,7 @@
 // only: nothing here touches the database, the network or the clock.
 export * from "./cart.ts";
 export * from "./delivery.ts";
+export * from "./listing.ts";
 export * from "./localized.ts";
 export * from "./money.ts";
 export * from "./order-status.ts";

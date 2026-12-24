@@ -6,13 +6,14 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import { TextLink } from "@/components/auth/form-bits";
 import { ConcernChip } from "@/components/free-simulation/concern-chip";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { Subpage } from "@/components/menu/subpage";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { alerts } from "@/lib/alerts";
 import { type AiReportSubject, isAiReportSubject } from "@/lib/ai-report";
 import { isUuid } from "@/lib/routine-schedule";
 import { displayFullName } from "@/lib/user-name";
@@ -149,7 +150,7 @@ export default function ReportProblem() {
       { includeReplay: true, attachments: attachments.length ? attachments : undefined },
     );
     router.back();
-    Alert.alert(t("report.sentTitle"), t("report.sentBody"));
+    alerts.success({ title: t("report.sentTitle"), message: t("report.sentBody") });
   };
 
   return (

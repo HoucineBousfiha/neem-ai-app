@@ -67,6 +67,10 @@
   --neem-attention: #B7791F;
   --neem-attention-deep: #8A5A12;
   --neem-attention-glow: #E3AE52;
+  --neem-alert-success: #1F7646;
+  --neem-alert-error: #C2412D;
+  --neem-alert-warning: #B7791F;
+  --neem-alert-info: #3A6E86;
   --neem-studio: #EFE9DE;
   --neem-studio-deep: #DDD3C2;
   --neem-stage: #F3F6EE;
@@ -211,6 +215,10 @@
   --neem-attention: #E9B04F;
   --neem-attention-deep: #A9701D;
   --neem-attention-glow: #F6CF83;
+  --neem-alert-success: #74C48F;
+  --neem-alert-error: #F2907C;
+  --neem-alert-warning: #E9B04F;
+  --neem-alert-info: #8EC0D8;
   --neem-studio: #1E2622;
   --neem-studio-deep: #0B110E;
   --neem-stage: #1A251F;

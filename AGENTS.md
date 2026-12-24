@@ -22,6 +22,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - The bar steps aside while scrolling down a tab and comes back on the way up: iOS 26+ natively (`minimizeBehavior="onScrollDown"`; wrap a tab's main scroll view in `TabScrollMarker` so the bar follows it), Android's glass bar by sliding away. Call `useTabBarScroll()` from the tab's scroll handler: on Android it slides the bar and moves what floats over it (Neem Plus, Explore's Clear all); on iOS those stay put, since the app can't read the native bar's state (`src/lib/tab-bar-scroll.ts`).
 - The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge).
 - The app is **guest-first**: first launch is the language picker, then Home with no sign-in. Actions that need an account (Simulate, Favorites, Neem Plus, Open your shop) go through `useRequireAccount()` (`src/lib/require-account.ts`), which opens sign-in and runs the action once the account is ready.
+- **Create flows are step flows**: opening a shop, adding a product and similar multi-field forms go one step at a time over the whole screen (no tab bar), with `StepFlow` (`src/components/flow/step-flow.tsx`: progress bar, steps sliding in from the side, mirrored in RTL, action pinned at the bottom) and the `STEP_FLOW` stack options (full-screen modal rising from the bottom). Each step checks its own fields before Continue.
 - On **Android** (and any non-iOS fallback) the tabs are JS tabs with the floating glass tab bar in `_layout.tsx` (`src/components/tabs/glass-tab-bar.tsx`), Neem Plus as a round button at its end. Keep both layouts in step when tabs change.
 
 ## Expo has changed — do not trust your training data
@@ -118,6 +119,16 @@ Neem should feel **premium and unique**: the forest/cream design system from rul
 - How: update the UI optimistically and send the request in the background. The step that actually needs the server result waits for it there (pattern: `saveFaceModel` / `faceModelSaved`, `confirmSkinProfileSoon` / `profileConfirmed`, `readProfile` in the flow draft). A failed background write is retried once at that step, which then shows its usual error.
 - Only exception: actions whose outcome must be known before anything can happen (sign-in and verification codes, purchases and restores). Keep those as short as possible.
 
-### 7. Progress tracking
+### 7. Alerts: tell the user how an important action went
+- Every feature that has an important action (save, send, submit, cancel, delete, purchase, upload, a background write that can fail) tells the user how it went with the **in-app alert**: `alerts.success`, `alerts.error`, `alerts.warning` or `alerts.info` from `src/lib/alerts.ts`. A feature is not done without them.
+- Pick the variant from what happened: **success** (it worked: saved, sent for review, cancelled), **error** (it didn't: a failed save, offline, refused), **warning** (it worked or can't go on, but needs care: a limit reached, a permission off, a slow save that may still land), **info** (good to know, nothing went wrong: nothing to restore, already exists).
+- Write a short title (what happened) and, when useful, a message (why, or what to do next). Strings go through i18n in all three languages, like any other text (rule 2). Lib code without `t` uses `i18n.t`.
+- Give an `action` when there is one obvious next step: **Retry** on a failed background save (with rule 6, the retry function the store already keeps), **Settings** for a denied permission, **View** for something to open. Pass an `id` for alerts about the same thing (e.g. `offer:<slug>`), so a later alert replaces the earlier one (a success that turns into an error) instead of queueing a copy.
+- With rule 6: show the success alert at once with the optimistic update, then let the background save replace it with an error alert (same `id`) if it fails.
+- `AlertHost` (`src/components/alerts/alert-host.tsx`) is mounted once in `src/app/_layout.tsx` and draws above every screen, full-screen flows and sheets included, so call `alerts.*` from anywhere (screens, stores, after `router.back()`). Never build another toast, banner or snackbar.
+- Native dialogs (`Alert.alert`) are only for **questions that need an answer** before anything happens (delete? cancel the order? leave without saving?). Never use them to report a result.
+- Don't alert what the screen already shows clearly (the add-to-cart flight, a toggle that flips, a field error under its field), or every small tap: alerts are for outcomes that matter.
+
+### 8. Progress tracking
 - After a feature is implemented and verified, tick its item `[x]` in `PLAN.md` in the same change.
 - Don't start implementing until the user says so.

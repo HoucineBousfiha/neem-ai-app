@@ -2,11 +2,12 @@ import { requireOptionalNativeModule } from "expo";
 import { getLocales } from "expo-localization";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Keyboard, Linking, Platform } from "react-native";
+import { Keyboard, Linking, Platform } from "react-native";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
 
 import { currentLanguage, type Language } from "@/i18n";
 import { readPreferences, writePreferences } from "@/lib/preferences";
+import { alerts } from "@/lib/alerts";
 
 type SpeechModule = typeof import("expo-speech-recognition")["ExpoSpeechRecognitionModule"];
 type Subscription = { remove: () => void };
@@ -123,10 +124,12 @@ export function useDictation(onResult: (text: string) => void) {
 
   const settingsAlert = useCallback(
     (title: string, body: string) =>
-      Alert.alert(title, body, [
-        { text: t("assistant.voice.notNow"), style: "cancel" },
-        { text: t("assistant.voice.openSettings"), onPress: () => void Linking.openSettings() },
-      ]),
+      alerts.warning({
+        id: "voice",
+        title,
+        message: body,
+        action: { label: t("assistant.voice.openSettings"), onPress: () => void Linking.openSettings() },
+      }),
     [t],
   );
 
@@ -171,7 +174,7 @@ export function useDictation(onResult: (text: string) => void) {
     if (active.current) return;
     const module = speechModule();
     if (!module) {
-      Alert.alert(t("assistant.voice.unavailableTitle"), t("assistant.voice.rebuild"));
+      alerts.warning({ id: "voice", title: t("assistant.voice.unavailableTitle"), message: t("assistant.voice.rebuild") });
       return;
     }
     if (!(await permitted(module))) return;
@@ -227,9 +230,9 @@ export function useDictation(onResult: (text: string) => void) {
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           settingsAlert(t("assistant.voice.permissionTitle"), t("assistant.voice.permissionBody"));
         } else if (event.error === "language-not-supported") {
-          Alert.alert(t("assistant.voice.unavailableTitle"), t("assistant.voice.languageBody"));
+          alerts.warning({ id: "voice", title: t("assistant.voice.unavailableTitle"), message: t("assistant.voice.languageBody") });
         } else if (event.error === "network") {
-          Alert.alert(t("assistant.voice.unavailableTitle"), t("assistant.voice.networkBody"));
+          alerts.error({ id: "voice", title: t("assistant.voice.unavailableTitle"), message: t("assistant.voice.networkBody") });
         } else {
           console.warn("Voice input failed:", event.error, event.message);
         }

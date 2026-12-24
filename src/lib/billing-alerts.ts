@@ -1,7 +1,8 @@
 import type { TFunction } from "i18next";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
 
 import { BillingError } from "@/lib/purchases";
+import { alerts } from "@/lib/alerts";
 
 const STORE = Platform.OS === "ios" ? "App Store" : "Google Play";
 
@@ -14,22 +15,23 @@ export function showBillingFailure(t: TFunction, action: "purchase" | "restore",
   const failure = err instanceof BillingError ? err.failure : "unknown";
 
   if (failure === "notAllowed") {
-    Alert.alert(t("paywall.notAllowedTitle"), t("paywall.notAllowedBody"));
+    alerts.warning({ title: t("paywall.notAllowedTitle"), message: t("paywall.notAllowedBody") });
   } else if (failure === "ownedElsewhere") {
     if (action === "purchase" && onRestore) {
-      Alert.alert(t("paywall.ownedElsewhereTitle"), t("paywall.ownedElsewhereBody", { store: STORE }), [
-        { text: t("paywall.notNow"), style: "cancel" },
-        { text: t("paywall.restore"), onPress: onRestore },
-      ]);
+      alerts.warning({
+        title: t("paywall.ownedElsewhereTitle"),
+        message: t("paywall.ownedElsewhereBody", { store: STORE }),
+        action: { label: t("paywall.restore"), onPress: onRestore },
+      });
     } else {
-      Alert.alert(t("paywall.ownedElsewhereTitle"), t("paywall.restoreOwnedElsewhereBody", { store: STORE }));
+      alerts.warning({ title: t("paywall.ownedElsewhereTitle"), message: t("paywall.restoreOwnedElsewhereBody", { store: STORE }) });
     }
   } else if (action === "restore") {
-    Alert.alert(t("paywall.restoreFailedTitle"), t(failure === "network" ? "paywall.restoreFailedBody" : "paywall.storeProblemBody", { store: STORE }));
+    alerts.error({ title: t("paywall.restoreFailedTitle"), message: t(failure === "network" ? "paywall.restoreFailedBody" : "paywall.storeProblemBody", { store: STORE }) });
   } else {
-    Alert.alert(
-      t("paywall.purchaseFailedTitle"),
-      t(failure === "network" ? "paywall.purchaseOfflineBody" : "paywall.purchaseFailedBody"),
-    );
+    alerts.error({
+      title: t("paywall.purchaseFailedTitle"),
+      message: t(failure === "network" ? "paywall.purchaseOfflineBody" : "paywall.purchaseFailedBody"),
+    });
   }
 }

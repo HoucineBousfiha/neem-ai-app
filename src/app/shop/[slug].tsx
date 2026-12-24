@@ -387,7 +387,7 @@ function ShopView({
                   onOpen={() => router.push(productHref(card.slug))}
                   onFavourite={() => toggleFavourite(card.slug)}
                   onSimulate={startSimulation}
-                  onAdd={() => cardCart.add(card.offerVariantId)}
+                  onAdd={() => cardCart.add(card.offerVariantId, card.imagePath)}
                 />
                 </Animated.View>
               ))}

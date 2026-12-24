@@ -51,3 +51,29 @@ export function successHaptic() {
     // No haptics on this device: nothing to do.
   });
 }
+
+/** The soft tap felt when an added product lands in the cart (after its flight). */
+export function landHaptic() {
+  const h = load();
+  if (!h) return;
+  const done =
+    Platform.OS === "android" ? h.performAndroidHapticsAsync(h.AndroidHaptics.Clock_Tick) : h.impactAsync(h.ImpactFeedbackStyle.Light);
+  done.catch(() => {
+    // No haptics on this device: nothing to do.
+  });
+}
+
+/** What a shown alert feels like (src/lib/alerts.ts): its kind, felt as the system's own. */
+export function alertHaptic(kind: "success" | "error" | "warning" | "info") {
+  if (kind === "info") return selectionHaptic();
+  if (kind === "success") return successHaptic();
+  const h = load();
+  if (!h) return;
+  const done =
+    Platform.OS === "android"
+      ? h.performAndroidHapticsAsync(kind === "error" ? h.AndroidHaptics.Reject : h.AndroidHaptics.Long_Press)
+      : h.notificationAsync(kind === "error" ? h.NotificationFeedbackType.Error : h.NotificationFeedbackType.Warning);
+  done.catch(() => {
+    // No haptics on this device: nothing to do.
+  });
+}

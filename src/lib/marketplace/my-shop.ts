@@ -6,6 +6,8 @@ import { ApiError, useApi } from "@/lib/api";
 import type { MyShop } from "@/lib/server/marketplace/my-shop";
 import type { MyShopResponse } from "@/lib/server/routes/my-shop";
 import { type CleanShopForm, type MarketLocale, statusAfterSave } from "@/shared/marketplace";
+import i18n from "@/i18n";
+import { alerts } from "@/lib/alerts";
 
 export type { MyShop };
 
@@ -116,6 +118,12 @@ export function sendShop(api: ReturnType<typeof useApi>, form: CleanShopForm, lo
         if (err instanceof ApiError || delay > 0) {
           if (!(err instanceof TypeError)) Sentry.captureException(err, { tags: { area: "my-shop" } });
           if (store.userId === userId) set({ sending: { status: "failed", offline: err instanceof TypeError } });
+          alerts.error({
+            id: "shop-save",
+            title: i18n.t("alerts.shopFailed"),
+            message: i18n.t(err instanceof TypeError ? "alerts.offlineBody" : "alerts.failedBody"),
+            action: { label: i18n.t("alerts.retry"), onPress: retrySendShop },
+          });
           return;
         }
       }

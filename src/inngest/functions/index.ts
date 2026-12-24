@@ -1,5 +1,6 @@
 import { deleteUser } from "./delete-user";
 import { personalizeFace } from "./personalize-face";
+import { proposeSimulation } from "./propose-simulation";
 import { recoverStalledRuns } from "./recover-stalled-runs";
 import { runSimulation } from "./run-simulation";
 import { saveRoutine } from "./save-routine";
@@ -20,4 +21,5 @@ export const functions = [
   personalizeFace,
   trimScanPhotosNightly,
   recoverStalledRuns,
+  proposeSimulation,
 ];

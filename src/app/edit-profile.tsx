@@ -3,13 +3,14 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SymbolView } from "expo-symbols";
-import { Alert, I18nManager, Pressable, Text, View } from "react-native";
+import { I18nManager, Pressable, Text, View } from "react-native";
 
 import { TextField } from "@/components/auth/text-field";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { Subpage } from "@/components/menu/subpage";
 import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { alerts } from "@/lib/alerts";
 import { saveName, shownName, usePendingProfile } from "@/lib/profile-edits";
 import { isPrivateRelayEmail } from "@/lib/user-name";
 import { useThemeColors } from "@/theme/colors";
@@ -39,7 +40,7 @@ export default function EditProfile() {
     if (!user || !canSave) return;
     router.back();
     void saveName(user, first, last).then((ok) => {
-      if (!ok) Alert.alert(t("editProfile.nameFailed"));
+      if (!ok) alerts.error(t("editProfile.nameFailed"));
     });
   };
 

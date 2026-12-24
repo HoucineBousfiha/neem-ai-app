@@ -7,7 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { Trans, useTranslation } from "react-i18next";
 import { useState } from "react";
-import { Alert, Platform, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,7 @@ import { AuthBackdrop } from "@/components/auth/auth-backdrop";
 import { AuthButton } from "@/components/auth/auth-button";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
+import { alerts } from "@/lib/alerts";
 import { authErrorMessageKey, clerkErrorCode } from "@/lib/auth-errors";
 import { keepSessionOnLaunch } from "@/lib/remember-me";
 import { MINIMUM_AGE, openLegalPage } from "@/lib/legal";
@@ -83,7 +84,7 @@ export default function SignIn() {
       }
     } catch (err) {
       console.error(`${strategy} sign-in failed:`, err);
-      Alert.alert(t(authErrorMessageKey(err)));
+      alerts.error(t(authErrorMessageKey(err)));
     } finally {
       // Signed in: the app moves on to the welcome screen in this same render; keep the options disabled.
       if (!signedIn) setPending(null);

@@ -8,6 +8,7 @@ import { alertFlowError } from "@/components/simulation-flow/flow-errors";
 import { PreScanSheet } from "@/components/scan/pre-scan-sheet";
 import { ProductScanner } from "@/components/scan/product-scanner";
 import { SkinProfileStrip } from "@/components/scan/skin-profile-strip";
+import { alerts } from "@/lib/alerts";
 import { useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
@@ -64,14 +65,12 @@ export default function ScanProduct() {
       // the product (paid) for a simulation that couldn't start. The server enforces it either way.
       const [profile, check] = await Promise.all([latestSkinProfile(api), fetchSimulationCheck(api).catch(() => null)]);
       if (check?.paused) {
-        Alert.alert(t("simulationFlow.errors.pausedTitle"), t("simulationFlow.errors.aiPaused"), [{ text: t("simulation.ok") }]);
+        alerts.warning({ title: t("simulationFlow.errors.pausedTitle"), message: t("simulationFlow.errors.aiPaused") });
         return;
       }
       const allowance = check?.allowance;
       if (allowance && allowance.remaining === 0 && allowance.nextAt) {
-        Alert.alert(t("simulationFlow.errors.title"), t("simulationFlow.errors.dailyLimitAt", { when: allowanceWhen(t, allowance.nextAt) }), [
-          { text: t("simulation.ok") },
-        ]);
+        alerts.warning({ title: t("simulationFlow.errors.title"), message: t("simulationFlow.errors.dailyLimitAt", { when: allowanceWhen(t, allowance.nextAt) }) });
         return;
       }
       router.replace(

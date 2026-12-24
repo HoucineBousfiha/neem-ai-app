@@ -1,10 +1,11 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, I18nManager, Linking, Pressable, Text, View } from "react-native";
+import { I18nManager, Linking, Pressable, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, withSpring, withTiming } from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
 import { enableNotifications } from "@/lib/notifications/push";
 import { cancelReadyNotification, requestReadyNotification } from "@/lib/simulation-client";
@@ -36,7 +37,7 @@ export function useReadyNotification(simulationId: string | null, initiallyOn: b
       } catch (err) {
         console.warn("Turning the ready notification off failed:", err);
         setOn(true);
-        Alert.alert(t("preparing.notifyFailed"));
+        alerts.error({ id: "notify-ready", title: t("preparing.notifyFailed") });
       }
       return;
     }
@@ -44,17 +45,18 @@ export function useReadyNotification(simulationId: string | null, initiallyOn: b
     try {
       if (!(await enableNotifications(api))) {
         setOn(false);
-        Alert.alert(t("preparing.notifyOffTitle"), t("preparing.notifyOffBody"), [
-          { text: t("preparing.notifyNotNow"), style: "cancel" },
-          { text: t("preparing.notifyOpenSettings"), onPress: () => void Linking.openSettings() },
-        ]);
+        alerts.warning({
+          title: t("preparing.notifyOffTitle"),
+          message: t("preparing.notifyOffBody"),
+          action: { label: t("preparing.notifyOpenSettings"), onPress: () => void Linking.openSettings() },
+        });
         return;
       }
       await requestReadyNotification(api, simulationId);
     } catch (err) {
       console.warn("Asking for the ready notification failed:", err);
       setOn(false);
-      Alert.alert(t("preparing.notifyFailed"));
+      alerts.error({ id: "notify-ready", title: t("preparing.notifyFailed") });
     }
   };
 

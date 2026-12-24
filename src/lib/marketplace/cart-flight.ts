@@ -1,0 +1,88 @@
+import type { RefObject } from "react";
+import type { View } from "react-native";
+import { Dimensions } from "react-native";
+import { makeMutable } from "react-native-reanimated";
+
+// Add to cart, as a little story told with the Neem mark (its leaves hold the products like a
+// basket): the product flies from where it was tapped to the cart button in the page's header, the
+// mark's leaves close around the cart and the products drop in, then it all folds into the cart,
+// which bounces while its count goes up. Pure state here; the layer that draws it is
+// src/components/market/cart-flight-layer.tsx.
+
+export type Point = { x: number; y: number };
+/** `to`: the cart button's centre; null when none is in view; undefined while it is being found. */
+export type Flight = { id: number; from: Point; to?: Point | null; imagePath: string | null };
+
+/** Where the last touch began, in window points: the place a flight takes off from. */
+let lastTouch: Point | null = null;
+export function recordTouch(point: Point) {
+  lastTouch = point;
+}
+
+// The cart buttons of the screens in view, measured when a flight starts (headers scroll and slide).
+const targets = new Set<RefObject<View | null>>();
+export function registerCartTarget(ref: RefObject<View | null>) {
+  targets.add(ref);
+  return () => {
+    targets.delete(ref);
+  };
+}
+
+function measure(ref: RefObject<View | null>) {
+  return new Promise<{ x: number; y: number; width: number; height: number } | null>((resolve) => {
+    const view = ref.current;
+    if (!view) return resolve(null);
+    view.measureInWindow((x, y, width, height) => resolve(width > 0 ? { x, y, width, height } : null));
+  });
+}
+
+/** The centre of a cart button that is on screen now, or null when none is (e.g. scrolled away). */
+async function visibleCart(): Promise<Point | null> {
+  const { width, height } = Dimensions.get("window");
+  const boxes = await Promise.all([...targets].map(measure));
+  const shown = boxes.filter((box): box is NonNullable<typeof box> => !!box && box.y + box.height / 2 > 0 && box.y < height && box.x >= 0 && box.x < width);
+  // The one nearest the top: a header's, rather than anything lower down.
+  const best = shown.sort((a, b) => a.y - b.y)[0];
+  return best ? { x: best.x + best.width / 2, y: best.y + best.height / 2 } : null;
+}
+
+// Flights under way, for the layer that draws them.
+let flights: Flight[] = [];
+let nextId = 1;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((listener) => listener());
+export const subscribeFlights = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+export const getFlights = () => flights;
+
+/** Items added whose flight hasn't landed yet: the cart's badge counts them only on landing. */
+export const inFlightCount = () => flights.filter((flight) => flight.to !== null).length;
+
+/** The cart button's bounce on landing (0 → 1 → 0), shared by every cart button in view. */
+export const cartBounce = makeMutable(0);
+
+/**
+ * Sends an added product to the cart, from the last touch. `imagePath` is its ImageKit photo, shown
+ * in the token that flies. With no cart button in view, the mark blooms where the tap was instead.
+ */
+export function flyToCart(imagePath: string | null) {
+  const from = lastTouch ?? { x: Dimensions.get("window").width / 2, y: Dimensions.get("window").height / 2 };
+  const id = nextId++;
+  // Counted at once (the badge waits), drawn once the cart button is found.
+  flights = [...flights, { id, from, imagePath }];
+  emit();
+  void visibleCart().then((to) => {
+    flights = flights.map((flight) => (flight.id === id ? { ...flight, to } : flight));
+    emit();
+  });
+}
+
+/** A flight's end: it leaves the layer (and the badge counts its item). */
+export function landFlight(id: number) {
+  flights = flights.filter((flight) => flight.id !== id);
+  emit();
+}

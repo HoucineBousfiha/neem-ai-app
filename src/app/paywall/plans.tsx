@@ -1,7 +1,7 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Alert, I18nManager, Platform, Pressable, Text, View } from "react-native";
+import { I18nManager, Platform, Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -9,6 +9,7 @@ import { PaywallFrame, useClosePaywall } from "@/components/paywall/paywall-fram
 import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
+import { alerts } from "@/lib/alerts";
 import { showBillingFailure } from "@/lib/billing-alerts";
 import { useScreenEvent } from "@/lib/events";
 import { openLegalPage } from "@/lib/legal";
@@ -44,11 +45,13 @@ export default function PaywallPlans() {
     try {
       const result = await purchase(selected);
       if (result === "purchased") {
-        Alert.alert(t("paywall.welcomeTitle"), t("paywall.welcomeBody"), [{ text: t("paywall.ok"), onPress: close }]);
+        close();
+        alerts.success({ title: t("paywall.welcomeTitle"), message: t("paywall.welcomeBody") });
       } else if (result === "owned") {
-        Alert.alert(t("paywall.alreadyPlusTitle"), t("paywall.alreadyPlusBody"), [{ text: t("paywall.ok"), onPress: close }]);
+        close();
+        alerts.info({ title: t("paywall.alreadyPlusTitle"), message: t("paywall.alreadyPlusBody") });
       } else if (result === "pending") {
-        Alert.alert(t("paywall.pendingTitle"), t("paywall.pendingBody"));
+        alerts.info({ title: t("paywall.pendingTitle"), message: t("paywall.pendingBody") });
       }
     } catch (err) {
       showBillingFailure(t, "purchase", err, () => void restorePurchases());
@@ -62,9 +65,10 @@ export default function PaywallPlans() {
     setBusy("restore");
     try {
       if (await restore()) {
-        Alert.alert(t("paywall.restoredTitle"), t("paywall.restoredBody"), [{ text: t("paywall.ok"), onPress: close }]);
+        close();
+        alerts.success({ title: t("paywall.restoredTitle"), message: t("paywall.restoredBody") });
       } else {
-        Alert.alert(t("paywall.nothingToRestoreTitle"), t("paywall.nothingToRestoreBody"));
+        alerts.info({ title: t("paywall.nothingToRestoreTitle"), message: t("paywall.nothingToRestoreBody") });
       }
     } catch (err) {
       showBillingFailure(t, "restore", err);
