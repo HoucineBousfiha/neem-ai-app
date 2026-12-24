@@ -1235,6 +1235,14 @@ const fr: Translation = {
     teamJoinedBody: "{{name}} a rejoint l’équipe de {{shop}}.",
     teamRemovedTitle: "Vous avez quitté l’équipe d’une boutique",
     teamRemovedBody: "Vous ne gérez plus {{shop}}.",
+    productReviewTitle: {
+      published: "Votre nouveau produit est en ligne",
+      rejected: "Votre nouveau produit doit être corrigé",
+    },
+    productReviewBody: {
+      published: "{{product}} est maintenant au catalogue et les acheteurs peuvent le commander.",
+      rejected: "Neem a laissé une note sur {{product}}. Ouvrez Mes produits pour la lire.",
+    },
     shopStatusTitle: {
       approved: "Votre boutique est en ligne",
       rejected: "Votre boutique doit être corrigée",

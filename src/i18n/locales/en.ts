@@ -1235,6 +1235,14 @@ const en = {
     teamJoinedBody: "{{name}} joined the team of {{shop}}.",
     teamRemovedTitle: "You left a shop’s team",
     teamRemovedBody: "You no longer manage {{shop}}.",
+    productReviewTitle: {
+      published: "Your new product is live",
+      rejected: "Your new product needs changes",
+    },
+    productReviewBody: {
+      published: "{{product}} is now in the catalog and buyers can order it.",
+      rejected: "Neem left a note on {{product}}. Open My products to read it.",
+    },
     shopStatusTitle: {
       approved: "Your shop is live",
       rejected: "Your shop needs a few changes",

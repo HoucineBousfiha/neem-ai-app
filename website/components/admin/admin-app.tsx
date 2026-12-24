@@ -14,7 +14,7 @@ export type AdminSection = "overview" | "shops" | "products" | "catalog" | "orde
 const SECTIONS: { id: AdminSection; label: string; href?: string }[] = [
   { id: "overview", label: "Overview", href: "/admin" },
   { id: "shops", label: "Shops", href: "/admin/shops" },
-  { id: "products", label: "New products" },
+  { id: "products", label: "New products", href: "/admin/products" },
   { id: "catalog", label: "Catalog" },
   { id: "orders", label: "Orders" },
   { id: "disputes", label: "Disputes", href: "/admin/disputes" },

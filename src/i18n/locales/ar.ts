@@ -1235,6 +1235,14 @@ const ar: Translation = {
     teamJoinedBody: "انضم {{name}} إلى فريق {{shop}}.",
     teamRemovedTitle: "لم تعد في فريق متجر",
     teamRemovedBody: "لم تعد تدير {{shop}}.",
+    productReviewTitle: {
+      published: "منتجك الجديد متاح الآن",
+      rejected: "منتجك الجديد يحتاج إلى تعديلات",
+    },
+    productReviewBody: {
+      published: "أصبح {{product}} في الكتالوج ويمكن للمشترين طلبه.",
+      rejected: "ترك Neem ملاحظة على {{product}}. افتح «منتجاتي» لقراءتها.",
+    },
     shopStatusTitle: {
       approved: "متجرك متاح الآن",
       rejected: "متجرك يحتاج إلى بعض التعديلات",
