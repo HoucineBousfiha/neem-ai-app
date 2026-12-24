@@ -7,15 +7,18 @@ import { Image } from "@/components/app-image";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
 import { isClosed, OrderStatusPill, STATUS_ICONS } from "@/components/market/order-status";
+import { Stars } from "@/components/market/stars";
 import { Subpage } from "@/components/menu/subpage";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
+import { PrimaryButton } from "@/components/welcome/primary-button";
 import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
 import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { productHref, shopHref, shopInitials } from "@/lib/marketplace/catalog";
 import { cancelOrderSoon, formatOrderDate, type OrderDetail, useOrder } from "@/lib/marketplace/orders";
+import { reviewOrderHref } from "@/lib/marketplace/reviews";
 import {
   formatMad,
   formatMoroccanPhone,
@@ -75,6 +78,7 @@ export default function OrderScreen() {
       onRefresh={refresh}
     >
       <StatusCard order={order} locale={locale} />
+      {(order.canReview || order.shopRating !== null) && <ReviewCard order={order} />}
       <ShopCard order={order} />
       <ItemsCard order={order} locale={locale} />
       <DeliveryCard order={order} locale={locale} />
@@ -171,6 +175,64 @@ function StatusCard({ order, locale }: { order: OrderDetail; locale: MarketLocal
           );
         })}
       </View>
+    </Card>
+  );
+}
+
+/** Delivered: ask for a review, or show the one given (editable while the window is open). */
+function ReviewCard({ order }: { order: OrderDetail }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const open = () => router.push(reviewOrderHref(order.ref));
+  if (order.shopRating === null) {
+    return (
+      <Card>
+        <View className="flex-row items-center gap-3">
+          <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketBadge }}>
+            <SymbolView name={{ ios: "star.fill", android: "star" }} size={18} tintColor={colors.plusHoney} />
+          </View>
+          <View className="flex-1">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
+              {t("market.reviews.ask")}
+            </Text>
+            <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+              {t("market.reviews.cardHint")}
+            </Text>
+          </View>
+        </View>
+        <View className="mt-3.5">
+          <PrimaryButton label={t("market.reviews.rate")} icon={{ ios: "star", android: "star_border" }} onPress={open} />
+        </View>
+      </Card>
+    );
+  }
+  const reviewed = order.items.filter((item) => item.review);
+  const line = (key: string, label: string, rating: number) => (
+    <View key={key} className="flex-row items-center justify-between gap-3">
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[15px] text-foreground">
+        {label}
+      </Text>
+      <Stars value={rating} size={14} label={t("market.reviews.starsOf", { count: rating })} />
+    </View>
+  );
+  return (
+    <Card title={t("market.reviews.cardTitle")}>
+      <View className="gap-2.5">
+        {reviewed.map((item) => line(item.id, item.name, item.review!.rating))}
+        {line("shop", order.shop.name, order.shopRating)}
+      </View>
+      {order.canReview && (
+        <Pressable accessibilityRole="button" onPress={open} className={`mt-3.5 h-10 flex-row items-center justify-center rounded-full ${GLASS_LITE}`}>
+          {({ pressed }) => (
+            <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
+              <SymbolView name={{ ios: "pencil", android: "edit" }} size={14} tintColor={colors.mark} />
+              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+                {t("market.reviews.edit")}
+              </Text>
+            </View>
+          )}
+        </Pressable>
+      )}
     </Card>
   );
 }

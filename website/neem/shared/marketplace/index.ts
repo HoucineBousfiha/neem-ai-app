@@ -10,5 +10,6 @@ export * from "./money.ts";
 export * from "./order-status.ts";
 export * from "./phone.ts";
 export * from "./returns.ts";
+export * from "./reviews.ts";
 export * from "./shop-form.ts";
 export * from "./slug.ts";

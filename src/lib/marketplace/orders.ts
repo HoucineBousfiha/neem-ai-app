@@ -10,7 +10,7 @@ import type { GuestOrderResponse } from "@/lib/server/routes/marketplace/orders/
 import type { OrdersResponse } from "@/lib/server/routes/orders";
 import type { MarketLocale, OrderStatus } from "@/shared/marketplace";
 
-import { useCatalog } from "./catalog";
+import { refreshCatalog, useCatalog } from "./catalog";
 
 export type OrderSummary = OrdersResponse["orders"][number];
 export type OrderDetail = GuestOrderResponse;
@@ -117,13 +117,86 @@ export function useOrders() {
   return { state, refresh };
 }
 
+/** What the buyer sends for an order's review: the shop's rating and each product's. */
+export type OrderReview = { shopRating: number; items: { id: string; rating: number; text: string | null }[] };
+
+// Reviews sent from this session and not yet saved: the order shows them at once (rule 6).
+let pendingReviews: ReadonlyMap<string, OrderReview> = new Map();
+const reviewListeners = new Set<() => void>();
+const setPendingReview = (ref: string, review: OrderReview | null) => {
+  const next = new Map(pendingReviews);
+  if (review) next.set(ref, review);
+  else next.delete(ref);
+  pendingReviews = next;
+  reviewListeners.forEach((listener) => listener());
+};
+function usePendingReviews() {
+  return useSyncExternalStore(
+    (listener) => {
+      reviewListeners.add(listener);
+      return () => {
+        reviewListeners.delete(listener);
+      };
+    },
+    () => pendingReviews,
+  );
+}
+
+const withReview = (order: OrderDetail, review: OrderReview | undefined): OrderDetail =>
+  review
+    ? {
+        ...order,
+        shopRating: review.shopRating,
+        items: order.items.map((item) => {
+          const sent = review.items.find((candidate) => candidate.id === item.id);
+          return sent ? { ...item, review: { rating: sent.rating, text: sent.text } } : item;
+        }),
+      }
+    : order;
+
 /** One order, by number (a member's) or token (a guest's). */
 export function useOrder(ref: string | undefined) {
   const cancels = useCancelled();
+  const reviews = usePendingReviews();
   const { state, refresh } = useCatalog<OrderDetail>(ref ? orderPath(ref) : null);
   if (state.status !== "ready") return { state, refresh };
-  const order = withCancels(state.data, cancels);
+  const order = withReview(withCancels(state.data, cancels), reviews.get(state.data.ref));
   return { state: { status: "ready" as const, data: cancels.has(order.ref) ? { ...order, canCancel: false } : order }, refresh };
+}
+
+/**
+ * Saves an order's review: the order shows it at once and the request goes in the background,
+ * tried twice. Once saved, the order and its products' reviews are read again. `onFailed` runs if
+ * it still fails (`closed`: the order can't be reviewed any more); the order shows as it was.
+ */
+export function saveReviewSoon(
+  api: ReturnType<typeof useApi>,
+  order: OrderDetail,
+  review: OrderReview,
+  locale: MarketLocale,
+  onFailed: (closed: boolean) => void,
+) {
+  setPendingReview(order.ref, review);
+  void (async () => {
+    for (const delay of [0, 1500]) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      try {
+        await api(`${orderPath(order.ref)}/review` as `/api/${string}`, { method: "PUT", json: { ...review, locale } });
+        const products = order.items.flatMap((item) => (item.productSlug ? [`/api/marketplace/products/${item.productSlug}/reviews` as const] : []));
+        await refreshCatalog(api, [orderPath(order.ref), ...products]);
+        setPendingReview(order.ref, null);
+        return;
+      } catch (err) {
+        const status = (err as { status?: number }).status;
+        if (status === 409 || status === 400 || delay > 0) {
+          if (status !== 409 && status !== undefined) Sentry.captureException(err, { tags: { area: "order-review" } });
+          setPendingReview(order.ref, null);
+          onFailed(status === 409);
+          return;
+        }
+      }
+    }
+  })();
 }
 
 /**

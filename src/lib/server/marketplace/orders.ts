@@ -6,7 +6,7 @@ import { type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { hashOrderToken } from "@/lib/server/public-access";
-import { buyerCanCancel, checkMove, type LocalizedText, type OrderStatus } from "@/shared/marketplace";
+import { buyerCanCancel, canReview, checkMove, type LocalizedText, type OrderStatus } from "@/shared/marketplace";
 
 export type OrderSummary = {
   /** How the app opens it again: the order number for a member, the token for a guest. */
@@ -23,6 +23,11 @@ export type OrderSummary = {
 };
 
 export type OrderItem = {
+  id: string;
+  /** False when the product left the catalog (nothing to review). */
+  reviewable: boolean;
+  /** The buyer's review of this product, once written. */
+  review: { rating: number; text: string | null } | null;
   name: string;
   brand: string;
   variant: string;
@@ -46,6 +51,10 @@ export type OrderDetail = OrderSummary & {
   /** When each step happened (null: not yet). */
   times: { placed: string; confirmed: string | null; shipped: string | null; delivered: string | null; closed: string | null };
   canCancel: boolean;
+  /** Delivered and still within the review window. */
+  canReview: boolean;
+  /** The buyer's rating of the shop for this order, once reviewed. */
+  shopRating: number | null;
 };
 
 type SummaryRow = {
@@ -115,7 +124,7 @@ export async function guestOrders(tokens: readonly string[]): Promise<OrderSumma
 /** Which order: a member's by number, or a guest's by token. */
 export type OrderKey = { userId: string; number: string } | { token: string };
 
-async function whereOf(key: OrderKey): Promise<SQL> {
+export async function whereOf(key: OrderKey): Promise<SQL> {
   return "token" in key ? sql`o.guest_token_hash = ${await hashOrderToken(key.token)}` : sql`o.user_id = ${key.userId} and o.number = ${key.number}`;
 }
 
@@ -146,16 +155,26 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
   const row = rows[0];
   if (!row) return null;
   const { rows: items } = await db.execute<{
+    id: string;
+    product_id: string | null;
+    product_rating: number | null;
+    shop_rating: number | null;
+    review_text: string | null;
     snapshot: { name: string; brand: string; variant: string; imagePath: string | null };
     unit_price: number;
     quantity: number;
     product_slug: string | null;
     icon: string | null;
   }>(sql`
-    select oi.snapshot, oi.unit_price, oi.quantity, p.slug as product_slug, c.icon
+    select oi.id, oi.product_id, r.product_rating, r.shop_rating, r.text as review_text,
+      oi.snapshot, oi.unit_price, oi.quantity, p.slug as product_slug, c.icon
     from order_items oi left join catalog_products p on p.id = oi.product_id left join categories c on c.id = p.category_id
+    left join reviews r on r.order_item_id = oi.id
     where oi.order_id = ${row.id}::uuid order by oi.id`);
   const orderItems: OrderItem[] = items.map((item) => ({
+    id: item.id,
+    reviewable: item.product_id !== null,
+    review: item.product_rating === null ? null : { rating: item.product_rating, text: item.review_text },
     name: item.snapshot.name,
     brand: item.snapshot.brand,
     variant: item.snapshot.variant,
@@ -191,6 +210,8 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
       closed: iso(row.closed_at),
     },
     canCancel: buyerCanCancel(row.status),
+    canReview: orderItems.some((item) => item.reviewable) && canReview(row.status, row.delivered_at === null ? null : new Date(row.delivered_at), new Date()),
+    shopRating: items.find((item) => item.shop_rating !== null)?.shop_rating ?? null,
   };
 }
 
