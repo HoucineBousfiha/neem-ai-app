@@ -40,6 +40,9 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
   if (n.data.kind === "shop_order_closed") {
     return { title: t(`notifications.shopOrderClosedTitle.${n.data.update}`, { number: n.data.orderNumber }), body: t(`notifications.shopOrderClosedBody.${n.data.update}`) };
   }
+  if (n.data.kind === "shop_status") {
+    return { title: t(`notifications.shopStatusTitle.${n.data.status}`), body: t(`notifications.shopStatusBody.${n.data.status}`) };
+  }
   if (n.data.kind === "shop_team") {
     return n.data.event === "joined"
       ? { title: t("notifications.teamJoinedTitle"), body: t("notifications.teamJoinedBody", { name: n.data.memberName ?? t("market.team.member"), shop: n.data.shopName }) }
@@ -87,11 +90,20 @@ const SHOP_UPDATE_ICONS = {
   return_shop_won: { ios: "checkmark.seal", android: "verified" },
 } as const satisfies Record<ShopUpdate, SymbolViewProps["name"]>;
 
+const SHOP_STATUS_ICONS = {
+  approved: { ios: "storefront", android: "storefront" },
+  rejected: { ios: "exclamationmark.bubble", android: "feedback" },
+  suspended: { ios: "pause.circle", android: "pause_circle" },
+  reinstated: { ios: "play.circle", android: "play_circle" },
+} as const satisfies Record<"approved" | "rejected" | "suspended" | "reinstated", SymbolViewProps["name"]>;
+
 const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
   n.data.kind === "order_update"
     ? ORDER_UPDATE_ICONS[n.data.update]
     : n.data.kind === "shop_order_closed"
     ? SHOP_UPDATE_ICONS[n.data.update]
+    : n.data.kind === "shop_status"
+    ? SHOP_STATUS_ICONS[n.data.status]
     : n.data.kind === "shop_team"
     ? n.data.event === "joined"
       ? { ios: "person.badge.plus", android: "person_add" }
@@ -155,7 +167,7 @@ export default function NotificationsScreen() {
       router.push(orderHref(n.data.orderNumber));
       return;
     }
-    if (n.data.kind === "shop_verification") {
+    if (n.data.kind === "shop_verification" || n.data.kind === "shop_status") {
       router.push("/my-shop");
       return;
     }

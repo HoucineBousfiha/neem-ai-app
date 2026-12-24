@@ -36,3 +36,66 @@ export type AdminOverview = {
   queues: { shops: number; verifications: number; products: number; corrections: number; disputes: number };
   totals: { liveShops: number; publishedProducts: number; ordersLast7Days: number };
 };
+
+// Shops (routes/admin/shops*).
+export type AdminShopTab = "pending" | "approved" | "suspended" | "rejected";
+export type AdminShopActionKind = "warning" | "listings_hidden" | "listings_restored" | "suspended" | "reinstated";
+export type AdminShop = {
+  id: string;
+  slug: string;
+  name: string;
+  status: "draft" | "pending" | "approved" | "rejected" | "suspended";
+  city: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  instagram: string | null;
+  bio: Partial<Record<"en" | "fr" | "ar", string>>;
+  zones: { cityId: string; city: string; fee: number; freeOver: number | null; etaDays: number | null }[];
+  owner: { name: string | null; email: string | null } | null;
+  submittedAt: string | null;
+  reviewNote: string | null;
+  verified: boolean;
+  listingsHidden: boolean;
+  rating: { avgX100: number | null; count: number };
+  liveOffers: number;
+  orders: number;
+  actions: { kind: AdminShopActionKind; reason: string; at: string }[];
+};
+export type AdminShopsResponse = { shops: AdminShop[] };
+export type ShopActionName = "warn" | "hide_listings" | "restore_listings" | "suspend" | "reinstate";
+
+// Verified badge requests (routes/admin/verifications*).
+export type AdminVerification = {
+  id: string;
+  shop: { slug: string; name: string; status: string };
+  submittedAt: string;
+  documents: { kind: "ice" | "rc" | "auto_entrepreneur" | "id"; number: string | null; url: string }[];
+};
+export type AdminVerificationsResponse = { verifications: AdminVerification[] };
+
+// Return disputes (routes/admin/returns*).
+export type AdminDispute = {
+  id: string;
+  number: string;
+  shop: { slug: string; name: string };
+  reason: "damaged" | "wrong_item" | "not_as_described" | "changed_mind" | "other";
+  details: string | null;
+  shopNote: string | null;
+  requestedAt: string;
+  disputedAt: string | null;
+  warnings: number;
+  items: { name: string; brand: string; variant: string; quantity: number; unitPrice: number }[];
+  total: number;
+  deliveredAt: string | null;
+};
+export type AdminDisputesResponse = { disputes: AdminDispute[] };
+
+/** POST JSON to an admin route. */
+export const adminPost = <T = { ok: true; repeat: boolean }>(path: string, getToken: GetToken, body: unknown) =>
+  adminFetch<T>(path, getToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+/** Centimes in the marketplace's format, from the app's shared code. */
+export { formatMad } from "@/neem/shared/marketplace/money";
+
+/** "24 Dec 2026, 20:50". */
+export const formatWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
