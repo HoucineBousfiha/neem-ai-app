@@ -325,6 +325,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="my-shop/products/add" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/new" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/[slug]" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/products/correct" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/orders/index" />
                 <Stack.Screen name="my-shop/orders/[number]" />
                 {/* Refusing a return: a native sheet over the order. */}

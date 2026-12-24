@@ -7,13 +7,16 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { AdminApiError, type AdminCatalogProduct, type AdminCatalogResponse, type AdminCatalogTab, type AdminIngredientSource, adminFetch, adminPost } from "@/lib/admin-api";
 import { parseInci } from "@/neem/shared/marketplace/listing";
 
+import { CorrectionsAdmin } from "./corrections";
 import { Button, Card, Empty, type Flash, FlashBanner, failureText, ListSkeleton, LoadFailed, PageHeader, Pill, ReasonForm, Tabs } from "./ui";
 
-const TABS: { id: AdminCatalogTab; label: string }[] = [
+type Tab = AdminCatalogTab | "corrections";
+const TABS: { id: Tab; label: string }[] = [
   { id: "published", label: "Published" },
   { id: "hidden", label: "Hidden" },
+  { id: "corrections", label: "Suggestions from shops" },
 ];
-const isTab = (value: string | null): value is AdminCatalogTab => TABS.some((tab) => tab.id === value);
+const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.id === value);
 
 const SOURCES: { id: AdminIngredientSource; label: string }[] = [
   { id: "label", label: "Read from the label" },
@@ -46,7 +49,7 @@ export function CatalogAdmin() {
   const pathname = usePathname();
   const params = useSearchParams();
   const tabParam = params.get("tab");
-  const tab: AdminCatalogTab = isTab(tabParam) ? tabParam : "published";
+  const tab: Tab = isTab(tabParam) ? tabParam : "published";
   const q = params.get("q") ?? "";
   const [draft, setDraft] = useState(q);
   const [catalog, setCatalog] = useState<Load>({ status: "loading" });
@@ -55,6 +58,8 @@ export function CatalogAdmin() {
   const say = (tone: "good" | "bad", text: string) => setFlash((current) => ({ tone, text, id: (current?.id ?? 0) + 1 }));
 
   const fetchCatalog = useCallback(() => {
+    // Suggestions load in their own list.
+    if (tab === "corrections") return;
     adminFetch<AdminCatalogResponse>(`admin/catalog?${new URLSearchParams({ tab, ...(q ? { q } : {}) })}`, getToken)
       .then((data) => setCatalog({ status: "ready", items: data.products, categories: data.categories }))
       .catch(() => setCatalog({ status: "error" }));
@@ -64,7 +69,7 @@ export function CatalogAdmin() {
     fetchCatalog();
   }, [fetchCatalog]);
 
-  const go = (nextTab: AdminCatalogTab, nextQ: string) => {
+  const go = (nextTab: Tab, nextQ: string) => {
     if (nextTab === tab && nextQ === q) return;
     setFlash(null);
     setCatalog({ status: "loading" });
@@ -140,7 +145,8 @@ export function CatalogAdmin() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Catalog" intro="The products buyers see. Fix shared data, hide a product, or merge a duplicate into the one that stays." />
       <div className="flex flex-wrap items-center gap-3">
-        <Tabs tabs={TABS} current={tab} onChange={(next) => go(next, q)} />
+        <Tabs tabs={TABS} current={tab} onChange={(next) => go(next, next === "corrections" ? "" : q)} />
+        {tab !== "corrections" && (
         <form
           role="search"
           className="flex min-w-[260px] flex-1 gap-2"
@@ -159,9 +165,12 @@ export function CatalogAdmin() {
           />
           <Button type="submit">Search</Button>
         </form>
+        )}
       </div>
       <FlashBanner key={flash?.id} flash={flash} onDone={() => setFlash(null)} />
-      {catalog.status === "loading" ? (
+      {tab === "corrections" ? (
+        <CorrectionsAdmin say={say} />
+      ) : catalog.status === "loading" ? (
         <ListSkeleton />
       ) : catalog.status === "error" ? (
         <LoadFailed what="The catalog" onRetry={reload} />

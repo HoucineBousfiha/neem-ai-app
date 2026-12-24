@@ -12,7 +12,7 @@ const QUEUES: { key: keyof AdminOverview["queues"]; label: string; hint: string;
   { key: "shops", label: "Shops to approve", hint: "Sent for approval", href: "/admin/shops" },
   { key: "verifications", label: "Verification documents", hint: "For the Verified badge", href: "/admin/shops?tab=badges" },
   { key: "products", label: "New products", hint: "Shared data to review", href: "/admin/products" },
-  { key: "corrections", label: "Catalog corrections", hint: "Suggested by shops" },
+  { key: "corrections", label: "Catalog corrections", hint: "Suggested by shops", href: "/admin/catalog?tab=corrections" },
   { key: "disputes", label: "Open disputes", hint: "Refused returns, escalated", href: "/admin/disputes" },
 ];
 

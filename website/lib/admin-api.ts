@@ -194,6 +194,23 @@ export type AdminUser = {
 };
 export type AdminUsersResponse = { users: AdminUser[] };
 
+// Shops' suggested corrections (routes/admin/corrections*).
+export type AdminCorrection = {
+  id: string;
+  product: { id: string; slug: string; name: string; brand: string; image: string | null; status: string };
+  shop: { slug: string; name: string };
+  sentAt: string;
+  fields: ("name" | "category" | "description" | "ingredients" | "other")[];
+  note: string | null;
+  changes: {
+    name?: { now: string; proposed: string };
+    category?: { now: string; proposed: string };
+    description?: { locale: string; now: string | null; proposed: string };
+    ingredients?: { now: string[]; proposed: string[] };
+  };
+};
+export type AdminCorrectionsResponse = { corrections: AdminCorrection[] };
+
 /** POST JSON to an admin route. */
 export const adminPost = <T = { ok: true; repeat: boolean }>(path: string, getToken: GetToken, body: unknown) =>
   adminFetch<T>(path, getToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 
 import { addToCart, MAX_CART_LINES, MAX_QUANTITY_PER_LINE, mergeCarts, parseCartLines, type PricedLine, setQuantity, splitCart } from "./cart.ts";
 import { checkCatalogEdit } from "./catalog-edit.ts";
+import { checkCorrectionForm, type CorrectionForm } from "./corrections.ts";
 import { quoteDelivery } from "./delivery.ts";
 import { checkDecline, hoursToConfirm, isShopMove, shopActions, tabOfStatus, TAB_STATUSES } from "./seller-orders.ts";
 import {
@@ -638,5 +639,29 @@ describe("catalog edit", () => {
     assert.deepEqual(checkCatalogEdit({ ...base, ingredientSource: "ai" }, categories), { ok: false, problem: "ingredients" });
     assert.deepEqual(checkCatalogEdit({ ...base, simulation: "proposed_yes" }, categories), { ok: false, problem: "simulation" });
     assert.deepEqual(checkCatalogEdit(null, categories), { ok: false, problem: "name" });
+  });
+});
+
+describe("corrections", () => {
+  const categories = new Set(["serums", "cleansers"]);
+  const current = { name: "Hydra Calm", categoryId: "serums", description: "Une crème.", ingredients: ["Aqua", "Glycerin"] };
+  const form = (change: Partial<CorrectionForm>): CorrectionForm => ({ fields: [], name: current.name, categoryId: current.categoryId, description: current.description, ingredients: "Aqua, Glycerin", note: "", ...change });
+  it("keeps only the chosen fields that change, the description in the seller's language", () => {
+    const result = checkCorrectionForm(form({ fields: ["name", "description", "ingredients"], name: " Hydra  Calm Gel ", description: "Un gel.", ingredients: "Aqua; Glycerin; Niacinamide" }), "fr", categories, current);
+    assert.deepEqual(result.clean, { changes: { name: "Hydra Calm Gel", description: { fr: "Un gel." }, ingredients: ["Aqua", "Glycerin", "Niacinamide"] }, note: null });
+  });
+  it("refuses a fix that changes nothing", () => {
+    const result = checkCorrectionForm(form({ fields: ["name", "category", "ingredients"], ingredients: "aqua, glycerin" }), "fr", categories, current);
+    assert.deepEqual(result.problems, { name: "unchanged", category: "unchanged", ingredients: "unchanged" });
+    assert.equal(result.clean, null);
+  });
+  it("needs a field, and a note for something else", () => {
+    assert.deepEqual(checkCorrectionForm(form({}), "en", categories, current).problems, { fields: "missing" });
+    assert.deepEqual(checkCorrectionForm(form({ fields: ["other"] }), "en", categories, current).problems, { note: "missing" });
+    assert.deepEqual(checkCorrectionForm(form({ fields: ["other"], note: "The photo shows the old pack" }), "en", categories, current).clean, { changes: {}, note: "The photo shows the old pack" });
+  });
+  it("refuses empty, unknown or too long values", () => {
+    const result = checkCorrectionForm(form({ fields: ["category", "description", "ingredients"], categoryId: "tools", description: " ", ingredients: "" , note: "a".repeat(501) }), "ar", categories, current);
+    assert.deepEqual(result.problems, { category: "missing", description: "missing", ingredients: "missing", note: "too_long" });
   });
 });

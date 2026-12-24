@@ -159,6 +159,8 @@ export type OfferDraft = {
     variants: { variantId: string; price: number; compareAtPrice: number | null; stock: number; reserved: number; active: boolean }[];
   } | null;
   shopStatus: ShopStatus;
+  /** The shop's suggested correction to this product waiting for Neem (marketplace/corrections.ts). */
+  correctionOpen: boolean;
 };
 
 type ProductRow = { id: string; slug: string; name: string; brand: string; images: { path: string }[]; icon: string | null; status: ProductStatus };
@@ -179,11 +181,12 @@ export async function readOfferDraft(userId: string, slug: string): Promise<Offe
   const product = await sellableProduct(shop.id, slug);
   // A product the shop already sells stays readable even if it was hidden later.
   if (!product) return null;
-  const [variants, offer] = await Promise.all([
+  const [variants, offer, correction] = await Promise.all([
     db.execute<{ id: string; label: string }>(sql`
       select id, label from product_variants where product_id = ${product.id}::uuid and active order by sort_order, label`),
     db.execute<{ id: string; status: OfferStatus; note: LocalizedText }>(sql`
       select id, status, note from offers where shop_id = ${shop.id}::uuid and product_id = ${product.id}::uuid`),
+    db.execute(sql`select 1 from product_corrections where shop_id = ${shop.id}::uuid and product_id = ${product.id}::uuid and status = 'open' limit 1`),
   ]);
   const current = offer.rows[0];
   const lines = current
@@ -207,6 +210,7 @@ export async function readOfferDraft(userId: string, slug: string): Promise<Offe
         }
       : null,
     shopStatus: shop.status,
+    correctionOpen: correction.rows.length > 0,
   };
 }
 

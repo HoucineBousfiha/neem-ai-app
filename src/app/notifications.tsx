@@ -49,6 +49,11 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
       ? { title: t("notifications.teamJoinedTitle"), body: t("notifications.teamJoinedBody", { name: n.data.memberName ?? t("market.team.member"), shop: n.data.shopName }) }
       : { title: t("notifications.teamRemovedTitle"), body: t("notifications.teamRemovedBody", { shop: n.data.shopName }) };
   }
+  if (n.data.kind === "product_correction") {
+    return n.data.status === "applied"
+      ? { title: t("notifications.correctionAppliedTitle"), body: t("notifications.correctionAppliedBody", { product: n.data.productName }) }
+      : { title: t("notifications.correctionDismissedTitle"), body: n.data.note ? t("notifications.correctionDismissedNote", { product: n.data.productName, note: n.data.note }) : t("notifications.correctionDismissedBody", { product: n.data.productName }) };
+  }
   if (n.data.kind === "product_review") {
     return { title: t(`notifications.productReviewTitle.${n.data.status}`), body: t(`notifications.productReviewBody.${n.data.status}`, { product: n.data.productName }) };
   }
@@ -112,6 +117,10 @@ const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
     ? n.data.event === "joined"
       ? { ios: "person.badge.plus", android: "person_add" }
       : { ios: "person.badge.minus", android: "person_remove" }
+    : n.data.kind === "product_correction"
+    ? n.data.status === "applied"
+      ? { ios: "checkmark.circle", android: "check_circle" }
+      : { ios: "text.bubble", android: "chat_bubble" }
     : n.data.kind === "product_review"
     ? n.data.status === "published"
       ? { ios: "checkmark.circle", android: "check_circle" }
@@ -177,6 +186,10 @@ export default function NotificationsScreen() {
     }
     if (n.data.kind === "shop_verification" || n.data.kind === "shop_status") {
       router.push("/my-shop");
+      return;
+    }
+    if (n.data.kind === "product_correction") {
+      router.push(offerHref(n.data.slug));
       return;
     }
     if (n.data.kind === "product_review") {

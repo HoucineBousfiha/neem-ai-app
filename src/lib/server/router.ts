@@ -13,6 +13,8 @@ import * as adminCatalog from "./routes/admin/catalog";
 import * as adminCatalogIdAction from "./routes/admin/catalog/[id]/action";
 import * as adminCatalogIdEdit from "./routes/admin/catalog/[id]/edit";
 import * as adminCatalogIdMerge from "./routes/admin/catalog/[id]/merge";
+import * as adminCorrections from "./routes/admin/corrections";
+import * as adminCorrectionsIdResolve from "./routes/admin/corrections/[id]/resolve";
 import * as adminMe from "./routes/admin/me";
 import * as adminOrders from "./routes/admin/orders";
 import * as adminOverview from "./routes/admin/overview";
@@ -73,6 +75,7 @@ import * as myShopOrdersNumberReturn from "./routes/my-shop/orders/[number]/retu
 import * as myShopOrdersNumberReturnRefunded from "./routes/my-shop/orders/[number]/return/refunded";
 import * as myShopProducts from "./routes/my-shop/products";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
+import * as myShopProductsSlugCorrection from "./routes/my-shop/products/[slug]/correction";
 import * as myShopTeam from "./routes/my-shop/team";
 import * as myShopTeamInvitesId from "./routes/my-shop/team/invites/[id]";
 import * as myShopTeamMembersUserId from "./routes/my-shop/team/members/[userId]";
@@ -124,6 +127,8 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/catalog/:id/action", adminCatalogIdAction],
   ["admin/catalog/:id/edit", adminCatalogIdEdit],
   ["admin/catalog/:id/merge", adminCatalogIdMerge],
+  ["admin/corrections", adminCorrections],
+  ["admin/corrections/:id/resolve", adminCorrectionsIdResolve],
   ["admin/me", adminMe],
   ["admin/orders", adminOrders],
   ["admin/overview", adminOverview],
@@ -185,6 +190,7 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/orders/:number/return/refunded", myShopOrdersNumberReturnRefunded],
   ["my-shop/products", myShopProducts],
   ["my-shop/products/:slug", myShopProductsSlug],
+  ["my-shop/products/:slug/correction", myShopProductsSlugCorrection],
   ["my-shop/team", myShopTeam],
   ["my-shop/team/invites/:id", myShopTeamInvitesId],
   ["my-shop/team/members/:userId", myShopTeamMembersUserId],
