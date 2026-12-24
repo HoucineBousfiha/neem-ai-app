@@ -27,6 +27,7 @@ import { selectionHaptic, successHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { type ProductDetail, type ProductOffer, productHref, shopInitials, useProduct } from "@/lib/marketplace/catalog";
 import { addToCart as addOfferToCart, useCardCart } from "@/lib/marketplace/cart";
+import { flyToCart } from "@/lib/marketplace/cart-flight";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
@@ -165,8 +166,9 @@ function ProductView({
   const cardCart = useCardCart();
   const addToCart = () => {
     if (!chosenPrice) return;
-    addOfferToCart(chosenPrice.offerVariantId);
     successHaptic();
+    flyToCart(product.images[0]?.path ?? null);
+    addOfferToCart(chosenPrice.offerVariantId);
     setAdded(true);
     if (addedTimer.current) clearTimeout(addedTimer.current);
     addedTimer.current = setTimeout(() => setAdded(false), 1800);
@@ -477,7 +479,7 @@ function ProductView({
                   onOpen={() => router.push(productHref(card.slug))}
                   onFavourite={() => toggleFavourite(card.slug)}
                   onSimulate={startSimulation}
-                  onAdd={() => cardCart.add(card.offerVariantId)}
+                  onAdd={() => cardCart.add(card.offerVariantId, card.imagePath)}
                 />
               ))}
             </ScrollView>

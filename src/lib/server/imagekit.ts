@@ -88,6 +88,15 @@ export async function downloadImage(url: string) {
  * which ImageKit takes as is, so a generated image never gets decoded here.
  */
 export async function uploadPrivateFile(path: string, content: Uint8Array | string) {
+  return uploadFileAt(path, content, true);
+}
+
+/** Uploads a public file at exactly `path`, e.g. a catalog product photo (shown to every buyer). */
+export async function uploadPublicFile(path: string, content: Uint8Array | string) {
+  return uploadFileAt(path, content, false);
+}
+
+async function uploadFileAt(path: string, content: Uint8Array | string, isPrivate: boolean) {
   const { privateKey } = config();
   const slash = path.lastIndexOf("/");
   const form = new FormData();
@@ -97,7 +106,7 @@ export async function uploadPrivateFile(path: string, content: Uint8Array | stri
   form.append("folder", `/${path.slice(0, slash)}`);
   form.append("useUniqueFileName", "false");
   form.append("overwriteFile", "true");
-  form.append("isPrivateFile", "true");
+  form.append("isPrivateFile", isPrivate ? "true" : "false");
   const response = await fetch("https://upload.imagekit.io/api/v1/files/upload", {
     method: "POST",
     headers: { Authorization: basicAuth(privateKey) },

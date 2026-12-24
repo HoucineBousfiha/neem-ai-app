@@ -16,6 +16,7 @@ import {
   setQuantity as setLineQuantity,
 } from "@/shared/marketplace";
 
+import { flyToCart } from "./cart-flight";
 import { useMarketCity } from "./city";
 
 export type CartView = MarketplaceCartResponse;
@@ -278,18 +279,20 @@ function localCart(view: CartView, lines: readonly CartLine[], cityId: string): 
 
 /**
  * A product card's cart button: adds the card's offer (its cheapest size from that shop), with a
- * tick; once it's in the cart, the same button opens the cart.
+ * tick and its flight to the cart (`imagePath`: the card's photo); once it's in the cart, the same
+ * button opens the cart.
  */
 export function useCardCart() {
   const ids = useCartIds();
   return {
     inCart: (offerVariantId: string) => ids.has(offerVariantId),
-    add: (offerVariantId: string) => {
+    add: (offerVariantId: string, imagePath: string | null = null) => {
       if (ids.has(offerVariantId)) {
         router.navigate("/cart");
         return;
       }
       successHaptic();
+      flyToCart(imagePath);
       addToCart(offerVariantId);
     },
   };

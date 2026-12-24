@@ -10,6 +10,7 @@ import { isClosed, OrderStatusPill, STATUS_ICONS } from "@/components/market/ord
 import { Subpage } from "@/components/menu/subpage";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
+import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
 import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
@@ -350,8 +351,9 @@ function CancelButton({ order }: { order: OrderDetail }) {
         style: "destructive",
         onPress: () => {
           selectionHaptic();
+          alerts.success({ id: "order-cancel", title: t("alerts.orderCancelled") });
           cancelOrderSoon(api, order.ref, (tooLate) =>
-            Alert.alert(t("market.orders.cancelFailedTitle"), tooLate ? t("market.orders.cancelTooLate") : t("market.orders.cancelFailed")),
+            alerts.error({ id: "order-cancel", title: t("market.orders.cancelFailedTitle"), message: tooLate ? t("market.orders.cancelTooLate") : t("market.orders.cancelFailed") }),
           );
         },
       },

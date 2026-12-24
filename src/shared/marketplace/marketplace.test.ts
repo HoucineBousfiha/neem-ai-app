@@ -5,6 +5,19 @@ import { describe, it } from "node:test";
 
 import { addToCart, MAX_CART_LINES, MAX_QUANTITY_PER_LINE, mergeCarts, parseCartLines, type PricedLine, setQuantity, splitCart } from "./cart.ts";
 import { quoteDelivery } from "./delivery.ts";
+import {
+  checkNewProductForm,
+  checkOfferForm,
+  listingState,
+  madText,
+  type NewProductForm,
+  parseInci,
+  parseMadText,
+  parseStockText,
+  parseVariantSize,
+  proposedSimulation,
+  tidyVariantLabel,
+} from "./listing.ts";
 import { pickLocalized } from "./localized.ts";
 import { formatMad, fromMad, isCentimes } from "./money.ts";
 import { buyerCanCancel, checkMove, confirmationExpired, holdsReservation, nextStatuses } from "./order-status.ts";
@@ -308,5 +321,109 @@ describe("shop form", () => {
     assert.equal(statusAfterSave("approved"), "approved");
     assert.equal(statusAfterSave("pending"), "pending");
     assert.equal(statusAfterSave("suspended"), null);
+  });
+});
+
+describe("seller listing", () => {
+  it("reads prices and stock the way sellers type them", () => {
+    assert.equal(parseMadText("149"), 14900);
+    assert.equal(parseMadText("149,5"), 14950);
+    assert.equal(parseMadText("1 250.50"), 125050);
+    assert.equal(parseMadText(""), null);
+    assert.ok(Number.isNaN(parseMadText("12a")));
+    assert.equal(madText(14950), "149,5");
+    assert.equal(madText(null), "");
+    assert.equal(parseStockText(""), 0);
+    assert.equal(parseStockText("12"), 12);
+    assert.ok(Number.isNaN(parseStockText("-1")));
+  });
+
+  it("keeps only the sizes a shop sells and checks their prices", () => {
+    const ids = new Set(["a", "b"]);
+    const ok = checkOfferForm(
+      {
+        status: "live",
+        note: "  Pharmacy stock ",
+        variants: [
+          { variantId: "a", sold: true, price: 14900, compareAtPrice: 19900, stock: 3 },
+          { variantId: "b", sold: false, price: Number.NaN, compareAtPrice: null, stock: 0 },
+        ],
+      },
+      ids,
+    );
+    assert.deepEqual(ok.clean, { status: "live", note: "Pharmacy stock", variants: [{ variantId: "a", price: 14900, compareAtPrice: 19900, stock: 3 }] });
+
+    const none = checkOfferForm({ status: "live", note: "", variants: [{ variantId: "a", sold: false, price: 1, compareAtPrice: null, stock: 0 }] }, ids);
+    assert.equal(none.problems.none, "missing");
+
+    const bad = checkOfferForm(
+      {
+        status: "paused",
+        note: "",
+        variants: [
+          { variantId: "a", sold: true, price: 0, compareAtPrice: null, stock: 1 },
+          { variantId: "b", sold: true, price: 10000, compareAtPrice: 9000, stock: 1 },
+        ],
+      },
+      ids,
+    );
+    assert.equal(bad.problems["variant:a"], "price");
+    assert.equal(bad.problems["variant:b"], "compare");
+    assert.equal(bad.clean, null);
+
+    const unknown = checkOfferForm({ status: "live", note: "", variants: [{ variantId: "zzz", sold: true, price: 100, compareAtPrice: null, stock: 1 }] }, ids);
+    assert.equal(unknown.problems.none, "missing");
+  });
+
+  const product: NewProductForm = {
+    brandId: null,
+    brandName: "  Atlas  Skin ",
+    name: "Argan Night Cream",
+    categoryId: "moisturisers",
+    description: "",
+    ingredients: "Aqua, Argania Spinosa Kernel Oil ; Glycerin.",
+    photos: ["file1"],
+    variants: [{ label: "50ML", price: 18000, compareAtPrice: null, stock: 4 }],
+    note: "",
+  };
+
+  it("checks a new product and tidies what the seller typed", () => {
+    const { clean, problems } = checkNewProductForm(product, new Set(["moisturisers"]));
+    assert.deepEqual(problems, {});
+    assert.equal(clean?.brandName, "Atlas Skin");
+    assert.deepEqual(clean?.ingredients, ["Aqua", "Argania Spinosa Kernel Oil", "Glycerin"]);
+    assert.equal(clean?.variants[0]?.label, "50 ml");
+
+    const bad = checkNewProductForm(
+      { ...product, brandName: "", categoryId: "nope", photos: [], variants: [{ label: "30 ml", price: 100, compareAtPrice: null, stock: 1 }, { label: "30ML", price: 100, compareAtPrice: null, stock: 1 }] },
+      new Set(["moisturisers"]),
+    );
+    assert.equal(bad.problems.brand, "missing");
+    assert.equal(bad.problems.category, "missing");
+    assert.equal(bad.problems.photos, "missing");
+    assert.equal(bad.problems["variant:1"], "duplicate");
+    // A brand picked from the catalog needs no typed name.
+    assert.equal(checkNewProductForm({ ...product, brandId: "x", brandName: "" }, new Set(["moisturisers"])).problems.brand, undefined);
+  });
+
+  it("reads sizes, ingredients and the first simulation guess", () => {
+    assert.equal(tidyVariantLabel(" 30ML "), "30 ml");
+    assert.equal(tidyVariantLabel("1,5 L"), "1.5 l");
+    assert.deepEqual(parseVariantSize("30 ml"), { value: 30, unit: "ml" });
+    assert.deepEqual(parseVariantSize("Travel size"), { value: null, unit: null });
+    assert.deepEqual(parseInci("Aqua,, Glycerin\nNiacinamide."), ["Aqua", "Glycerin", "Niacinamide"]);
+    assert.equal(proposedSimulation("serums"), "proposed_yes");
+    assert.equal(proposedSimulation("tools"), "proposed_no");
+  });
+
+  it("names a listing's state, the most pressing first", () => {
+    const base = { productStatus: "published", offerStatus: "live", shopApproved: true, available: 2 } as const;
+    assert.equal(listingState(base), "live");
+    assert.equal(listingState({ ...base, available: 0 }), "sold_out");
+    assert.equal(listingState({ ...base, offerStatus: "paused" }), "paused");
+    assert.equal(listingState({ ...base, shopApproved: false }), "shop_pending");
+    assert.equal(listingState({ ...base, productStatus: "pending_review" }), "in_review");
+    assert.equal(listingState({ ...base, productStatus: "rejected", offerStatus: "hidden" }), "rejected");
+    assert.equal(listingState({ ...base, offerStatus: "hidden" }), "hidden");
   });
 });

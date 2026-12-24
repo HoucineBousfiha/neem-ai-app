@@ -2,13 +2,14 @@ import { useSession, useUser } from "@clerk/expo";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import { CodeField, type FormMessage, FormMessageText, TextLink } from "@/components/auth/form-bits";
 import { PasswordField } from "@/components/auth/password-field";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { Subpage } from "@/components/menu/subpage";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
 import { authErrorMessageKey, clerkErrorCode, PASSWORD_MIN_LENGTH } from "@/lib/auth-errors";
 
@@ -84,7 +85,7 @@ export default function ChangePassword() {
         throw err;
       }
       router.back();
-      Alert.alert(t("changePassword.updated"));
+      alerts.success(t("changePassword.updated"));
     });
 
   const verify = () =>

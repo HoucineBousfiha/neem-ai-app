@@ -59,6 +59,12 @@ const light = {
   attention: "#B7791F",
   attentionDeep: "#8A5A12",
   attentionGlow: "#E3AE52",
+  // In-app alerts (src/components/alerts/): the icon and countdown hue of each kind, tinted
+  // behind the icon (alpha appended). Picked to sit with forest and cream, and read on glass.
+  alertSuccess: "#1F7646",
+  alertError: "#C2412D",
+  alertWarning: "#B7791F",
+  alertInfo: "#3A6E86",
   // Warm studio backdrop behind the simulation faces (transparent PNGs), top to bottom.
   studio: "#EFE9DE",
   studioDeep: "#DDD3C2",
@@ -217,6 +223,10 @@ const dark: ThemeColors = {
   attention: "#E9B04F",
   attentionDeep: "#A9701D",
   attentionGlow: "#F6CF83",
+  alertSuccess: "#74C48F",
+  alertError: "#F2907C",
+  alertWarning: "#E9B04F",
+  alertInfo: "#8EC0D8",
   studio: "#1E2622",
   studioDeep: "#0B110E",
   stage: "#1A251F",

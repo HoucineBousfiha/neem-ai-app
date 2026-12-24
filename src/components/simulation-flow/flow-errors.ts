@@ -1,8 +1,8 @@
 import type { TFunction } from "i18next";
-import { Alert } from "react-native";
 
 import { allowanceWhen } from "@/components/profile/simulation-allowance-meter";
 import { ApiError } from "@/lib/api";
+import { alerts } from "@/lib/alerts";
 
 const MESSAGES = {
   no_concerns_found: "simulationFlow.errors.noConcerns",
@@ -53,5 +53,5 @@ export const isTryLater = (err: unknown) => err instanceof ApiError && !!err.cod
 export function alertFlowError(t: TFunction, err: unknown, area: string) {
   if (!(err instanceof ApiError) || err.status >= 500) console.warn(`Simulation flow (${area}) failed:`, err);
   const paused = err instanceof ApiError && err.code === "ai_paused";
-  Alert.alert(t(paused ? "simulationFlow.errors.pausedTitle" : "simulationFlow.errors.title"), flowErrorText(t, err), [{ text: t("simulation.ok") }]);
+  (paused ? alerts.warning : alerts.error)({ id: "simulation-flow", title: t(paused ? "simulationFlow.errors.pausedTitle" : "simulationFlow.errors.title"), message: flowErrorText(t, err) });
 }

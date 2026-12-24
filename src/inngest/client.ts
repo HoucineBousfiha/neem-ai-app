@@ -145,6 +145,11 @@ export const personalizedFaceRequested = eventType("personalized-face/requested"
   schema: staticSchema<{ userId: string; faceId: string; profileId: string; settle?: boolean }>(),
 });
 
+/** A shop added a product (seller listing): the AI proposes whether it can be simulated. */
+export const productProposalRequested = eventType("catalog/product.proposal.requested", {
+  schema: staticSchema<{ productId: string }>(),
+});
+
 export const simulationRequested = eventType("simulation/requested", {
   schema: staticSchema<{ userId: string; simulationId: string; run: string }>(),
 });

@@ -17,8 +17,10 @@ import { Stack, useNavigationContainerRef } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Dimensions } from "react-native";
+import { Dimensions, View } from "react-native";
 
+import { AlertHost } from "@/components/alerts/alert-host";
+import { CartFlightLayer } from "@/components/market/cart-flight-layer";
 import { AnimatedSplash } from "@/components/splash/animated-splash";
 import { CrashScreen, UpdateRequiredScreen } from "@/components/states/blocking-screens";
 import { AccountProvider, useAccount } from "@/lib/account";
@@ -27,6 +29,7 @@ import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
 import { useCartSync } from "@/lib/marketplace/cart";
+import { recordTouch } from "@/lib/marketplace/cart-flight";
 import { useFavoritesSync } from "@/lib/marketplace/favorites";
 import { readPreferences } from "@/lib/preferences";
 import { usePendingAccountAction } from "@/lib/require-account";
@@ -36,7 +39,7 @@ import { PurchasesProvider, usePlus } from "@/lib/purchases";
 import { authImages, prefetchImages, welcomeImages } from "@/lib/remote-images";
 import { useWidgetLinks } from "@/lib/widgets/intents";
 import { useWidgetSync } from "@/lib/widgets/sync";
-import { SCREEN_TRANSITIONS } from "@/theme/transitions";
+import { SCREEN_TRANSITIONS, STEP_FLOW } from "@/theme/transitions";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
 if (!publishableKey) throw new Error("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY is not set");
@@ -204,103 +207,113 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
       {ready && !updateRequired && (
         <>
           <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
-            {/* The first launch's welcome, until the visitor starts exploring (or signs in). */}
-            <Stack.Protected guard={!isSignedIn && !started}>
-              <Stack.Screen name="index" />
-            </Stack.Protected>
-            {/* The marketplace tabs: open to everyone, and kept mounted across sign-in and sign-out,
-                so a visitor's place (tab, scroll, cart) survives signing in. */}
-            <Stack.Protected guard={started || !!isSignedIn}>
-              <Stack.Screen name="(main)" options={{ animation: "fade" }} />
-              {/* A product page, from any card (open to guests too). */}
-              <Stack.Screen name="product/[slug]" />
-              <Stack.Screen name="shop/[slug]" />
-              <Stack.Screen name="cart" />
-              <Stack.Screen name="checkout" />
-              {/* Placed: nothing to swipe back to. */}
-              <Stack.Screen name="favorites" />
-              <Stack.Screen name="orders/index" />
-              <Stack.Screen name="orders/[ref]" />
-              <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
-              {/* Explore's filters: a native sheet, like the city picker. */}
-              <Stack.Screen
-                name="explore-filters"
-                options={{
-                  presentation: "formSheet",
-                  sheetAllowedDetents: [0.85, 1],
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: 28,
-                  sheetExpandsWhenScrolledToEdge: true,
-                }}
-              />
-              {/* Home's city chip: a native sheet (grabber, swipe down to close). */}
-              <Stack.Screen
-                name="city"
-                options={{
-                  presentation: "formSheet",
-                  sheetAllowedDetents: [0.75, 1],
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: 28,
-                  sheetExpandsWhenScrolledToEdge: true,
-                }}
-              />
-            </Stack.Protected>
-            {/* The free simulation's guided flow, opened from Simulate while the free credit lasts. It
-                goes one way (no swipe back); using the credit closes it, back to where it was opened. */}
-            <Stack.Protected guard={appOpen && freeSimulation}>
-              <Stack.Screen name="free-simulation" options={{ gestureEnabled: false }} />
-            </Stack.Protected>
-            {/* Declared after the main screens, so a guard change never lands on them first. */}
-            <Stack.Protected guard={appOpen}>
-              {/* From Profile and Simulate: saved simulations; from the Neem Plus button: the assistant. */}
-              <Stack.Screen name="history" />
-              <Stack.Screen name="assistant" />
-              {/* From Profile: the routine schedule (Home before the marketplace). */}
-              <Stack.Screen name="routine" />
-              {/* Pages pushed over the main screens from the side menu and the avatar. */}
-              <Stack.Screen name="face-model" />
-              {/* The Scan tab's camera: slides up full screen, the paywall can open on top of it. */}
-              <Stack.Screen name="scan-product" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
-              {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
-              <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
-              <Stack.Screen name="profile" />
-              {/* From the menu: the notification inbox (reminders, simulation results). */}
-              <Stack.Screen name="notifications" />
-              {/* From the assistant's "⋯" menu: saved conversations with the Neem Assistant. */}
-              <Stack.Screen name="assistant-saved" />
-              {/* From the profile: photo and name. From the menu or the profile: what Neem keeps and the user's choices. */}
-              <Stack.Screen name="edit-profile" />
-              {/* From Edit profile, for email accounts: change the password (or set a new one with an email code). */}
-              <Stack.Screen name="change-password" />
-              <Stack.Screen name="privacy-center" />
-              {/* From the menu: a problem report sent to Sentry as user feedback. */}
-              <Stack.Screen name="report-problem" />
-              {/* From the menu or History: the Skincare Report, a bottom sheet over the screen it opened from
-                  (the screen draws its own backdrop and slide, like the app's other sheets). */}
-              <Stack.Screen
-                name="skincare-report"
-                options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } }}
-              />
-              {/* Simulations after the free one (from the Scan tab), and saved ones reopened from History. */}
-              <Stack.Screen name="simulate" />
-              {/* Set up a routine later, or edit one, from My Schedule. */}
-              <Stack.Screen name="routine-setup" />
-              {/* From Profile and Home's footer: open a shop, then follow and edit it (PLAN.md 7.2). */}
-              <Stack.Screen name="my-shop/index" />
-              <Stack.Screen name="my-shop/edit" />
-            </Stack.Protected>
-            {/* Sign-in, opened from the welcome, the Profile tab or an action that needs an account. Once
-                signed in these close, back to where the visitor was. */}
-            <Stack.Protected guard={!isSignedIn}>
-              <Stack.Screen name="sign-in" />
-              <Stack.Screen name="sign-in-email" />
-              <Stack.Screen name="sign-up-email" />
-              <Stack.Screen name="forgot-password" />
-            </Stack.Protected>
-            {/* The animated "How Neem works" tour: from Welcome and the Profile tab. */}
-            <Stack.Screen name="demo" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
-          </Stack>
+          {/* Where each touch begins: an added product flies to the cart from there. */}
+          <View style={{ flex: 1 }} onTouchStart={(e) => recordTouch({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}>
+            <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
+              {/* The first launch's welcome, until the visitor starts exploring (or signs in). */}
+              <Stack.Protected guard={!isSignedIn && !started}>
+                <Stack.Screen name="index" />
+              </Stack.Protected>
+              {/* The marketplace tabs: open to everyone, and kept mounted across sign-in and sign-out,
+                  so a visitor's place (tab, scroll, cart) survives signing in. */}
+              <Stack.Protected guard={started || !!isSignedIn}>
+                <Stack.Screen name="(main)" options={{ animation: "fade" }} />
+                {/* A product page, from any card (open to guests too). */}
+                <Stack.Screen name="product/[slug]" />
+                <Stack.Screen name="shop/[slug]" />
+                <Stack.Screen name="cart" />
+                <Stack.Screen name="checkout" />
+                {/* Placed: nothing to swipe back to. */}
+                <Stack.Screen name="favorites" />
+                <Stack.Screen name="orders/index" />
+                <Stack.Screen name="orders/[ref]" />
+                <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
+                {/* Explore's filters: a native sheet, like the city picker. */}
+                <Stack.Screen
+                  name="explore-filters"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: [0.85, 1],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    sheetExpandsWhenScrolledToEdge: true,
+                  }}
+                />
+                {/* Home's city chip: a native sheet (grabber, swipe down to close). */}
+                <Stack.Screen
+                  name="city"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: [0.75, 1],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    sheetExpandsWhenScrolledToEdge: true,
+                  }}
+                />
+              </Stack.Protected>
+              {/* The free simulation's guided flow, opened from Simulate while the free credit lasts. It
+                  goes one way (no swipe back); using the credit closes it, back to where it was opened. */}
+              <Stack.Protected guard={appOpen && freeSimulation}>
+                <Stack.Screen name="free-simulation" options={{ gestureEnabled: false }} />
+              </Stack.Protected>
+              {/* Declared after the main screens, so a guard change never lands on them first. */}
+              <Stack.Protected guard={appOpen}>
+                {/* From Profile and Simulate: saved simulations; from the Neem Plus button: the assistant. */}
+                <Stack.Screen name="history" />
+                <Stack.Screen name="assistant" />
+                {/* From Profile: the routine schedule (Home before the marketplace). */}
+                <Stack.Screen name="routine" />
+                {/* Pages pushed over the main screens from the side menu and the avatar. */}
+                <Stack.Screen name="face-model" />
+                {/* The Scan tab's camera: slides up full screen, the paywall can open on top of it. */}
+                <Stack.Screen name="scan-product" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+                {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
+                <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+                <Stack.Screen name="profile" />
+                {/* From the menu: the notification inbox (reminders, simulation results). */}
+                <Stack.Screen name="notifications" />
+                {/* From the assistant's "⋯" menu: saved conversations with the Neem Assistant. */}
+                <Stack.Screen name="assistant-saved" />
+                {/* From the profile: photo and name. From the menu or the profile: what Neem keeps and the user's choices. */}
+                <Stack.Screen name="edit-profile" />
+                {/* From Edit profile, for email accounts: change the password (or set a new one with an email code). */}
+                <Stack.Screen name="change-password" />
+                <Stack.Screen name="privacy-center" />
+                {/* From the menu: a problem report sent to Sentry as user feedback. */}
+                <Stack.Screen name="report-problem" />
+                {/* From the menu or History: the Skincare Report, a bottom sheet over the screen it opened from
+                    (the screen draws its own backdrop and slide, like the app's other sheets). */}
+                <Stack.Screen
+                  name="skincare-report"
+                  options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } }}
+                />
+                {/* Simulations after the free one (from the Scan tab), and saved ones reopened from History. */}
+                <Stack.Screen name="simulate" />
+                {/* Set up a routine later, or edit one, from My Schedule. */}
+                <Stack.Screen name="routine-setup" />
+                {/* From Profile and Home's footer: open a shop, then follow and edit it (PLAN.md 7.2). */}
+                <Stack.Screen name="my-shop/index" />
+                <Stack.Screen name="my-shop/edit" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/products/index" />
+                <Stack.Screen name="my-shop/products/add" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/products/new" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/products/[slug]" options={STEP_FLOW} />
+              </Stack.Protected>
+              {/* Sign-in, opened from the welcome, the Profile tab or an action that needs an account. Once
+                  signed in these close, back to where the visitor was. */}
+              <Stack.Protected guard={!isSignedIn}>
+                <Stack.Screen name="sign-in" />
+                <Stack.Screen name="sign-in-email" />
+                <Stack.Screen name="sign-up-email" />
+                <Stack.Screen name="forgot-password" />
+              </Stack.Protected>
+              {/* The animated "How Neem works" tour: from Welcome and the Profile tab. */}
+              <Stack.Screen name="demo" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+            </Stack>
+          </View>
+          <CartFlightLayer />
+          {/* In-app alerts (src/lib/alerts.ts), over every screen. */}
+          <AlertHost />
         </>
       )}
     </AnimatedSplash>

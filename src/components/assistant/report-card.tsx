@@ -1,10 +1,11 @@
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { ReportRunCard } from "@/components/report/report-run";
 import { PrimaryButton } from "@/components/welcome/primary-button";
+import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
 import type { AssistantReportCard } from "@/lib/assistant";
 import { DEFAULT_PERIOD } from "@/lib/report/select";
@@ -28,7 +29,7 @@ export function ReportCard({ report }: { report: AssistantReportCard }) {
   const create = () =>
     void generate(async () => {
       const content = await loadReport(api, report.kind, days);
-      if (!content) Alert.alert(t("skincareReport.nothingTitle"), t("skincareReport.nothingBody"));
+      if (!content) alerts.info({ title: t("skincareReport.nothingTitle"), message: t("skincareReport.nothingBody") });
       return content;
     });
 

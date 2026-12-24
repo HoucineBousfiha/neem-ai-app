@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 
 import { RoutineSetupScreen, RoutineSetupSkeleton } from "@/components/routine/routine-setup-screen";
 import { FIRST_WEEKDAY, routineProduct } from "@/components/routine/routine-text";
 import { ErrorScreen } from "@/components/states/error-state";
 import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf, WEEKDAYS } from "@/lib/routine-schedule";
+import { alerts } from "@/lib/alerts";
 import { routineForProduct, RoutineSaveTimeout, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
 import { useApi } from "@/lib/api";
 import { askForReviewSoon } from "@/lib/review-prompt";
@@ -102,7 +102,7 @@ export default function RoutineSetup() {
       console.warn("Pausing the routine failed:", err);
       // A slow save may still land: say so, and reload so the screen shows what is really saved.
       const slow = err instanceof RoutineSaveTimeout;
-      Alert.alert(t("schedule.taskFailedTitle"), t(slow ? "routineSetup.saveSlow" : "routineSetup.saveFailed"));
+      (slow ? alerts.warning : alerts.error)({ title: t("schedule.taskFailedTitle"), message: t(slow ? "routineSetup.saveSlow" : "routineSetup.saveFailed") });
       if (slow) void reload();
       setPausing(false);
     }

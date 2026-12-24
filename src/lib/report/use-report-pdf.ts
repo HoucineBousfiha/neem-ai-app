@@ -1,13 +1,13 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 
 import { ApiError, type useApi } from "@/lib/api";
 
 import { deleteReport, type GeneratedReport, generateReportPdf, previewReport, type Progress, shareReport } from "./generate";
 import { type PeriodDays, type ReportContent, type ReportKind, selectReport } from "./select";
 import type { ReportData } from "./types";
+import { alerts } from "@/lib/alerts";
 
 export type ReportRun =
   | { status: "idle" }
@@ -50,7 +50,7 @@ export function useReportPdf() {
         console.warn("Sharing the report failed:", err);
         return true;
       });
-      if (!shared) Alert.alert(t("skincareReport.shareUnavailable"));
+      if (!shared) alerts.warning(t("skincareReport.shareUnavailable"));
     },
     [t],
   );
@@ -89,7 +89,7 @@ export function useReportPdf() {
         }
         // With the stack: the failing step is otherwise hard to tell from the message alone.
         console.warn("Generating the report failed:", err, err instanceof Error ? err.stack : "");
-        Alert.alert(t("skincareReport.failed"));
+        alerts.error(t("skincareReport.failed"));
       } finally {
         busy.current = false;
       }

@@ -6,6 +6,7 @@ import { ActionSheetIOS, Alert, Platform, Pressable } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { alerts } from "@/lib/alerts";
 import { savePhoto, usePendingProfile } from "@/lib/profile-edits";
 import { useThemeColors } from "@/theme/colors";
 import { usePressScale } from "@/theme/motion";
@@ -38,15 +39,15 @@ export function AvatarEditor({ size }: { size: number }) {
       });
       const asset = result.canceled ? null : result.assets[0];
       if (!asset?.base64) return;
-      if (!(await savePhoto(user, { uri: asset.uri, base64: asset.base64 }))) Alert.alert(t("editProfile.photoFailed"));
+      if (!(await savePhoto(user, { uri: asset.uri, base64: asset.base64 }))) alerts.error({ id: "avatar", title: t("editProfile.photoFailed") });
     } catch (err) {
       console.warn("Choosing a profile photo failed:", err);
-      Alert.alert(t("editProfile.photoFailed"));
+      alerts.error({ id: "avatar", title: t("editProfile.photoFailed") });
     }
   };
 
   const remove = async () => {
-    if (user && !(await savePhoto(user, null))) Alert.alert(t("editProfile.photoFailed"));
+    if (user && !(await savePhoto(user, null))) alerts.error({ id: "avatar", title: t("editProfile.photoFailed") });
   };
 
   const open = () => {

@@ -7,6 +7,7 @@ import { Alert, Platform } from "react-native";
 import { useApi } from "@/lib/api";
 import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
 import { usePurchases } from "@/lib/purchases";
+import { alerts } from "@/lib/alerts";
 
 /**
  * "Delete account", shared by the profile and the privacy center: confirms, asks the server to
@@ -36,7 +37,7 @@ export function useDeleteAccount() {
       await signOut();
     } catch (err) {
       console.error("Account deletion failed:", err);
-      Alert.alert(t("profile.deleteFailed"));
+      alerts.error(t("profile.deleteFailed"));
       setDeleting(false);
     }
   };

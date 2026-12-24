@@ -18,3 +18,13 @@ export const SCREEN_TRANSITIONS = {
   gestureEnabled: false,
   fullScreenGestureEnabled: false,
 } as const;
+
+/**
+ * A step-by-step flow (Open your shop, Add a product): over the whole screen, no tab bar, rising from
+ * the bottom like a task of its own, and no swipe to dismiss, so a half-filled form isn't lost.
+ */
+export const STEP_FLOW = {
+  presentation: "fullScreenModal",
+  animation: "slide_from_bottom",
+  gestureEnabled: false,
+} as const;

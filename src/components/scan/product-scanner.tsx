@@ -7,7 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, I18nManager, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { I18nManager, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScanFrame } from "@/components/free-simulation/scan-frame";
@@ -16,6 +16,7 @@ import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
+import { alerts } from "@/lib/alerts";
 import { remoteImages } from "@/lib/remote-images";
 import { useThemeColors } from "@/theme/colors";
 
@@ -87,7 +88,7 @@ export function ProductScanner({
       setProductPhoto({ uri: picture.uri, width: picture.width, height: picture.height, source: "camera" });
     } catch (error) {
       Sentry.captureException(error);
-      Alert.alert(t("scanProduct.captureFailed"));
+      alerts.error(t("scanProduct.captureFailed"));
     } finally {
       setCapturing(false);
     }
@@ -102,7 +103,7 @@ export function ProductScanner({
       setProductPhoto({ uri: asset.uri, width: asset.width, height: asset.height, source: "library" });
     } catch (error) {
       Sentry.captureException(error);
-      Alert.alert(t("scanProduct.galleryFailed"));
+      alerts.error(t("scanProduct.galleryFailed"));
     }
   }
 

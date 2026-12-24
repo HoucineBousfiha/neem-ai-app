@@ -3,7 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { useMemo, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -17,6 +17,7 @@ import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PageFrame } from "@/components/page/page-frame";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { ErrorState } from "@/components/states/error-state";
+import { alerts } from "@/lib/alerts";
 import { useAccount } from "@/lib/account";
 import { clearTaskReminders } from "@/lib/notifications/reminders";
 import {
@@ -133,7 +134,7 @@ export default function MyRoutine() {
       if (sent && saved !== null) patchCompletion(sent.routineId, sent.date, sent.slot, saved);
       wanted.current.delete(key);
       setIntent(key, null);
-      Alert.alert(t("schedule.taskFailedTitle"), t("schedule.taskFailed"), [{ text: t("schedule.ok") }]);
+      alerts.error({ id: "routine-task", title: t("schedule.taskFailedTitle"), message: t("schedule.taskFailed") });
     } finally {
       saving.current.delete(key);
     }

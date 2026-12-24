@@ -3,7 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { NeemMark } from "@/components/brand/neem-mark";
 import { DemoButton } from "@/components/demo/demo-button";
@@ -15,6 +15,7 @@ import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { SimulationAllowanceMeter } from "@/components/profile/simulation-allowance-meter";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { currentLanguage } from "@/i18n";
+import { alerts } from "@/lib/alerts";
 import { showBillingFailure } from "@/lib/billing-alerts";
 import { usePendingProfile } from "@/lib/profile-edits";
 import { usePlus, usePurchases } from "@/lib/purchases";
@@ -50,8 +51,8 @@ export default function Profile() {
     if (restoring) return;
     setRestoring(true);
     try {
-      if (await restore()) Alert.alert(t("paywall.restoredTitle"), t("paywall.restoredBody"));
-      else Alert.alert(t("paywall.nothingToRestoreTitle"), t("paywall.nothingToRestoreBody"));
+      if (await restore()) alerts.success({ title: t("paywall.restoredTitle"), message: t("paywall.restoredBody") });
+      else alerts.info({ title: t("paywall.nothingToRestoreTitle"), message: t("paywall.nothingToRestoreBody") });
     } catch (err) {
       showBillingFailure(t, "restore", err);
     } finally {
@@ -60,7 +61,7 @@ export default function Profile() {
   };
 
   const manageSubscription = async () => {
-    if (!(await manage())) Alert.alert(t("profile.manageUnavailableTitle"), t("profile.manageUnavailableBody"));
+    if (!(await manage())) alerts.warning({ title: t("profile.manageUnavailableTitle"), message: t("profile.manageUnavailableBody") });
   };
 
   // "Renews on 12 March 2027" / "Ends on …" from the store; Arabic keeps Latin digits.
