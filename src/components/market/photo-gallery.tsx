@@ -93,7 +93,7 @@ function Counter({ page, count }: { page: number; count: number }) {
   );
 }
 
-/** The photos over the whole screen: swipe between them, pinch or double tap to zoom. */
+/** The photos over the whole screen: swipe between them, pinch or double tap to zoom in on that spot. */
 function PhotoViewer({ images, start, onClose }: { images: ProductDetail["images"]; start: number; onClose: (page: number) => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -169,51 +169,67 @@ function ZoomablePhoto({
   const y = useSharedValue(0);
   const fromX = useSharedValue(0);
   const fromY = useSharedValue(0);
+  const pinchX = useSharedValue(0);
+  const pinchY = useSharedValue(0);
 
   const report = (on: boolean) => {
     setZoomed(on);
     onZoom(on);
   };
-  /** Keeps the photo's edges from coming inside the screen. */
-  const clamp = (value: number, size: number, at: number) => {
+  /** Keeps the photo's edges from coming inside its frame. */
+  const clamp = (value: number, at: number) => {
     "worklet";
-    const room = (size * (at - 1)) / 2;
+    const room = Math.max(0, (width * (at - 1)) / 2);
     return Math.min(room, Math.max(-room, value));
   };
-  const zoomTo = (to: number) => {
+  /** Settles at `to`; the point at `atX`, `atY` (from the middle of the screen) stays where it is. */
+  const zoomTo = (to: number, atX: number, atY: number) => {
     "worklet";
+    const grow = to / scale.get();
     scale.set(withTiming(to, { duration: 200 }));
-    x.set(withTiming(clamp(x.get(), width, to), { duration: 200 }));
-    y.set(withTiming(clamp(y.get(), width, to), { duration: 200 }));
+    x.set(withTiming(clamp(atX - (atX - x.get()) * grow, to), { duration: 200 }));
+    y.set(withTiming(clamp(atY - (atY - y.get()) * grow, to), { duration: 200 }));
     scheduleOnRN(report, to > 1);
   };
 
   const pinch = Gesture.Pinch()
     .enabled(active)
-    .onStart(() => {
+    .onStart((event) => {
       from.set(scale.get());
+      fromX.set(x.get());
+      fromY.set(y.get());
+      pinchX.set(event.focalX - width / 2);
+      pinchY.set(event.focalY - height / 2);
     })
     .onUpdate((event) => {
-      scale.set(Math.min(MAX_ZOOM, Math.max(0.8, from.get() * event.scale)));
+      const to = Math.min(MAX_ZOOM, Math.max(0.8, from.get() * event.scale));
+      const grow = to / from.get();
+      // Around the spot where the pinch began, not where the fingers are now: as one finger lifts,
+      // iOS reports the middle at the other finger, and the photo would jump.
+      scale.set(to);
+      x.set(clamp(pinchX.get() - (pinchX.get() - fromX.get()) * grow, to));
+      y.set(clamp(pinchY.get() - (pinchY.get() - fromY.get()) * grow, to));
     })
     .onEnd(() => {
-      zoomTo(scale.get() < 1.1 ? 1 : scale.get());
+      zoomTo(scale.get() < 1.1 ? 1 : scale.get(), 0, 0);
     });
   const pan = Gesture.Pan()
     .enabled(zoomed)
+    // Two fingers are a pinch, which places the photo itself.
+    .maxPointers(1)
     .onStart(() => {
       fromX.set(x.get());
       fromY.set(y.get());
     })
     .onUpdate((event) => {
-      x.set(clamp(fromX.get() + event.translationX, width, scale.get()));
-      y.set(clamp(fromY.get() + event.translationY, width, scale.get()));
+      x.set(clamp(fromX.get() + event.translationX, scale.get()));
+      y.set(clamp(fromY.get() + event.translationY, scale.get()));
     });
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .maxDelay(350)
-    .onEnd(() => {
-      zoomTo(scale.get() > 1 ? 1 : DOUBLE_TAP_ZOOM);
+    .onEnd((event) => {
+      zoomTo(scale.get() > 1 ? 1 : DOUBLE_TAP_ZOOM, event.x - width / 2, event.y - height / 2);
     });
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: scale.get() }] }));
