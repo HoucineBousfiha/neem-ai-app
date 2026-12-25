@@ -44,10 +44,10 @@ export default function ExploreFilters() {
   const total = state.status === "ready" ? state.data.total : null;
   const { filters } = explore;
 
-  // The facets list what the results hold; a chosen value is kept even when it holds none now.
-  const withChosen = <T,>(list: T[], chosen: string[], key: (item: T) => string, make: (value: string) => T) => [
+  // Only choices that leave something; a chosen value is kept even when it holds none now.
+  const withChosen = <T extends { count: number }>(list: T[], chosen: string[], key: (item: T) => string, make: (value: string) => T) => [
     ...chosen.filter((value) => !list.some((item) => key(item) === value)).map(make),
-    ...list,
+    ...list.filter((item) => item.count > 0 || chosen.includes(key(item))),
   ];
   const categories = withChosen(facets?.categories ?? [], filters.category ? [filters.category] : [], (item) => item.id, (id) => ({ id, count: 0 }));
   const brands = withChosen(facets?.brands ?? [], filters.brands, (item) => item.slug, (slug) => ({ slug, name: labels.brand(slug), count: 0 }));

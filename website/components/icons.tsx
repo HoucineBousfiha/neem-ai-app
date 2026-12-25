@@ -27,6 +27,12 @@ export const UserIcon = (p: IconProps) => (
     <path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6" />
   </Icon>
 );
+/** The flame beside every "Deals", as in the app: the one warm colour, and a small flicker now and then. */
+export const DealFlame = ({ size = 16, onBrand = false }: { size?: number; onBrand?: boolean }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={`deal-flame shrink-0 ${onBrand ? "text-[var(--neem-flame-on-brand)]" : "text-[var(--neem-flame)]"}`}>
+    <path d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69Zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32Z" />
+  </svg>
+);
 export const SparklesIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
@@ -106,6 +112,19 @@ export const ArrowRightIcon = (p: IconProps) => (
 export const ChevronDownIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
+export const HomeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 11.2 12 4.5l8 6.7V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z" />
+  </Icon>
+);
+export const GridIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="4" y="4" width="6.8" height="6.8" rx="1.6" />
+    <rect x="13.2" y="4" width="6.8" height="6.8" rx="1.6" />
+    <rect x="4" y="13.2" width="6.8" height="6.8" rx="1.6" />
+    <rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.6" />
   </Icon>
 );
 export const MenuIcon = (p: IconProps) => (
@@ -212,3 +231,101 @@ export const MapPinIcon = (p: IconProps) => (
     <circle cx="12" cy="9.5" r="2.5" />
   </Icon>
 );
+
+// The marketplace's.
+export const CartIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 4h2.2l2 11h10.3l1.9-8H6" />
+    <circle cx="9" cy="19" r="1.4" />
+    <circle cx="16.5" cy="19" r="1.4" />
+  </Icon>
+);
+export const BoxIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m12 3 8 4.3v9.4L12 21l-8-4.3V7.3z" />
+    <path d="m4 7.3 8 4.4 8-4.4M12 11.7V21" />
+  </Icon>
+);
+export const TruckIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z" />
+    <circle cx="7.5" cy="17.5" r="1.8" fill="var(--surface)" />
+    <circle cx="17" cy="17.5" r="1.8" fill="var(--surface)" />
+  </Icon>
+);
+export const CashIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="6" width="18" height="12" rx="2" />
+    <circle cx="12" cy="12" r="2.6" />
+    <path d="M6.5 9.5v0M17.5 14.5v0" />
+  </Icon>
+);
+export const PhoneIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 3h3l1.6 4.2-2 1.5a11 11 0 0 0 5.7 5.7l1.5-2L20 14v3.5A2.5 2.5 0 0 1 17.3 20C10.200 19.400 4.600 13.800 4 6.700A2.500 2.500 0 0 1 6 3z" />
+  </Icon>
+);
+export const ReturnIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 7 4.500 11.500 9 16" />
+    <path d="M5 11.500h9.500a4.500 4.500 0 0 1 0 9H12" />
+  </Icon>
+);
+export const PlusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+export const MinusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14" />
+  </Icon>
+);
+export const FilterIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </Icon>
+);
+export const StoreIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 9.500 5.500 4h13L20 9.500a2.700 2.700 0 0 1-5.300 0 2.700 2.700 0 0 1-5.400 0 2.700 2.700 0 0 1-5.300 0z" />
+    <path d="M5.500 12.500V20h13v-7.500M10 20v-4.500h4V20" />
+  </Icon>
+);
+/** Filled: ratings. */
+export const StarIcon = ({ size = 14, ...props }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+    <path d="m12 2.800 2.800 5.900 6.400.9-4.700 4.500 1.200 6.400L12 17.400l-5.700 3.100 1.200-6.400L2.800 9.600l6.400-.9z" />
+  </svg>
+);
+/** Filled: a verified shop. */
+export const VerifiedIcon = ({ size = 16, ...props }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...props}>
+    <path
+      fill="currentColor"
+      d="m12 1.800 2.700 2 3.300-.1 1 3.200 2.700 2-1.100 3.100 1.100 3.100-2.700 2-1 3.200-3.300-.1-2.700 2-2.700-2-3.300.1-1-3.200-2.700-2L3.400 12 2.300 8.900l2.700-2 1-3.200 3.300.1z"
+    />
+    <path fill="none" stroke="var(--surface)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" d="m8.300 12 2.600 2.600 4.800-5" />
+  </svg>
+);
+
+const CATEGORY_PATHS: Record<string, React.ReactNode> = {
+  cleanser: <path d="M12 3s6 6.300 6 11a6 6 0 0 1-12 0c0-4.700 6-11 6-11z" />,
+  serum: <path d="M10 3h4v4h-4zM8.500 7h7M9 7v3l-1.500 2.500V20h9v-7.500L15 10V7M7.500 15.500h9" />,
+  moisturiser: <path d="M5 7h14v3H5zM4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM9 15h6" />,
+  sunscreen: <path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.500v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400" />,
+  toner: <path d="M9 3h6v4H9zM8 7h8l1 4v9H7v-9zM7 14h10" />,
+  exfoliant: <path d="M11 4l1.600 4.400L17 10l-4.400 1.600L11 16l-1.600-4.400L5 10l4.400-1.600zM18 14.500l.9 2.100 2.100.9-2.100.9-.9 2.100-.9-2.100-2.100-.9 2.100-.9z" />,
+  mask: <path d="M5 5c4.500-1.500 9.500-1.500 14 0v7c0 4.500-3.500 8-7 8s-7-3.500-7-8zM8 10h2.500M13.500 10H16M9.500 15c1.600 1 3.400 1 5 0" />,
+  eye: <path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9.200a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600z" />,
+  treatment: <path d="M9 3h6M10 3v6L4.800 18a2 2 0 0 0 1.700 3h11a2 2 0 0 0 1.700-3L14 9V3M7.500 14h9" />,
+  lip: <path d="M3 12c3-4 5.500-5 7-5 1 0 1.500.6 2 .6s1-.6 2-.6c1.500 0 4 1 7 5-2.500 3.500-5.500 5.500-9 5.500S5.500 15.500 3 12zM3 12c4 .8 6.500-.4 9-.4s5 1.200 9 .4" />,
+  body: <path d="M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 9.500c4.500 1.300 9.500 1.300 14 0M9.500 10.500V15L8 21M14.500 10.500V15l1.500 6M9.500 15h5" />,
+  tool: <path d="M14 4l6 6-3 3-6-6zM12.500 8.500 4 17a2.100 2.100 0 0 0 3 3l8.500-8.500" />,
+};
+const LEAF_PATH = <path d="M5 19C4 10 9 4.500 20 4c0 11-5.500 16-13.500 14.500M5 21c1-4.500 4-8 8.500-10.500" />;
+
+/** A category's icon by the name it carries, a leaf for one not known here. */
+export const CategoryIcon = ({ name, ...p }: Omit<IconProps, "name"> & { name: string | null }) => <Icon {...p}>{(name ? CATEGORY_PATHS[name] : null) ?? LEAF_PATH}</Icon>;

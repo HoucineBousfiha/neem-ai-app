@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/fr.ts (market) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/fr.ts (market, skinConcerns) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "Demander à Neem",
@@ -1008,6 +1008,20 @@ const market = {
     "routineHint": "Votre programme de soins au quotidien",
     "demo": "Comment marche Neem"
   }
+};
+
+export const skinConcerns = {
+  "acne": "Acné",
+  "blackheads": "Points noirs",
+  "excess_oil": "Excès de sébum",
+  "dark_spots": "Taches",
+  "uneven_tone": "Teint irrégulier",
+  "redness": "Rougeurs",
+  "dryness": "Sécheresse",
+  "uneven_texture": "Texture irrégulière",
+  "large_pores": "Pores dilatés",
+  "flaking": "Desquamation",
+  "dullness": "Teint terne"
 };
 
 export default market;

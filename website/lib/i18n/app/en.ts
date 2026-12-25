@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/en.ts (market) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/en.ts (market, skinConcerns) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "Ask Neem",
@@ -1008,6 +1008,20 @@ const market = {
     "routineHint": "Your daily skincare schedule",
     "demo": "How Neem works"
   }
+};
+
+export const skinConcerns = {
+  "acne": "Acne",
+  "blackheads": "Blackheads",
+  "excess_oil": "Excess oil",
+  "dark_spots": "Dark spots",
+  "uneven_tone": "Uneven tone",
+  "redness": "Redness",
+  "dryness": "Dryness",
+  "uneven_texture": "Uneven texture",
+  "large_pores": "Large pores",
+  "flaking": "Flaking",
+  "dullness": "Dull skin"
 };
 
 export default market;

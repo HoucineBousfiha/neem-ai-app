@@ -9,9 +9,9 @@ export const fr: Dict = {
       "Voyez comment un soin pourrait agir sur votre peau avant de commencer. Neem simule votre parcours de peau du jour 0 au jour 90 sur un visage IA réaliste, sans selfie.",
     ogDescription: "Voyez comment un soin pourrait agir sur votre peau, avant de commencer.",
   },
-  brand: { tagline: "Simulateur de soins par IA", home: "Accueil Neem" },
+  brand: { tagline: "Marketplace de soins", home: "Accueil Neem" },
   nav: {
-    items: {
+    items: {shop: "Boutique", 
       "how-it-works": "Fonctionnement",
       features: "Fonctionnalités",
       routine: "Routine",

@@ -198,6 +198,34 @@ export async function brandSummaries(limit: number): Promise<BrandSummary[]> {
   return rows.map((row) => ({ slug: row.slug, name: row.name, logoPath: row.logo_path }));
 }
 
+export type HomeSections = {
+  popular: ListingCard[];
+  deals: ListingCard[];
+  newest: ListingCard[];
+  shops: ShopSummary[];
+  brands: BrandSummary[];
+};
+
+/**
+ * Home's sections for a city: popular products (sold by the most shops until orders can rank them),
+ * deals, new arrivals, shops and brands.
+ */
+export async function homeSections(cityId: string | null): Promise<HomeSections> {
+  const [popular, deals, newest, shops, brands] = await Promise.all([
+    listingCards({ cityId, order: sql`counts.shop_count desc, p.created_at desc`, limit: 10 }),
+    listingCards({
+      cityId,
+      where: sql`best.compare_at_price > best.price`,
+      order: sql`(best.compare_at_price - best.price)::float / best.compare_at_price desc`,
+      limit: 10,
+    }),
+    listingCards({ cityId, order: sql`p.created_at desc`, limit: 8 }),
+    shopSummaries(cityId, 8),
+    brandSummaries(12),
+  ]);
+  return { popular, deals, newest, shops, brands };
+}
+
 export type ProductOffer = {
   shop: {
     slug: string;

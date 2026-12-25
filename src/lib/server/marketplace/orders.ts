@@ -8,65 +8,10 @@ import { db } from "@/db";
 import { hashOrderToken } from "@/lib/server/public-access";
 
 import { type OrderKey, whereOf } from "./order-key";
-import { buyerReturn, type ReturnInfo } from "./returns";
-import { buyerCanCancel, canReview, checkMove, type LocalizedText, type OrderStatus } from "@/shared/marketplace";
+import { buyerReturn } from "./returns";
+import { buyerCanCancel, canReview, checkMove, type LocalizedText, type OrderDetail, type OrderItem, type OrderStatus, type OrderSummary } from "@/shared/marketplace";
 
-export type OrderSummary = {
-  /** How the app opens it again: the order number for a member, the token for a guest. */
-  ref: string;
-  number: string;
-  status: OrderStatus;
-  placedAt: string;
-  total: number;
-  itemCount: number;
-  shop: { slug: string; name: string; logoPath: string | null };
-  /** The first item's photo, or its category icon when it has none. */
-  imagePath: string | null;
-  icon: string | null;
-};
-
-export type OrderItem = {
-  id: string;
-  /** False when the product left the catalog (nothing to review). */
-  reviewable: boolean;
-  /** The buyer's review of this product, once written. */
-  review: { rating: number; text: string | null } | null;
-  name: string;
-  brand: string;
-  variant: string;
-  imagePath: string | null;
-  icon: string | null;
-  productSlug: string | null;
-  unitPrice: number;
-  quantity: number;
-};
-
-export type OrderDetail = OrderSummary & {
-  subtotal: number;
-  deliveryFee: number;
-  contactName: string;
-  phone: string;
-  city: LocalizedText;
-  address: string;
-  cancelReason: string | null;
-  shop: OrderSummary["shop"] & { phone: string | null; whatsapp: string | null };
-  items: OrderItem[];
-  /** When each step happened (null: not yet). */
-  times: { placed: string; confirmed: string | null; shipped: string | null; delivered: string | null; closed: string | null };
-  canCancel: boolean;
-  /** Delivered and still within the review window. */
-  canReview: boolean;
-  /** The buyer's rating of the shop for this order, once reviewed. */
-  shopRating: number | null;
-  /** The order's return, once asked for (one per order). */
-  return: ReturnInfo | null;
-  /** Delivered, within the 7-day window, and no return asked for yet. */
-  canReturn: boolean;
-  /** When the return window closes (delivered orders). */
-  returnUntil: string | null;
-  /** The return can be taken to Neem (refused, or unanswered for 3 days). */
-  canDispute: boolean;
-};
+export type { OrderDetail, OrderItem, OrderSummary } from "@/shared/marketplace";
 
 type SummaryRow = {
   id: string;

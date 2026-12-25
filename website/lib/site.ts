@@ -36,6 +36,7 @@ export const legal = {
 
 // Labels per language: nav.items in lib/i18n/dict.
 export const nav = [
+  { href: "/market", id: "shop" },
   { href: "/#how-it-works", id: "how-it-works" },
   { href: "/#features", id: "features" },
   { href: "/#routine", id: "routine" },

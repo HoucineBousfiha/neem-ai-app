@@ -26,11 +26,14 @@
       "@/*": [
         "./*"
       ],
-      "@neem/db/*": [
-        "./neem/db/*"
+      "@neem/db": [
+        "./lib/data/neem-db.ts"
       ],
       "@neem/marketplace": [
         "./neem/shared/marketplace/index.ts"
+      ],
+      "@neem/*": [
+        "./neem/*"
       ]
     },
     "allowImportingTsExtensions": true

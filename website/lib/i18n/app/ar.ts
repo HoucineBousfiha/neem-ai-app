@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/ar.ts (market) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/ar.ts (market, skinConcerns) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "اسأل نيم",
@@ -1008,6 +1008,20 @@ const market = {
     "routineHint": "جدول العناية اليومي ببشرتك",
     "demo": "كيف يعمل نيم"
   }
+};
+
+export const skinConcerns = {
+  "acne": "حبّ الشباب",
+  "blackheads": "الرؤوس السوداء",
+  "excess_oil": "الدهون الزائدة",
+  "dark_spots": "البقع الداكنة",
+  "uneven_tone": "لون غير موحّد",
+  "redness": "الاحمرار",
+  "dryness": "الجفاف",
+  "uneven_texture": "ملمس غير متجانس",
+  "large_pores": "المسام الواسعة",
+  "flaking": "تقشّر",
+  "dullness": "بشرة باهتة"
 };
 
 export default market;

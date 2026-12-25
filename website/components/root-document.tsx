@@ -12,7 +12,7 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
   const fonts = `${playfair.variable} ${inter.variable}${locale === "ar" ? ` ${arabic.variable}` : ""}`;
   return (
     // The theme script sets the `dark` class before React hydrates.
-    <html lang={locale} dir={dirOf(locale)} className={fonts} suppressHydrationWarning>
+    <html data-scroll-behavior="smooth" lang={locale} dir={dirOf(locale)} className={fonts} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript + introScript }} />
         {/* Without JavaScript, nothing waits for an animation: show everything as is. */}

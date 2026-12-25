@@ -31,6 +31,16 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - The app is **guest-first**: first launch is the language picker, then Home with no sign-in. Actions that need an account (Simulate, Favorites, Neem Plus, Open your shop) go through `useRequireAccount()` (`src/lib/require-account.ts`), which opens sign-in and runs the action once the account is ready.
 - **Create flows are step flows**: opening a shop, adding a product and similar multi-field forms go one step at a time over the whole screen (no tab bar), with `StepFlow` (`src/components/flow/step-flow.tsx`: progress bar, steps sliding in from the side, mirrored in RTL, action pinned at the bottom) and the `STEP_FLOW` stack options (full-screen modal rising from the bottom). Each step checks its own fields before Continue.
 
+### The web marketplace (`website/components/market/`)
+
+- Same rules as the app (flat cards, text-only main buttons, three languages, Light and Dark, no spinners), laid out for a browser: `PAGE` width, `GRID` columns, and one sticky header.
+- Anything sticky sits under the header with the CSS variable `--bar` and above the phone's bottom bar with `--tabs` (`website/app/globals.css`), never with a fixed number.
+- Explore's filters are a column beside the results (a sheet on phones), the same `ExploreFilters` in both. Each choice's count follows the other filters (`facets` in `search-read.ts`), its place never moves, and one that would leave nothing is off. The column scrolls with the page (`useFollowScroll`), never on its own.
+- "Deals" always carries the flame (`DealFlame`), as in the app.
+- Page titles use `TITLE` (`parts.tsx`). An order's progress is `OrderSteps`. A page that would end with nothing (empty cart, no orders, not found) ends with `MoreProducts`. The market has its own short footer, `MarketFooter`; the landing pages keep the full one.
+- Sideways rows use `Scroller` (arrows for a mouse, swipe for a finger); links to products use `ReadyLink`; each new page gets a `loading.tsx` skeleton in both route trees.
+- Code shared with the app is copied by `npm run web:sync`: edit it in `src/`, never in `website/neem/`.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

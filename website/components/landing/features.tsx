@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 
-import { NeemLeaf } from "@/components/brand";
+import { NeemMark } from "@/components/brand";
 import { CheckIcon } from "@/components/icons";
 import { useLocale } from "@/components/locale";
 import { CountUp, EASE_OUT, Reveal, TiltCard } from "@/components/motion";
@@ -98,7 +98,7 @@ export function Features() {
             <article className="glass glass-sheen grid h-full gap-8 overflow-hidden rounded-[28px] p-7 sm:p-9 md:grid-cols-[1fr_1.1fr] md:items-center">
               <div>
                 <span className="glass-lite inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-mark">
-                  <NeemLeaf size={13} /> Neem Plus
+                  <NeemMark size={16} plus /> Neem Plus
                 </span>
                 <h3 className="mt-4 font-display text-[26px] font-semibold text-heading">{f.assistant.title}</h3>
                 <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">{f.assistant.body}</p>
@@ -184,7 +184,7 @@ function ChatLine({ side, children }: { side: "start" | "end"; children: React.R
   return (
     <motion.div variants={CHAT_ITEM} className="flex max-w-[92%] items-end gap-2">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-line border bg-surface">
-        <NeemLeaf size={15} />
+        <NeemMark size={18} />
       </span>
       <p className="rounded-[18px] rounded-es-[6px] border-line border bg-surface/90 px-4 py-2.5 text-[13.5px] text-foreground">
         {children}

@@ -10,7 +10,7 @@ import { renderWebTokens, WEB_TOKENS_PATH } from "../theme/web-tokens.ts";
 import ar from "../i18n/locales/ar.ts";
 import en from "../i18n/locales/en.ts";
 import fr from "../i18n/locales/fr.ts";
-import { relativeImports, renderWebCopy, renderWebStrings, WEB_COPIES, WEB_COPY_DIR, WEB_STRINGS_DIR } from "./web-copies.ts";
+import { aliasImports, isCopied, relativeImports, renderWebCopy, renderWebStrings, WEB_COPIES, WEB_COPY_DIR, WEB_STRINGS_DIR } from "./web-copies.ts";
 
 // Fix any failure here with `npm run web:sync`, then commit the website's files with the change.
 describe("website copies of the app's shared code", () => {
@@ -35,18 +35,17 @@ describe("website copies of the app's shared code", () => {
 
   it("has the marketplace strings up to date", () => {
     for (const [locale, strings] of Object.entries({ en, fr, ar })) {
-      assert.equal(readFileSync(join(WEB_STRINGS_DIR, `${locale}.ts`), "utf8"), renderWebStrings(locale, strings.market), locale);
+      assert.equal(readFileSync(join(WEB_STRINGS_DIR, `${locale}.ts`), "utf8"), renderWebStrings(locale, strings), locale);
     }
   });
 
-  it("copies everything the copies import (relatively), and nothing else", () => {
+  it("copies everything the copies import, and nothing else", () => {
     const listed = new Set<string>(WEB_COPIES);
     for (const path of WEB_COPIES) {
-      for (const specifier of relativeImports(readFileSync(join("src", path), "utf8"))) {
-        const target = normalize(join(dirname(path), specifier));
-        assert.ok(listed.has(target), `${path} imports ${specifier}: add ${target} to WEB_COPIES`);
+      const source = readFileSync(join("src", path), "utf8");
+      for (const target of [...relativeImports(source).map((specifier) => normalize(join(dirname(path), specifier))), ...aliasImports(source)]) {
+        assert.ok(isCopied(target), `${path} imports ${target}: add it to WEB_COPIES`);
       }
-      assert.doesNotMatch(readFileSync(join("src", path), "utf8"), /from "@\//, `${path} uses the app's @/ alias: import relatively`);
     }
     const files = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]));

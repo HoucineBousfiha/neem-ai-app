@@ -8,6 +8,9 @@ import { db } from "@/db";
 import type { ProductImage } from "@/db/schema";
 import {
   type CartLine,
+  type CartLineProblem,
+  type CartView,
+  type CartViewShop,
   type DeliveryZone,
   MAX_QUANTITY_PER_LINE,
   type PricedLine,
@@ -15,44 +18,7 @@ import {
   splitCart,
 } from "@/shared/marketplace";
 
-export { MAX_CART_LINES, parseCartLines } from "@/shared/marketplace";
-
-export type CartLineProblem = "unavailable" | "out_of_stock" | "not_enough_stock" | null;
-
-export type CartViewLine = {
-  offerVariantId: string;
-  quantity: number;
-  product: { slug: string; name: string; brand: string; icon: string | null; imagePath: string | null };
-  variantLabel: string;
-  unitPrice: number;
-  compareAtPrice: number | null;
-  /** Units the shop can still sell (never more than MAX_QUANTITY_PER_LINE, which is all a line can hold). */
-  available: number;
-  problem: CartLineProblem;
-};
-
-export type CartViewShop = {
-  shop: { slug: string; name: string; logoPath: string | null; verified: boolean };
-  lines: CartViewLine[];
-  subtotal: number;
-  /** Delivery to the buyer's city for this shop's subtotal; `delivers: false` when it doesn't go there. */
-  delivery:
-    | { delivers: true; fee: number; free: boolean; etaDays: number | null; freeOver: number | null; baseFee: number }
-    | { delivers: false };
-  total: number;
-};
-
-export type CartView = {
-  shops: CartViewShop[];
-  /** Lines that point at nothing any more (an offer deleted): the app drops them. */
-  gone: string[];
-  itemCount: number;
-  subtotal: number;
-  deliveryTotal: number;
-  grandTotal: number;
-  /** Something to order and nothing in the way. */
-  orderable: boolean;
-};
+export { type CartLineProblem, type CartView, type CartViewLine, type CartViewShop, MAX_CART_LINES, parseCartLines } from "@/shared/marketplace";
 
 type Row = {
   offer_variant_id: string;

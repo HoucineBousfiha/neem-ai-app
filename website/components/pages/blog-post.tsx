@@ -81,7 +81,7 @@ export function BlogPostPage({ locale, post }: { locale: Locale; post: Post }) {
                 "@type": "Organization",
                 name: "Neem",
                 url: site.url,
-                logo: { "@type": "ImageObject", url: `${IMAGEKIT_ENDPOINT}/neem/brand/neem-symbol-light-v1.png` },
+                logo: { "@type": "ImageObject", url: `${IMAGEKIT_ENDPOINT}/neem/brand/neem-symbol-light-v2.png` },
               },
               mainEntityOfPage: { "@type": "WebPage", "@id": url },
               articleSection: topic.label,

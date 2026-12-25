@@ -2,22 +2,30 @@
 // Drizzle schema (for public reads), the types it names and the shared marketplace rules. Copies,
 // not imports, because the website builds on its own (OpenNext finds a project by its lockfile, and
 // Cloudflare builds only website/). Paths keep their place under src/, so relative imports still
-// work. A test fails while a copy is stale. Pure: the script reads and writes the files.
+// work; the app's "@/" alias becomes the website's "@neem/". The catalog's queries are copied too, so
+// both sides read prices and stock the same way: "@/db" is the one import the website answers itself,
+// with its read-only connection (website/lib/data/neem-db.ts). A test fails while a copy is stale. Pure: the script reads and writes the files.
 
 export const WEB_COPY_DIR = "website/neem";
 
 /** Under src/. Add a file here when a copied one starts importing it. */
 export const WEB_COPIES = [
+  "components/brand/neem-mark-paths.ts",
   "db/schema.ts",
   "lib/assistant-types.ts",
   "lib/face-framing.ts",
+  "lib/marketplace/offer-choice.ts",
   "lib/product-analysis.ts",
   "lib/reference-inventory.ts",
   "lib/routine-schedule.ts",
+  "lib/server/marketplace/catalog.ts",
+  "lib/server/marketplace/product-reviews.ts",
+  "lib/server/marketplace/search-read.ts",
   "lib/simulation-plan.ts",
   "lib/skin-concerns.ts",
   "lib/skin-profile.ts",
   "shared/marketplace/cart.ts",
+  "shared/marketplace/cart-view.ts",
   "shared/marketplace/catalog-edit.ts",
   "shared/marketplace/corrections.ts",
   "shared/marketplace/delivery.ts",
@@ -28,6 +36,7 @@ export const WEB_COPIES = [
   "shared/marketplace/localized.ts",
   "shared/marketplace/money.ts",
   "shared/marketplace/order-status.ts",
+  "shared/marketplace/order-view.ts",
   "shared/marketplace/recommend.ts",
   "shared/marketplace/phone.ts",
   "shared/marketplace/returns.ts",
@@ -38,23 +47,35 @@ export const WEB_COPIES = [
 ] as const;
 
 /**
- * The app's marketplace strings (`market` in src/i18n/locales), written for the website's seller pages
- * so both say the same thing in the same three languages. One file per language.
+ * The app's marketplace strings (`market` and `skinConcerns` in src/i18n/locales), written for the
+ * website's marketplace and seller pages so both say the same thing in the same three languages. One
+ * file per language.
  */
 export const WEB_STRINGS_DIR = "website/lib/i18n/app";
 export const WEB_STRING_LOCALES = ["en", "fr", "ar"] as const;
 
-/** The website's copy of one language's `market` strings. */
-export function renderWebStrings(locale: string, market: unknown) {
-  return `// Copied from src/i18n/locales/${locale}.ts (market) by \`npm run web:sync\` in the app. Do not edit: change the app's strings.\nconst market = ${JSON.stringify(market, null, 2)};\n\nexport default market;\n`;
+/** The website's copy of one language's `market` and `skinConcerns` strings. */
+export function renderWebStrings(locale: string, strings: { market: unknown; skinConcerns: unknown }) {
+  return `// Copied from src/i18n/locales/${locale}.ts (market, skinConcerns) by \`npm run web:sync\` in the app. Do not edit: change the app's strings.\nconst market = ${JSON.stringify(strings.market, null, 2)};\n\nexport const skinConcerns = ${JSON.stringify(strings.skinConcerns, null, 2)};\n\nexport default market;\n`;
 }
 
-/** The copy of src/<path>: the same code under a do-not-edit line. */
+/** The copy of src/<path>: the same code under a do-not-edit line, with the website's alias. */
 export function renderWebCopy(path: string, source: string) {
-  return `// Copied from src/${path} by \`npm run web:sync\` in the app. Do not edit: change the app's file.\n${source}`;
+  return `// Copied from src/${path} by \`npm run web:sync\` in the app. Do not edit: change the app's file.\n${source.replaceAll('from "@/', 'from "@neem/')}`;
 }
 
-/** The relative imports of a file ("./x.ts", "../lib/y.ts"), to check every one is copied too. */
+/** The relative imports of a file ("./x.ts", "../lib/y"), to check every one is copied too. */
 export function relativeImports(source: string) {
   return [...source.matchAll(/from "(\.{1,2}\/[^"]+)"/g)].map((match) => match[1]);
+}
+
+/** The "@/" imports of a file, as paths under src/ ("db/schema"), but for "@/db": the website has its own. */
+export function aliasImports(source: string) {
+  return [...source.matchAll(/from "@\/([^"]+)"/g)].map((match) => match[1]).filter((path) => path !== "db");
+}
+
+/** Whether an import path (under src/, with or without its extension, or a folder's index) is a copied file. */
+export function isCopied(target: string) {
+  const listed = WEB_COPIES as readonly string[];
+  return [target, `${target}.ts`, `${target}/index.ts`].some((path) => listed.includes(path));
 }
