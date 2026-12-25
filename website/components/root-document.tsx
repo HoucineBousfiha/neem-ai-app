@@ -2,7 +2,7 @@
 import { LocaleProvider } from "@/components/locale";
 import { MotionProvider } from "@/components/motion";
 import { arabic, inter, playfair } from "@/lib/fonts";
-import { introScript, themeScript } from "@/lib/head-scripts";
+import { inputScript, introScript, themeScript } from "@/lib/head-scripts";
 import { dirOf, type Locale } from "@/lib/i18n";
 
 import "@/app/globals.css";
@@ -14,7 +14,7 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
     // The theme script sets the `dark` class before React hydrates.
     <html data-scroll-behavior="smooth" lang={locale} dir={dirOf(locale)} className={fonts} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript + introScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + introScript + inputScript }} />
         {/* Without JavaScript, nothing waits for an animation: show everything as is. */}
         <noscript>
           <style>{`.reveal,.hero-leaf,.hero-water{opacity:1!important;transform:none!important;filter:none!important}#intro{display:none!important}`}</style>

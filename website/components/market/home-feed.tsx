@@ -96,7 +96,7 @@ export function HomeFeed({ first, categories }: { first: { cards: ListingCard[];
         ) : failed === key(tab) ? (
           <div className="py-10 text-center">
             <p className="text-[15px] text-foreground-muted">{t("home.loadFailed")}</p>
-            <button type="button" onClick={() => void load(tab)} className="mt-2 h-11 px-3 text-[14.5px] font-semibold text-mark">
+            <button type="button" onClick={() => void load(tab)} className="mt-2 h-11 px-3 text-[14.5px] font-semibold text-mark underline-offset-4 hover:underline">
               {web("retry")}
             </button>
           </div>

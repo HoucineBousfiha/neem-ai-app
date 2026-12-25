@@ -16,7 +16,7 @@ type Say = ReturnType<typeof translators>;
 type Href = (path: string) => string;
 
 /** A main button over a photo or a deep green band. */
-const ON_GREEN = "inline-flex min-h-12 items-center justify-center rounded-full bg-on-brand px-6 text-center text-[15px] font-semibold text-brand-deep transition-opacity hover:opacity-90 focus-visible:outline-on-brand";
+const ON_GREEN = "inline-flex min-h-12 items-center justify-center rounded-full bg-on-brand px-6 text-center text-[15px] font-semibold text-brand-deep hover:bg-white active:brightness-95 focus-visible:outline-on-brand";
 const ZOOM = "object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100";
 
 /** The opening: Neem starts from your skin, then the way in, with two shorter ways beside it. */
@@ -57,7 +57,7 @@ function Smart({ web, href }: { web: Say["web"]; href: Href }) {
       <ul className="grid grid-cols-3 gap-x-3 sm:flex sm:flex-wrap sm:gap-x-5 xl:block">
         {does.map(({ to, Icon, title, body }) => (
           <li key={to}>
-            <Link href={to} className="flex min-h-11 flex-col gap-1.5 rounded-xl py-1.5 text-on-brand sm:flex-row sm:items-center sm:gap-2 transition-colors focus-visible:outline-on-brand xl:items-start xl:gap-3 xl:px-3 xl:py-3 xl:hover:bg-white/10">
+            <Link href={to} className="flex min-h-11 flex-col gap-1.5 rounded-xl py-1.5 text-on-brand max-xl:hover:underline max-xl:underline-offset-4 sm:flex-row sm:items-center sm:gap-2 transition-colors focus-visible:outline-on-brand xl:items-start xl:gap-3 xl:px-3 xl:py-3 xl:hover:bg-white/10">
               <Icon size={20} className="shrink-0 xl:mt-0.5" />
               <span>
                 <span className="block text-[14.5px] leading-snug font-semibold xl:text-[15.5px]">{title}</span>

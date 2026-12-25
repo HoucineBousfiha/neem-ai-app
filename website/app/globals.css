@@ -126,6 +126,24 @@
     outline: 2px solid var(--mark);
     outline-offset: 3px;
   }
+  /* The ring is for the keyboard: after a click it would stay on the button (a closed dialog hands
+     the focus back). `data-input` comes from inputScript; text fields keep theirs. */
+  html[data-input="pointer"] :is(a, button, summary, label, select, input:is([type="radio"], [type="checkbox"], [type="range"])):focus-visible {
+    outline-color: transparent;
+  }
+  /* Everything that can be pressed shows the hand, and changes softly under the cursor. */
+  :is(button, summary, select, [role="button"], input:is([type="radio"], [type="checkbox"])),
+  label:has(input:is([type="radio"], [type="checkbox"])) {
+    cursor: pointer;
+  }
+  :is(button, select, input):disabled,
+  [aria-disabled="true"],
+  label:has(input:disabled) {
+    cursor: not-allowed;
+  }
+  :is(a, button, select, summary) {
+    transition: color 140ms, background-color 140ms, border-color 140ms, box-shadow 140ms, filter 140ms;
+  }
 }
 
 /* Glass: a finish, not a fill. Cards and controls over the leaf backdrops and photos. */
@@ -149,6 +167,11 @@
   backdrop-filter: blur(12px) saturate(150%);
   border: 1px solid var(--glass-rim);
   box-shadow: inset 0 1px 0 var(--glass-sheen);
+  @media (hover: hover) {
+    &:is(a, button):hover {
+      border-color: var(--mark);
+    }
+  }
 }
 
 /* Top-edge sheen, like light catching cut glass. Add to a glass element with rounded corners. */
@@ -171,6 +194,19 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.18),
     0 10px 24px -12px rgb(15 81 50 / 0.55);
+  /* Only what can be pressed answers the cursor: lighter and raised under it, darker while pressed. */
+  @media (hover: hover) {
+    &:is(a, button):hover:not(:disabled) {
+      filter: brightness(1.14);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.22),
+        0 12px 26px -10px rgb(15 81 50 / 0.75);
+    }
+  }
+  &:is(a, button):active:not(:disabled) {
+    filter: brightness(0.92);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2);
+  }
 }
 
 /* Returning visits (and Reduce Motion) skip the intro before the first paint. */

@@ -107,7 +107,7 @@ function PriceChoices({ facets, params, go }: Props) {
           {ceilings.map((ceiling) => {
             const on = !min && max === String(ceiling);
             return (
-              <button key={ceiling} type="button" aria-pressed={on} onClick={() => go(withParam(params, { min: null, max: on ? null : String(ceiling) }))} className={`h-9 rounded-full border px-3 text-[13px] ${on ? "border-mark bg-highlight font-semibold text-heading" : "border-line text-heading hover:border-mark/50"}`}>
+              <button key={ceiling} type="button" aria-pressed={on} onClick={() => go(withParam(params, { min: null, max: on ? null : String(ceiling) }))} className={`h-9 rounded-full border px-3 text-[13px] ${on ? "border-mark bg-highlight font-semibold text-heading" : "border-line text-heading hover:border-mark/60 hover:bg-surface-muted"}`}>
                 {t("explore.under", { price: whole(ceiling, locale) })}
               </button>
             );
@@ -208,7 +208,7 @@ function Choices({ title, choices, chosen, first, onToggle }: { title: string; c
   return (
     <div role="group" aria-label={title}>
       <h2>
-        <button type="button" aria-expanded={open} aria-controls={id} aria-label={chosen.length > 0 ? web("chosen", { name: title, count: chosen.length }) : undefined} onClick={() => setPressed(!open)} className="flex min-h-8 w-full items-center gap-2 text-start text-[15px] font-semibold text-heading">
+        <button type="button" aria-expanded={open} aria-controls={id} aria-label={chosen.length > 0 ? web("chosen", { name: title, count: chosen.length }) : undefined} onClick={() => setPressed(!open)} className="flex min-h-8 w-full items-center gap-2 text-start text-[15px] font-semibold text-heading hover:text-mark">
           {title}
           {chosen.length > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-brand text-[11.5px] text-on-brand">{chosen.length}</span>}
           <ChevronDownIcon size={16} className={`ms-auto shrink-0 ${open ? "rotate-180" : ""}`} />

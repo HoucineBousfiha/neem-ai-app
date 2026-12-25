@@ -123,7 +123,7 @@ export function Section({ title, more, children }: { title: string; more?: { lab
       <div className="mb-3.5 flex items-center justify-between gap-4">
         <h2 className="text-[19px] font-semibold text-heading sm:text-[21px]">{title}</h2>
         {more && (
-          <Link href={more.href} aria-label={`${more.label}: ${title}`} className="flex h-11 shrink-0 items-center gap-1.5 text-[14px] font-semibold text-mark">
+          <Link href={more.href} aria-label={`${more.label}: ${title}`} className="flex h-11 shrink-0 items-center gap-1.5 text-[14px] font-semibold text-mark underline-offset-4 hover:underline">
             {more.label} <ArrowRightIcon size={15} className="rtl:-scale-x-100" />
           </Link>
         )}

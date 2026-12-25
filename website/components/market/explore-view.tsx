@@ -17,7 +17,7 @@ import { Dialog } from "./dialog";
 import { ExploreFilters } from "./explore-filters";
 import { barHeight } from "./home-feed";
 import { LoadMore } from "./load-more";
-import { GRID, GRID_BESIDE, Message, PRIMARY, SECONDARY } from "./parts";
+import { GRID, GRID_BESIDE, Message, PRIMARY, SECONDARY, TEXT_LINK } from "./parts";
 import { ProductCard } from "./product-card";
 import { Scroller } from "./scroller";
 import { useFollowScroll } from "./follow-scroll";
@@ -94,7 +94,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
   ];
   const chipItem = (chip: (typeof chips)[number]) => (
     <li key={chip.key}>
-      <button type="button" onClick={() => go(chip.next)} aria-label={t("explore.remove", { label: chip.label })} className="flex h-9 items-center gap-1.5 rounded-full bg-highlight ps-3.5 pe-2.5 text-[13.5px] font-medium text-heading">
+      <button type="button" onClick={() => go(chip.next)} aria-label={t("explore.remove", { label: chip.label })} className="flex h-9 items-center gap-1.5 rounded-full border border-transparent bg-highlight ps-3.5 pe-2.5 text-[13.5px] font-medium text-heading hover:border-mark">
         {chip.key === "deal" && <DealFlame size={15} />}
         <bdi>{chip.label}</bdi>
         <CloseIcon size={13} />
@@ -220,7 +220,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
             <ul className="mt-3 flex flex-wrap items-center gap-2 lg:hidden">
               {chips.map(chipItem)}
               <li>
-                <button type="button" onClick={clear} className="h-9 px-2 text-[13.5px] font-semibold text-mark">
+                <button type="button" onClick={clear} className={`h-9 px-2 text-[13.5px] ${TEXT_LINK}`}>
                   {t("explore.clearAll")}
                 </button>
               </li>
@@ -296,7 +296,7 @@ function CategoryChips({ params, go }: { params: URLSearchParams; go: (next: URL
       type="button"
       aria-pressed={chosen === id}
       onClick={() => go(withParam(params, { category: id }))}
-      className={`h-10 shrink-0 rounded-full border px-4 text-[14px] font-medium whitespace-nowrap ${chosen === id ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-heading"}`}>
+      className={`h-10 shrink-0 rounded-full border px-4 text-[14px] font-medium whitespace-nowrap ${chosen === id ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-heading hover:border-mark hover:bg-highlight"}`}>
       {name}
     </button>
   );

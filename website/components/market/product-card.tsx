@@ -38,7 +38,7 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
       </div>
       <div className={`flex min-w-0 flex-1 flex-col px-3 pt-2.5 pb-3 ${wide ? WIDE.words : ""}`}>
         <h3 className={`line-clamp-2 min-h-[40px] text-[14.5px] leading-[20px] font-medium text-foreground ${wide ? WIDE.name : ""}`}>
-          <ReadyLink href={href(`/products/${product.slug}`)} className="outline-none after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-mark" dir="auto">
+          <ReadyLink href={href(`/products/${product.slug}`)} className="underline-offset-2 outline-none group-has-[a:hover]:underline after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-mark" dir="auto">
             {product.name}
           </ReadyLink>
         </h3>
@@ -61,8 +61,9 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
       <button
         type="button"
         onClick={add}
+        title={inCart > 0 ? undefined : t("card.addToCart")}
         aria-label={inCart > 0 ? t("quickAdd.change", { count: inCart }) : `${t("card.addToCart")}: ${product.name}`}
-        className={`absolute end-2 bottom-2 flex size-10 after:absolute after:-inset-1.5 max-[359px]:end-1.5 max-[359px]:size-8 items-center justify-center rounded-full border-[1.5px] border-brand text-[15px] font-semibold transition-colors ${inCart > 0 ? "bg-brand text-on-brand" : "bg-surface text-mark hover:bg-highlight"}`}>
+        className={`absolute end-2 bottom-2 flex size-10 after:absolute after:-inset-1.5 max-[359px]:end-1.5 max-[359px]:size-8 items-center justify-center rounded-full border-[1.5px] border-brand text-[15px] font-semibold active:brightness-90 ${inCart > 0 ? "bg-brand text-on-brand hover:brightness-125" : "bg-surface text-mark hover:bg-brand hover:text-on-brand"}`}>
         {inCart > 0 ? inCart : <CartIcon size={18} />}
       </button>
     </article>

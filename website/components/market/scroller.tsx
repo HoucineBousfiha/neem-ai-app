@@ -54,7 +54,7 @@ export function Scroller({ children, className = "", outer = "", arrows = "md" }
   // Over cards a round button; in a row of words the edge fades into the page, so no word is half covered.
   const arrow =
     arrows === "md"
-      ? "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-heading shadow-[0_4px_14px_rgb(0_0_0/0.12)] hover:border-mark/50 pointer-fine:flex"
+      ? "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-heading shadow-[0_4px_14px_rgb(0_0_0/0.12)] hover:border-mark hover:bg-highlight pointer-fine:flex"
       : "absolute inset-y-0 z-10 hidden w-14 items-center text-heading from-canvas from-55% to-transparent hover:text-mark pointer-fine:flex";
   return (
     <div className={`relative min-w-0 ${outer}`}>

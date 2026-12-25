@@ -35,7 +35,7 @@ export function Gallery({ images, name, icon }: { images: ProductDetail["images"
     element.scrollTo({ left: reading * next * element.clientWidth, behavior: "instant" });
     setIndex(next);
   };
-  const arrow = "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-heading opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:hidden pointer-fine:flex";
+  const arrow = "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-heading opacity-0 transition-[opacity,background-color,border-color] hover:border-mark hover:bg-highlight group-hover:opacity-100 focus-visible:opacity-100 disabled:hidden pointer-fine:flex";
   return (
     <div className="min-w-0 lg:flex lg:gap-3">
       {count > 1 && (
@@ -110,7 +110,7 @@ function FullScreen({ images, name, index, setIndex, open, onClose }: { images: 
   const move = (by: number) => setIndex(index + by);
   // The next photo waits on the reading side: at the left in Arabic.
   const forward = locale === "ar" ? -1 : 1;
-  const arrow = "absolute top-1/2 z-10 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white disabled:opacity-30";
+  const arrow = "absolute top-1/2 z-10 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/75 disabled:pointer-events-none disabled:opacity-30";
   return (
     <dialog
       ref={ref}
@@ -134,7 +134,7 @@ function FullScreen({ images, name, index, setIndex, open, onClose }: { images: 
             if (Math.abs(moved) > 50) move(moved < 0 ? forward : -forward);
           }}>
           <Image src={images[index]!.path} alt={t("product.gallery", { index: index + 1, count })} fill sizes="100vw" draggable={false} className="object-contain" />
-          <button type="button" onClick={onClose} aria-label={t("product.closePhotos")} className="absolute end-4 top-4 z-10 flex size-12 items-center justify-center rounded-full bg-black/45 text-white">
+          <button type="button" onClick={onClose} aria-label={t("product.closePhotos")} className="absolute end-4 top-4 z-10 flex size-12 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/75">
             <CloseIcon />
           </button>
           {count > 1 && (

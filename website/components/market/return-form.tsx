@@ -46,7 +46,7 @@ export function ReturnForm({ order, send, onDone }: { order: OrderDetail; send: 
     );
   };
   const legend = "mt-6 mb-2 text-[15px] font-semibold text-heading";
-  const choice = (on: boolean) => `flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-4 py-3 text-[15px] ${on ? "border-mark bg-highlight font-medium text-heading" : "border-line bg-surface text-foreground"}`;
+  const choice = (on: boolean) => `flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-4 py-3 text-[15px] ${on ? "border-mark bg-highlight font-medium text-heading" : "border-line bg-surface text-foreground hover:border-mark"}`;
   return (
     <form
       onSubmit={(event) => {

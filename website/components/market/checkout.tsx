@@ -158,7 +158,7 @@ function CheckoutForm({ priced }: { priced: ReturnType<typeof usePricedCart> }) 
               </ul>
               <Totals subtotal={cart.subtotal} delivery={cart.deliveryTotal} total={cart.grandTotal} />
               {!cart.orderable && cart.pending === 0 && (
-                <Link href={href("/cart")} className="mt-3 block text-[14px] font-semibold text-danger underline underline-offset-2">
+                <Link href={href("/cart")} className="mt-3 block text-[14px] font-semibold text-danger underline underline-offset-2 hover:no-underline">
                   {t("checkout.fixCart")}
                 </Link>
               )}

@@ -186,7 +186,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
                         aria-pressed={on}
                         aria-label={t("product.chooseShop", { shop: offer.shop.name })}
                         onClick={() => setShopSlug(offer.shop.slug)}
-                        className={`min-h-9 rounded-full border-[1.5px] px-3.5 text-[13px] font-semibold ${on ? "border-mark bg-highlight text-heading" : "border-line text-mark hover:border-mark/50"}`}>
+                        className={`min-h-9 rounded-full border-[1.5px] px-3.5 text-[13px] font-semibold ${on ? "border-mark bg-highlight text-heading" : "border-line text-mark hover:border-mark/60 hover:bg-surface-muted"}`}>
                         {on ? t("product.selected") : t("product.chooseShop", { shop: "" }).trim()}
                       </button>
                     )}
@@ -221,7 +221,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
               <ul className="flex flex-wrap gap-2">
                 {product.concerns.map((id) => (
                   <li key={id}>
-                    <Link href={`${href("/explore")}?concern=${id}`} className="flex min-h-9 items-center rounded-full bg-highlight px-3.5 text-[13.5px] font-medium text-heading">
+                    <Link href={`${href("/explore")}?concern=${id}`} className="flex min-h-9 items-center rounded-full border border-transparent bg-highlight px-3.5 text-[13.5px] font-medium text-heading hover:border-mark">
                       {concern(id)}
                     </Link>
                   </li>

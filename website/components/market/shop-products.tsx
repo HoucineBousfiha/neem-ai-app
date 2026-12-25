@@ -21,7 +21,7 @@ export function ShopProducts({ products, categories }: { products: ListingCard[]
       type="button"
       aria-pressed={category === id}
       onClick={() => setCategory(id)}
-      className={`h-10 shrink-0 rounded-full border px-4 whitespace-nowrap text-[14px] font-medium ${category === id ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-heading hover:border-mark/50"}`}>
+      className={`h-10 shrink-0 rounded-full border px-4 whitespace-nowrap text-[14px] font-medium ${category === id ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-heading hover:border-mark hover:bg-highlight"}`}>
       {label}
     </button>
   );

@@ -21,7 +21,7 @@ export function SizeChips({ product, value, onPick }: { product: Pick<ProductDet
             aria-checked={on}
             aria-label={sold ? `${variant.label}, ${t("product.outOfStock")}` : variant.label}
             onClick={() => onPick(variant.id)}
-            className={`min-h-11 rounded-full border-[1.5px] px-4 text-[14.5px] font-medium ${on ? "border-mark bg-highlight text-heading" : "border-line bg-surface text-foreground hover:border-mark/50"} ${sold ? "text-foreground-muted line-through" : ""}`}>
+            className={`min-h-11 rounded-full border-[1.5px] px-4 text-[14.5px] font-medium ${on ? "border-mark bg-highlight text-heading" : "border-line bg-surface text-foreground hover:border-mark/60 hover:bg-surface-muted"} ${sold ? "text-foreground-muted line-through" : ""}`}>
             <bdi>{variant.label}</bdi>
           </button>
         );

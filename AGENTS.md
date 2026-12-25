@@ -37,6 +37,8 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - Anything sticky sits under the header with the CSS variable `--bar` and above the phone's bottom bar with `--tabs` (`website/app/globals.css`), never with a fixed number.
 - Explore's filters are a column beside the results (a sheet on phones), the same `ExploreFilters` in both. Each choice's count follows the other filters (`facets` in `search-read.ts`), its place never moves, and one that would leave nothing is off. The column scrolls with the page (`useFollowScroll`), never on its own.
 - "Deals" always carries the flame (`DealFlame`), as in the app.
+- The green `TopBar` above the header holds one true line for buyers, the language and the appearance, and scrolls away with the page. Those two settings live only there, not in the header or footer.
+- Buttons answer the cursor (`website/app/globals.css`): the hand everywhere, a hover and a pressed look on each, no change on a disabled one. A hovered choice stays lighter than the chosen one. Focus rings show for the keyboard only (`data-input`, set by `inputScript`).
 - Page titles use `TITLE` (`parts.tsx`). An order's progress is `OrderSteps`. A page that would end with nothing (empty cart, no orders, not found) ends with `MoreProducts`. The market has its own short footer, `MarketFooter`; the landing pages keep the full one.
 - Sideways rows use `Scroller` (arrows for a mouse, swipe for a finger); links to products use `ReadyLink`; each new page gets a `loading.tsx` skeleton in both route trees.
 - Code shared with the app is copied by `npm run web:sync`: edit it in `src/`, never in `website/neem/`.

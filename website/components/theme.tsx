@@ -36,18 +36,14 @@ function setTheme(theme: Theme) {
   listeners.forEach((l) => l());
 }
 
-const OPTIONS: { value: Theme; Icon: typeof SunIcon }[] = [
+export const THEME_OPTIONS: { value: Theme; Icon: typeof SunIcon }[] = [
   { value: "system", Icon: MonitorIcon },
   { value: "light", Icon: SunIcon },
   { value: "dark", Icon: MoonIcon },
 ];
 
-/** Segmented glass control: System · Light · Dark. The options share the track equally (it may stretch
- * to full width, as in the mobile menu), so the pill, a third of the track, always lines up. */
-export function ThemeSwitcher() {
-  const { locale, t } = useLocale();
-  // The pill slides toward the end edge: leftward in Arabic.
-  const step = dirOf(locale) === "rtl" ? -100 : 100;
+/** The chosen appearance, and the way to change it. */
+export function useTheme() {
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
 
   // On System, follow the device when it switches between light and dark.
@@ -58,8 +54,17 @@ export function ThemeSwitcher() {
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, [theme]);
+  return { theme, setTheme };
+}
 
-  const index = OPTIONS.findIndex((o) => o.value === theme);
+/** Segmented glass control: System · Light · Dark. The options share the track equally (it may stretch
+ * to full width, as in the mobile menu), so the pill, a third of the track, always lines up. */
+export function ThemeSwitcher() {
+  const { locale, t } = useLocale();
+  // The pill slides toward the end edge: leftward in Arabic.
+  const step = dirOf(locale) === "rtl" ? -100 : 100;
+  const { theme, setTheme } = useTheme();
+  const index = THEME_OPTIONS.findIndex((o) => o.value === theme);
 
   return (
     <div role="radiogroup" aria-label={t.theme.appearance} className="glass-lite relative flex rounded-full p-1">
@@ -68,7 +73,7 @@ export function ThemeSwitcher() {
         className="btn-primary absolute top-1 bottom-1 start-1 w-[calc((100%-8px)/3)] rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.5,1)]"
         style={{ transform: `translateX(${index * step}%)` }}
       />
-      {OPTIONS.map(({ value, Icon }) => {
+      {THEME_OPTIONS.map(({ value, Icon }) => {
         const selected = value === theme;
         return (
           <button

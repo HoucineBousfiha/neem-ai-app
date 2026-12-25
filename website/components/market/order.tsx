@@ -261,7 +261,7 @@ function OrderView({ order, send, guest }: { order: OrderDetail; send: Send; gue
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {order.canCancel && (
-              <button type="button" onClick={() => setAsking("cancel")} className={`${SECONDARY} text-danger`}>
+              <button type="button" onClick={() => setAsking("cancel")} className={`${SECONDARY} text-danger hover:border-danger! hover:bg-danger/10!`}>
                 {t("orders.cancel")}
               </button>
             )}

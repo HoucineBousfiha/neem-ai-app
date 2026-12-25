@@ -69,10 +69,10 @@ function Preview() {
           <ul className="mt-1 divide-y divide-line">
             {lines.slice(0, SHOWN).map((line) => (
               <li key={line.offerVariantId}>
-                <Link href={href(`/products/${line.product.slug}`)} className="flex items-center gap-3 py-2.5">
+                <Link href={href(`/products/${line.product.slug}`)} className="group/line flex items-center gap-3 py-2.5">
                   <Thumb path={line.product.imagePath} icon={line.product.icon} size={52} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-medium text-heading rtl:text-right" dir="auto">
+                    <span className="block truncate text-[14px] font-medium text-heading underline-offset-2 group-hover/line:underline rtl:text-right" dir="auto">
                       {line.product.name}
                     </span>
                     <span className="block text-[12.5px] text-foreground-muted">

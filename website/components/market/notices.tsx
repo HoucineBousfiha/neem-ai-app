@@ -35,7 +35,7 @@ function NoticeCard({ notice, onDone }: { notice: Notice; onDone: (id: string) =
     return () => clearTimeout(timer);
   }, [notice, onDone]);
   const action = notice.action;
-  const actionClass = "shrink-0 rounded-full bg-surface-muted px-3 py-1.5 text-[13.5px] font-semibold text-heading";
+  const actionClass = "shrink-0 rounded-full bg-surface-muted px-3 py-1.5 text-[13.5px] font-semibold text-heading hover:bg-highlight hover:text-mark";
   return (
     <div className="pointer-events-auto flex w-full max-w-[420px] items-center gap-3 rounded-xl border border-line bg-surface py-3 ps-4 pe-2 shadow-[0_12px_32px_rgb(0_0_0/0.16)]">
       <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: TONES[notice.tone] }} />
@@ -59,7 +59,7 @@ function NoticeCard({ notice, onDone }: { notice: Notice; onDone: (id: string) =
           {action.label}
         </button>
       )}
-      <button type="button" onClick={() => onDone(notice.id)} aria-label={web("dismiss")} className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:text-heading">
+      <button type="button" onClick={() => onDone(notice.id)} aria-label={web("dismiss")} className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-muted hover:text-heading">
         <CloseIcon size={16} />
       </button>
     </div>

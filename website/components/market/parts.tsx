@@ -10,8 +10,8 @@ export const PAGE = "mx-auto w-full max-w-[1400px] px-4 sm:px-6";
 export const CARD = "rounded-xl border border-line bg-surface";
 export const FIELD =
   "h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15px] text-heading outline-none placeholder:text-foreground-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-mark aria-invalid:border-danger";
-export const PRIMARY = "btn-primary inline-flex min-h-12 items-center justify-center rounded-full px-6 text-center text-[15px] font-semibold disabled:opacity-45";
-export const SECONDARY = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface-muted px-5 text-center text-[14.5px] font-semibold text-heading hover:border-mark";
+export const PRIMARY = "btn-primary inline-flex min-h-12 items-center justify-center rounded-full px-6 text-center pointer-fine:min-h-11 text-[15px] font-semibold disabled:opacity-45";
+export const SECONDARY = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface-muted px-5 text-center text-[14.5px] font-semibold text-heading hover:border-mark hover:bg-highlight active:brightness-95";
 /** A page's name. */
 export const TITLE = "text-[26px] leading-tight font-semibold tracking-[-0.01em] text-heading sm:text-[32px] max-[359px]:text-[22px] rtl:tracking-normal";
 export const TEXT_LINK = "font-semibold text-mark underline-offset-2 hover:underline";

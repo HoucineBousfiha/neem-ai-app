@@ -30,7 +30,7 @@ export function TabBar() {
       <ul className="mx-auto grid h-[59px] max-w-[520px] grid-cols-4">
         {tabs.map(({ path, label, Icon, on }) => (
           <li key={path}>
-            <Link href={href(path)} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 px-1 text-[11.5px] ${on ? "font-semibold text-mark" : "font-medium text-foreground-muted"}`}>
+            <Link href={href(path)} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 px-1 text-[11.5px] ${on ? "font-semibold text-mark" : "font-medium text-foreground-muted hover:text-heading"}`}>
               <span className="relative">
                 <Icon size={22} strokeWidth={on ? 2 : 1.6} />
                 {path === "/cart" && <CountBadge count={count} />}

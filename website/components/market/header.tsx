@@ -5,8 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { NeemMark, Wordmark } from "@/components/brand";
-import { BoxIcon, ChevronDownIcon, GlobeIcon, MapPinIcon, DealFlame } from "@/components/icons";
-import { LANGUAGE_NAMES, LOCALES, localeHref, stripLocale } from "@/lib/i18n";
+import { BoxIcon, ChevronDownIcon, MapPinIcon, DealFlame } from "@/components/icons";
+import { stripLocale } from "@/lib/i18n";
 
 import { CategoriesMenu } from "./categories-menu";
 import { useMarket } from "./context";
@@ -15,13 +15,14 @@ import { PAGE } from "./parts";
 import { Scroller } from "./scroller";
 import { SearchBox } from "./search-box";
 import { hasTabs, TabBar } from "./tab-bar";
+import { TopBar } from "./top-bar";
 
 const ITEM = "flex h-11 items-center gap-2 rounded-full px-2.5 text-[14px] font-medium text-heading hover:bg-surface-muted";
 
 /**
  * The marketplace's header. On a computer one bar that stays: home, the categories, search, the
  * city, orders and the cart; the categories' row under it scrolls away. On a phone the name and the
- * city scroll away, and search with the cart stays.
+ * city scroll away, and search with the cart stays. The green bar above (`TopBar`) always scrolls away.
  */
 export function MarketHeader() {
   const { t, web, href, cityName, chooseCity } = useMarket();
@@ -36,10 +37,8 @@ export function MarketHeader() {
   );
   return (
     <>
+      <TopBar />
       <header className={`sticky z-40 border-b border-line bg-canvas md:top-0 ${focused ? "top-0" : "-top-14"}`}>
-        <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">
-          {web("skip")}
-        </a>
         <div className={`${PAGE} flex flex-wrap items-center gap-x-1 md:h-[67px] md:flex-nowrap lg:gap-x-2`}>
           <div className={`flex items-center ${focused ? "" : "w-full md:w-auto"}`}>
           <Link href={href("/market")} aria-label={`Neem, ${web("home")}`} dir="ltr" className="flex h-14 shrink-0 items-center gap-2 md:me-2">
@@ -49,9 +48,6 @@ export function MarketHeader() {
           {!focused && (
             <div className="ms-auto flex min-w-0 items-center md:hidden">
               {city}
-              <Suspense>
-                <LanguageMenu />
-              </Suspense>
             </div>
           )}
           </div>
@@ -79,11 +75,6 @@ export function MarketHeader() {
                   </Link>
                 </div>
                 <MiniCart />
-                <div className="hidden md:block">
-                  <Suspense>
-                    <LanguageMenu />
-                  </Suspense>
-                </div>
               </div>
             </>
           )}
@@ -126,39 +117,10 @@ function BackToTop() {
     <button
       type="button"
       onClick={() => window.scrollTo({ top: 0 })}
-      className="fixed end-6 bottom-6 z-30 hidden h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-heading shadow-[0_8px_24px_rgb(0_0_0/0.14)] hover:border-mark/50 lg:flex">
+      className="fixed end-6 bottom-6 z-30 hidden h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-heading shadow-[0_8px_24px_rgb(0_0_0/0.14)] hover:border-mark hover:bg-highlight lg:flex">
       <ChevronDownIcon size={16} className="rotate-180" />
       {web("backToTop")}
     </button>
-  );
-}
-
-/** The same page in another language (its search and filters kept). */
-function LanguageMenu() {
-  const { locale, web } = useMarket();
-  const pathname = stripLocale(usePathname());
-  const query = useSearchParams().toString();
-  return (
-    <label className="relative block rounded-full outline-mark has-focus-visible:outline-2">
-      <span className={`${ITEM} pointer-events-none`}>
-        <GlobeIcon size={18} />
-        {locale.toUpperCase()}
-        <ChevronDownIcon size={14} />
-      </span>
-      <select
-        aria-label={web("language")}
-        value={locale}
-        // Another language is another document (its direction and fonts): a full load, not a client one.
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        onChange={(event) => window.location.assign(`${localeHref(event.target.value as typeof locale, pathname)}${query ? `?${query}` : ""}`)}
-        className="absolute inset-0 cursor-pointer opacity-0">
-        {LOCALES.map((code) => (
-          <option key={code} value={code} lang={code}>
-            {LANGUAGE_NAMES[code]}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 
@@ -191,35 +153,5 @@ function CategoryNav() {
         </Scroller>
       </div>
     </nav>
-  );
-}
-
-/** Every language as links, above the footer: the header hides them on small phones. */
-export function LanguageLinks() {
-  return (
-    <Suspense>
-      <Links />
-    </Suspense>
-  );
-}
-function Links() {
-  const { locale } = useMarket();
-  const pathname = stripLocale(usePathname());
-  const query = useSearchParams().toString();
-  return (
-    <ul className="flex flex-wrap items-center gap-1">
-      {LOCALES.map((code) => (
-        <li key={code}>
-          <a
-            href={`${localeHref(code, pathname)}${query ? `?${query}` : ""}`}
-            hrefLang={code}
-            lang={code}
-            aria-current={code === locale ? "true" : undefined}
-            className={`flex h-11 items-center px-3 text-[14px] ${code === locale ? "font-semibold text-heading" : "text-foreground-muted hover:text-heading"}`}>
-            {LANGUAGE_NAMES[code]}
-          </a>
-        </li>
-      ))}
-    </ul>
   );
 }
