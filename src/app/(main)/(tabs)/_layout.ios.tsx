@@ -7,7 +7,7 @@ import { CartTabTarget } from "@/components/tabs/cart-tab-target";
 import { useShownCartCount } from "@/lib/marketplace/cart-flight-count";
 import { useThemeColors } from "@/theme/colors";
 
-// Home opens first in every language, whatever the tabs' order on screen.
+// For direct links. A plain launch opens Home through the parent layout, since native tabs ignore this.
 export const unstable_settings = { initialRouteName: "home" };
 
 type Tab = {

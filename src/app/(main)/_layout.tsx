@@ -13,7 +13,11 @@ export default function MainLayout() {
     <>
       {/* The notification inbox's unread count, fresh while the app runs (Home's bell reads it). */}
       {isSignedIn && <InboxRefresh />}
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* Home opens first in every language: native tabs open the first of their list otherwise,
+            which is Profile in Arabic, where the tabs are listed in reverse. */}
+        <Stack.Screen name="(tabs)" initialParams={{ screen: "home" }} />
+      </Stack>
     </>
   );
 }

@@ -4,11 +4,13 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedScrollHandler } from "react-native-reanimated";
+import Animated, { useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { NeemMark } from "@/components/brand/neem-mark";
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { DealFlame } from "@/components/market/deal-flame";
 import { CATEGORY_TILE_WIDTH, CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
 import { useExploreLabels } from "@/components/market/explore-labels";
 import { LocationPin } from "@/components/market/location-pin";
@@ -54,7 +56,7 @@ const GRID_QUERY: Record<GridTab, string> = { all: "", deals: "&deal=1", new: "&
 export default function Home() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const colors = useThemeColors();
   const tabBarSpace = useTabBarSpace();
   const labels = useExploreLabels();
@@ -85,9 +87,31 @@ export default function Home() {
     [refreshFeed, refreshGrid, refreshMeta, refreshAccount, reloadInbox, isSignedIn],
   );
   const { pull, refreshing, refreshControl } = useNeemRefresh(refreshHome);
+  // The product tabs stay under the search once the page scrolls past them. Two sticky headers would
+  // push each other out, so a twin of the tabs waits there and shows from the moment they line up.
+  const scrollY = useSharedValue(0);
+  const gridTop = useSharedValue(0);
+  const tabsTop = useSharedValue(0);
+  const [searchHeight, setSearchHeight] = useState(0);
+  const [tabsHeight, setTabsHeight] = useState(0);
+  const [pinned, setPinned] = useState(false);
+  const isPinned = () => {
+    "worklet";
+    return tabsTop.get() > 0 && scrollY.get() >= gridTop.get() + tabsTop.get() - searchHeight;
+  };
+  const pinnedStyle = useAnimatedStyle(() => ({ opacity: isPinned() ? 1 : 0 }));
+  useAnimatedReaction(isPinned, (now, before) => {
+    if (now !== before) scheduleOnRN(setPinned, now);
+  });
   const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.set(event.contentOffset.y);
     pull.set(Math.max(0, -event.contentOffset.y));
   });
+  const changeTab = (next: GridTab) => {
+    setTab(next);
+    // Deep in one list, the next one starts from its first product.
+    if (pinned) scrollRef.current?.scrollTo({ y: gridTop.get() + tabsTop.get() - searchHeight, animated: false });
+  };
 
   const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const categories = meta.status === "ready" ? meta.meta.categories.filter((category) => !category.parentId) : [];
@@ -97,6 +121,19 @@ export default function Home() {
   // Rails show two cards and a slice of the third, so it reads as "swipe for more".
   const railCard = Math.floor((width - GUTTER - CARD_GAP * 2) / 2.4);
   const shopCard = Math.round(width * 0.62);
+
+  const productTabs = (
+    <TextTabs
+      value={tab}
+      onChange={changeTab}
+      tabs={[
+        { value: "all", label: t("market.home.tabAll") },
+        { value: "deals", label: t("market.home.tabDeals"), icon: <DealFlame /> },
+        { value: "new", label: t("market.home.tabNew") },
+        { value: "budget", label: labels.under(BUDGET) },
+      ]}
+    />
+  );
 
   return (
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
@@ -130,7 +167,7 @@ export default function Home() {
               </View>
 
               {/* [1] The search, always at the top. */}
-              <View className="bg-canvas">
+              <View className="bg-canvas" onLayout={(event) => setSearchHeight(event.nativeEvent.layout.height)}>
                 <View className="px-3 pb-2" style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
                   <SearchField />
                 </View>
@@ -176,7 +213,7 @@ export default function Home() {
               {listings && listings.deals.length > 0 && (
                 <View className="mt-6">
                   <View className="px-3">
-                    <SectionTitle action={t("market.home.seeAll")} onAction={() => openExplore({ deals: true })}>
+                    <SectionTitle icon={<DealFlame size={18} />} action={t("market.home.seeAll")} onAction={() => openExplore({ deals: true })}>
                       {t("market.home.deals")}
                     </SectionTitle>
                   </View>
@@ -213,21 +250,22 @@ export default function Home() {
                 </View>
               )}
 
-              <View className="mt-6">
+              <View className="mt-6" onLayout={(event) => gridTop.set(event.nativeEvent.layout.y)}>
                 <View className="px-3">
                   <SectionTitle>{t("market.home.gridTitle")}</SectionTitle>
                 </View>
-                <TextTabs
-                  value={tab}
-                  onChange={setTab}
-                  tabs={[
-                    { value: "all", label: t("market.home.tabAll") },
-                    { value: "deals", label: t("market.home.tabDeals") },
-                    { value: "new", label: t("market.home.tabNew") },
-                    { value: "budget", label: labels.under(BUDGET) },
-                  ]}
-                />
-                <View className="mt-3 px-3">
+                <View
+                  accessibilityElementsHidden={pinned}
+                  importantForAccessibility={pinned ? "no-hide-descendants" : "auto"}
+                  onLayout={(event) => {
+                    tabsTop.set(event.nativeEvent.layout.y);
+                    setTabsHeight(event.nativeEvent.layout.height);
+                  }}
+                >
+                  {productTabs}
+                </View>
+                {/* Always tall enough for the tabs to stay pinned, however short the list is. */}
+                <View className="mt-3 px-3" style={{ minHeight: height - insets.top - searchHeight - tabsHeight - tabBarSpace }}>
                   {grid.state.status === "loading" ? (
                     <ProductGridSkeleton width={gridWidth} />
                   ) : grid.state.status === "error" ? (
@@ -251,6 +289,14 @@ export default function Home() {
               )}
             </Animated.ScrollView>
           </TabScrollMarker>
+          <Animated.View
+            pointerEvents={pinned ? "auto" : "none"}
+            accessibilityElementsHidden={!pinned}
+            importantForAccessibility={pinned ? "auto" : "no-hide-descendants"}
+            style={[{ position: "absolute", top: searchHeight, start: 0, end: 0 }, pinnedStyle]}
+          >
+            {productTabs}
+          </Animated.View>
         </Animated.View>
       )}
     </View>

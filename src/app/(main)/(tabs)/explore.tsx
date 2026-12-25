@@ -197,12 +197,12 @@ export default function Explore() {
             {chips.map((chip) => (
               <FilterChip key={chip.key} label={chip.label} active={false} removable onPress={chip.remove} />
             ))}
+            <FilterChip label={labels.deals} flame active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
             <FilterChip
               label={locating ? t("market.explore.locating") : t("market.explore.nearYou")}
               active={explore.sort === "nearby"}
               onPress={() => void toggleNearby()}
             />
-            <FilterChip label={labels.deals} active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
             <FilterChip label={labels.canSimulate} active={explore.filters.simulatable} onPress={() => setFilters({ simulatable: !explore.filters.simulatable })} />
             <FilterChip
               label={labels.under(QUICK_CEILING)}

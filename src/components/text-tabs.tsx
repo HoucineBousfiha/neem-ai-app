@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { selectionHaptic } from "@/lib/haptics";
@@ -13,7 +14,7 @@ export function TextTabs<T extends string>({
   value,
   onChange,
 }: {
-  tabs: readonly { value: T; label: string; count?: number }[];
+  tabs: readonly { value: T; label: string; count?: number; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -33,8 +34,9 @@ export function TextTabs<T extends string>({
                 selectionHaptic();
                 onChange(tab.value);
               }}
-              className="h-11 justify-center px-3 active:opacity-60"
+              className="h-11 flex-row items-center gap-1 px-3 active:opacity-60"
             >
+              {tab.icon}
               <Text maxFontSizeMultiplier={1.2} className={`text-left text-[15px] ${active ? "font-sans-semibold text-heading" : "font-sans-medium text-foreground-muted"}`}>
                 {tab.label}
                 {tab.count ? ` (${tab.count})` : ""}
