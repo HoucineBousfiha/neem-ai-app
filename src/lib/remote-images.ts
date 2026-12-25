@@ -20,6 +20,8 @@ export function authBackdropSize({ width, height }: Window) {
 
 export const remoteImages = {
   welcomeLeaves: (w: Window) => imageKitUrl("neem/onboarding/leaves-bg.png", { width: w.width }),
+  // The same leaves, softly blurred on the server: the calm backdrop behind Home (home-leaves.tsx).
+  pageLeaves: (w: Window) => imageKitUrl("neem/onboarding/leaves-bg.png", { width: w.width, blur: 3 }),
   // Day 0 / Day 90 faces for the compare slider: same 1024×1229 canvas, aligned pixel for pixel.
   // Requested at their largest possible size (90% of the screen) so the URLs don't depend on layout.
   welcomeFaceDay0: (w: Window) => imageKitUrl("neem/onboarding/face-day0-v1.png", { width: w.width * 0.9 }),

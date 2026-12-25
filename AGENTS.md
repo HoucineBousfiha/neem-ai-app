@@ -110,7 +110,7 @@ Neem follows the norms people know from marketplace apps: easy to read, easy to 
 - `GlassIconButton` is for controls over photos; in headers use `HeaderButton`. `GLASS_LITE` is the flat pale fill for chips and secondary buttons.
 - **Main buttons are text only:** no icon in Continue, Checkout, Place order, Add a product and so on. The main action is the solid green `PrimaryButton`, one per screen.
 - **One typeface:** Inter everywhere. Playfair only for brand moments (welcome, sign-in, paywall, the logo).
-- **No decoration behind content:** no leaf backdrops on ordinary pages.
+- **No decoration behind content:** the soft leaves stand behind Home only (`src/components/market/home-leaves.tsx`, owner's call); every other ordinary page keeps the plain canvas.
 - Icons always come with a word, except the few everyone knows (back, close, search, heart, cart).
 - Text fields use `src/components/text-input.tsx` (reading side in Arabic, words centred in one-line fields), never React Native's `TextInput` directly.
 - **Honest selling:** never invent sold counts, scarcity, countdowns, ratings, ingredients or claims.
