@@ -86,7 +86,7 @@ export function MarketProvider({ locale, strings, city, cities, categories, chil
       {children}
       <CityDialog open={picking} onClose={() => setPicking(false)} />
       <QuickAdd product={adding} onClose={() => setAdding(null)} />
-      <Notices notices={notices} onDone={dismiss} />
+      <Notices notices={notices} onDone={dismiss} dismiss={value.web("dismiss")} />
     </MarketContext.Provider>
   );
 }

@@ -1,130 +1,148 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { apiFetch, type ShopOrdersResponse } from "@/lib/seller/api";
+import { ArrowRightIcon } from "@/components/icons";
+import { CARD, PRIMARY, Skeleton, TEXT_LINK } from "@/components/market/parts";
+import type { ShopOrdersResponse } from "@/lib/seller/api";
 import { RETURN_NEEDS_SHOP } from "@/neem/shared/marketplace/returns";
 
 import { OrderRow } from "./orders";
-import { LoadFailed, PageHeader } from "./parts";
-import { useSeller } from "./seller-context";
+import { LoadFailed } from "./parts";
+import { useSeller, useShopData } from "./seller-context";
+import { ShopStatus } from "./shop-status";
 
 type State = { status: "loading" } | { status: "ready"; fresh: ShopOrdersResponse; active: ShopOrdersResponse } | { status: "error" };
 
+/** How many orders to show here before "See all orders". */
+const SHOWN = 6;
+
 /**
- * The seller area's first page (PLAN.md 7.6): where the shop stands when it isn't live, then what
- * needs the shop now (new orders to confirm, returns to answer), then its orders by tab.
+ * The seller area's first page (PLAN.md 7.6): what waits for the shop now, in one list (orders to
+ * confirm, returns to answer, products to look at), beside its numbers. A shop with nothing on sale
+ * starts with its first product.
  */
 export function SellerOverview() {
-  const { getToken } = useAuth();
   const { t, w, href, locale } = useSeller();
+  const { api, shop, products, loadProducts, setFresh } = useShopData();
   const [state, setState] = useState<State>({ status: "loading" });
 
-  const fetchAll = useCallback(
+  const load = useCallback(
     () =>
-      Promise.all([apiFetch<ShopOrdersResponse>("my-shop/orders?tab=new", getToken), apiFetch<ShopOrdersResponse>("my-shop/orders?tab=active", getToken)])
-        .then(([fresh, active]) => setState({ status: "ready", fresh, active }))
+      Promise.all([api<ShopOrdersResponse>("my-shop/orders?tab=new"), api<ShopOrdersResponse>("my-shop/orders?tab=active")])
+        .then(([fresh, active]) => {
+          setState({ status: "ready", fresh, active });
+          setFresh(fresh.counts.new);
+        })
         .catch(() => setState({ status: "error" })),
-    [getToken],
+    [api, setFresh],
   );
-
   useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+    load();
+    loadProducts();
+  }, [load, loadProducts]);
 
+  const number = (value: number) => value.toLocaleString(locale === "ar" ? "ar-u-nu-latn" : locale);
   const ready = state.status === "ready" ? state : null;
-  const returns = ready ? ready.active.orders.filter((order) => order.returnStatus && RETURN_NEEDS_SHOP.includes(order.returnStatus)) : [];
-  const needs = ready ? [...ready.fresh.orders.map((order) => ({ order, tab: "new" as const })), ...returns.map((order) => ({ order, tab: "active" as const }))] : [];
-  const number = (value: number | undefined) => (value === undefined ? null : value.toLocaleString(locale === "ar" ? "ar-u-nu-latn" : locale));
+  const listings = products.status === "ready" ? products.listings : null;
+  const having = (name: string) => listings?.filter((item) => item.state === name).length ?? 0;
+  const refused = having("rejected");
+  const soldOut = having("sold_out");
+  const orders = ready
+    ? [
+        ...ready.fresh.orders.map((order) => ({ order, tab: "new" })),
+        ...ready.active.orders.filter((order) => order.returnStatus && RETURN_NEEDS_SHOP.includes(order.returnStatus)).map((order) => ({ order, tab: "active" })),
+      ]
+    : [];
+  const waiting = [
+    ...(refused > 0 ? [{ label: w.refused, hint: w.refusedHint, count: refused, to: "/seller/products?state=attention" }] : []),
+    ...(soldOut > 0 ? [{ label: w.soldOut, hint: w.soldOutHint, count: soldOut, to: "/seller/products?state=sold_out" }] : []),
+  ];
+  const facts = [
+    { label: w.inProgress, value: ready?.fresh.counts.active, to: "/seller/orders?tab=active" },
+    { label: w.done, value: ready?.fresh.counts.done, to: "/seller/orders?tab=done" },
+    { label: t("market.listing.state.live"), value: listings ? having("live") : undefined, to: "/seller/products?state=live" },
+  ];
 
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeader title={w.nav.overview} intro={w.overviewIntro} />
-      <ShopStatus />
-      {state.status === "error" ? (
-        <LoadFailed text={t("market.sellerOrders.loadFailed")} onRetry={() => (setState({ status: "loading" }), fetchAll())} />
-      ) : (
-        <>
-          <section aria-labelledby="needs" className="flex flex-col gap-3">
-            <h2 id="needs" className="text-[14px] font-semibold text-heading">
-              {w.needsYou}
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Tile label={w.toConfirm} hint={w.toConfirmHint} value={number(ready?.fresh.counts.new)} href={href("/seller/orders?tab=new")} highlight />
-              <Tile label={w.returnsWaiting} hint={w.returnsHint} value={ready ? number(returns.length) : null} href={href("/seller/orders?tab=active")} highlight />
-            </div>
-            {ready &&
-              (needs.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line p-6 text-center text-[14.5px] text-foreground-muted">{w.allCaughtUp}</p>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <span className="text-[12.5px] text-foreground-muted">{w.oldestFirst}</span>
-                  <ul className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
-                    {needs.slice(0, 6).map(({ order, tab }, index) => (
-                      <li key={order.number} className={index > 0 ? "border-t border-line" : ""}>
-                        <OrderRow order={order} href={href(`/seller/orders?tab=${tab}&order=${encodeURIComponent(order.number)}`)} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-          </section>
-          <section aria-labelledby="orders" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4">
-              <h2 id="orders" className="text-[14px] font-semibold text-heading">
-                {w.yourOrders}
-              </h2>
-              <Link href={href("/seller/orders")} className="text-[13.5px] font-semibold text-mark hover:underline">
-                {w.seeAll}
+    <div>
+      <h1 className="sr-only">{w.nav.overview}</h1>
+      {shop && shop.status !== "approved" && <ShopStatus className="mb-6" />}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <section aria-labelledby="todo" className="min-w-0">
+          <PageTitle id="todo">{w.todo}</PageTitle>
+          {state.status === "error" ? (
+            <LoadFailed
+              text={t("market.sellerOrders.loadFailed")}
+              onRetry={() => {
+                setState({ status: "loading" });
+                load();
+              }}
+            />
+          ) : !ready || products.status === "loading" ? (
+            <Skeleton className="h-[260px] rounded-xl" />
+          ) : listings?.length === 0 && orders.length === 0 ? (
+            <div className={`${CARD} px-6 py-10 text-center`}>
+              <h3 className="text-[20px] font-semibold text-heading">{w.firstProduct}</h3>
+              <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-foreground-muted">{t("market.listing.emptyBody")}</p>
+              <Link href={href("/seller/products/add")} className={`${PRIMARY} mt-5`}>
+                {t("market.listing.add")}
               </Link>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Tile label={w.inProgress} value={number(ready?.fresh.counts.active)} href={href("/seller/orders?tab=active")} />
-              <Tile label={w.done} value={number(ready?.fresh.counts.done)} href={href("/seller/orders?tab=done")} />
-            </div>
-          </section>
-        </>
-      )}
+          ) : orders.length + waiting.length === 0 ? (
+            <p className={`${CARD} px-6 py-10 text-center text-[15px] text-foreground-muted`}>{w.allCaughtUp}</p>
+          ) : (
+            <ul className={`${CARD} divide-y divide-line overflow-hidden`}>
+              {orders.slice(0, SHOWN).map(({ order, tab }) => (
+                <li key={order.number}>
+                  <OrderRow order={order} href={href(`/seller/orders?tab=${tab}&order=${encodeURIComponent(order.number)}`)} />
+                </li>
+              ))}
+              {orders.length > SHOWN && (
+                <li>
+                  <Link href={href("/seller/orders")} className={`flex h-12 items-center px-5 text-[14.5px] ${TEXT_LINK}`}>
+                    {w.seeAll}
+                  </Link>
+                </li>
+              )}
+              {waiting.map((item) => (
+                <li key={item.to}>
+                  <Link href={href(item.to)} className="group flex items-center gap-4 px-5 py-4 hover:bg-surface-muted">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-accent/20 text-[17px] font-semibold text-heading tabular-nums">{number(item.count)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold text-heading">{item.label}</span>
+                      <span className="block text-[13.5px] text-foreground-muted">{item.hint}</span>
+                    </span>
+                    <ArrowRightIcon size={16} className="shrink-0 text-foreground-muted group-hover:text-mark rtl:-scale-x-100" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section aria-labelledby="glance" className="min-w-0">
+          <PageTitle id="glance">{w.glance}</PageTitle>
+          <ul className={`${CARD} divide-y divide-line overflow-hidden`}>
+            {facts.map((fact) => (
+              <li key={fact.to}>
+                <Link href={href(fact.to)} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-surface-muted">
+                  <span className="text-[14.5px] text-foreground">{fact.label}</span>
+                  {fact.value === undefined ? state.status === "error" || products.status === "error" ? <span className="text-foreground-muted">–</span> : <Skeleton className="h-7 w-8" /> : <span className="text-[22px] leading-7 font-semibold text-heading tabular-nums">{number(fact.value)}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }
 
-/** The shop's review state, when buyers can't see it yet (or anymore). */
-function ShopStatus() {
-  const { t, w, shop } = useSeller();
-  if (!shop || shop.status === "approved") return null;
-  const text =
-    shop.status === "rejected"
-      ? { title: t("market.myShop.rejectedTitle"), body: shop.reviewNote ?? t("market.myShop.rejectedNoNote") }
-      : shop.status === "suspended"
-        ? { title: t("market.myShop.suspendedTitle"), body: t("market.myShop.suspendedBody") }
-        : { title: t("market.myShop.pendingTitle"), body: t("market.myShop.pendingBody") };
+function PageTitle({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <section aria-label={w.shopStatus} className={`flex flex-col gap-1.5 rounded-xl p-5 ${shop.status === "pending" || shop.status === "draft" ? "border border-line bg-surface" : "bg-danger/10"}`}>
-      <p className="text-[15px] font-semibold text-heading">{text.title}</p>
-      <p dir="auto" className="text-[14px] leading-relaxed text-foreground-muted">
-        {text.body}
-      </p>
-    </section>
-  );
-}
-
-function Tile({ label, hint, href, value, highlight = false }: { label: string; hint?: string; href: string; value: string | null; highlight?: boolean }) {
-  const waiting = highlight && value !== null && value !== "0";
-  return (
-    <Link href={href} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-mark/40">
-      <span className="flex items-center justify-between gap-3">
-        <span className="text-[14px] font-medium text-heading">{label}</span>
-        {waiting && <span className="h-2 w-2 rounded-full bg-mark" aria-hidden="true" />}
-      </span>
-      {value === null ? (
-        <span className="h-10 w-16 animate-pulse rounded-xl bg-surface-muted" aria-hidden="true" />
-      ) : (
-        <span className="text-[30px] font-semibold leading-none tabular-nums text-heading">{value}</span>
-      )}
-      {hint && <span className="text-[12.5px] text-foreground-muted">{hint}</span>}
-    </Link>
+    <h2 id={id} className="mb-4 flex min-h-9 items-end text-[20px] leading-tight font-semibold text-heading sm:text-[22px]">
+      {children}
+    </h2>
   );
 }

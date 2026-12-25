@@ -2,11 +2,12 @@
 // one language per page: lib/seller/strings.ts).
 
 import type marketEn from "@/lib/i18n/app/en";
+import type { alerts } from "@/lib/i18n/app/en";
 
 import type { WebStrings } from "./strings";
 
 export type MarketStrings = typeof marketEn;
-export type SellerStrings = { market: MarketStrings; web: WebStrings };
+export type SellerStrings = { market: MarketStrings; alerts: typeof alerts; web: WebStrings };
 
 /**
  * `t("market.sellerOrders.confirmWithin", { hours: 5 })`: the text at a dotted path, with its

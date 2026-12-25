@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/en.ts (market, skinConcerns) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/en.ts (market, skinConcerns, alerts) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "Ask Neem",
@@ -1022,6 +1022,58 @@ export const skinConcerns = {
   "large_pores": "Large pores",
   "flaking": "Flaking",
   "dullness": "Dull skin"
+};
+
+export const alerts = {
+  "correctionSent": "Correction sent",
+  "correctionSentBody": "Neem will check it and let you know.",
+  "correctionFailed": "Your correction didn't send",
+  "correctionRefused": "Your correction wasn't sent",
+  "correctionRefusedBody": "{{product}} changed meanwhile. Open it again to check what it says now.",
+  "correctionTooMany": "Too many corrections waiting",
+  "correctionTooManyBody": "Neem is still checking your others. Try again once they're answered.",
+  "favoriteSaved": "Saved to favorites",
+  "favoriteRemoved": "Removed from favorites",
+  "favoriteFailed": "Your favorites weren't updated",
+  "undo": "Undo",
+  "addedToCart": "Added to cart",
+  "viewCart": "View cart",
+  "dismissHint": "Closes this message",
+  "retry": "Retry",
+  "view": "View",
+  "openSettings": "Settings",
+  "offlineBody": "You seem to be offline. Check your connection and try again.",
+  "failedBody": "Something went wrong on our side. Try again.",
+  "shopSaved": "Shop saved",
+  "shopSubmitted": "Shop sent for review",
+  "shopSubmittedBody": "Neem checks every new shop before it opens to shoppers.",
+  "shopFailed": "Your shop wasn't saved",
+  "offerSaved": "Offer saved",
+  "offerFailed": "Your offer wasn't saved",
+  "verificationSent": "Badge request sent",
+  "verificationSentBody": "Neem will check your documents and let you know.",
+  "verificationFailed": "Your badge request wasn't sent",
+  "teamFull": "Your team is full",
+  "teamFullBody": "Remove someone or take a link back to invite more people.",
+  "inviteFailed": "The invitation link wasn't made",
+  "inviteRevoked": "Link taken back",
+  "inviteRevokeFailed": "The link wasn't taken back",
+  "memberRemoved": "{{name}} was removed",
+  "memberRemoveFailed": "The team member wasn't removed",
+  "leftShop": "You left {{shop}}",
+  "leaveFailed": "You didn't leave the shop",
+  "joinedShop": "Welcome to {{shop}}",
+  "joinedShopBody": "You can now manage its products and orders.",
+  "joinHasShop": "Your account is already in a shop",
+  "joinHasShopBody": "Leave it first to join this team.",
+  "joinTeamFull": "This team is full",
+  "joinFailed": "You didn't join the team",
+  "productSent": "Product sent for review",
+  "productSentBody": "Neem checks new products before they show in the marketplace.",
+  "productFailed": "Your product wasn't sent",
+  "productExists": "This product is already on Neem",
+  "productExistsBody": "Sell it from its own page instead.",
+  "orderCancelled": "Order cancelled"
 };
 
 export default market;

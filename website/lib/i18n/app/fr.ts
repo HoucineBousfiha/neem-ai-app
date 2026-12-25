@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/fr.ts (market, skinConcerns) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/fr.ts (market, skinConcerns, alerts) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "Demander à Neem",
@@ -1022,6 +1022,58 @@ export const skinConcerns = {
   "large_pores": "Pores dilatés",
   "flaking": "Desquamation",
   "dullness": "Teint terne"
+};
+
+export const alerts = {
+  "correctionSent": "Correction envoyée",
+  "correctionSentBody": "Neem va la vérifier et vous tiendra au courant.",
+  "correctionFailed": "Votre correction n'est pas partie",
+  "correctionRefused": "Votre correction n'a pas été envoyée",
+  "correctionRefusedBody": "{{product}} a changé entre-temps. Rouvrez-le pour voir ce qui est écrit maintenant.",
+  "correctionTooMany": "Trop de corrections en attente",
+  "correctionTooManyBody": "Neem vérifie encore les autres. Réessayez quand elles auront une réponse.",
+  "favoriteSaved": "Ajouté aux favoris",
+  "favoriteRemoved": "Retiré des favoris",
+  "favoriteFailed": "Vos favoris n'ont pas été mis à jour",
+  "undo": "Annuler",
+  "addedToCart": "Ajouté au panier",
+  "viewCart": "Voir le panier",
+  "dismissHint": "Ferme ce message",
+  "retry": "Réessayer",
+  "view": "Voir",
+  "openSettings": "Réglages",
+  "offlineBody": "Vous semblez hors ligne. Vérifiez votre connexion et réessayez.",
+  "failedBody": "Un problème est survenu de notre côté. Réessayez.",
+  "shopSaved": "Boutique enregistrée",
+  "shopSubmitted": "Boutique envoyée pour vérification",
+  "shopSubmittedBody": "Neem vérifie chaque nouvelle boutique avant son ouverture aux clients.",
+  "shopFailed": "Votre boutique n'a pas été enregistrée",
+  "offerSaved": "Offre enregistrée",
+  "offerFailed": "Votre offre n'a pas été enregistrée",
+  "verificationSent": "Demande de badge envoyée",
+  "verificationSentBody": "Neem vérifiera vos documents et vous tiendra au courant.",
+  "verificationFailed": "Votre demande de badge n’a pas été envoyée",
+  "teamFull": "Votre équipe est complète",
+  "teamFullBody": "Retirez quelqu’un ou annulez un lien pour inviter d’autres personnes.",
+  "inviteFailed": "Le lien d’invitation n’a pas été créé",
+  "inviteRevoked": "Lien annulé",
+  "inviteRevokeFailed": "Le lien n’a pas été annulé",
+  "memberRemoved": "{{name}} a été retiré(e)",
+  "memberRemoveFailed": "Le membre n’a pas été retiré",
+  "leftShop": "Vous avez quitté {{shop}}",
+  "leaveFailed": "Vous n’avez pas quitté la boutique",
+  "joinedShop": "Bienvenue chez {{shop}}",
+  "joinedShopBody": "Vous pouvez maintenant gérer ses produits et ses commandes.",
+  "joinHasShop": "Votre compte est déjà dans une boutique",
+  "joinHasShopBody": "Quittez-la d’abord pour rejoindre cette équipe.",
+  "joinTeamFull": "Cette équipe est complète",
+  "joinFailed": "Vous n’avez pas rejoint l’équipe",
+  "productSent": "Produit envoyé pour vérification",
+  "productSentBody": "Neem vérifie les nouveaux produits avant leur mise en ligne sur la marketplace.",
+  "productFailed": "Votre produit n'a pas été envoyé",
+  "productExists": "Ce produit est déjà sur Neem",
+  "productExistsBody": "Vendez-le plutôt depuis sa propre page.",
+  "orderCancelled": "Commande annulée"
 };
 
 export default market;

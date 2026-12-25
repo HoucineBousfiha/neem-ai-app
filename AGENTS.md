@@ -41,6 +41,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - Buttons answer the cursor (`website/app/globals.css`): the hand everywhere, a hover and a pressed look on each, no change on a disabled one. A hovered choice stays lighter than the chosen one. Focus rings show for the keyboard only (`data-input`, set by `inputScript`).
 - Page titles use `TITLE` (`parts.tsx`). An order's progress is `OrderSteps`. A page that would end with nothing (empty cart, no orders, not found) ends with `MoreProducts`. The market has its own short footer, `MarketFooter`; the landing pages keep the full one.
 - Sideways rows use `Scroller` (arrows for a mouse, swipe for a finger); links to products use `ReadyLink`; each new page gets a `loading.tsx` skeleton in both route trees.
+- **The seller area** (`website/components/seller/`, `/seller`): the same cards, buttons and notices as the shop. Text comes from the app's own `market.*` and `alerts.*` plus a few `web.*` (`website/lib/seller/strings.ts`). `useShopData()` keeps the shop and its products while sections change: saves go through it, show at once and offer Try again when they fail. Longer forms use `StepFrame` (no sidebar) or `DialogFrame`, and ask before losing what was typed (`useLeave`). A list's filter and its open item live in the address.
 - Code shared with the app is copied by `npm run web:sync`: edit it in `src/`, never in `website/neem/`.
 
 ## Expo has changed — do not trust your training data

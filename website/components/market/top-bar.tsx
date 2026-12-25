@@ -17,19 +17,24 @@ import { PAGE } from "./parts";
  */
 export function TopBar() {
   const { web } = useMarket();
+  return <SiteBar short={web("topShort")} long={web("topLong")} skip={web("skip")} language={web("language")} />;
+}
+
+/** The bar itself, for any part of the site (the seller area says its own line, over its `full` width). */
+export function SiteBar({ short, long, skip, language, full = false }: { short: string; long: string; skip: string; language: string; full?: boolean }) {
   return (
     <div className="relative bg-brand-deep text-on-brand">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-heading">
-        {web("skip")}
+        {skip}
       </a>
-      <div className={`${PAGE} flex h-10 items-center justify-between gap-3`}>
+      <div className={`${full ? "px-4 sm:px-6" : PAGE} flex h-10 items-center justify-between gap-3`}>
         <p className="min-w-0 truncate text-[13px] font-medium">
-          <span className="lg:hidden">{web("topShort")}</span>
-          <span className="hidden lg:inline">{web("topLong")}</span>
+          <span className="lg:hidden">{short}</span>
+          <span className="hidden lg:inline">{long}</span>
         </p>
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <Suspense>
-            <Languages />
+            <Languages label={language} />
           </Suspense>
           <span aria-hidden="true" className="h-4 w-px bg-on-brand/25 max-[359px]:hidden" />
           <Appearance />
@@ -44,14 +49,14 @@ const ON = "bg-white/15 font-semibold text-on-brand";
 const ITEM = "flex h-8 items-center rounded-full text-[13px] focus-visible:outline-offset-0 focus-visible:outline-on-brand";
 
 /** The same page in another language, its search and filters kept: links on a computer, the phone's own list on a phone. */
-function Languages() {
-  const { locale, web } = useMarket();
+function Languages({ label }: { label: string }) {
+  const { locale } = useLocale();
   const pathname = stripLocale(usePathname());
   const query = useSearchParams().toString();
   const to = (code: Locale) => `${localeHref(code, pathname)}${query ? `?${query}` : ""}`;
   return (
     <>
-      <ul aria-label={web("language")} className="hidden items-center gap-1 md:flex">
+      <ul aria-label={label} className="hidden items-center gap-1 md:flex">
         {LOCALES.map((code) => (
           <li key={code}>
             <a href={to(code)} hrefLang={code} lang={code} aria-current={code === locale ? "true" : undefined} className={`${ITEM} px-3 ${code === locale ? ON : QUIET}`}>
@@ -67,7 +72,7 @@ function Languages() {
           <ChevronDownIcon size={12} />
         </span>
         <select
-          aria-label={web("language")}
+          aria-label={label}
           value={locale}
           // Another language is another document (its direction and fonts): a full load, not a client one.
           onChange={(event) => window.location.assign(to(event.target.value as Locale))}
