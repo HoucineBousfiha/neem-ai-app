@@ -112,7 +112,25 @@ const market = {
     "barDeliveryFree": "{{shop}} · livraison offerte",
     "readMore": "Lire la suite",
     "showLess": "Réduire",
-    "showAll": "Tout afficher ({{count}})"
+    "showAll": "Tout afficher ({{count}})",
+    "tabs": {
+      "overview": "Aperçu",
+      "shops": "Boutiques",
+      "details": "Détails",
+      "reviews": "Avis",
+      "similar": "Similaires"
+    },
+    "sections": "Sections de cette page",
+    "visitShop": "Voir {{shop}}",
+    "allShops": "Voir les {{count}} boutiques",
+    "allFromBrand": "Voir tous les produits {{brand}}",
+    "changeCity": "Changer",
+    "details": "Détails",
+    "factBrand": "Marque",
+    "factCategory": "Catégorie",
+    "factSizes": "Formats",
+    "openPhoto": "Ouvrir la photo {{index}} sur {{count}} en plein écran",
+    "closePhotos": "Fermer les photos"
   },
   "shop": {
     "verified": "Boutique vérifiée",

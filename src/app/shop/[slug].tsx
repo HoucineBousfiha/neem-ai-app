@@ -15,7 +15,7 @@ import { SearchButton } from "@/components/market/search-field";
 import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
 import { StickyActionBar } from "@/components/page/sticky-action-bar";
-import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
+import { PullIndicator, PullStretch, useNeemRefresh } from "@/components/refresh/neem-refresh";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic } from "@/lib/haptics";
@@ -53,7 +53,7 @@ export default function ShopScreen() {
       <PageBackdrop />
       {state.status === "ready" ? (
         <ShopView shop={state.data} pull={pull} refreshControl={refreshControl}>
-          <PullIndicator pull={pull} refreshing={refreshing} center={insets.top + 30} />
+          <PullIndicator pull={pull} refreshing={refreshing} center={insets.top + COLLAPSING_BAR_HEIGHT + 32} over />
         </ShopView>
       ) : (
         <>
@@ -168,19 +168,12 @@ function ShopView({
   return (
     <>
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} refreshControl={refreshControl} contentContainerStyle={{ paddingBottom: insets.bottom + (hasContact ? 120 : 48) }} showsVerticalScrollIndicator={false}>
-        {children}
         {/* The cover, or a plain sage band while the shop has none. */}
-        <View
-          style={{
-            height: heroHeight,
-            backgroundColor: colors.marketBadge,
-          }}
-          className="overflow-hidden"
-        >
+        <PullStretch pull={pull} height={heroHeight} style={{ backgroundColor: colors.marketBadge }}>
           {shop.coverPath ? (
             <Image source={{ uri: imageKitUrl(shop.coverPath, { width: viewport.width }) }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
           ) : null}
-        </View>
+        </PullStretch>
 
         <Animated.View
           entering={motion.rise(40)}
@@ -379,6 +372,8 @@ function ShopView({
           )}
         </View>
       </Animated.ScrollView>
+      {/* The refresh badge, over the cover that stretches with the pull. */}
+      {children}
 
       {hasContact ? (
         <StickyActionBar scrollY={scrollY} reveal={contactReveal}>

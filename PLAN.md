@@ -540,6 +540,7 @@ The owner asked for the flexibility and the norms of a worldwide marketplace app
 - [x] Browsing history: products and shops visited, for the account or on the device, with Clear (`src/app/browsing-history.tsx`, table `viewed_shops`, migration 0033)
 - [x] Fast buying: quick add from any card, the quantity on the card, Undo, one-page checkout, cash on delivery
 - [x] Cart suggestions from the same categories (`src/lib/server/marketplace/recommend.ts`)
+- [x] Product page in blocks with section tabs in the bar (Overview, Shops, Details, Reviews, Similar), photos full screen with zoom, delivery and Simulate as one-tap rows, a way into the shop (`src/app/product/[slug].tsx`, `photo-gallery.tsx`, `section-tabs.tsx`). A sample product with five photos: `npm run db:seed:demo-catalog -- photos`
 - [ ] The same checks on Android
 
 **Web dashboards**

@@ -112,7 +112,25 @@ const market = {
     "barDeliveryFree": "{{shop}} · free delivery",
     "readMore": "Read more",
     "showLess": "Show less",
-    "showAll": "Show all ({{count}})"
+    "showAll": "Show all ({{count}})",
+    "tabs": {
+      "overview": "Overview",
+      "shops": "Shops",
+      "details": "Details",
+      "reviews": "Reviews",
+      "similar": "Similar"
+    },
+    "sections": "Sections of this page",
+    "visitShop": "Visit {{shop}}",
+    "allShops": "Show all {{count}} shops",
+    "allFromBrand": "See all products from {{brand}}",
+    "changeCity": "Change",
+    "details": "Details",
+    "factBrand": "Brand",
+    "factCategory": "Category",
+    "factSizes": "Sizes",
+    "openPhoto": "Open photo {{index}} of {{count}} full screen",
+    "closePhotos": "Close photos"
   },
   "shop": {
     "verified": "Verified shop",
