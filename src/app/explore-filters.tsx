@@ -127,7 +127,7 @@ export default function ExploreFilters() {
         </Section>
 
         <Section title={t("market.explore.showOnlyTitle")}>
-          <FilterChip label={labels.deals} icon={{ ios: "tag", android: "sell" }} active={filters.deals} onPress={() => setFilters({ deals: !filters.deals })} />
+          <FilterChip label={labels.deals} flame active={filters.deals} onPress={() => setFilters({ deals: !filters.deals })} />
           <FilterChip
             label={labels.canSimulate}
             icon={{ ios: "sparkles", android: "auto_awesome" }}

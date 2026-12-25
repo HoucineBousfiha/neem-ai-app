@@ -2,6 +2,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
+import { DealFlame } from "@/components/market/deal-flame";
 import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { selectionHaptic } from "@/lib/haptics";
 import { useThemeColors } from "@/theme/colors";
@@ -18,6 +19,7 @@ export function FilterChip({
   multi = false,
   removable = false,
   icon,
+  flame = false,
   expanded,
 }: {
   label: string;
@@ -27,6 +29,8 @@ export function FilterChip({
   multi?: boolean;
   removable?: boolean;
   icon?: SymbolViewProps["name"];
+  /** The Deals filter: its flame before the word. */
+  flame?: boolean;
   /** Opens a menu under the chip: shows an arrow, up while it is open. */
   expanded?: boolean;
 }) {
@@ -49,6 +53,7 @@ export function FilterChip({
           className={`h-9 flex-row items-center gap-1.5 rounded-full px-3.5 ${active ? "" : GLASS_LITE}`}
           style={[active ? { backgroundColor: colors.brand } : undefined, { opacity: pressed ? 0.75 : 1 }]}
         >
+          {flame && <DealFlame size={14} onBrand={active} />}
           {icon && <SymbolView name={icon} size={13} weight="semibold" tintColor={tint} />}
           <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className={`text-left font-sans-medium text-[14px] ${active ? "text-on-brand" : "text-heading"}`}>
             {label}

@@ -17,7 +17,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ### Navigation: five fixed tabs
 
-- The tab bar holds the marketplace's places (PLAN.md 7.9): **Home, Categories** (route `explore`), **Simulate, Cart** (route `basket`, with a count badge) and **Profile** (route `account`). It never hides, shrinks or moves, and nothing floats over the pages.
+- The tab bar holds the marketplace's places (PLAN.md 7.9): **Home, Categories** (route `explore`), **Simulate, Cart** (route `basket`, with a count badge) and **Profile** (route `account`). It never hides, shrinks or moves, and nothing floats over the pages, except Categories' Clear all while a filter is on (`ClearFiltersButton`, bottom middle of the products).
 - On **iOS** the bar uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`) in `_layout.ios.tsx`. On **Android** (and any non-iOS fallback) it is `src/components/tabs/tab-bar.tsx` in `_layout.tsx`. Keep both in step when tabs change.
 - The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge). A native `Badge` shows even with `hidden` when it has children: give an empty one no children.
 - Tab screens leave `useTabBarSpace()` at their end (inside native tab screens the bottom safe area already includes the bar) and wrap their main scroll view in `TabScrollMarker`.

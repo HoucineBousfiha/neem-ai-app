@@ -47,6 +47,9 @@ const light = {
   // Soft dark halo behind light marks drawn straight on a photo or camera feed.
   photoShadow: "rgba(0, 0, 0, 0.35)",
   danger: "#EF4444",
+  // The flame beside "Deals"; the second one sits on the green of a picked filter.
+  flame: "#EA580C",
+  flameOnBrand: "#FFC46B",
   // Same as --color-severity-* in global.css: the skin concerns' icons and bars.
   severityMild: "#2E6B4F",
   severityModerate: "#F59E0B",
@@ -214,6 +217,8 @@ const dark: ThemeColors = {
   photoScrim: "rgba(2, 12, 6, 0.40)",
   photoShadow: "rgba(0, 0, 0, 0.45)",
   danger: "#F87171",
+  flame: "#FB923C",
+  flameOnBrand: "#FFC46B",
   severityMild: "#7FB08D",
   severityModerate: "#FBBF24",
   severityHigh: "#C48D5C",

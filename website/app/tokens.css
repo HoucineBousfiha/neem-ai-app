@@ -65,6 +65,8 @@
   --neem-photo-scrim: rgba(3, 24, 12, 0.10);
   --neem-photo-shadow: rgba(0, 0, 0, 0.35);
   --neem-danger: #EF4444;
+  --neem-flame: #EA580C;
+  --neem-flame-on-brand: #FFC46B;
   --neem-attention: #B7791F;
   --neem-attention-deep: #8A5A12;
   --neem-attention-glow: #E3AE52;
@@ -214,6 +216,8 @@
   --neem-photo-scrim: rgba(2, 12, 6, 0.40);
   --neem-photo-shadow: rgba(0, 0, 0, 0.45);
   --neem-danger: #F87171;
+  --neem-flame: #FB923C;
+  --neem-flame-on-brand: #FFC46B;
   --neem-attention: #E9B04F;
   --neem-attention-deep: #A9701D;
   --neem-attention-glow: #F6CF83;

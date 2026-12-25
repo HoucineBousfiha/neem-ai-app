@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
 import { activeFilters, useExploreLabels } from "@/components/market/explore-labels";
+import { CLEAR_FILTERS_SPACE, ClearFiltersButton } from "@/components/market/clear-filters-button";
 import { FilterChip } from "@/components/market/filter-chip";
 import { ProductGrid, ProductGridSkeleton } from "@/components/market/product-card";
 import { SearchField } from "@/components/market/search-field";
@@ -163,10 +164,10 @@ export default function Explore() {
   // The sort has its own chip, and while browsing the rail shows the category.
   const filtersOn = filterCount(explore) - (browsing && category ? 1 : 0) - (explore.sort !== "relevance" ? 1 : 0);
   const clearAll = () => {
-    if (browsing) {
-      // The category in the rail is where the buyer is, not a filter to lose.
+    if (filtersOn > 0) {
+      // The words searched stay, and so does the rail's category: it is where the buyer is.
       clearFilters();
-      setFilters({ category });
+      if (browsing) setFilters({ category });
     } else clearExplore();
     setLocated(null);
   };
@@ -193,16 +194,15 @@ export default function Explore() {
               }}
             />
             <FilterChip label={labels.sort(explore.sort)} active={false} expanded={sorting} onPress={() => setSorting((open) => !open)} />
-            {(filtersOn > 0 || !browsing) && <FilterChip label={t("market.explore.clearAll")} active={false} removable onPress={clearAll} />}
             {chips.map((chip) => (
               <FilterChip key={chip.key} label={chip.label} active={false} removable onPress={chip.remove} />
             ))}
+            <FilterChip label={labels.deals} flame active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
             <FilterChip
               label={locating ? t("market.explore.locating") : t("market.explore.nearYou")}
               active={explore.sort === "nearby"}
               onPress={() => void toggleNearby()}
             />
-            <FilterChip label={labels.deals} active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
             <FilterChip label={labels.canSimulate} active={explore.filters.simulatable} onPress={() => setFilters({ simulatable: !explore.filters.simulatable })} />
             <FilterChip
               label={labels.under(QUICK_CEILING)}
@@ -223,7 +223,7 @@ export default function Explore() {
                 onScroll={onScroll}
                 scrollEventThrottle={16}
                 refreshControl={refreshControl}
-                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: tabBarSpace + 24 }}
+                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: tabBarSpace + 24 + (filtersOn > 0 ? CLEAR_FILTERS_SPACE : 0) }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
@@ -266,7 +266,7 @@ export default function Explore() {
                     <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[14px] leading-[20px] text-foreground-muted">
                       {browsing && filtersOn === 0 ? t("market.explore.emptyCategoryBody", { city: labels.cityName }) : t("market.explore.noResultsBody")}
                     </Text>
-                    {(filtersOn > 0 || !browsing) && (
+                    {filtersOn === 0 && !browsing && (
                       <View className="mt-4">
                         <PrimaryButton compact label={t("market.explore.clearAll")} onPress={clearAll} />
                       </View>
@@ -280,6 +280,7 @@ export default function Explore() {
                 ) : null}
               </Animated.ScrollView>
             </TabScrollMarker>
+            <ClearFiltersButton visible={filtersOn > 0} bottom={tabBarSpace + 12} onPress={clearAll} />
           </View>
           {sorting && <SortMenu value={explore.sort} label={labels.sort} onPick={pickSort} onClose={() => setSorting(false)} />}
         </View>
