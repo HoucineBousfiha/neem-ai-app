@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
@@ -14,6 +14,7 @@ import { setMarketCity, useMarketCity } from "@/lib/marketplace/city";
 import { cityPickRequest } from "@/lib/marketplace/city-pick";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { isMarketLocale, pickLocalized } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 /** Lower case without accents, so "fes" finds "Fès" and "meknes" finds "Meknès". */
@@ -65,7 +66,7 @@ export default function CityPicker() {
       contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
     >
       <View className="bg-canvas px-5 pb-3 pt-7">
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[26px] leading-[32px] text-heading">
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
           {request ? request.title : t("market.city.title")}
         </Text>
         <Text maxFontSizeMultiplier={1.2} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -84,8 +85,7 @@ export default function CityPicker() {
             returnKeyType="search"
             clearButtonMode="while-editing"
             maxFontSizeMultiplier={1.2}
-            className="h-full flex-1 font-sans text-[16px] text-foreground"
-            style={{ textAlign: "auto" }}
+            className="h-full flex-1 text-left font-sans text-[16px] text-foreground"
           />
         </View>
       </View>
@@ -113,7 +113,7 @@ export default function CityPicker() {
                           >
                             {pickLocalized(city.names, locale)}
                           </Text>
-                          {selected ? <SymbolView name={{ ios: "checkmark", android: "check" }} size={15} weight="bold" tintColor={colors.brand} /> : null}
+                          {selected ? <SymbolView name={{ ios: "checkmark", android: "check" }} size={15} weight="bold" tintColor={colors.mark} /> : null}
                         </View>
                       )}
                     </Pressable>

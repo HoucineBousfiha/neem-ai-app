@@ -1,77 +1,91 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Image } from "@/components/app-image";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
 import { OrderStatusPill } from "@/components/market/order-status";
-import { Subpage } from "@/components/menu/subpage";
+import { HeaderBack, PageHeader } from "@/components/page/page-header";
+import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
+import { TextTabs } from "@/components/text-tabs";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { imageKitUrl } from "@/lib/imagekit";
-import { formatOrderDate, orderHref, type OrderSummary, useOrders } from "@/lib/marketplace/orders";
+import { openExplore } from "@/lib/marketplace/explore";
+import { BUYER_ORDER_TABS, type BuyerOrderTab, buyerTabOf, formatOrderDate, orderHref, type OrderSummary, useOrders } from "@/lib/marketplace/orders";
 import { formatMad, isMarketLocale, type MarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { usePressScale } from "@/theme/motion";
 
 const THUMB = 64;
 
-/** The buyer's orders, newest first, one card each (shop, number, date, status, total). */
+/**
+ * My orders, newest first, one card each. The tabs sort them by where they stand, in place; `?tab=`
+ * opens one of them (Profile's shortcuts).
+ */
 export default function Orders() {
   const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { state, refresh } = useOrders();
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
+  const link = useLocalSearchParams<{ tab?: string }>().tab;
+  const [tab, setTab] = useState<BuyerOrderTab>(() => BUYER_ORDER_TABS.find((value) => value === link) ?? "all");
+  const { pull, refreshing, onScroll, refreshControl } = useNeemRefresh(refresh);
+  const orders = state.status === "ready" ? state.orders.filter((order) => tab === "all" || buyerTabOf(order.status) === tab) : [];
+  const none = state.status === "ready" && state.orders.length === 0;
 
   return (
-    <Subpage title={t("market.orders.title")} backLabel={t("market.product.back")} onRefresh={refresh}>
-      {state.status === "loading" ? (
-        <SkeletonGroup label={t("market.orders.loading")} className="mt-6 gap-3">
-          {[0, 1, 2].map((index) => (
-            <GlassSurface key={index} radius={24} elevated={false} className="flex-row gap-3 p-3.5">
-              <Skeleton width={THUMB} height={THUMB} radius={16} />
-              <View className="flex-1 gap-2 pt-1">
-                <Skeleton width="60%" height={14} />
-                <Skeleton width="40%" height={12} />
-                <Skeleton width={90} height={22} radius={11} />
-              </View>
-            </GlassSurface>
-          ))}
-        </SkeletonGroup>
-      ) : state.status === "error" ? (
-        <View className="mt-6">
+    <View className="flex-1 bg-canvas">
+      <PageHeader
+        title={t("market.profile.myOrders")}
+        start={<HeaderBack label={t("market.product.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/account"))} />}
+      />
+      <TextTabs value={tab} onChange={setTab} tabs={BUYER_ORDER_TABS.map((value) => ({ value, label: t(`market.orders.tab.${value}`) }))} />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        refreshControl={refreshControl}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: insets.bottom + 24 }}
+      >
+        <PullIndicator pull={pull} refreshing={refreshing} center={8} />
+        {state.status === "loading" ? (
+          <SkeletonGroup label={t("market.orders.loading")} className="gap-2.5">
+            {[0, 1, 2, 3].map((index) => (
+              <Skeleton key={index} height={106} radius={14} />
+            ))}
+          </SkeletonGroup>
+        ) : state.status === "error" ? (
           <ErrorState body={t("market.orders.loadFailed")} onRetry={state.retry} />
-        </View>
-      ) : state.orders.length === 0 ? (
-        <GlassSurface radius={26} className="mt-6 items-center px-6 py-8">
-          <EmptyIcon />
-          <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-display text-[22px] leading-[28px] text-heading">
-            {t("market.orders.emptyTitle")}
-          </Text>
-          <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-            {t("market.orders.emptyBody")}
-          </Text>
-          <View className="mt-5">
-            <PrimaryButton compact label={t("market.cart.explore")} onPress={() => router.navigate("/explore")} />
+        ) : orders.length === 0 ? (
+          <View className="items-center px-6 pt-16">
+            <Text maxFontSizeMultiplier={1.2} className="text-center font-sans-semibold text-[18px] leading-[24px] text-heading">
+              {none ? t("market.orders.emptyTitle") : t("market.orders.tabEmpty")}
+            </Text>
+            <Text maxFontSizeMultiplier={1.3} className="mb-5 mt-1.5 text-center font-sans text-[15px] leading-[21px] text-foreground-muted">
+              {none ? t("market.orders.emptyBody") : t("market.orders.tabEmptyBody")}
+            </Text>
+            {none && (
+              <View>
+                <PrimaryButton compact label={t("market.cart.explore")} onPress={() => openExplore()} />
+              </View>
+            )}
           </View>
-        </GlassSurface>
-      ) : (
-        <View className="mt-6 gap-3">
-          {state.orders.map((order) => (
-            <OrderCard key={order.number} order={order} locale={locale} />
-          ))}
-        </View>
-      )}
-    </Subpage>
+        ) : (
+          <View className="gap-2.5">
+            {orders.map((order) => (
+              <OrderCard key={order.number} order={order} locale={locale} />
+            ))}
+          </View>
+        )}
+      </Animated.ScrollView>
+    </View>
   );
-}
-
-function EmptyIcon() {
-  const colors = useThemeColors();
-  return <SymbolView name={{ ios: "bag", android: "shopping_bag" }} size={30} tintColor={colors.mark} />;
 }
 
 function OrderCard({ order, locale }: { order: OrderSummary; locale: MarketLocale }) {
@@ -87,17 +101,17 @@ function OrderCard({ order, locale }: { order: OrderSummary; locale: MarketLocal
       onPressOut={press.onPressOut}
     >
       <Animated.View style={press.style}>
-      <GlassSurface radius={24} className="flex-row gap-3 p-3.5">
+      <GlassSurface radius={14} className="flex-row gap-3 p-3.5">
         <View
-          className="items-center justify-center overflow-hidden rounded-[16px]"
+          className="items-center justify-center overflow-hidden rounded-[10px]"
           style={{
             width: THUMB,
             height: THUMB,
-            experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
+            backgroundColor: colors.stage,
           }}
         >
           {order.imagePath ? (
-            <Image source={{ uri: imageKitUrl(order.imagePath, { width: THUMB * 3 }) }} style={{ width: THUMB, height: THUMB }} contentFit="contain" accessible={false} />
+            <Image source={{ uri: imageKitUrl(order.imagePath, { width: THUMB * 3 }) }} style={{ width: THUMB, height: THUMB }} contentFit="cover" accessible={false} />
           ) : (
             <SymbolView name={categoryIcon(order.icon)} size={26} weight="light" tintColor={colors.mark} />
           )}
@@ -107,7 +121,7 @@ function OrderCard({ order, locale }: { order: OrderSummary; locale: MarketLocal
             <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-semibold text-[15px] text-heading">
               {order.shop.name}
             </Text>
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
               {formatMad(order.total, locale)}
             </Text>
           </View>

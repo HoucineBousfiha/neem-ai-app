@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -21,6 +21,7 @@ import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { SKIN_CONCERNS } from "@/lib/skin-concerns";
 import { useDictation } from "@/lib/use-dictation";
 import { useThemeColors } from "@/theme/colors";
+import { TextInput } from "@/components/text-input";
 import { useMotion } from "@/theme/motion";
 
 /**
@@ -110,7 +111,7 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
 
           <View style={{ paddingHorizontal: STEP_PADDING_X }}>
             <Animated.View entering={motion.rise(200, 20)}>
-              <GlassSurface radius={20} className="mt-6 h-[150px]">
+              <GlassSurface radius={16} className="mt-6 h-[150px]">
                 {/* Forest ring while typing, drawn over the glass rim. */}
                 {focused && (
                   <View
@@ -167,7 +168,7 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
                       accessibilityLabel={t("describeSkin.countLabel", { count: description.length, max: MAX_DESCRIPTION })}
                       accessibilityLiveRegion={description.length >= NEAR_LIMIT ? "polite" : "none"}
                       maxFontSizeMultiplier={1.3}
-                      className={`font-sans-medium text-[13px] ${
+                      className={`text-left font-sans-medium text-[13px] ${
                         description.length >= MAX_DESCRIPTION
                           ? "text-error"
                           : description.length >= NEAR_LIMIT

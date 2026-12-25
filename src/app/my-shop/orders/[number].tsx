@@ -95,11 +95,11 @@ function Card({ title, children }: { title?: string; children: React.ReactNode }
   return (
     <View className="mt-5">
       {title && (
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mb-2.5 px-1 text-left font-display text-[20px] text-heading">
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mb-2.5 px-1 text-left font-sans-semibold text-[18px] text-heading">
           {title}
         </Text>
       )}
-      <GlassSurface radius={24} className="p-4">
+      <GlassSurface radius={16} className="p-4">
         {children}
       </GlassSurface>
     </View>
@@ -120,7 +120,7 @@ function StatusCard({ order, locale }: { order: ShopOrderDetail; locale: MarketL
         {hours !== null && (
           <View className="flex-row items-center gap-1.5 rounded-full px-2.5 py-1" style={{ backgroundColor: `${urgent ? colors.alertWarning : colors.alertSuccess}1F` }}>
             <SymbolView name={{ ios: "clock", android: "schedule" }} size={12} tintColor={urgent ? colors.alertWarning : colors.mark} />
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: urgent ? colors.alertWarning : colors.mark }}>
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: urgent ? colors.alertWarning : colors.mark }}>
               {hours === 0 ? t("market.sellerOrders.confirmDue") : t("market.sellerOrders.confirmWithin", { hours })}
             </Text>
           </View>
@@ -156,7 +156,7 @@ function ReturnCard({ order, locale }: { order: ShopOrderDetail; locale: MarketL
       {info.canAnswer && (
         <View className="mt-3 flex-row items-center gap-1.5">
           <SymbolView name={{ ios: "clock", android: "schedule" }} size={12} tintColor={colors.alertWarning} />
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px]" style={{ color: colors.alertWarning }}>
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[13px]" style={{ color: colors.alertWarning }}>
             {t("market.returns.answerBy", { date: formatWhen(answerBy, locale) })}
           </Text>
         </View>
@@ -177,17 +177,17 @@ function ReturnActions({ order }: { order: ShopOrderDetail }) {
         { text: t("market.returns.notYet"), style: "cancel" },
         { text: t("market.returns.refundConfirm"), onPress: () => moveShopReturn(api, order.number, "refunded") },
       ]);
-    return <PrimaryButton label={t("market.returns.refund")} icon={{ ios: "banknote", android: "payments" }} onPress={refund} />;
+    return <PrimaryButton label={t("market.returns.refund")} onPress={refund} />;
   }
   return (
     <View className="gap-1">
-      <PrimaryButton label={t("market.returns.accept")} icon={{ ios: "checkmark", android: "check" }} onPress={() => moveShopReturn(api, order.number, "accepted")} />
+      <PrimaryButton label={t("market.returns.accept")} onPress={() => moveShopReturn(api, order.number, "accepted")} />
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: "/my-shop/orders/refuse-return", params: { number: order.number } } as unknown as Href)}
         className="h-11 items-center justify-center active:opacity-60"
       >
-        <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[15px]" style={{ color: colors.alertError }}>
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[15px]" style={{ color: colors.alertError }}>
           {t("market.returns.refuse")}
         </Text>
       </Pressable>
@@ -257,7 +257,7 @@ function ContactPill({ label, icon, onPress }: { label: string; icon: SymbolView
       {({ pressed }) => (
         <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
           <SymbolView name={icon} size={14} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
             {label}
           </Text>
         </View>
@@ -270,10 +270,10 @@ function ItemsCard({ order, locale }: { order: ShopOrderDetail; locale: MarketLo
   const { t } = useTranslation();
   const row = (label: string, value: string, strong = false) => (
     <View className="flex-row items-center justify-between">
-      <Text maxFontSizeMultiplier={1.2} className={`text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans text-foreground-muted"}`}>
+      <Text maxFontSizeMultiplier={1.2} className={`text-left text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans text-foreground-muted"}`}>
         {label}
       </Text>
-      <Text maxFontSizeMultiplier={1.2} className={`text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans-medium text-foreground"}`}>
+      <Text maxFontSizeMultiplier={1.2} className={`text-left text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans-medium text-foreground"}`}>
         {value}
       </Text>
     </View>
@@ -293,7 +293,7 @@ function ItemsCard({ order, locale }: { order: ShopOrderDetail; locale: MarketLo
                 {item.brand} · {item.variant} · {t("market.orders.quantity", { count: item.quantity })}
               </Text>
             </View>
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
               {formatMad(item.unitPrice * item.quantity, locale)}
             </Text>
           </View>
@@ -372,10 +372,10 @@ function Actions({ order, locale }: { order: ShopOrderDetail; locale: MarketLoca
 
   return (
     <View className="gap-1">
-      {primary && <PrimaryButton label={t(actionLabel(primary))} icon={STATUS_ICONS[primary]} onPress={() => run(primary)} />}
+      {primary && <PrimaryButton label={t(actionLabel(primary))} onPress={() => run(primary)} />}
       {secondary && (
         <Pressable accessibilityRole="button" onPress={() => run(secondary)} className="h-11 items-center justify-center active:opacity-60">
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[15px]" style={{ color: colors.alertError }}>
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[15px]" style={{ color: colors.alertError }}>
             {t(actionLabel(secondary))}
           </Text>
         </Pressable>

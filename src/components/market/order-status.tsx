@@ -31,7 +31,7 @@ export function OrderStatusPill({ status }: { status: OrderStatus }) {
       style={closed ? undefined : { backgroundColor: colors.marketBadge }}
     >
       <SymbolView name={STATUS_ICONS[status]} size={12} tintColor={tint} />
-      <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: tint }}>
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: tint }}>
         {t(`market.orders.status.${status}`)}
       </Text>
     </View>

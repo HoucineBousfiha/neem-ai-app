@@ -166,7 +166,7 @@ function WorkingNote({ phase }: { phase: HeroPhase }) {
   return (
     <GlassSurface tone="photo" radius={999} elevated={false} className="h-10 flex-row items-center gap-2 px-4">
       <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={14} tintColor={colors.mark} />
-      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} numberOfLines={1} className="shrink font-sans-medium text-[13px] text-heading">
+      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left shrink font-sans-medium text-[13px] text-heading">
         {phase === "reading" ? t("skinProfile.stepReading") : t("skinProfile.stepApplying")}
       </Text>
       <PulseDots size={4} />

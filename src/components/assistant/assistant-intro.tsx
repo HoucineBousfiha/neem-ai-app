@@ -47,7 +47,7 @@ export function AssistantEmpty({ onAsk }: { onAsk: (text: string) => void }) {
                       boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.glassSheen, inset: true }],
                     }}
                   >
-                    <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="font-sans-medium text-[14px] text-heading">
+                    <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans-medium text-[14px] text-heading">
                       {label}
                     </Text>
                   </View>

@@ -83,7 +83,7 @@ export async function adminUsers(tab: AdminUserTab, q: string): Promise<AdminUse
     ) o on true
     where true ${search} ${filter}
     order by u.created_at desc
-    limit 50`);
+    limit 200`);
   const iso = (value: Date | string | null) => (value === null ? null : new Date(value).toISOString());
   return rows.map((row) => ({
     id: row.id,

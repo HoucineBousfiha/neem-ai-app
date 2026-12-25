@@ -165,14 +165,13 @@ export default function ChangePassword() {
       footer={
         <PrimaryButton
           label={t("changePassword.save")}
-          icon={{ ios: "checkmark", android: "check" }}
           loading={busy}
           onPress={save}
           disabled={!next || !repeat || (step === "current" && !current)}
         />
       }
     >
-      <GlassSurface radius={26} className="mt-7 gap-5 p-5">
+      <GlassSurface radius={16} className="mt-7 gap-5 p-5">
         {step === "current" && (
           <View className="gap-3">
             <PasswordField

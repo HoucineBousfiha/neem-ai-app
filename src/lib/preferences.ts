@@ -21,8 +21,6 @@ type Preferences = {
   started?: boolean;
   /** This install's random guest id: groups a guest's cart and orders (src/lib/guest-id.ts). */
   guestId?: string;
-  /** The visitor closed the Neem Plus banner on Home: it stays hidden. */
-  plusBannerHidden?: boolean;
   /** The city the marketplace delivers to (a cities.id): prices and shops follow it. */
   marketCity?: string;
   /**
@@ -36,12 +34,10 @@ type Preferences = {
   guestOrders?: { number: string; token: string; placedAt: string }[];
   /** The signed-in account's favorite products (slugs), kept so the hearts show at once on launch. */
   favorites?: { owner: string; slugs: string[] };
-  /** Products viewed on this device, newest first (slugs; src/lib/marketplace/recent.ts). */
-  recentlyViewed?: string[];
+  /** Products and shops opened on this device, newest first (src/lib/marketplace/history.ts). */
+  browsingHistory?: { products: { slug: string; at: number }[]; shops: { slug: string; at: number }[] };
   /** Explore: the searches this device sent last, newest first. */
   recentSearches?: string[];
-  /** Explore: results as a grid of cards or a list of rows. */
-  exploreView?: "grid" | "list";
 };
 
 // Created on first use, not at import: release builds also load this module on web/Node to export

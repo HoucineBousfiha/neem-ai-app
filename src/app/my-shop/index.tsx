@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, I18nManager, Pressable, Text, View } from "react-native";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { IconGrid } from "@/components/menu/icon-grid";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { Subpage } from "@/components/menu/subpage";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -54,13 +55,12 @@ export default function MyShopScreen() {
   return (
     <Subpage
       title={current?.name ?? t("market.myShop.title")}
-      subtitle={current ? t("market.myShop.title") : undefined}
       backLabel={t("market.myShop.back")}
       onRefresh={reload}
       trailing={
         canEdit ? (
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push("/my-shop/edit" as Href)} className="active:opacity-60">
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-brand">
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push("/my-shop/edit" as Href)} className="px-2 active:opacity-60">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-mark">
               {t("market.myShop.edit")}
             </Text>
           </Pressable>
@@ -85,24 +85,13 @@ export default function MyShopScreen() {
         <>
           {sending.status !== "idle" && <SendingNotice failed={sending.status === "failed"} offline={sending.status === "failed" && sending.offline} />}
           <StatusCard shop={current} sending={sending.status === "sending"} />
+          <SellingTiles />
           {owner && (current.status === "approved" || current.status === "pending") && sending.status !== "sending" && <VerifiedCard verification={current.verification} />}
-          <ListGroup title={t("market.listing.sellingTitle")}>
-            <ListRow
-              icon={{ ios: "shippingbox", android: "inventory_2" }}
-              label={t("market.listing.myProducts")}
-              hint={t("market.listing.myProductsHint")}
-              onPress={() => router.push("/my-shop/products" as Href)}
-            />
-            <OrdersRow />
-            {owner && (
-              <ListRow
-                icon={{ ios: "person.2", android: "group" }}
-                label={t("market.team.title")}
-                hint={t("market.team.rowHint")}
-                onPress={() => router.push("/my-shop/team" as Href)}
-              />
-            )}
-          </ListGroup>
+          {owner && (
+            <ListGroup>
+              <ListRow icon={{ ios: "person.2", android: "group" }} label={t("market.team.title")} hint={t("market.team.rowHint")} onPress={() => router.push("/my-shop/team" as Href)} />
+            </ListGroup>
+          )}
           <Details shop={current} />
           {!owner && (
             <>
@@ -111,7 +100,7 @@ export default function MyShopScreen() {
               </Text>
               <Pressable accessibilityRole="button" onPress={confirmLeave} className="mt-6 flex-row items-center gap-2 self-start px-2 active:opacity-60">
                 <SymbolView name={{ ios: "rectangle.portrait.and.arrow.right", android: "logout" }} size={16} tintColor={colors.danger} style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }} />
-                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px]" style={{ color: colors.danger }}>
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px]" style={{ color: colors.danger }}>
                   {t("market.team.leave")}
                 </Text>
               </Pressable>
@@ -136,7 +125,7 @@ function SendingNotice({ failed, offline }: { failed: boolean; offline: boolean 
             {offline ? t("market.myShop.sendFailedOffline") : t("market.myShop.sendFailed")}
           </Text>
           <Pressable accessibilityRole="button" hitSlop={8} onPress={retrySendShop} className="active:opacity-60">
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-brand">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
               {t("market.myShop.tryAgain")}
             </Text>
           </Pressable>
@@ -188,13 +177,13 @@ function StatusCard({ shop, sending }: { shop: MyShop; sending: boolean }) {
   }[status];
 
   return (
-    <GlassSurface radius={26} className="mt-6 p-5">
+    <GlassSurface radius={14} className="mt-3 p-4">
       <View className="flex-row items-center gap-3.5">
         <View
           className="h-14 w-14 items-center justify-center rounded-full"
-          style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+          style={{ backgroundColor: colors.brand }}
         >
-          <Text maxFontSizeMultiplier={1.1} className="font-display text-[20px] text-white">
+          <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[18px] text-white">
             {shopInitials(shop.name)}
           </Text>
         </View>
@@ -205,12 +194,12 @@ function StatusCard({ shop, sending }: { shop: MyShop; sending: boolean }) {
               style={tone === colors.danger ? { backgroundColor: `${colors.danger}1F` } : undefined}
             >
               <SymbolView name={STATUS_ICON[status]} size={12} tintColor={tone} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[12px]" style={{ color: tone }}>
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[12px]" style={{ color: tone }}>
                 {label}
               </Text>
             </View>
           </View>
-          <Text maxFontSizeMultiplier={1.2} className="mt-1.5 text-left font-display text-[20px] leading-[26px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="mt-1.5 text-left font-sans-semibold text-[18px] leading-[23px] text-heading">
             {title}
           </Text>
         </View>
@@ -265,7 +254,7 @@ function VerifiedCard({ verification }: { verification: MyShop["verification"] }
   }[state];
 
   return (
-    <GlassSurface radius={26} className="mt-4 p-5">
+    <GlassSurface radius={14} className="mt-3 p-4">
       <View className="flex-row items-center gap-3">
         <View
           className={`h-10 w-10 items-center justify-center rounded-full ${state === "rejected" ? "" : "bg-accent/25 dark:bg-accent/40"}`}
@@ -273,7 +262,7 @@ function VerifiedCard({ verification }: { verification: MyShop["verification"] }
         >
           <SymbolView name={icon} size={19} tintColor={tone} />
         </View>
-        <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-display text-[19px] leading-[25px] text-heading">
+        <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
           {title}
         </Text>
       </View>
@@ -300,11 +289,11 @@ function SecondaryLink({ label, icon, onPress }: { label: string; icon: SymbolVi
   const colors = useThemeColors();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} className="mt-4 flex-row items-center gap-2 self-start active:opacity-60">
-      <SymbolView name={icon} size={16} tintColor={colors.brand} />
-      <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-brand">
+      <SymbolView name={icon} size={16} tintColor={colors.mark} />
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-mark">
         {label}
       </Text>
-      <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={12} weight="semibold" tintColor={colors.brand} style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }} />
+      <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={12} weight="semibold" tintColor={colors.mark} style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }} />
     </Pressable>
   );
 }
@@ -360,18 +349,25 @@ function Details({ shop }: { shop: MyShop }) {
   );
 }
 
-/** Selling › Orders, with how many new ones wait to be confirmed. */
-function OrdersRow() {
+/** What a seller comes for, one tap away: the orders waiting, the products, and adding one. */
+function SellingTiles() {
   const { t } = useTranslation();
   const { state } = useShopOrders("new");
-  const fresh = state.status === "ready" ? state.data.counts.new : 0;
   return (
-    <ListRow
-      icon={{ ios: "bag", android: "shopping_bag" }}
-      label={t("market.sellerOrders.title")}
-      hint={fresh > 0 ? t("market.sellerOrders.rowNew", { count: fresh }) : t("market.sellerOrders.rowHint")}
-      badge={fresh}
-      onPress={() => router.push("/my-shop/orders" as Href)}
-    />
+    <GlassSurface radius={14} className="mt-3">
+      <IconGrid
+        items={[
+          {
+            key: "orders",
+            icon: { ios: "bag", android: "shopping_bag" },
+            label: t("market.sellerOrders.title"),
+            badge: state.status === "ready" ? state.data.counts.new : 0,
+            onPress: () => router.push("/my-shop/orders" as Href),
+          },
+          { key: "products", icon: { ios: "shippingbox", android: "inventory_2" }, label: t("market.listing.myProducts"), onPress: () => router.push("/my-shop/products" as Href) },
+          { key: "add", icon: { ios: "plus.circle", android: "add_circle" }, label: t("market.listing.add"), onPress: () => router.push("/my-shop/products/add" as Href) },
+        ]}
+      />
+    </GlassSurface>
   );
 }

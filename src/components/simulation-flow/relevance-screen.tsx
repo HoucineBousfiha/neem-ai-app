@@ -189,7 +189,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
               <View className="mt-6">
                 <Skeleton width={150} height={18} radius={9} />
               </View>
-              <GlassSurface radius={22} className="mt-3 px-4 py-2">
+              <GlassSurface radius={16} className="mt-3 px-4 py-2">
                 {[0, 1, 2].map((i) => (
                   <View key={i}>
                     {i > 0 && <View className="h-px bg-accent/30 dark:bg-glass-edge/60" />}
@@ -240,7 +240,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
                 <SectionTitle>{t("relevance.mostRelevant")}</SectionTitle>
               </Animated.View>
               <Animated.View entering={motion.rise(80, 20)}>
-                <GlassSurface radius={22} className="mt-3 px-4 py-2">
+                <GlassSurface radius={16} className="mt-3 px-4 py-2">
                   {ranked.map((item, i) => (
                     <Fragment key={item.concern}>
                       {i > 0 && <View className="h-px bg-accent/30 dark:bg-glass-edge/60" />}
@@ -252,7 +252,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
 
               {relevance.summary !== "" && (
                 <Animated.View entering={motion.rise(BAR_DELAY + ranked.length * BAR_STEP + 200)}>
-                  <GlassSurface radius={22} className="mt-5 flex-row items-center gap-3.5 px-5 py-4">
+                  <GlassSurface radius={16} className="mt-5 flex-row items-center gap-3.5 px-5 py-4">
                     {/* Sage wash: the note reads as guidance. */}
                     <View pointerEvents="none" className="absolute inset-0 rounded-[22px] bg-accent/25 dark:bg-highlight/50" />
                     <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={22} tintColor={colors.mark} />
@@ -322,7 +322,7 @@ function MatchRow({ item, index }: { item: ConcernRelevance; index: number }) {
         <Text numberOfLines={1} maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans-medium text-[15px] text-heading">
           {name}
         </Text>
-        <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-foreground-muted" style={{ fontVariant: ["tabular-nums"] }}>
+        <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-foreground-muted" style={{ fontVariant: ["tabular-nums"] }}>
           {Math.round(shown)}%
         </Text>
       </View>

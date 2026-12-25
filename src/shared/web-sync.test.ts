@@ -7,7 +7,10 @@ import { describe, it } from "node:test";
 
 import { palette } from "../theme/palette.ts";
 import { renderWebTokens, WEB_TOKENS_PATH } from "../theme/web-tokens.ts";
-import { relativeImports, renderWebCopy, WEB_COPIES, WEB_COPY_DIR } from "./web-copies.ts";
+import ar from "../i18n/locales/ar.ts";
+import en from "../i18n/locales/en.ts";
+import fr from "../i18n/locales/fr.ts";
+import { relativeImports, renderWebCopy, renderWebStrings, WEB_COPIES, WEB_COPY_DIR, WEB_STRINGS_DIR } from "./web-copies.ts";
 
 // Fix any failure here with `npm run web:sync`, then commit the website's files with the change.
 describe("website copies of the app's shared code", () => {
@@ -27,6 +30,12 @@ describe("website copies of the app's shared code", () => {
   it("has each copy up to date", () => {
     for (const path of WEB_COPIES) {
       assert.equal(readFileSync(join(WEB_COPY_DIR, path), "utf8"), renderWebCopy(path, readFileSync(join("src", path), "utf8")), path);
+    }
+  });
+
+  it("has the marketplace strings up to date", () => {
+    for (const [locale, strings] of Object.entries({ en, fr, ar })) {
+      assert.equal(readFileSync(join(WEB_STRINGS_DIR, `${locale}.ts`), "utf8"), renderWebStrings(locale, strings.market), locale);
     }
   });
 

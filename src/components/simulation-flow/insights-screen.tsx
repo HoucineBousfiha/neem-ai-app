@@ -86,7 +86,7 @@ export function InsightsScreen() {
         <View className="mt-5" style={{ paddingHorizontal: STEP_PADDING_X }}>
           {!insights && !failed && (
             <SkeletonGroup label={t("simulationFlow.loading")}>
-              <GlassSurface radius={24} className="px-5 py-4">
+              <GlassSurface radius={16} className="px-5 py-4">
                 <Skeleton width={120} height={30} radius={10} />
                 <View className="mt-3">
                   <SkeletonText lines={2} lineHeight={12} gap={8} />
@@ -121,12 +121,12 @@ export function InsightsScreen() {
           {insights && (
             <>
               <Animated.View entering={motion.rise(0, 18)}>
-                <GlassSurface radius={24} className="px-5 py-4">
+                <GlassSurface radius={16} className="px-5 py-4">
                   <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-foreground-muted">
                     {product?.name ?? product?.brand ?? t("insights.overall")}
                   </Text>
                   <View className="mt-1 flex-row items-baseline gap-2">
-                    <Text maxFontSizeMultiplier={1.2} className="font-display text-[34px] leading-[42px] text-heading" style={{ fontVariant: ["tabular-nums"] }}>
+                    <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[24px] leading-[31px] text-heading" style={{ fontVariant: ["tabular-nums"] }}>
                       {t("insights.score", { score: insights.score.toFixed(1) })}
                     </Text>
                     <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[14px] text-foreground-muted">
@@ -204,7 +204,7 @@ function ConcernCard({ item, index }: { item: ConcernInsight; index: number }) {
             {name}
           </Text>
           <View className="rounded-full bg-accent/30 px-2.5 py-1 dark:bg-surface-muted">
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-heading">
               {severity}
             </Text>
           </View>

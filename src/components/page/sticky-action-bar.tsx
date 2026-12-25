@@ -4,13 +4,12 @@ import Animated, { type SharedValue, useAnimatedReaction, useAnimatedStyle, useS
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { GlassSurface } from "@/components/glass/glass-surface";
 import { useThemeColors } from "@/theme/colors";
 import { EASE_OUT, useMotion } from "@/theme/motion";
 
 /**
  * A page's key actions, kept in reach. The page shows them inline first, in context; while they are
- * out of sight this glass bar carries the same actions, and it steps away when they are back in view.
+ * out of sight this bar carries the same actions, and it steps away when they are back in view.
  *
  * - `when="past"` (default): the actions sit near the top (a shop's Call / WhatsApp). The bar shows
  *   once the page has scrolled beyond `reveal`, the offset at which they are hidden under the top bar.
@@ -54,16 +53,11 @@ export function StickyActionBar({
     transform: [{ translateY: (1 - shown.get()) * 24 }],
   }));
 
-  // A calm wash, so the backdrop's leaves and product photos don't smudge behind the actions.
-  const wash = <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.canvas}B3` }]} />;
-
   return (
     <Animated.View pointerEvents={interactive ? "box-none" : "none"} className="absolute bottom-0 start-0 end-0" style={style}>
-      <GlassSurface radius={0} className="flex-row items-center gap-2.5 px-5 pt-3" style={{ paddingBottom: insets.bottom + 10 }}>
-        {wash}
-        <View pointerEvents="none" className="absolute start-0 end-0 top-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+      <View className="flex-row items-center gap-2.5 bg-canvas px-4 pt-3" style={{ paddingBottom: insets.bottom + 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
         {children}
-      </GlassSurface>
+      </View>
     </Animated.View>
   );
 }

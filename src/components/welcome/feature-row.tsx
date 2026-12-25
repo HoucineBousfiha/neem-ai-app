@@ -27,7 +27,7 @@ export function FeatureRow({ delay = 0 }: { delay?: number }) {
           {index > 0 && <View className="mx-1 h-6 w-px bg-accent/50" />}
           <Animated.View entering={motion.stagger(index, delay, 110)} className="flex-1 flex-row items-center justify-center gap-2">
             <SymbolView name={feature.icon} weight="light" size={22} tintColor={colors.mark} />
-            <Text className="font-sans text-[13px] leading-[16px] text-heading/80">
+            <Text className="text-left font-sans text-[13px] leading-[16px] text-heading/80">
               {t(`welcome.features.${feature.key}`)}
             </Text>
           </Animated.View>

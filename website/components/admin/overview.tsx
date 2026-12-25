@@ -1,113 +1,215 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
-import { adminFetch, type AdminOverview } from "@/lib/admin-api";
+import { type AdminActivityResponse, type AdminOrdersResponse, type AdminOverview, formatDay, formatMad, formatWhen } from "@/lib/admin-api";
 
-type State = { status: "loading" } | { status: "ready"; data: AdminOverview } | { status: "error" };
+import { useAdminData } from "./data";
+import { changeLabel, ORDER_STATUS, plural } from "./labels";
+import { LoadFailed, Pill } from "./ui";
 
-const QUEUES: { key: keyof AdminOverview["queues"]; label: string; hint: string; href?: string }[] = [
-  { key: "shops", label: "Shops to approve", hint: "Sent for approval", href: "/admin/shops" },
-  { key: "verifications", label: "Verification documents", hint: "For the Verified badge", href: "/admin/shops?tab=badges" },
-  { key: "products", label: "New products", hint: "Shared data to review", href: "/admin/products" },
-  { key: "corrections", label: "Catalog corrections", hint: "Suggested by shops", href: "/admin/catalog?tab=corrections" },
-  { key: "disputes", label: "Open disputes", hint: "Refused returns, escalated", href: "/admin/disputes" },
+const QUEUES: { key: keyof AdminOverview["queues"]; label: string; href: string }[] = [
+  { key: "shops", label: "Shops to approve", href: "/admin/shops?tab=pending" },
+  { key: "verifications", label: "Badge requests", href: "/admin/badges" },
+  { key: "products", label: "Products to review", href: "/admin/products" },
+  { key: "corrections", label: "Corrections", href: "/admin/corrections" },
+  { key: "disputes", label: "Disputes", href: "/admin/disputes" },
 ];
 
-const TOTALS: { key: keyof AdminOverview["totals"]; label: string; href?: string }[] = [
-  { key: "liveShops", label: "Approved shops" },
-  { key: "publishedProducts", label: "Published products", href: "/admin/catalog" },
-  { key: "ordersLast7Days", label: "Orders, last 7 days", href: "/admin/orders?tab=all" },
-];
-
-/** The admin dashboard's first page: what waits for an admin, and a few totals. */
+/** The first page: what waits for a decision, how the marketplace is doing, and what just happened. */
 export function Overview() {
-  const { getToken } = useAuth();
-  const [state, setState] = useState<State>({ status: "loading" });
-
-  const fetchOverview = useCallback(
-    () =>
-      adminFetch<AdminOverview>("admin/overview", getToken)
-        .then((data) => setState({ status: "ready", data }))
-        .catch(() => setState({ status: "error" })),
-    [getToken],
-  );
-
-  useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
-
-  const retry = () => {
-    setState({ status: "loading" });
-    fetchOverview();
-  };
-
+  const { data, error, reload } = useAdminData<AdminOverview>("admin/overview");
+  const orders = useAdminData<AdminOrdersResponse>("admin/orders?tab=all");
+  const activity = useAdminData<AdminActivityResponse>("admin/activity");
+  if (error) return <LoadFailed what="The overview" onRetry={reload} />;
+  const totals = data?.totals;
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-[34px] font-medium leading-tight text-heading">Overview</h1>
-        <p className="text-[14.5px] text-foreground-muted">What needs a decision, then how the marketplace is doing.</p>
-      </header>
-
-      {state.status === "error" ? (
-        <div className="glass flex flex-col items-start gap-3 rounded-[22px] p-6">
-          <p className="text-[14.5px] text-foreground-muted">The overview didn&apos;t load.</p>
-          <button type="button" onClick={retry} className="btn-primary rounded-full px-5 py-2.5 text-[14px] font-semibold">
-            Try again
-          </button>
+    <div className="flex flex-col gap-5">
+      <Section title="Waiting for you">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+          {QUEUES.map((queue) => {
+            const value = data?.queues[queue.key];
+            return (
+              <Link key={queue.key} href={queue.href} className="flex flex-col gap-1 bg-surface px-4 py-3.5 -outline-offset-2 hover:bg-surface-muted">
+                <span className={`text-[24px] font-semibold leading-tight tabular-nums ${value ? "text-mark" : "text-foreground-muted"}`}>{value ?? <Blank />}</span>
+                <span className="text-[13px] text-foreground">{queue.label}</span>
+              </Link>
+            );
+          })}
         </div>
+      </Section>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[2fr_1fr]">
+        <Section title="Orders a day, last 30 days">
+          <div className="flex-1 rounded-xl border border-line bg-surface p-4">{data ? <OrdersChart days={data.days} /> : <div className="h-56 animate-pulse rounded-lg bg-surface-muted" />}</div>
+        </Section>
+        <Section title="Marketplace">
+          <dl className="flex flex-1 flex-col divide-y divide-line rounded-xl border border-line bg-surface px-4 text-[13.5px]">
+            <Total label="Orders in progress" href="/admin/orders" value={totals?.openOrders} />
+            <Total label="Orders, last 7 days" href="/admin/orders?tab=all" value={totals?.ordersLast7Days} />
+            <Total label="Delivered, last 30 days" href="/admin/orders?tab=delivered" value={totals && formatMad(totals.deliveredLast30Days)} />
+            <Total label="Live shops" href="/admin/shops" value={totals?.liveShops} />
+            <Total label="Published products" href="/admin/catalog" value={totals?.publishedProducts} />
+            <Total label="Offers on sale" href="/admin/offers" value={totals?.liveOffers} />
+            <Total label="Offers out of stock" href="/admin/offers?tab=out" value={totals?.outOfStock} />
+            <Total label="Users" note={totals && `${totals.usersLast7Days} new this week`} href="/admin/users" value={totals?.users} />
+          </dl>
+        </Section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <Section title="Latest orders" href="/admin/orders?tab=all">
+          <List failed={orders.error} rows={orders.data?.orders.slice(0, 6)} empty="No orders yet.">
+            {(order) => (
+              <Link key={order.id} href={`/admin/orders?tab=all&id=${order.id}`} className="flex items-center gap-3 px-4 py-2.5 -outline-offset-2 hover:bg-surface-muted">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-heading">{order.number}</span>
+                  <span className="block truncate text-[12.5px] text-foreground-muted">
+                    {order.shop.name} · {formatDay(order.placedAt)}
+                  </span>
+                </span>
+                <span className="shrink-0 tabular-nums text-foreground">{formatMad(order.total)}</span>
+                <Pill tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Pill>
+              </Link>
+            )}
+          </List>
+        </Section>
+        <Section title="Latest changes by admins" href="/admin/activity">
+          <List failed={activity.error} rows={activity.data?.activity.slice(0, 6)} empty="No changes yet.">
+            {(item) => (
+              <div key={item.id} className="px-4 py-2.5">
+                <span className="block truncate text-heading">
+                  <span className="font-medium">{changeLabel(item.action)}</span>
+                  {item.subject.label && `: ${item.subject.label}`}
+                </span>
+                <span className="block truncate text-[12.5px] text-foreground-muted">
+                  {item.admin} · {formatWhen(item.at)}
+                </span>
+              </div>
+            )}
+          </List>
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+const Blank = () => <span className="inline-block h-6 w-10 animate-pulse rounded bg-surface-muted align-middle" />;
+
+function Section({ title, href, children }: { title: string; href?: string; children: React.ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[14px] font-semibold text-heading">{title}</h2>
+        {href && (
+          <Link href={href} className="text-[13px] font-medium text-mark hover:underline">
+            See all
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Total({ label, note, href, value }: { label: string; note?: string; href: string; value: number | string | undefined }) {
+  return (
+    <div className="flex flex-1 items-center justify-between gap-3 py-2">
+      <dt>
+        <Link href={href} className="text-foreground hover:text-heading hover:underline">
+          {label}
+        </Link>
+        {note && <span className="ms-2 text-[12.5px] text-foreground-muted">{note}</span>}
+      </dt>
+      <dd className="font-semibold tabular-nums text-heading">{value === undefined ? <Blank /> : typeof value === "number" ? value.toLocaleString("en") : value}</dd>
+    </div>
+  );
+}
+
+function List<T>({ rows, failed, empty, children }: { rows: T[] | undefined; failed: boolean; empty: string; children: (row: T) => React.ReactNode }) {
+  return (
+    <div className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface text-[13.5px]">
+      {failed ? (
+        <p className="px-4 py-6 text-foreground-muted">This didn&apos;t load. Use Refresh at the top.</p>
+      ) : !rows ? (
+        Array.from({ length: 6 }, (_, index) => (
+          <div key={index} className="px-4 py-3.5">
+            <div className="h-7 animate-pulse rounded bg-surface-muted" />
+          </div>
+        ))
+      ) : rows.length === 0 ? (
+        <p className="px-4 py-6 text-foreground-muted">{empty}</p>
       ) : (
-        <>
-          <section aria-labelledby="queues" className="flex flex-col gap-3">
-            <h2 id="queues" className="text-[12px] font-semibold uppercase tracking-[1.5px] text-foreground-muted">
-              To review
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {QUEUES.map((queue) => (
-                <Tile key={queue.key} label={queue.label} hint={queue.hint} href={queue.href} value={state.status === "ready" ? state.data.queues[queue.key] : null} highlight />
-              ))}
-            </div>
-          </section>
-          <section aria-labelledby="totals" className="flex flex-col gap-3">
-            <h2 id="totals" className="text-[12px] font-semibold uppercase tracking-[1.5px] text-foreground-muted">
-              Marketplace
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {TOTALS.map((total) => (
-                <Tile key={total.key} label={total.label} href={total.href} value={state.status === "ready" ? state.data.totals[total.key] : null} />
-              ))}
-            </div>
-          </section>
-        </>
+        rows.map(children)
       )}
     </div>
   );
 }
 
-function Tile({ label, hint, href, value, highlight = false }: { label: string; hint?: string; href?: string; value: number | null; highlight?: boolean }) {
-  const waiting = highlight && value !== null && value > 0;
-  const body = (
-    <>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[14px] font-medium text-heading">{label}</span>
-        {waiting && <span className="h-2 w-2 rounded-full bg-mark" aria-hidden="true" />}
+/** A round number at or above the busiest day, so the middle line is a whole number too. */
+const ceiling = (max: number) => {
+  if (max <= 4) return 4;
+  const step = 10 ** Math.floor(Math.log10(max));
+  return [1, 2, 4, 6, 8, 10].map((times) => times * step).find((top) => top >= max && top % 2 === 0) ?? 10 * step;
+};
+const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** One bar a day, one colour. Hover or the arrow keys read a day; the table is for screen readers. */
+function OrdersChart({ days }: { days: AdminOverview["days"] }) {
+  const [at, setAt] = useState<number | null>(null);
+  const total = days.reduce((sum, day) => sum + day.orders, 0);
+  const top = ceiling(Math.max(0, ...days.map((day) => day.orders)));
+  const shown = at === null ? null : days[at];
+  return (
+    <figure className="flex h-full flex-col gap-3">
+      <figcaption className="text-[13.5px] text-foreground-muted" aria-hidden>
+        <span className="font-semibold tabular-nums text-heading">{plural(shown ? shown.orders : total, "order")}</span> {shown ? `on ${dayLabel(shown.day)}` : "in all"}
+      </figcaption>
+      <div
+        role="img"
+        tabIndex={0}
+        aria-label={`Orders a day for 30 days, ${plural(total, "order")} in all. The numbers are in the table that follows.`}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          setAt((now) => (now === null ? days.length - 1 : Math.max(0, Math.min(days.length - 1, now + (event.key === "ArrowRight" ? 1 : -1)))));
+        }}
+        onBlur={() => setAt(null)}
+        className="relative min-h-48 flex-1 rounded">
+        {[top, top / 2, 0].map((value) => (
+          <div key={value} className="absolute inset-x-0 flex items-center gap-2" style={{ bottom: `calc(24px + (100% - 32px) * ${value / top} - 8px)`, height: 16 }}>
+            <span className="w-7 text-end text-[11.5px] tabular-nums text-foreground-muted">{value}</span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+        ))}
+        <div className="absolute bottom-0 end-0 start-9 top-2 flex" onMouseLeave={() => setAt(null)}>
+          {days.map((day, index) => (
+            <div key={day.day} onMouseEnter={() => setAt(index)} className={`relative flex flex-1 flex-col items-center px-px ${at === index ? "bg-surface-muted" : ""}`}>
+              <div className="flex w-full flex-1 items-end justify-center">
+                <div className="w-full max-w-4 rounded-t-[4px] bg-mark" style={{ height: `${(day.orders / top) * 100}%`, minHeight: day.orders ? 3 : 0 }} />
+              </div>
+              <div className="h-6 w-full shrink-0">
+                {(days.length - 1 - index) % 7 === 0 && <span className={`absolute bottom-0 whitespace-nowrap text-[11.5px] text-foreground-muted ${index === days.length - 1 ? "end-0" : "start-1/2 -translate-x-1/2"}`}>{dayLabel(day.day)}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-      {value === null ? (
-        <div className="h-10 w-16 animate-pulse rounded-xl bg-surface-muted" aria-hidden="true" />
-      ) : (
-        <span className="font-display text-[38px] font-medium leading-none text-heading">{value.toLocaleString("en")}</span>
-      )}
-      {hint && <span className="text-[12.5px] text-foreground-subtle">{hint}</span>}
-    </>
-  );
-  const box = "flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5";
-  return href ? (
-    <Link href={href} className={`${box} transition-colors hover:border-mark/40`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={box}>{body}</div>
+      {/* A table ignores the 1px size of `sr-only`: the wrapper is what hides it. */}
+      <div className="sr-only">
+        <table>
+          <caption>Orders a day</caption>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.day}>
+                <th scope="row">{dayLabel(day.day)}</th>
+                <td>{day.orders}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
   );
 }

@@ -3,325 +3,277 @@ import { type Href, router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { I18nManager, Pressable, Text, useWindowDimensions, View } from "react-native";
 
-import { NeemLoader } from "@/components/brand/neem-loader";
 import { NeemMark } from "@/components/brand/neem-mark";
-import { NeemPlusLockup } from "@/components/brand/neem-plus-lockup";
 import { GlassSurface } from "@/components/glass/glass-surface";
-import { AboutMenu } from "@/components/menu/about-menu";
-import { LanguageSelect } from "@/components/menu/language-select";
+import { CARD_GAP, ProductGrid, ProductRail } from "@/components/market/product-card";
+import { SectionTitle } from "@/components/market/section-title";
+import { IconGrid } from "@/components/menu/icon-grid";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
-import { LogOutButton } from "@/components/menu/log-out-button";
+import { HeaderButton } from "@/components/page/page-header";
 import { SimulationAllowanceMeter } from "@/components/profile/simulation-allowance-meter";
 import { UserAvatar } from "@/components/profile/user-avatar";
-import { AppearancePicker } from "@/components/settings/appearance-picker";
+import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
+import { useCatalog } from "@/lib/marketplace/catalog";
+import { useMarketCity } from "@/lib/marketplace/city";
+import type { SearchResults } from "@/lib/marketplace/explore";
 import { useMyShop } from "@/lib/marketplace/my-shop";
-import { useRequireAccount } from "@/lib/require-account";
-import { openLegalPage } from "@/lib/legal";
+import { type BuyerOrderTab, buyerTabOf, ordersHref, useOrders } from "@/lib/marketplace/orders";
+import { useRecentCards } from "@/lib/marketplace/history";
+import { useShopOrders } from "@/lib/marketplace/shop-orders";
 import { useInbox } from "@/lib/notifications/inbox";
-import { useNotificationPermission } from "@/lib/notifications/push";
 import { usePlus } from "@/lib/purchases";
-import { appVersion, rateApp, reviewUrl, shareApp } from "@/lib/support";
-import { displayFullName, isPrivateRelayEmail } from "@/lib/user-name";
-import { useAccountLanguage } from "@/lib/use-account-language";
+import { useRequireAccount } from "@/lib/require-account";
 import { useSimulationAllowance } from "@/lib/use-simulation-allowance";
-import { useAppearanceSetting } from "@/theme/appearance";
+import { displayFullName, isPrivateRelayEmail } from "@/lib/user-name";
 import { useThemeColors } from "@/theme/colors";
-import { useMotion } from "@/theme/motion";
 
 /**
- * Profile tab (it took over the side menu): for a signed-in member, the account and its plan, the
- * user's skin setup (face, My routine, History, Skincare Report), the app's preferences, support,
- * privacy and log out. A guest sees a sign-in card, then preferences, support and legal links
- * (what needs an account stays out of sight until then). The "i" button holds version and legal links.
+ * Profile (PLAN.md 7.2): what a shopper comes back for, and nothing to configure. Who they are, their
+ * orders by where they stand, their favorites and shop, their skin, then what they viewed. The gear
+ * opens Settings, where every choice about the app lives (src/app/settings.tsx). A guest sees the
+ * same page with a way to sign in; what needs an account asks for it when tapped.
  */
 export default function ProfileTab() {
   const { t } = useTranslation();
-  const motion = useMotion();
+  const { width } = useWindowDimensions();
+  const { isSignedIn } = useUser();
   const { state, retry, refresh } = useAccount();
-  // A failed account load starts over; a loaded one is read again in place.
-  const pullToRefresh = useCallback(async () => (state.status === "error" ? retry() : refresh()), [state.status, retry, refresh]);
-  const [appearance, setAppearance] = useAppearanceSetting();
-  const language = useAccountLanguage();
-  const signedOut = state.status === "signed-out";
   const requireAccount = useRequireAccount();
+  const plus = usePlus();
+  const orders = useOrders();
+  const inbox = useInbox();
+  const { reload: reloadInbox } = inbox;
+  const { refresh: refreshOrders } = orders;
+  const city = useMarketCity();
+  const recent = useRecentCards(city, isSignedIn === true);
+  // More to explore under everything: the same products as Home's grid, read once and shared.
+  const grid = useCatalog<SearchResults>(`/api/marketplace/search?ai=0&city=${encodeURIComponent(city)}`);
+  const suggested = grid.state.status === "ready" ? grid.state.data.cards.filter((card) => !recent.some((seen) => seen.slug === card.slug)).slice(0, 10) : [];
+  // Counts stay current: read again each time the tab opens.
+  useFocusEffect(
+    useCallback(() => {
+      void refreshOrders().catch(() => {});
+      if (isSignedIn) void reloadInbox();
+    }, [refreshOrders, reloadInbox, isSignedIn]),
+  );
+  const pullToRefresh = useCallback(
+    () => Promise.all([state.status === "error" ? retry() : refresh(), refreshOrders()]),
+    [state.status, retry, refresh, refreshOrders],
+  );
+
+  const waiting = (tab: BuyerOrderTab) => (orders.state.status === "ready" ? orders.state.orders.filter((order) => buyerTabOf(order.status) === tab).length : 0);
+  const withAccount = (href: Href) => () => requireAccount(() => router.push(href));
+  const askNeem = () => requireAccount((account) => router.push(plus || account.isPro ? "/assistant" : "/paywall"));
 
   return (
-    <TabScreen title={t("market.profile.title")} trailing={<AboutMenu />} onRefresh={pullToRefresh}>
-      {signedOut && (
-        <Animated.View entering={motion.rise(100)}>
-          <GuestCard />
-        </Animated.View>
-      )}
-      {state.status === "loading" && <AccountLoading />}
-      {state.status === "error" && (
-        <View className="mt-6">
-          <ErrorState body={t("market.profile.accountError")} onRetry={retry} />
+    <TabScreen
+      title={t("market.profile.title")}
+      trailing={
+        <View className="-me-2.5 flex-row">
+          {isSignedIn && (
+            <View>
+              <HeaderButton
+                icon={{ ios: "bell", android: "notifications" }}
+                label={inbox.unread > 0 ? t("market.home.notificationsUnread", { count: inbox.unread }) : t("market.home.notifications")}
+                onPress={() => router.push("/notifications")}
+              />
+              {inbox.unread > 0 && <UnreadDot />}
+            </View>
+          )}
+          <HeaderButton icon={{ ios: "gearshape", android: "settings" }} label={t("market.settings.title")} onPress={() => router.push("/settings" as Href)} />
         </View>
+      }
+      onRefresh={pullToRefresh}
+    >
+      {state.status === "signed-out" ? (
+        <GuestCard />
+      ) : state.status === "loading" ? (
+        <SkeletonGroup label={t("simulationFlow.loading")} className="flex-row items-center gap-3.5 py-2">
+          <Skeleton width={56} height={56} radius={28} />
+          <View className="gap-2">
+            <Skeleton width={150} height={16} />
+            <Skeleton width={80} height={12} />
+          </View>
+        </SkeletonGroup>
+      ) : state.status === "error" ? (
+        <ErrorState body={t("market.profile.accountError")} onRetry={retry} />
+      ) : (
+        <Member plus={plus} />
       )}
-      {state.status === "ready" && <MemberSections />}
 
-      <ListGroup title={t("market.profile.shopping")}>
-        <ListRow
-          icon={{ ios: "heart", android: "favorite_border" }}
-          label={t("market.favorites.title")}
-          hint={t("market.profile.favoritesHint")}
-          onPress={() => requireAccount(() => router.push("/favorites" as Href))}
+      <GlassSurface radius={14} className="mt-3">
+        <View className="px-4 pt-3.5">
+          <SectionTitle action={t("market.profile.viewAll")} onAction={() => router.push(ordersHref("all"))}>
+            {t("market.profile.myOrders")}
+          </SectionTitle>
+        </View>
+        <IconGrid
+          items={[
+            { key: "placed", icon: { ios: "phone", android: "call" }, label: t("market.orders.tab.placed"), badge: waiting("placed"), onPress: () => router.push(ordersHref("placed")) },
+            { key: "active", icon: { ios: "shippingbox", android: "local_shipping" }, label: t("market.orders.tab.active"), badge: waiting("active"), onPress: () => router.push(ordersHref("active")) },
+            { key: "delivered", icon: { ios: "checkmark.circle", android: "check_circle" }, label: t("market.orders.tab.delivered"), onPress: () => router.push(ordersHref("delivered")) },
+            { key: "closed", icon: { ios: "xmark.circle", android: "cancel" }, label: t("market.orders.tab.closed"), onPress: () => router.push(ordersHref("closed")) },
+          ]}
         />
-        <ListRow
-          icon={{ ios: "bag", android: "shopping_bag" }}
-          label={t("market.orders.title")}
-          hint={t("market.profile.ordersHint")}
-          onPress={() => router.push("/orders" as Href)}
-        />
+      </GlassSurface>
+
+      <ListGroup>
+        <ListRow icon={{ ios: "heart", android: "favorite_border" }} label={t("market.favorites.title")} onPress={withAccount("/favorites" as Href)} />
+        <ListRow icon={{ ios: "clock.arrow.circlepath", android: "history" }} label={t("market.history.title")} hint={t("market.history.hint")} onPress={() => router.push("/browsing-history" as Href)} />
         <ShopRow />
+        <ListRow icon={{ ios: "bubble.left.and.text.bubble.right", android: "chat" }} label={t("market.home.askTile")} hint={t("market.home.askTileBody")} onPress={askNeem} />
       </ListGroup>
 
-      <ListGroup title={t("menu.app")}>
-        <ListRow
-          icon={{ ios: "globe", android: "language" }}
-          label={t("menu.language")}
-          control={<LanguageSelect value={language.language} disabled={language.busy} onChange={(next) => void language.change(next)} />}
-        />
-        {!signedOut && <NotificationRow />}
-      </ListGroup>
-
-      <ListGroup title={t("menu.appearance")}>
-        <View className="px-3.5 pb-3.5 pt-4">
-          <AppearancePicker value={appearance} onChange={setAppearance} />
+      <GlassSurface radius={14} className="mt-5">
+        <View className="px-4 pt-3.5">
+          <SectionTitle>{t("market.profile.mySkin")}</SectionTitle>
         </View>
-      </ListGroup>
-
-      <ListGroup title={t("menu.support")}>
-        <ListRow
-          icon={{ ios: "play.circle", android: "play_circle" }}
-          label={t("market.profile.demo")}
-          hint={t("market.profile.demoHint")}
-          onPress={() => router.push("/demo")}
+        <IconGrid
+          items={[
+            { key: "history", icon: { ios: "sparkles", android: "auto_awesome" }, label: t("market.profile.toolSimulations"), onPress: withAccount("/history") },
+            { key: "routine", icon: { ios: "calendar", android: "calendar_month" }, label: t("market.profile.toolRoutine"), onPress: withAccount("/routine") },
+            { key: "face", icon: { ios: "face.smiling", android: "face" }, label: t("market.profile.toolFace"), onPress: withAccount("/face-model") },
+            // Neem Plus: Free members see the plans instead.
+            { key: "report", icon: { ios: "doc.text", android: "description" }, label: t("market.profile.toolReport"), onPress: withAccount(plus ? "/skincare-report" : "/paywall") },
+          ]}
         />
-        <ListRow
-          icon={{ ios: "questionmark.circle", android: "help" }}
-          label={t("menu.helpSupport")}
-          hint={t("menu.helpSupportHint")}
-          onPress={() => openLegalPage("support")}
-        />
-        {!signedOut && (
-          <ListRow
-            icon={{ ios: "exclamationmark.bubble", android: "feedback" }}
-            label={t("menu.reportProblem")}
-            hint={t("menu.reportProblemHint")}
-            onPress={() => router.push("/report-problem")}
-          />
-        )}
-        {reviewUrl && <ListRow icon={{ ios: "star", android: "star" }} label={t("menu.rate")} hint={t("menu.rateHint")} onPress={rateApp} />}
-        <ListRow
-          icon={{ ios: "square.and.arrow.up", android: "share" }}
-          label={t("menu.share")}
-          hint={t("menu.shareHint")}
-          onPress={() => void shareApp(t("menu.shareMessage"))}
-        />
-      </ListGroup>
+      </GlassSurface>
 
-      <ListGroup title={t("menu.privacyLegal")}>
-        {!signedOut && (
-          <ListRow
-            icon={{ ios: "hand.raised", android: "privacy_tip" }}
-            label={t("menu.privacyCenter")}
-            hint={t("menu.privacyCenterHint")}
-            onPress={() => router.push("/privacy-center")}
-          />
-        )}
-        <ListRow icon={{ ios: "lock.shield", android: "shield" }} label={t("menu.privacyPolicy")} onPress={() => openLegalPage("privacy")} />
-        <ListRow icon={{ ios: "doc.text", android: "description" }} label={t("menu.terms")} onPress={() => openLegalPage("terms")} />
-      </ListGroup>
+      {state.status === "ready" && !plus && <PlusRow />}
 
-      <View className="mt-8">
-        {!signedOut && <LogOutButton />}
-        <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-sans text-[12px] text-foreground-muted">
-          {`Neem · ${t("menu.version", { version: appVersion })}`}
-        </Text>
-      </View>
+      {recent.length > 0 && (
+        <View className="mt-6">
+          <SectionTitle action={t("market.home.seeAll")} onAction={() => router.push("/browsing-history" as Href)}>
+            {t("market.home.recent")}
+          </SectionTitle>
+          <View className="-mx-4">
+            <ProductRail products={recent} cardWidth={Math.floor((width - 16 - CARD_GAP * 2) / 2.4)} gutter={16} />
+          </View>
+        </View>
+      )}
+
+      {suggested.length > 0 && (
+        <View className="mt-6">
+          <SectionTitle>{t("market.home.gridTitle")}</SectionTitle>
+          <View className="mt-2">
+            <ProductGrid products={suggested} width={width - 32} />
+          </View>
+        </View>
+      )}
     </TabScreen>
   );
+}
+
+function UnreadDot() {
+  const colors = useThemeColors();
+  return <View pointerEvents="none" className="absolute end-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-canvas" style={{ backgroundColor: colors.danger }} />;
 }
 
 /** For a guest: what an account adds, and the way in. Sign-in comes back here. */
 function GuestCard() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   return (
-    <GlassSurface radius={26} className="mt-6 px-5 pb-5 pt-5">
-      <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/25 dark:bg-accent/40">
-        <SymbolView name={{ ios: "person.crop.circle", android: "account_circle" }} size={26} tintColor={colors.mark} />
-      </View>
-      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-left font-display text-[24px] leading-[30px] text-heading">
-        {t("market.profile.guestTitle")}
-      </Text>
-      <Text maxFontSizeMultiplier={1.3} className="mb-5 mt-1 text-left font-sans text-[15px] leading-[21px] text-foreground-muted">
+    <View className="pb-2">
+      <Text maxFontSizeMultiplier={1.3} className="mb-3.5 text-left font-sans text-[15px] leading-[21px] text-foreground-muted">
         {t("market.profile.guestBody")}
       </Text>
       <PrimaryButton label={t("market.profile.signIn")} onPress={() => router.push("/sign-in")} />
-    </GlassSurface>
+    </View>
   );
 }
 
-/** The member's own sections: account, plan, skin setup. */
-function MemberSections() {
+/** Who is signed in (photo, name, plan), opening the account; the day's simulations for Neem Plus. */
+function Member({ plus }: { plus: boolean }) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const { user } = useUser();
-  const isPro = usePlus();
-  // The inbox's count, and the day's simulations for Plus: read again each time the tab opens.
-  const inbox = useInbox();
-  const { reload: reloadInbox } = inbox;
   const [opens, setOpens] = useState(0);
-  useFocusEffect(
-    useCallback(() => {
-      void reloadInbox();
-      setOpens((n) => n + 1);
-    }, [reloadInbox]),
-  );
-  const allowance = useSimulationAllowance(isPro, opens);
+  useFocusEffect(useCallback(() => setOpens((n) => n + 1), []));
+  const allowance = useSimulationAllowance(plus, opens);
   const email = user?.primaryEmailAddress?.emailAddress;
   // A real name, else a readable email; Apple relay addresses are left out.
-  const name = displayFullName(user) ?? (email && !isPrivateRelayEmail(email) ? email : null);
-  const open = (href: Href) => router.push(href);
-
+  const name = displayFullName(user) ?? (email && !isPrivateRelayEmail(email) ? email : t("menu.profile"));
   return (
     <>
-      <ListGroup>
-        <ListRow
-          leading={
-            <GlassSurface radius={25} elevated={false} style={{ padding: 2 }}>
-              <UserAvatar size={46} />
-            </GlassSurface>
-          }
-          label={name || t("menu.profile")}
-          hint={isPro ? t("menu.planPlus") : t("menu.planFree")}
-          onPress={() => open("/profile")}
-        />
-        <ListRow
-          icon={{ ios: "bell", android: "notifications" }}
-          label={t("menu.inbox")}
-          hint={t("menu.inboxHint")}
-          badge={inbox.unread}
-          onPress={() => open("/notifications")}
-        />
-      </ListGroup>
-
-      {/* Plus members have nothing to upgrade to: they see their simulations for the day instead. */}
-      {isPro && allowance !== null && (
-        <GlassSurface radius={24} className="mt-4 px-5 py-4">
+      <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => router.push("/profile")} className="flex-row items-center gap-3.5 py-2 active:opacity-60">
+        <UserAvatar size={56} />
+        <View className="flex-1">
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[18px] text-heading">
+            {name}
+          </Text>
+          <Text maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[14px] text-foreground-muted">
+            {plus ? t("menu.planPlus") : t("menu.planFree")}
+          </Text>
+        </View>
+        <Chevron />
+      </Pressable>
+      {plus && allowance !== null && (
+        <GlassSurface radius={14} className="mt-2 px-4 py-3.5">
           <SimulationAllowanceMeter allowance={allowance} />
         </GlassSurface>
       )}
-      {!isPro && (
-        <GlassSurface radius={24} className="mt-4 px-5 pb-5 pt-[18px]">
-          {/* A large, faint Plus symbol bleeding off the top end corner, clipped to the card. */}
-          <View
-            pointerEvents="none"
-            className="absolute inset-0 overflow-hidden rounded-[24px]"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <View className="absolute -end-7 -top-6 opacity-[0.14] dark:opacity-[0.2]">
-              <NeemMark size={150} plus color={colors.plusHoney} />
-            </View>
-          </View>
-          <View className="items-start">
-            <NeemPlusLockup size="sm" />
-          </View>
-          <Text maxFontSizeMultiplier={1.2} className="mt-3 text-left font-display text-[22px] leading-[28px] text-heading">
-            {t("menu.upgradeTitle")}
-          </Text>
-          <Text maxFontSizeMultiplier={1.3} className="mb-4 mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
-            {t("menu.upgradeBody")}
-          </Text>
-          <PrimaryButton compact label={t("menu.upgrade")} onPress={() => open("/paywall")} />
-        </GlassSurface>
-      )}
-
-      <ListGroup title={t("menu.yourSkin")}>
-        <ListRow icon={{ ios: "face.smiling", android: "face" }} label={t("menu.faceModel")} hint={t("menu.faceModelHint")} onPress={() => open("/face-model")} />
-        <ListRow
-          icon={{ ios: "calendar", android: "calendar_month" }}
-          label={t("market.profile.routine")}
-          hint={t("market.profile.routineHint")}
-          onPress={() => open("/routine")}
-        />
-        <ListRow
-          icon={{ ios: "clock.arrow.circlepath", android: "history" }}
-          label={t("menu.history")}
-          hint={t("menu.historyHint")}
-          onPress={() => open("/history")}
-        />
-        <ListRow
-          icon={{ ios: "doc.richtext", android: "picture_as_pdf" }}
-          label={t("menu.skincareReport")}
-          hint={isPro ? t("menu.skincareReportHint") : t("menu.skincareReportPlusHint")}
-          // Neem Plus: Free members see the plans instead.
-          onPress={() => open(isPro ? "/skincare-report" : "/paywall")}
-        />
-      </ListGroup>
     </>
   );
 }
 
-/** Notifications: whether they can reach this phone; opens the system settings. */
-function NotificationRow() {
-  const { t } = useTranslation();
-  const notifications = useNotificationPermission();
+function Chevron() {
+  const colors = useThemeColors();
   return (
-    <ListRow
-      icon={{ ios: "bell.badge", android: "notifications_active" }}
-      label={t("menu.notificationSettings")}
-      hint={notifications.permission === "granted" ? t("menu.notificationsOn") : t("menu.notificationsOff")}
-      onPress={notifications.permission === "unavailable" ? undefined : notifications.openSettings}
+    <SymbolView
+      name={{ ios: "chevron.right", android: "chevron_right" }}
+      size={14}
+      weight="semibold"
+      tintColor={colors.foregroundMuted}
+      style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
     />
   );
 }
 
-/**
- * A signed-in account still loading: the Neem loader, in the space the account card and the Plus
- * card will take (so nothing below moves when they arrive).
- */
-function AccountLoading() {
+/** Neem Plus in one line: what it adds, and the way to the plans. */
+function PlusRow() {
   const { t } = useTranslation();
-  const motion = useMotion();
+  const colors = useThemeColors();
   return (
-    <Animated.View
-      entering={motion.fadeIn}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t("simulationFlow.loading")}
-      className="mt-6 h-[226px] items-center justify-center"
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push("/paywall")}
+      className="mt-5 flex-row items-center gap-3.5 rounded-[14px] px-4 py-3.5 active:opacity-70"
+      style={{ backgroundColor: `${colors.plusHoney}26` }}
     >
-      <NeemLoader size={180} />
-    </Animated.View>
+      <NeemMark size={30} plus color={colors.plusText} />
+      <View className="flex-1">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
+          {t("market.profile.plusRow")}
+        </Text>
+        <Text maxFontSizeMultiplier={1.25} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+          {t("market.profile.plusRowHint")}
+        </Text>
+      </View>
+      <Chevron />
+    </Pressable>
   );
 }
 
 /**
- * "Open your shop" (PLAN.md 7.2), or "My shop" with where it stands once the account runs one. A
- * guest signs in first, then lands on My shop, which offers the form when there is no shop.
+ * "Open your shop" (PLAN.md 7.2), or the shop's name with where it stands and the orders waiting for
+ * it. A guest signs in first, then lands on My shop, which offers the form when there is no shop.
  */
 function ShopRow() {
   const { t } = useTranslation();
   const requireAccount = useRequireAccount();
   const { shop, reload } = useMyShop();
-  // The status hint stays current: read again whenever Profile shows.
   useFocusEffect(
     useCallback(() => {
       void reload();
     }, [reload]),
   );
   const current = shop.status === "ready" ? shop.shop : null;
+  const noShop = shop.status === "ready" && current === null;
   const status = current ? (current.status === "draft" ? "pending" : current.status) : null;
   const statusLabel = status
     ? {
@@ -331,14 +283,31 @@ function ShopRow() {
         suspended: t("market.myShop.statusSuspended"),
       }[status]
     : null;
-  const noShop = shop.status === "ready" && current === null;
+  const icon = { ios: "storefront", android: "storefront" } as const;
 
+  if (current) {
+    return <MyShopRow name={current.name} hint={`${t("market.myShop.title")} · ${statusLabel}`} />;
+  }
+  return (
+    <ListRow
+      icon={icon}
+      label={t("market.myShop.open")}
+      hint={t("market.myShop.openHint")}
+      onPress={() => requireAccount(() => router.push((noShop ? "/my-shop/edit" : "/my-shop") as Href))}
+    />
+  );
+}
+
+/** The seller's shop, with how many new orders wait. */
+function MyShopRow({ name, hint }: { name: string; hint: string }) {
+  const { state } = useShopOrders("new");
   return (
     <ListRow
       icon={{ ios: "storefront", android: "storefront" }}
-      label={current ? current.name : t("market.myShop.open")}
-      hint={statusLabel ? `${t("market.myShop.title")} · ${statusLabel}` : t("market.myShop.openHint")}
-      onPress={() => requireAccount(() => router.push((noShop ? "/my-shop/edit" : "/my-shop") as Href))}
+      label={name}
+      hint={hint}
+      badge={state.status === "ready" ? state.data.counts.new : 0}
+      onPress={() => router.push("/my-shop" as Href)}
     />
   );
 }

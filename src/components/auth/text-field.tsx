@@ -1,7 +1,8 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
-import { Text, TextInput, type TextInputProps, View } from "react-native";
+import { Text, type TextInputProps, View } from "react-native";
 
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 type Props = TextInputProps & {
@@ -17,15 +18,13 @@ export function TextField({ label, icon, trailing, ...input }: Props) {
 
   return (
     <View className="gap-2">
-      <Text className="font-sans-medium text-label-lg text-foreground">{label}</Text>
+      <Text className="text-left font-sans-medium text-label-lg text-foreground">{label}</Text>
       <View className="h-[50px] flex-row items-center gap-3 rounded-2xl border border-input/80 bg-surface/70 px-4 dark:bg-surface/50">
         <SymbolView name={icon} size={18} tintColor={colors.foregroundMuted} />
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={colors.foregroundMuted}
-          className="h-full flex-1 font-sans text-body-lg text-foreground"
-          // Keeps the caret and placeholder on the reading side in Arabic.
-          style={{ textAlign: "auto" }}
+          className="h-full flex-1 text-left font-sans text-body-lg text-foreground"
           {...input}
         />
         {trailing}

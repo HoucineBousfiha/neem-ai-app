@@ -48,7 +48,7 @@ export default function EditProfile() {
     <Subpage
       title={t("editProfile.title")}
       backLabel={t("editProfile.back")}
-      footer={<PrimaryButton label={t("editProfile.save")} icon={{ ios: "checkmark", android: "check" }} onPress={save} disabled={!canSave} />}
+      footer={<PrimaryButton label={t("editProfile.save")} onPress={save} disabled={!canSave} />}
     >
       <View className="mt-7 items-center">
         <AvatarEditor size={96} />
@@ -57,7 +57,7 @@ export default function EditProfile() {
         </Text>
       </View>
 
-      <GlassSurface radius={26} className="mt-7 gap-5 p-5">
+      <GlassSurface radius={16} className="mt-7 gap-5 p-5">
         <TextField
           label={t("editProfile.firstName")}
           icon={{ ios: "person", android: "person" }}

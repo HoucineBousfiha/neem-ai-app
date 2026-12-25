@@ -79,7 +79,7 @@ export default function JoinShop() {
     <Subpage
       title={t("market.join.title")}
       backLabel={t("market.myShop.back")}
-      footer={canJoin ? <PrimaryButton label={t("market.join.join")} icon={{ ios: "person.badge.plus", android: "person_add" }} onPress={join} /> : undefined}
+      footer={canJoin ? <PrimaryButton label={t("market.join.join")} onPress={join} /> : undefined}
     >
       {shut ? (
         <View className="mt-7">
@@ -104,17 +104,17 @@ export default function JoinShop() {
         )
       ) : (
         <>
-          <GlassSurface radius={26} className="mt-6 p-5">
+          <GlassSurface radius={16} className="mt-6 p-5">
             <View className="flex-row items-center gap-3.5">
               <View
                 className="h-14 w-14 items-center justify-center rounded-full"
-                style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+                style={{ backgroundColor: colors.brand }}
               >
-                <Text maxFontSizeMultiplier={1.1} className="font-display text-[20px] text-white">
+                <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[18px] text-white">
                   {shopInitials(preview.shop.name)}
                 </Text>
               </View>
-              <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-display text-[21px] leading-[27px] text-heading">
+              <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans-semibold text-[18px] leading-[23px] text-heading">
                 {t("market.join.invited", { shop: preview.shop.name })}
               </Text>
             </View>
@@ -135,7 +135,7 @@ export default function JoinShop() {
           </GlassSurface>
 
           {current && !joining && (
-            <GlassSurface radius={22} elevated={false} className="mt-4 p-4">
+            <GlassSurface radius={16} elevated={false} className="mt-4 p-4">
               <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[15px] leading-[22px] text-foreground">
                 {sameShop ? t("market.join.alreadyHere") : t("market.join.otherShop", { shop: current.name })}
               </Text>

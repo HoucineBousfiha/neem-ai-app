@@ -15,10 +15,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { CartButton } from "@/components/market/cart-button";
+import { CartStepperButton } from "@/components/market/cart-stepper-button";
 import { categoryIcon } from "@/components/market/category-icon";
-import { ProductCard } from "@/components/market/product-card";
+import { ProductGrid } from "@/components/market/product-card";
 import { RatingSummary, ReviewItem } from "@/components/market/reviews";
+import { SizeChips } from "@/components/market/size-chips";
 import { Stars } from "@/components/market/stars";
+import { SearchButton } from "@/components/market/search-field";
 import { TrustStrip } from "@/components/market/trust-strip";
 import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
@@ -27,13 +30,14 @@ import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic, successHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
-import { type ProductDetail, type ProductOffer, productHref, shopInitials, useProduct } from "@/lib/marketplace/catalog";
-import { addToCart as addOfferToCart, useCardCart } from "@/lib/marketplace/cart";
+import { type ProductDetail, type ProductOffer, shopInitials, useProduct } from "@/lib/marketplace/catalog";
+import { addToCart as addOfferToCart } from "@/lib/marketplace/cart";
+import { canSell, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
 import { flyToCart } from "@/lib/marketplace/cart-flight";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
-import { noteViewed } from "@/lib/marketplace/recent";
+import { noteProductViewed } from "@/lib/marketplace/history";
 import { productReviewsHref, useProductReviews } from "@/lib/marketplace/reviews";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { isSkinConcern } from "@/lib/skin-concerns";
@@ -41,7 +45,7 @@ import { formatMad, formatRating, isMarketLocale, type MarketLocale, pickLocaliz
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
-const GUTTER = 20;
+const GUTTER = 16;
 
 /**
  * A product page (PLAN.md 7.6): photos, brand and name, the sizes with their prices, Simulate for
@@ -70,8 +74,8 @@ export default function ProductScreen() {
         <>
           {state.status === "error" ? (
             <View className="flex-1 justify-center px-6">
-              <GlassSurface radius={24} className="items-start gap-2 p-6">
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[24px] leading-[30px] text-heading">
+              <GlassSurface radius={16} className="items-start gap-2 p-6">
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
                   {state.notFound ? t("market.product.notFoundTitle") : t("market.product.loadFailed")}
                 </Text>
                 {state.notFound ? (
@@ -98,12 +102,6 @@ export default function ProductScreen() {
       )}
     </View>
   );
-}
-
-/** The cheapest in-stock price of a variant across the offers, or null when no shop has it. */
-function bestPrice(offers: ProductOffer[], variantId: string) {
-  const prices = offers.flatMap((offer) => offer.variants.filter((variant) => variant.variantId === variantId && variant.inStock).map((variant) => variant.price));
-  return prices.length > 0 ? Math.min(...prices) : null;
 }
 
 function ProductView({
@@ -137,14 +135,13 @@ function ProductView({
     scrollY.set(event.contentOffset.y);
   });
   // A photo deserves a tall stage; the category icon alone doesn't.
-  const galleryHeight = Math.round(viewport.width * (product.images.length > 0 ? 0.86 : 0.64)) + insets.top;
+  const galleryHeight = Math.round(viewport.width * (product.images.length > 0 ? 1 : 0.6)) + insets.top;
   const offersAt = useRef(0);
 
   // The size shown first: the first one some shop has in stock.
-  const [variantId, setVariantId] = useState(() => product.variants.find((variant) => bestPrice(product.offers, variant.id) !== null)?.id ?? product.variants[0]?.id ?? "");
-  const buyable = (offer: ProductOffer) =>
-    offer.delivery?.delivers !== false && offer.variants.some((variant) => variant.variantId === variantId && variant.inStock);
-  const sellers = product.offers.filter(buyable);
+  const [variantId, setVariantId] = useState(() => firstSize(product) ?? "");
+  const buyable = (offer: ProductOffer) => canSell(offer, variantId);
+  const sellers = sellersOf(product, variantId);
   // The shop Add to cart goes to: the buyer's pick, else the first (cheapest) that can sell this size here.
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = product.offers.find((offer) => offer.shop.slug === picked && buyable(offer)) ?? sellers[0] ?? null;
@@ -156,25 +153,15 @@ function ProductView({
   const favourites = useFavorites();
   const toggleFavourite = useToggleFavorite();
   const favourite = favourites.has(product.slug);
-  // Opening a product page puts it first in the recently viewed (Home).
+  // Opening a product page puts it first in the browsing history.
   useEffect(() => {
-    noteViewed(product.slug);
+    noteProductViewed(product.slug);
   }, [product.slug]);
-  // "Added" is a moment, not a state: the button says so, then is ready for another.
-  const [added, setAdded] = useState(false);
-  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (addedTimer.current) clearTimeout(addedTimer.current);
-  }, []);
-  const cardCart = useCardCart();
   const addToCart = () => {
     if (!chosenPrice) return;
     successHaptic();
-    flyToCart(product.images[0]?.path ?? null);
+    flyToCart(product.images[0]?.path ?? null, { quiet: true });
     addOfferToCart(chosenPrice.offerVariantId);
-    setAdded(true);
-    if (addedTimer.current) clearTimeout(addedTimer.current);
-    addedTimer.current = setTimeout(() => setAdded(false), 1800);
   };
 
   const chooseSize = (id: string) => {
@@ -197,7 +184,6 @@ function ProductView({
   const benefits = product.benefits.map((benefit) => pickLocalized(benefit, locale)).filter(Boolean);
   const concerns = product.concerns.filter(isSkinConcern);
   const usage = product.usage ? pickLocalized(product.usage.text, locale) : "";
-  const relatedWidth = Math.floor((viewport.width - GUTTER - 12 * 2) / 2.22);
   const sourceLabel = (source: string) =>
     ({ label: t("market.product.sourceLabel"), brand: t("market.product.sourceBrand"), seller: t("market.product.sourceSeller"), admin: t("market.product.sourceAdmin") })[source] ??
     t("market.product.sourceLabel");
@@ -282,7 +268,7 @@ function ProductView({
           <View className="mt-3 flex-row flex-wrap gap-2">
             {concerns.map((concern) => (
               <View key={concern} className={`rounded-full px-3.5 py-1.5 ${GLASS_LITE}`}>
-                <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-heading">
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[13px] text-heading">
                   {t(`skinConcerns.${concern}`)}
                 </Text>
               </View>
@@ -320,11 +306,11 @@ function ProductView({
         {children}
         <Gallery product={product} width={viewport.width} height={galleryHeight} topInset={insets.top} />
 
-        <Animated.View entering={motion.rise(60)} className="px-5 pt-5">
+        <Animated.View entering={motion.rise(60)} className="px-4 pt-5">
           <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] uppercase tracking-[1.2px] text-mark">
             {product.brand.name}
           </Text>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} className="mt-1 text-left font-display text-[28px] leading-[34px] text-heading">
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} className="mt-1 text-left font-sans-semibold text-[22px] leading-[29px] text-heading">
             {product.name}
           </Text>
           {reviewSummary && reviewSummary.ratingAvg !== null && (
@@ -336,10 +322,10 @@ function ProductView({
               className="mt-1.5 flex-row items-center gap-1.5 self-start"
             >
               <Stars value={starsOf(reviewSummary.ratingAvg)} size={13} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[13px] text-heading">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] text-heading">
                 {formatRating(reviewSummary.ratingAvg)}
               </Text>
-              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[13px] text-foreground-muted underline">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted underline">
                 {t("market.reviews.count", { count: reviewSummary.count })}
               </Text>
             </Pressable>
@@ -352,12 +338,12 @@ function ProductView({
                 </Text>
                 {chosenPrice.compareAtPrice && discount > 0 ? (
                   <>
-                    <Text maxFontSizeMultiplier={1.1} className="font-sans text-[15px] text-foreground-subtle line-through">
+                    <Text maxFontSizeMultiplier={1.1} className="text-left font-sans text-[15px] text-foreground-subtle line-through">
                       {formatMad(chosenPrice.compareAtPrice, locale)}
                     </Text>
                     {/* As on the product card. */}
                     <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: colors.danger }}>
-                      <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[12px] text-white">
+                      <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[12px] text-white">
                         −{discount}%
                       </Text>
                     </View>
@@ -375,7 +361,7 @@ function ProductView({
             <Pressable accessibilityRole="button" hitSlop={8} onPress={toOffers} className="mt-2 self-start">
               {({ pressed }) => (
                 <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-mark">
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[13px] text-mark">
                     {t("market.product.compareShops", { count: sellers.length })}
                   </Text>
                   <SymbolView name={{ ios: "chevron.down", android: "expand_more" }} size={10} weight="bold" tintColor={colors.mark} />
@@ -386,54 +372,30 @@ function ProductView({
         </Animated.View>
 
         {product.variants.length > 1 && (
-          <Animated.View entering={motion.rise(100)} className="mt-6 px-5">
-            <SectionLabel>{t("market.product.size")}</SectionLabel>
-            <View className="mt-2.5 flex-row flex-wrap gap-2">
-              {product.variants.map((variant) => {
-                const active = variant.id === variantId;
-                const price = bestPrice(product.offers, variant.id);
-                return (
-                  <Pressable
-                    key={variant.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={`${variant.label}, ${price !== null ? formatMad(price, locale) : t("market.product.outOfStock")}`}
-                    onPress={() => chooseSize(variant.id)}
-                    className={`min-w-[88px] items-center rounded-[18px] px-4 py-2 ${active ? "" : GLASS_LITE}`}
-                    style={[active && { backgroundColor: colors.brand }, price === null && !active && { opacity: 0.55 }]}
-                  >
-                    <Text maxFontSizeMultiplier={1.2} className={`font-sans-semibold text-[15px] ${active ? "text-on-brand" : "text-heading"}`}>
-                      {variant.label}
-                    </Text>
-                    <Text maxFontSizeMultiplier={1.2} className={`font-sans text-[12px] ${active ? "text-on-brand" : "text-foreground-muted"}`} style={active ? { opacity: 0.85 } : undefined}>
-                      {price !== null ? formatMad(price, locale) : t("market.product.outOfStock")}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+          <Animated.View entering={motion.rise(100)} className="mt-6 px-4">
+            <SizeChips product={product} selected={variantId} locale={locale} onSelect={chooseSize} />
           </Animated.View>
         )}
 
         {product.simulatable && (
-          <Animated.View entering={motion.rise(140)} className="mt-6 px-5">
-            <GlassSurface radius={24} className="flex-row items-center gap-3.5 p-4">
+          <Animated.View entering={motion.rise(140)} className="mt-6 px-4">
+            <GlassSurface radius={16} className="flex-row items-center gap-3.5 p-4">
               <View
                 className="h-[48px] w-[48px] items-center justify-center rounded-full"
-                style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+                style={{ backgroundColor: colors.brand }}
               >
                 <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={20} tintColor={colors.onBrand} />
               </View>
               <View className="flex-1 gap-0.5">
-                <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
                   {t("market.product.simulateTitle")}
                 </Text>
                 <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
                   {t("market.product.simulateBody")}
                 </Text>
               </View>
-              <Pressable accessibilityRole="button" onPress={() => startSimulation(product.slug)} className={`rounded-full px-4 py-2.5 ${GLASS_LITE}`}>
-                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
+              <Pressable accessibilityRole="button" onPress={() => startSimulation(product.slug)} className={`rounded-full px-4 py-2.5 active:opacity-60 ${GLASS_LITE}`}>
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-heading">
                   {t("market.product.simulateCta")}
                 </Text>
               </Pressable>
@@ -443,21 +405,21 @@ function ProductView({
 
         {product.offers.length > 0 && (
           <View
-            className="mt-8 px-5"
+            className="mt-8 px-4"
             onLayout={(event) => {
               offersAt.current = event.nativeEvent.layout.y;
             }}
           >
             <SectionTitle>{product.offers.length === 1 ? t("market.product.soldByOne") : t("market.product.soldByMany", { count: product.offers.length })}</SectionTitle>
             <View accessibilityRole="radiogroup" className="mt-3 gap-2.5">
-              {product.offers.map((offer, index) => (
+              {product.offers.map((offer) => (
                 <OfferRow
                   key={offer.shop.slug}
                   offer={offer}
                   variantId={variantId}
                   cityName={cityName}
                   locale={locale}
-                  best={index === 0 && buyable(offer) && sellers.length > 1}
+                  best={offer === sellers[0] && sellers.length > 1}
                   selected={chosen?.shop.slug === offer.shop.slug}
                   onSelect={buyable(offer) ? () => chooseShop(offer.shop.slug) : undefined}
                 />
@@ -469,7 +431,7 @@ function ProductView({
           </View>
         )}
 
-        <View className="mt-9 px-5">
+        <View className="mt-9 px-4">
           {details.map((detail, index) => (
             <View key={detail.key}>
               {index > 0 && <View className="my-6" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />}
@@ -480,7 +442,7 @@ function ProductView({
 
         {reviewSummary && (
           <View
-            className="mt-10 px-5"
+            className="mt-10 px-4"
             onLayout={(event) => {
               reviewsAt.current = event.nativeEvent.layout.y;
             }}
@@ -491,7 +453,7 @@ function ProductView({
                 {t("market.reviews.none")}
               </Text>
             ) : (
-              <GlassSurface radius={24} className="mt-3 p-4">
+              <GlassSurface radius={16} className="mt-3 p-4">
                 <RatingSummary reviews={reviewSummary} />
                 <View className="my-4" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
                 {reviewSummary.reviews.slice(0, 3).map((review, index) => (
@@ -505,7 +467,7 @@ function ProductView({
                   >
                     {({ pressed }) => (
                       <View className="flex-row items-center gap-1.5" style={{ opacity: pressed ? 0.6 : 1 }}>
-                        <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+                        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
                           {t("market.reviews.seeAll")}
                         </Text>
                         <SymbolView
@@ -526,33 +488,12 @@ function ProductView({
 
         {product.related.length > 0 && (
           <View className="mt-10">
-            <View className="px-5">
+            <View className="px-4">
               <SectionTitle>{t("market.product.related")}</SectionTitle>
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              directionalLockEnabled
-              alwaysBounceVertical={false}
-              decelerationRate="fast"
-              snapToInterval={relatedWidth + 12}
-              disableIntervalMomentum
-              contentContainerClassName="gap-3 px-5 pb-2 pt-3"
-            >
-              {product.related.map((card) => (
-                <ProductCard
-                  key={card.slug}
-                  product={card}
-                  width={relatedWidth}
-                  favourite={favourites.has(card.slug)}
-                  added={cardCart.inCart(card.offerVariantId)}
-                  onOpen={() => router.push(productHref(card.slug))}
-                  onFavourite={() => toggleFavourite(card.slug)}
-                  onSimulate={startSimulation}
-                  onAdd={() => cardCart.add(card.offerVariantId, card.imagePath)}
-                />
-              ))}
-            </ScrollView>
+            <View className="mt-3 px-4">
+              <ProductGrid products={product.related} width={viewport.width - GUTTER * 2} />
+            </View>
           </View>
         )}
       </Animated.ScrollView>
@@ -562,7 +503,8 @@ function ProductView({
         reveal={galleryHeight - insets.top - COLLAPSING_BAR_HEIGHT}
         title={product.name}
         end={
-          <View className="flex-row gap-2.5">
+          <View className="flex-row gap-2">
+            <SearchButton />
             <GlassIconButton
               icon={favourite ? { ios: "heart.fill", android: "favorite" } : { ios: "heart", android: "favorite_border" }}
               label={favourite ? t("market.product.unfavourite") : t("market.product.favourite")}
@@ -577,10 +519,7 @@ function ProductView({
 
       {/* Add to cart, always in reach: the price at the chosen shop and its delivery, then the forest button. */}
       <View className="absolute bottom-0 start-0 end-0">
-        <GlassSurface radius={0} className="flex-row items-center gap-4 px-5 pt-3" style={{ paddingBottom: insets.bottom + 10 }}>
-          {/* A calm wash, so the backdrop's leaves don't smudge behind the price. */}
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.canvas}B3` }]} />
-          <View pointerEvents="none" className="absolute start-0 end-0 top-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+        <View className="flex-row items-center gap-4 bg-canvas px-4 pt-3" style={{ paddingBottom: insets.bottom + 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
           <View className="flex-1">
             {chosen && chosenPrice ? (
               <>
@@ -598,14 +537,9 @@ function ProductView({
             )}
           </View>
           <View className="flex-[1.2]">
-            <PrimaryButton
-              label={added ? t("market.product.added") : t("market.product.addToCart")}
-              icon={added ? { ios: "checkmark", android: "check" } : { ios: "cart.badge.plus", android: "add_shopping_cart" }}
-              disabled={!chosenPrice}
-              onPress={addToCart}
-            />
+            <CartStepperButton offerVariantId={chosenPrice?.offerVariantId} label={t("market.product.addToCart")} onAdd={addToCart} />
           </View>
-        </GlassSurface>
+        </View>
       </View>
     </>
   );
@@ -621,9 +555,9 @@ function Gallery({ product, width, height, topInset }: { product: ProductDetail;
     <View
       style={{
         height,
-        experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 50%, ${colors.stage} 0%, ${colors.stageDeep} 100%)`,
+        backgroundColor: colors.stage,
       }}
-      className="overflow-hidden rounded-b-[32px]"
+      className="overflow-hidden"
     >
       {images.length > 0 ? (
         <ScrollView
@@ -644,21 +578,19 @@ function Gallery({ product, width, height, topInset }: { product: ProductDetail;
         </ScrollView>
       ) : (
         <View className="flex-1 items-center justify-center" style={{ paddingTop: topInset }}>
-          <View className="absolute h-[22px] w-[36%] rounded-[50%]" style={{ bottom: "15%", backgroundColor: colors.stageDeep }} />
           <SymbolView name={categoryIcon(product.category.icon)} size={width * 0.22} weight="ultraLight" tintColor={colors.mark} style={{ marginBottom: 12 }} />
         </View>
       )}
       {images.length > 1 && (
-        <View pointerEvents="none" className="absolute bottom-4 start-0 end-0 flex-row justify-center gap-1.5">
-          {images.map((image, index) => (
-            <View key={image.path} className="h-1.5 rounded-full" style={{ width: index === page ? 16 : 6, backgroundColor: index === page ? colors.heading : colors.foregroundSubtle }} />
-          ))}
+        <View pointerEvents="none" className="absolute bottom-4 end-4 rounded-full px-2.5 py-1" style={{ backgroundColor: colors.marketCard }}>
+          <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[12px] text-heading">
+            {page + 1}/{images.length}
+          </Text>
         </View>
       )}
       {product.simulatable ? (
         <View className="absolute bottom-4 start-5 flex-row items-center gap-1 rounded-full px-2.5 py-1.5" style={{ backgroundColor: colors.marketBadge }}>
-          <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={12} weight="semibold" tintColor={colors.heading} />
-          <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[12px] text-heading">
+          <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[12px] text-heading">
             {t("market.card.aiSimulate")}
           </Text>
         </View>
@@ -695,7 +627,7 @@ function ExpandableText({
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
         maxFontSizeMultiplier={1.3}
-        className={`${className} absolute start-0 end-0 opacity-0`}
+        className={`text-left ${className} absolute start-0 end-0 opacity-0`}
         style={style}
         onTextLayout={(event) => setLong(event.nativeEvent.lines.length > lines)}
       >
@@ -708,7 +640,7 @@ function ExpandableText({
         <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOpen((on) => !on)} className="mt-1.5 self-start">
           {({ pressed }) => (
             <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-mark">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
                 {open ? t("market.product.showLess") : (more ?? t("market.product.readMore"))}
               </Text>
               <SymbolView name={{ ios: open ? "chevron.up" : "chevron.down", android: open ? "expand_less" : "expand_more" }} size={10} weight="bold" tintColor={colors.mark} />
@@ -726,7 +658,7 @@ function SourceBadge({ children }: { children: string }) {
   return (
     <View className="flex-row items-center gap-1 rounded-full px-2 py-0.5" style={{ backgroundColor: colors.marketBadge }}>
       <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={10} tintColor={colors.mark} />
-      <Text maxFontSizeMultiplier={1.1} className="font-sans-medium text-[11px] text-mark">
+      <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-medium text-[11px] text-mark">
         {children}
       </Text>
     </View>
@@ -775,7 +707,7 @@ function OfferRow({
     >
       {({ pressed }) => (
         <View
-          className={`flex-row items-center gap-3 rounded-[20px] p-3.5 ${GLASS_LITE}`}
+          className={`flex-row items-center gap-3 rounded-[14px] p-3.5 ${GLASS_LITE}`}
           style={[
             { opacity: onSelect ? (pressed ? 0.85 : 1) : 0.55 },
             selected && { borderColor: colors.brand, borderWidth: 1.5, backgroundColor: colors.marketBadge },
@@ -784,9 +716,9 @@ function OfferRow({
           <View>
             <View
               className="h-[42px] w-[42px] items-center justify-center rounded-full"
-              style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+              style={{ backgroundColor: colors.brand }}
             >
-              <Text maxFontSizeMultiplier={1} className="font-display text-[14px] text-on-brand">
+              <Text maxFontSizeMultiplier={1} className="text-left font-sans-semibold text-[14px] text-on-brand">
                 {shopInitials(offer.shop.name)}
               </Text>
             </View>
@@ -806,13 +738,13 @@ function OfferRow({
               </Text>
               {offer.shop.verified ? (
                 <View accessible accessibilityLabel={t("market.shop.verified")}>
-                  <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={13} tintColor={colors.brand} />
+                  <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={13} tintColor={colors.mark} />
                 </View>
               ) : null}
               {rating ? (
                 <View className="ms-1 flex-row items-center gap-0.5">
                   <SymbolView name={{ ios: "star.fill", android: "star" }} size={10} tintColor={colors.plusHoney} />
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans text-[12px] text-foreground-muted">
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
                     {rating}
                   </Text>
                 </View>
@@ -828,21 +760,21 @@ function OfferRow({
           <View className="items-end gap-0.5">
             {variant ? (
               variant.inStock ? (
-                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-heading">
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
                   {formatMad(variant.price, locale)}
                 </Text>
               ) : (
-                <Text maxFontSizeMultiplier={1.2} className="font-sans text-[12px] text-foreground-muted">
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
                   {t("market.product.outOfStock")}
                 </Text>
               )
             ) : (
-              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[12px] text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
                 {t("market.product.notThisSize")}
               </Text>
             )}
             {best ? (
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[11px] text-mark">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[11px] text-mark">
                 {t("market.product.bestPrice")}
               </Text>
             ) : null}
@@ -855,15 +787,7 @@ function OfferRow({
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[21px] leading-[27px] text-heading">
-      {children}
-    </Text>
-  );
-}
-
-function SectionLabel({ children }: { children: string }) {
-  return (
-    <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[12px] uppercase tracking-[1px] text-foreground-muted">
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[18px] leading-[23px] text-heading">
       {children}
     </Text>
   );
@@ -876,8 +800,8 @@ function ProductSkeleton() {
   const viewport = useWindowDimensions();
   return (
     <SkeletonGroup label={t("simulationFlow.loading")}>
-      <Skeleton height={Math.round(viewport.width * 0.86) + insets.top} radius={32} />
-      <View className="gap-3 px-5 pt-5">
+      <Skeleton height={viewport.width + insets.top} radius={0} />
+      <View className="gap-3 px-4 pt-5">
         <Skeleton height={12} width="30%" />
         <Skeleton height={28} width="85%" />
         <Skeleton height={22} width="35%" />

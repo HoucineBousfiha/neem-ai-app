@@ -1,12 +1,10 @@
 import { useUser } from "@clerk/expo";
 import { router, useFocusEffect } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
 import { NeemMark } from "@/components/brand/neem-mark";
-import { DemoButton } from "@/components/demo/demo-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
@@ -84,15 +82,13 @@ export default function Profile() {
 
   return (
     <Subpage
-      title={t("profile.title")}
+      title={t("market.settings.accountRow")}
       backLabel={t("profile.back")}
-      // Always at hand: the short animated tour of how Neem works.
-      trailing={<DemoButton label={t("demo.openShort")} hint={t("demo.openHint")} height={40} />}
     >
-      <GlassSurface radius={26} className="mt-7 items-center px-6 py-7">
+      <GlassSurface radius={16} className="mt-7 items-center px-6 py-7">
         <AvatarEditor size={84} />
         {name && (
-          <Text numberOfLines={1} className="mt-4 text-center font-display text-[22px] leading-[28px] text-heading">
+          <Text numberOfLines={1} className="mt-4 text-center font-sans-semibold text-[18px] leading-[23px] text-heading">
             {name}
           </Text>
         )}
@@ -108,8 +104,7 @@ export default function Profile() {
         >
           {({ pressed }) => (
             <View className={`h-10 flex-row items-center gap-2 rounded-full px-5 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
-              <SymbolView name={{ ios: "pencil", android: "edit" }} size={14} tintColor={colors.mark} />
-              <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-heading">
+              <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-heading">
                 {t("profile.editProfile")}
               </Text>
             </View>
@@ -128,7 +123,7 @@ export default function Profile() {
             >
               <Text
                 maxFontSizeMultiplier={1.2}
-                className={`font-sans-semibold text-[12px] ${isPro ? "text-plus-text" : "text-mark"}`}
+                className={`text-left font-sans-semibold text-[12px] ${isPro ? "text-plus-text" : "text-mark"}`}
               >
                 {isPro ? t("profile.planPlus") : t("profile.planFree")}
               </Text>
@@ -190,7 +185,7 @@ export default function Profile() {
           <PulseDots color={colors.danger} />
         ) : (
           <View>
-            <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-error">
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-error">
               {t("profile.deleteAccount")}
             </Text>
           </View>

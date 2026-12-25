@@ -674,3 +674,19 @@ html[lang="ar"] em {
   font-style: normal;
   font-weight: 600;
 }
+
+/* The admin dashboard's side panel slides in from the end (still with Reduce Motion). */
+@keyframes admin-panel-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+.admin-panel {
+  animation: admin-panel-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-panel {
+    animation: none;
+  }
+}

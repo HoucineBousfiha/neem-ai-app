@@ -23,10 +23,10 @@ export function NeemPlusLockup({ size = "md", tone = "auto" }: { size?: "md" | "
     >
       <NeemMark size={mark} plus tone={onPhoto ? "reversed" : "auto"} />
       <View className="flex-row items-baseline gap-1.5">
-        <Text maxFontSizeMultiplier={1} className={`font-display ${text} tracking-[1.5px] ${onPhoto ? "text-on-photo" : "text-wordmark"}`}>
+        <Text maxFontSizeMultiplier={1} className={`text-left font-display ${text} tracking-[1.5px] ${onPhoto ? "text-on-photo" : "text-wordmark"}`}>
           NEEM
         </Text>
-        <Text maxFontSizeMultiplier={1} className={`font-display-italic ${text} ${onPhoto ? "text-plus-light" : "text-plus-text"}`}>
+        <Text maxFontSizeMultiplier={1} className={`text-left font-display-italic ${text} ${onPhoto ? "text-plus-light" : "text-plus-text"}`}>
           Plus
         </Text>
       </View>

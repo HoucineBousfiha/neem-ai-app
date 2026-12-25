@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { AdminApp } from "@/components/admin/admin-app";
 import { DisputesAdmin } from "@/components/admin/disputes";
 
 export const metadata: Metadata = { title: "Disputes" };
 
-export default function AdminDisputesPage() {
+export default function Page() {
+  // The tab, the search and the open row live in the address: read in the browser.
   return (
-    <AdminApp current="disputes">
+    <Suspense>
       <DisputesAdmin />
-    </AdminApp>
+    </Suspense>
   );
 }

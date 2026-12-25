@@ -68,13 +68,13 @@ export function ActionCard({
   const settled = status === "cancelled" || status === "expired";
 
   return (
-    <GlassSurface radius={24} elevated={false} className="px-4 pb-4 pt-4" style={{ opacity: settled ? 0.7 : 1 }}>
+    <GlassSurface radius={16} elevated={false} className="px-4 pb-4 pt-4" style={{ opacity: settled ? 0.7 : 1 }}>
       <View className="flex-row items-start gap-3">
         <View className="h-10 w-10 items-center justify-center rounded-full bg-accent/25 dark:bg-accent/35">
           <SymbolView name={ICONS[action.kind]} size={19} tintColor={colors.mark} />
         </View>
         <View className="flex-1">
-          <Text maxFontSizeMultiplier={1.25} className="text-left font-display text-[18px] leading-[23px] text-heading">
+          <Text maxFontSizeMultiplier={1.25} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
             {t(TITLES[action.kind])}
           </Text>
           {!!product && (
@@ -91,10 +91,10 @@ export function ActionCard({
       <View className="mt-4">
         {status === "proposed" && !readOnly && (
           <View className="flex-row flex-wrap items-center gap-2">
-            <PrimaryButton compact label={t("assistant.action.confirm")} onPress={onConfirm} icon={{ ios: "checkmark", android: "check" }} />
+            <PrimaryButton compact label={t("assistant.action.confirm")} onPress={onConfirm} />
             <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={6} className="h-10 justify-center px-3">
               {({ pressed }) => (
-                <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
                   {t("assistant.action.notNow")}
                 </Text>
               )}
@@ -105,7 +105,7 @@ export function ActionCard({
         {status === "running" && (
           <View accessibilityLiveRegion="polite" className="h-10 flex-row items-center gap-2.5">
             <PulseDots />
-            <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-foreground-muted">
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[14px] text-foreground-muted">
               {t("assistant.action.running")}
             </Text>
           </View>
@@ -115,7 +115,7 @@ export function ActionCard({
           <View accessibilityLiveRegion="polite" className="flex-row flex-wrap items-center justify-between gap-2">
             <View className="h-10 flex-row items-center gap-2">
               <SymbolView name={{ ios: "checkmark.circle.fill", android: "check_circle" }} size={18} tintColor={colors.mark} />
-              <Text maxFontSizeMultiplier={1.3} className="font-sans-semibold text-[14px] text-heading">
+              <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[14px] text-heading">
                 {t(`assistant.action.done.${action.kind}`)}
               </Text>
             </View>
@@ -165,7 +165,7 @@ export function CardLink({ label, onPress }: { label: string; onPress: () => voi
           className={`h-10 flex-row items-center gap-1.5 rounded-full px-4 ${GLASS_LITE}`}
           style={{ opacity: pressed ? 0.7 : 1 }}
         >
-          <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-heading">
+          <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[14px] text-heading">
             {label}
           </Text>
           <SymbolView name={{ ios: "arrow.up.forward", android: "open_in_new" }} size={12}

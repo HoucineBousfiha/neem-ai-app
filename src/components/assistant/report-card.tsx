@@ -43,7 +43,7 @@ export function ReportCard({ report }: { report: AssistantReportCard }) {
           <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[11px] text-foreground-muted">
             {t("skincareReport.title")}
           </Text>
-          <Text maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-display text-[17px] leading-[22px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
             {title}
           </Text>
           <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
@@ -55,7 +55,7 @@ export function ReportCard({ report }: { report: AssistantReportCard }) {
       {/* The wait and the finished PDF replace the button, in the card itself. */}
       <View className="mt-3.5">
         {run.status === "idle" ? (
-          <PrimaryButton compact label={t("skincareReport.cardCreate")} icon={{ ios: "doc.richtext", android: "picture_as_pdf" }} onPress={create} />
+          <PrimaryButton compact label={t("skincareReport.cardCreate")} onPress={create} />
         ) : (
           <ReportRunCard bare run={run} onShare={(r) => void share(r)} onPreview={preview} />
         )}

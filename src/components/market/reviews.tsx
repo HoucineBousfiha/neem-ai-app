@@ -19,11 +19,11 @@ export function RatingSummary({ reviews }: { reviews: ProductReviews }) {
   return (
     <View className="flex-row items-center gap-5">
       <View accessible accessibilityLabel={t("market.reviews.summaryLabel", { rating, count: reviews.count })} className="items-center">
-        <Text maxFontSizeMultiplier={1.1} className="font-display text-[44px] leading-[50px] text-heading">
+        <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[24px] leading-[31px] text-heading">
           {rating}
         </Text>
         <Stars value={starsOf(reviews.ratingAvg)} size={13} />
-        <Text maxFontSizeMultiplier={1.2} className="mt-1 font-sans text-[12px] text-foreground-muted">
+        <Text maxFontSizeMultiplier={1.2} className="text-left mt-1 font-sans text-[12px] text-foreground-muted">
           {t("market.reviews.count", { count: reviews.count })}
         </Text>
       </View>
@@ -56,7 +56,7 @@ export function ReviewItem({ review, divider }: { review: ProductReview; divider
       {divider && <View className="my-4" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />}
       <View className="flex-row items-center justify-between gap-3">
         <Stars value={review.rating} size={13} label={t("market.reviews.starsOf", { count: review.rating })} />
-        <Text maxFontSizeMultiplier={1.2} className="font-sans text-[12px] text-foreground-muted">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
           {formatOrderDate(review.createdAt, locale)}
         </Text>
       </View>
@@ -68,7 +68,7 @@ export function ReviewItem({ review, divider }: { review: ProductReview; divider
         // layout's start: React Native swaps left and right in RTL).
         <Text
           maxFontSizeMultiplier={1.3}
-          className="mt-1 font-sans text-[15px] leading-[22px] text-foreground"
+          className="text-left mt-1 font-sans text-[15px] leading-[22px] text-foreground"
           style={{ writingDirection: review.locale === "ar" ? "rtl" : "ltr", textAlign: (review.locale === "ar") === I18nManager.isRTL ? "left" : "right" }}
         >
           {review.text}
@@ -77,11 +77,11 @@ export function ReviewItem({ review, divider }: { review: ProductReview; divider
       <View className="mt-2 flex-row flex-wrap items-center gap-x-2 gap-y-1">
         <View className="flex-row items-center gap-1">
           <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={12} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-mark">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-mark">
             {t("market.reviews.verified")}
           </Text>
         </View>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-shrink font-sans text-[12px] text-foreground-muted">
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left flex-shrink font-sans text-[12px] text-foreground-muted">
           {t("market.reviews.meta", { variant: review.variant, shop: review.shop })}
         </Text>
       </View>

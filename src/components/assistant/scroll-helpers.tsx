@@ -25,7 +25,7 @@ export function ScrollTopButton({ onPress }: { onPress: () => void }) {
         hitSlop={8}
       >
         <Animated.View style={press.style}>
-          <GlassSurface radius={20} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
+          <GlassSurface radius={16} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
             <SymbolView name={{ ios: "arrow.up", android: "arrow_upward" }} size={16} weight="semibold" tintColor={colors.heading} />
           </GlassSurface>
         </Animated.View>

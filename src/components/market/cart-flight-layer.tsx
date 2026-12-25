@@ -57,7 +57,9 @@ export function CartFlightLayer() {
 function land(id: number) {
   landHaptic();
   cartBounce.set(withSequence(withTiming(1, { duration: 140, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 260 })));
+  const quiet = getFlights().find((flight) => flight.id === id)?.quiet;
   landFlight(id);
+  if (quiet) return;
   // Said once it's in (the same alert refreshed for each add), with the way to the cart.
   alerts.success({
     id: "cart-added",

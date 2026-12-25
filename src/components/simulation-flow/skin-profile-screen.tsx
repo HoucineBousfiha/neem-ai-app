@@ -165,7 +165,7 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
             <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[11px] uppercase tracking-[0.8px] text-foreground-muted">
               {t("skinProfile.title")}
             </Text>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-display text-[24px] leading-[30px] text-heading">
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
               {t("skinProfile.skinConcerns")}
             </Text>
           </View>
@@ -174,7 +174,7 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
             <Pressable accessibilityRole="button" accessibilityHint={t("skinProfile.editHint")} hitSlop={8} onPress={goBack}>
               {({ pressed }) => (
                 <View className={`h-9 items-center justify-center rounded-full px-4 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
-                  <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-heading">
+                  <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-heading">
                     {t("skinProfile.edit")}
                   </Text>
                 </View>
@@ -210,7 +210,7 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
               ))
             ) : reading?.status === "failed" ? (
               // Reading the description failed: try again, or (when nothing was found) change it.
-              <GlassSurface radius={22} elevated={false} className="mx-4 my-3">
+              <GlassSurface radius={16} elevated={false} className="mx-4 my-3">
                 <View accessibilityLiveRegion="polite" className="items-center gap-3 px-6 py-6">
                   <Text className="text-center font-sans text-[15px] leading-[22px] text-foreground-muted">{flowErrorText(t, reading.error)}</Text>
                   <View className="flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
@@ -236,7 +236,6 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
           <View className="mt-3">
             <PrimaryButton
               label={t(editingSaved ? "skinProfile.saveProfile" : "skinProfile.scanProduct")}
-              icon={editingSaved ? { ios: "checkmark", android: "check" } : { ios: "viewfinder", android: "crop_free" }}
               onPress={scanProduct}
               disabled={!profile || busy}
             />
@@ -261,7 +260,7 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
         ) : (
           <View style={{ width: 40 }} />
         )}
-        <GlassSurface radius={22} className="h-11 w-11 items-center justify-center">
+        <GlassSurface radius={16} className="h-11 w-11 items-center justify-center">
           <NeemMark size={26} />
         </GlassSurface>
         <ProfileButton />

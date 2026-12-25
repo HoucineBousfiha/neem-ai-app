@@ -28,7 +28,7 @@ export default function PrivacyCenter() {
   return (
     <Subpage title={t("privacyCenter.title")} subtitle={t("privacyCenter.subtitle")} backLabel={t("privacyCenter.back")}>
       {/* The promises, in one glance. */}
-      <GlassSurface radius={24} className="mt-6 gap-3 px-5 py-4">
+      <GlassSurface radius={16} className="mt-6 gap-3 px-5 py-4">
         {(["noSelfies", "noAds", "private"] as const).map((key) => (
           <View key={key} className="flex-row items-center gap-3">
             <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={18} tintColor={colors.mark} />
@@ -41,6 +41,7 @@ export default function PrivacyCenter() {
 
       <ListGroup title={t("privacyCenter.keeps")}>
         <ListRow icon={{ ios: "person.crop.circle", android: "account_circle" }} label={t("privacyCenter.account")} hint={t("privacyCenter.accountHint")} />
+        <ListRow icon={{ ios: "bag", android: "shopping_bag" }} label={t("privacyCenter.shopping")} hint={t("privacyCenter.shoppingHint")} />
         <ListRow icon={{ ios: "drop", android: "water_drop" }} label={t("privacyCenter.skin")} hint={t("privacyCenter.skinHint")} />
         <ListRow icon={{ ios: "sparkles", android: "auto_awesome" }} label={t("privacyCenter.results")} hint={t("privacyCenter.resultsHint")} />
       </ListGroup>
@@ -82,7 +83,7 @@ export default function PrivacyCenter() {
           {deleting ? (
             <PulseDots color={colors.danger} />
           ) : (
-            <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-error">
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-error">
               {t("profile.deleteAccount")}
             </Text>
           )}

@@ -339,18 +339,17 @@ Agreed in the alignment interview of 2026-12-22. Sources: `docs/Neem_Marketplace
 - **AI rule:** AI never invents ingredients, concentrations, claims or usage instructions from an image. Anything uncertain is flagged for the seller to confirm. Usage instructions appear only when the source or the seller confirms them.
 
 **Platform**
-- **Tabs:** Home, Explore, Simulate, Profile (iOS native tabs, Android JS glass bar; keep both in step). The cart left the bar (Dec 2026, owner's call): it is a focused page without the tab bar, opened from the cart button in the shopping pages' headers.
-  - **Home:** search, the Neem Plus banner, categories, "Popular right now", "Shops you can trust", recently viewed, "Products you can simulate", and the city picker.
-  - **Explore:** search, filters and categories.
+- **Tabs:** Home, Categories, Simulate, Cart, Profile (iOS native tabs, Android JS bar; keep both in step), always in place. *(Dec 2026 redesign, 7.9: the cart is back in the bar and nothing floats over the pages.)*
+  - **Home:** search, the city picker, categories, "See it on your skin" and "Ask Neem", deals, "Shops you can trust" and the products.
+  - **Categories:** search, filters and categories (route `explore`).
   - **Simulate:** starting simulations only (scan any product, or simulate a saved or favorite product).
   - **Cart:** the cart grouped by shop, then checkout.
   - **Profile:**
-    - Account, appearance and language.
-    - Orders and Favorites.
+    - Orders, Favorites and browsing history.
     - Simulation **History**, **Compare** and **My routine** (moved here from today's tab and Home).
     - "Open your shop" / "My shop".
-    - Settings and legal.
-  - **Neem Plus:** the floating sparkle button plus the Home banner, without covering the product cards' actions.
+    - Settings (its own page): account, appearance, language, notifications, legal.
+  - **Neem Plus:** opened from the "Ask Neem" tiles and rows (no floating button).
 - **Neem Plus assistant:** as today, plus it recommends real marketplace listings (product cards with Simulate / Add) matched to the skin profile, and helps with orders (status, what happens next).
 - **Search:** hybrid.
   - Postgres full text plus `pg_trgm` fuzzy matching over names, brands, ingredients, categories, concerns and shops.
@@ -473,8 +472,8 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 - [ ] Verified badge: document upload (private), admin review. Built: `src/shared/marketplace/verification.ts` (ICE / RC / auto-entrepreneur card, number checks: an ICE has 15 digits; tested), `src/lib/server/marketplace/verification.ts` (owner only, not while suspended or once verified, a retry while in review is a success; both photos must be the owner's own uploads, then are stored again in the account's private `verification` folder and the uploads deleted, since the ImageKit plan allows no copies or moves; the admin list with signed links; approve sets `verified_at`, refuse needs a note; the owner hears the outcome in the inbox), routes `POST my-shop/verification`, `GET admin/verifications`, `POST admin/verifications/:id/review`, `verification` on `GET /api/my-shop`, the badge card on My shop (get the badge, in review, verified, needs changes with Neem's note and Send again) and the four-step flow `src/app/my-shop/verify.tsx` (document and number, its photo, the ID photo, a last look; sends in the background with an alert and Retry). Checked in the simulator (light, Arabic dark) and against the database and ImageKit. Left: the admin screens (with the admin dashboard)
 - [ ] Shop team: owner invites staff by link, roles enforced on the server. Built: `src/shared/marketplace/team.ts` (7-day single-use links, at most 10 people and 5 waiting links, link building and reading, "Salma T." names; tested), `src/lib/server/marketplace/team.ts` (the owner lists the team, makes a link (random token, only its hash stored), takes a link back and removes staff; staff leave; anyone previews a link; a signed-in account with no shop joins as staff, once per link, a repeat is a success; inbox notices for a join and a removal), routes `my-shop/team` (GET, POST), `my-shop/team/invites/:id` and `my-shop/team/members/:userId` (DELETE), `shop-invites/:token` (public, rate-limited) and `shop-invites/:token/accept`; owner-only: shop settings, team and badge; staff run products, offers and orders. App: Team row on My shop and `src/app/my-shop/team.tsx` (members, waiting links with Take back, Invite staff making the link in place then opening the share sheet), Leave this shop for staff, the join screen `src/app/join/[token].tsx` (shop, what staff do, sign-in first for guests, joins in place then opens My shop; used, expired, already in a shop). Checked against the database and in the simulator (light, Arabic dark): invite, share, join, take back, remove, leave, and the staff view. Left: the website page a link opens (`/join/<token>`, with the web work), and a push for the team notices
 - [ ] Seller listing (manual): search the catalog first ("Is it one of these?") → offer with price and stock per variant, live at once. Or create a new product (photos, fields; the AI only proposes the simulatable flag) → pending review
-- [ ] Seller orders (app + web): new-order push, list, confirm (after calling), reject with a reason, mark shipped or delivered, the buyer's phone with Call / WhatsApp
-- [ ] Seller dashboard (web, simple in the app): overview (new orders, actions needed), My products, My orders, My shop
+- [ ] Seller orders (app + web): new-order push, list, confirm (after calling), reject with a reason, mark shipped or delivered, the buyer's phone with Call / WhatsApp Built on the web (Dec 2026): `/seller/orders` (and `/fr`, `/ar`, `website/components/seller/orders.tsx`), on the app's routes: New / In progress / Done with counts, each order beside the list with the time left to confirm, the buyer with Call and WhatsApp, the address and note, the items and what to collect, the return with Accept / Refuse (with a note) / Record the refund, the history; Confirm, Turn down or Cancel with a reason, Mark as shipped, delivered (asked first) or refused at the door; each move shows at once with a banner and is put back if the save fails. Checked with sample data in light, dark, French and Arabic (headless Chrome). Left: a signed-in pass in a browser
+- [ ] Seller dashboard (web, simple in the app): overview (new orders, actions needed), My products, My orders, My shop Built on the web (Dec 2026): the seller area at `/seller` (`website/components/seller/`): Clerk sign-in in the page's language, the account's shop found with `GET my-shop` (owner or staff; no shop: open it in the app), a glass sidebar with the language links; the strings are the app's own (`market.*`, copied to `website/lib/i18n/app/` by `npm run web:sync`, a test fails while stale) plus a few web ones, one language per page; Overview: the shop's review state when not live, new orders to confirm and returns to answer (oldest first), orders in progress and done. Left: My products and My shop on the web (in the app for now), a signed-in pass
 - [ ] Order jobs: auto-cancel after 48 h unconfirmed, return-window expiry, buyer status pushes. Built: `src/inngest/functions/order-jobs.ts` (every 15 minutes: placed orders past 48 h cancelled by the system with reason `timeout`, stock released, one step per order; delivered orders closed once the 7-day return window ends unless a return is open), `src/lib/server/marketplace/order-jobs.ts`, a `marketplace/order.moved` event sent by the shop's moves and the buyer's cancel, `notifyOrderMoved` (`order-notifications.ts`): the signed-in buyer hears confirmed / on its way / delivered / declined / cancelled / timed out, the shop hears a buyer's cancel and a timeout (inbox and push, an "Order updates" channel on Android), the buyer's order page explains a timeout. Checked against the database and in the app's inbox, light and Arabic dark. Left: a push seen on a real device, a scheduled run in the Inngest dev server
 - [ ] Admin dashboard (web, English):
   - Shops: approve, verify, warn, hide listings, suspend.
@@ -530,6 +529,22 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 6. **Legal:** marketplace Terms, the seller agreement and consumer law (31-08) are not covered here. The public launch depends on them.
 7. **Scope:** P0 + P1 is a large build for a solo developer (two clients, a seller side and an admin side). There is no deadline, but keep P1 strictly to the list above.
 8. **App Store review:** a marketplace of physical goods is fine without in-app purchase, but guest checkout, user-generated listings and reviews need reporting and moderation in the app (report a listing, report a review).
+
+### 7.9 Redesign: a marketplace anyone can use (Dec 2026)
+The owner asked for the flexibility and the norms of a worldwide marketplace app (Temu as the reference for behavior, not for looks), easy even for people with little phone experience. The rules are in `AGENTS.md` (navigation, rule 5).
+
+**Mobile app** (iOS simulator: light, dark and Arabic on the main screens, a guest buying from Home to a placed and cancelled order; Android not checked yet)
+- [x] Five fixed tabs with the Cart among them, nothing floating; one header on every page; flat cards; text-only main buttons
+- [x] Profile and Settings separated (`src/app/settings.tsx`)
+- [x] Search: the bar moves up into the search page from Home and Categories (`search-overlay.tsx`)
+- [x] Browsing history: products and shops visited, for the account or on the device, with Clear (`src/app/browsing-history.tsx`, table `viewed_shops`, migration 0033)
+- [x] Fast buying: quick add from any card, the quantity on the card, Undo, one-page checkout, cash on delivery
+- [x] Cart suggestions from the same categories (`src/lib/server/marketplace/recommend.ts`)
+- [ ] The same checks on Android
+
+**Web dashboards**
+- [ ] Admin: one frame in the layout (`website/components/admin/admin-app.tsx`), so only the data changes between sections; the sidebar is fixed at the left edge; global search; every section as a table with a side panel: orders, disputes, catalog, products to review, corrections, prices and stock, brands, categories, shops, badge requests, users (read only), reviews, cities, activity log. Built, and looked at with sample data. Left: each action checked signed in
+- [ ] Seller area: the same persistent frame (`website/components/seller/seller-app.tsx`). Built. Left: checked signed in
 
 ---
 

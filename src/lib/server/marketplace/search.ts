@@ -12,7 +12,7 @@ import { overRateLimit, RATE_LIMITS } from "@/lib/server/public-access";
 import { reportServerError } from "@/lib/server/sentry";
 import { PROFILE_CONCERNS } from "@/lib/skin-concerns";
 
-import { type CardRow, type ListingCard, sellingShop, toListingCard } from "./catalog";
+import { type CardRow, type ListingCard, cardColumns, sellingShop, toListingCard } from "./catalog";
 
 /** `nearby`: shops in the buyer's city first, then the fastest and cheapest delivery to it. */
 export const SEARCH_SORTS = ["relevance", "nearby", "price_asc", "price_desc", "newest"] as const;
@@ -380,7 +380,8 @@ async function run(input: SearchInput, normalized: string, understood: Understoo
         where p.status = 'published' and ${textMatch} ${conditions}
       )
       select best.offer_variant_id, c.id as category_id, m.slug, m.name, b.name as brand, c.icon, m.images, m.simulation = 'eligible' as simulatable,
-        best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count, count(*) over ()::int as total
+        best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count, count(*) over ()::int as total,
+        ${cardColumns(sql`m.id`)}
       from matched m
       join brands b on b.id = m.brand_id
       join categories c on c.id = m.category_id
@@ -484,7 +485,7 @@ export async function suggestSearch(q: string, cityId: string | null): Promise<S
       with qry as (select catalog_search_normalize(${normalized}) as t)
       select b.slug, b.name, count(p.id)::int as count
       from brands b join catalog_products p on p.brand_id = b.id and p.status = 'published' and ${buyable}, qry
-      where catalog_search_normalize(b.name) like '%' || qry.t || '%'
+      where b.status = 'active' and catalog_search_normalize(b.name) like '%' || qry.t || '%'
       group by b.slug, b.name, qry.t
       order by (catalog_search_normalize(b.name) like qry.t || '%') desc, count(p.id) desc
       limit ${MAX_SUGGESTED_BRANDS}`),

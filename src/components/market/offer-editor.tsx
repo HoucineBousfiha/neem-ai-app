@@ -71,7 +71,7 @@ export function OfferEditor({ form, showErrors }: { form: ReturnType<typeof useO
   return (
     <>
       {lines.map((line) => (
-        <GlassSurface key={line.variantId} radius={24} className="mt-4 p-4">
+        <GlassSurface key={line.variantId} radius={16} className="mt-4 p-4">
           <View className="flex-row items-center gap-3">
             <View className="flex-1">
               <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">

@@ -131,12 +131,12 @@ export function FaceCompare({
                 {/* Which side is which, pinned to the top corners. */}
                 <View className="absolute inset-x-0 top-4 flex-row justify-between px-4">
                   <View className={`h-8 justify-center rounded-full px-3.5 ${GLASS_LITE}`}>
-                    <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-heading">
+                    <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-heading">
                       {t("skinProfile.original")}
                     </Text>
                   </View>
                   <View className={`h-8 justify-center rounded-full px-3.5 ${GLASS_LITE}`}>
-                    <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-heading">
+                    <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-heading">
                       {t("skinProfile.yourSkin")}
                     </Text>
                   </View>

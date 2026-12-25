@@ -141,7 +141,7 @@ export function NotifyCapsule({ on, onToggle }: { on: boolean; onToggle: () => v
                 {
                   position: "absolute",
                   inset: 0,
-                  experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+                  backgroundColor: colors.brand,
                 },
                 fill,
               ]}

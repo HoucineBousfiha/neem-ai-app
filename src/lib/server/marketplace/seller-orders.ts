@@ -22,6 +22,7 @@ import {
   shopActions,
   type ShopActions,
   type ShopDeclineReason,
+  type StockEffect,
   TAB_STATUSES,
 } from "@/shared/marketplace";
 
@@ -228,6 +229,36 @@ export type MoveResult = { status: "moved"; repeat: boolean } | { status: "not_f
 
 const TIMESTAMP: Partial<Record<OrderStatus, string>> = { confirmed: "confirmed_at", shipped: "shipped_at", delivered: "delivered_at" };
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Writes an allowed move, inside the caller's transaction: status, timestamps, stock and history. */
+export async function applyMove(tx: Tx, orderId: string, to: OrderStatus, stock: StockEffect, by: { actor: OrderActor; id: string; reason: string | null; note: string | null }) {
+  const stamp = TIMESTAMP[to];
+  const closes = FINAL_STATUSES.includes(to);
+  await tx.execute(sql`
+    update orders set status = ${to},
+      ${stamp ? sql.raw(`${stamp} = now(),`) : sql``}
+      ${closes ? sql`closed_at = now(),` : sql``}
+      ${by.reason ? sql`cancel_reason = ${by.reason},` : sql``}
+      updated_at = now()
+    where id = ${orderId}::uuid`);
+
+  const lines = sql`(select offer_variant_id, sum(quantity)::int as quantity from order_items
+    where order_id = ${orderId}::uuid and offer_variant_id is not null group by offer_variant_id) items`;
+  if (stock === "release") {
+    await tx.execute(sql`
+      update offer_variants ov set reserved = greatest(ov.reserved - items.quantity, 0)
+      from ${lines} where ov.id = items.offer_variant_id`);
+  } else if (stock === "deduct") {
+    await tx.execute(sql`
+      update offer_variants ov set stock = greatest(ov.stock - items.quantity, 0), reserved = greatest(ov.reserved - items.quantity, 0)
+      from ${lines} where ov.id = items.offer_variant_id`);
+  }
+  await tx.execute(sql`
+    insert into order_events (order_id, status, actor, actor_id, note)
+    values (${orderId}::uuid, ${to}, ${by.actor}, ${by.id}, ${by.note})`);
+}
+
 /**
  * The shop moves one of its orders to `to`. A decline (rejected, cancelled) carries its reason, kept
  * on the order, and an optional note, kept in its history. Stock: a decline or a refused parcel puts
@@ -250,31 +281,7 @@ export async function moveShopOrder(
     if (order.status === to) return { status: "moved", repeat: true };
     const move = checkMove(order.status, to, "shop");
     if (!move.allowed || !isShopMove(order.status, to)) return { status: "not_allowed", current: order.status };
-
-    const stamp = TIMESTAMP[to];
-    const closes = FINAL_STATUSES.includes(to);
-    await tx.execute(sql`
-      update orders set status = ${to},
-        ${stamp ? sql.raw(`${stamp} = now(),`) : sql``}
-        ${closes ? sql`closed_at = now(),` : sql``}
-        ${decline.reason ? sql`cancel_reason = ${decline.reason},` : sql``}
-        updated_at = now()
-      where id = ${order.id}::uuid`);
-
-    const lines = sql`(select offer_variant_id, sum(quantity)::int as quantity from order_items
-      where order_id = ${order.id}::uuid and offer_variant_id is not null group by offer_variant_id) items`;
-    if (move.stock === "release") {
-      await tx.execute(sql`
-        update offer_variants ov set reserved = greatest(ov.reserved - items.quantity, 0)
-        from ${lines} where ov.id = items.offer_variant_id`);
-    } else if (move.stock === "deduct") {
-      await tx.execute(sql`
-        update offer_variants ov set stock = greatest(ov.stock - items.quantity, 0), reserved = greatest(ov.reserved - items.quantity, 0)
-        from ${lines} where ov.id = items.offer_variant_id`);
-    }
-    await tx.execute(sql`
-      insert into order_events (order_id, status, actor, actor_id, note)
-      values (${order.id}::uuid, ${to}, 'shop', ${userId}, ${decline.note})`);
+    await applyMove(tx, order.id, to, move.stock, { actor: "shop", id: userId, reason: decline.reason, note: decline.note });
     return { status: "moved", repeat: false };
   });
 }

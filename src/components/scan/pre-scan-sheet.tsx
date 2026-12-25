@@ -73,7 +73,7 @@ export function PreScanSheet({
           <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-foreground-subtle/40" />
 
           <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerClassName="px-5">
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[24px] leading-[30px] text-heading">
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
               {t("preScan.title")}
             </Text>
             <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -81,7 +81,7 @@ export function PreScanSheet({
             </Text>
 
             {/* The face the simulation runs on, and the way to change it. */}
-            <GlassSurface radius={22} elevated={false} className="mt-4 flex-row items-center gap-3.5 px-3.5 py-3">
+            <GlassSurface radius={16} elevated={false} className="mt-4 flex-row items-center gap-3.5 px-3.5 py-3">
               <View className="overflow-hidden rounded-[18px] bg-surface-muted" style={{ width: FACE, height: FACE }}>
                 {source && (
                   <Image
@@ -107,7 +107,7 @@ export function PreScanSheet({
                 {({ pressed }) => (
                   <View className="h-9 flex-row items-center gap-1.5 rounded-full bg-accent/25 px-3.5 dark:bg-accent/40" style={{ opacity: pressed ? 0.7 : 1 }}>
                     <SymbolView name={{ ios: "arrow.triangle.2.circlepath", android: "sync" }} size={13} tintColor={colors.mark} />
-                    <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+                    <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
                       {t("preScan.changeFace")}
                     </Text>
                   </View>
@@ -134,7 +134,7 @@ export function PreScanSheet({
               >
                 {skip && <SymbolView name={{ ios: "checkmark", android: "check" }} size={12} weight="bold" tintColor={colors.onBrand} />}
               </View>
-              <Text maxFontSizeMultiplier={1.3} className="font-sans text-[14px] text-foreground">
+              <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[14px] text-foreground">
                 {t("preScan.dontShowAgain")}
               </Text>
             </Pressable>

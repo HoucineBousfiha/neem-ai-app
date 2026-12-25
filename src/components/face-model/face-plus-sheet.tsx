@@ -81,7 +81,7 @@ export function FacePlusSheet({
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={1.2}
-            className="mt-5 text-center font-display text-[24px] leading-[30px] text-heading"
+            className="mt-5 text-center font-sans-semibold text-[20px] leading-[26px] text-heading"
           >
             {t("faceModel.plusSheet.title")}
           </Text>

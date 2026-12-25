@@ -1,13 +1,14 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { transcriptStyle, VoiceControls } from "@/components/voice/voice-controls";
 import { ASSISTANT_MAX_MESSAGE } from "@/lib/assistant-types";
 import { useDictation } from "@/lib/use-dictation";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 /**
@@ -41,7 +42,7 @@ export function Composer({ onSend, disabled = false }: { onSend: (text: string) 
           <Text
             maxFontSizeMultiplier={1.4}
             numberOfLines={3}
-            className={`px-3 font-sans text-[16px] leading-[21px] ${dictation.transcript ? "text-foreground" : "text-foreground-muted"}`}
+            className={`text-left px-3 font-sans text-[16px] leading-[21px] ${dictation.transcript ? "text-foreground" : "text-foreground-muted"}`}
             style={dictation.transcript ? transcriptStyle(dictation.language) : { textAlign: "left" }}
           >
             {dictation.transcript || t("assistant.voice.speak")}
@@ -90,7 +91,7 @@ export function Composer({ onSend, disabled = false }: { onSend: (text: string) 
             className={`h-10 w-10 items-center justify-center rounded-full ${ready ? "" : "bg-foreground-muted/15"}`}
             style={{
               opacity: pressed ? 0.85 : 1,
-              ...(ready && { experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }),
+              ...(ready && { backgroundColor: colors.brand }),
             }}
           >
             <SymbolView name={{ ios: "arrow.up", android: "arrow_upward" }} size={18} weight="semibold" tintColor={ready ? colors.onBrand : colors.foregroundMuted} />

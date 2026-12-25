@@ -62,7 +62,7 @@ export function MedicalDisclaimerSheet({ onAccept, onClose }: { onAccept: () => 
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={1.2}
-            className="text-center font-display text-[24px] leading-[30px] text-heading"
+            className="text-center font-sans-semibold text-[20px] leading-[26px] text-heading"
           >
             {t("medicalDisclaimer.title")}
           </Text>

@@ -46,7 +46,7 @@ export function UserAvatar({ size }: { size: number }) {
       ) : letters ? (
         <Text
           maxFontSizeMultiplier={1}
-          className="font-sans-semibold text-heading"
+          className="text-left font-sans-semibold text-heading"
           style={{ fontSize: Math.round(size * 0.4) }}
         >
           {letters}

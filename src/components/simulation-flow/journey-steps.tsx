@@ -99,7 +99,7 @@ function Node({ state, icon }: { state: JourneyState; icon: SymbolViewProps["nam
         style={{
           width: NODE,
           height: NODE,
-          experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+          backgroundColor: colors.brand,
           boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true }],
         }}
       >

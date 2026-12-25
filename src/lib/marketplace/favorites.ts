@@ -11,7 +11,7 @@ import { useRequireAccount } from "@/lib/require-account";
 import type { FavoritesResponse } from "@/lib/server/routes/favorites";
 
 import { useCatalog } from "./catalog";
-import { clearRecent } from "./recent";
+import { forgetHistory } from "./history";
 
 // Favorites (PLAN.md 7.2) belong to the account: a guest's heart opens sign-in first. A heart
 // changes at once (rule 6) and the change is saved in the background; the account's list is read
@@ -59,7 +59,7 @@ export function useFavoritesSync(userId: string | null, signedOut: boolean) {
     if (signedOut && stored.owner !== null) {
       set({ owner: null, slugs: new Set() });
       // What the account viewed stays with it too.
-      clearRecent();
+      forgetHistory();
     }
   }, [signedOut]);
 

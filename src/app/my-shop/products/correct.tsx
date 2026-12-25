@@ -2,7 +2,7 @@ import { type Href, router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { StepFlow } from "@/components/flow/step-flow";
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -29,6 +29,7 @@ import {
   PRODUCT_DESCRIPTION_MAX,
   PRODUCT_NAME_MAX,
 } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 type Step = "what" | "fix" | "note";
@@ -41,7 +42,7 @@ const FIELD_ICONS: Record<CorrectionField, SymbolViewProps["name"]> = {
   other: { ios: "ellipsis.bubble", android: "chat" },
 };
 
-const inputClass = "rounded-2xl border border-input/80 bg-surface/70 px-4 font-sans text-body-lg text-foreground dark:bg-surface/50";
+const inputClass = "rounded-2xl border border-input/80 bg-surface/70 px-4 text-left font-sans text-body-lg text-foreground dark:bg-surface/50";
 
 function Label({ text }: { text: string }) {
   return <Text className="text-left font-sans-medium text-label-lg text-foreground">{text}</Text>;
@@ -143,7 +144,7 @@ export default function SuggestCorrection() {
       index={steps.indexOf(step)}
       onBack={() => (step === "what" ? close() : setStepIndex(steps.indexOf(step) - 1))}
       onClose={close}
-      footer={<PrimaryButton label={last ? t("market.correction.send") : t("flow.continue")} icon={last ? { ios: "paperplane", android: "send" } : undefined} disabled={!draft} onPress={next} />}
+      footer={<PrimaryButton label={last ? t("market.correction.send") : t("flow.continue")} disabled={!draft} onPress={next} />}
     >
       {state.status === "loading" ? (
         <SkeletonGroup label={t("simulationFlow.loading")} className="gap-4">
@@ -162,7 +163,7 @@ export default function SuggestCorrection() {
                   {t("market.correction.replaces")}
                 </Text>
               )}
-              <GlassSurface radius={24} className="mt-4 py-1">
+              <GlassSurface radius={16} className="mt-4 py-1">
                 {CORRECTION_FIELDS.map((field, i) => {
                   const selected = fields.includes(field);
                   return (
@@ -202,7 +203,7 @@ export default function SuggestCorrection() {
           {step === "fix" && (
             <View className="gap-4">
               {fields.includes("name") && (
-                <GlassSurface radius={24} className="p-4">
+                <GlassSurface radius={16} className="p-4">
                   <Label text={t("market.correction.fields.name")} />
                   <TextInput
                     accessibilityLabel={t("market.correction.fields.name")}
@@ -210,13 +211,12 @@ export default function SuggestCorrection() {
                     onChangeText={setName}
                     maxLength={PRODUCT_NAME_MAX + 10}
                     className={`mt-2 h-[50px] ${inputClass}`}
-                    style={{ textAlign: "auto" }}
                   />
                   {shown("name") && <FieldError text={problemText("name", shown("name")!)} />}
                 </GlassSurface>
               )}
               {fields.includes("category") && (
-                <GlassSurface radius={24} className="p-4">
+                <GlassSurface radius={16} className="p-4">
                   <Label text={t("market.correction.fields.category")} />
                   <View className="mt-2 flex-row flex-wrap gap-2">
                     {categories.map((category) => {
@@ -234,7 +234,7 @@ export default function SuggestCorrection() {
                           style={selected ? { backgroundColor: colors.brand } : undefined}
                         >
                           <SymbolView name={categoryIcon(category.icon)} size={14} tintColor={selected ? colors.onBrand : colors.mark} />
-                          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px]" style={{ color: selected ? colors.onBrand : colors.heading }}>
+                          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px]" style={{ color: selected ? colors.onBrand : colors.heading }}>
                             {pickLocalized(category.names, locale)}
                           </Text>
                         </Pressable>
@@ -245,7 +245,7 @@ export default function SuggestCorrection() {
                 </GlassSurface>
               )}
               {fields.includes("description") && (
-                <GlassSurface radius={24} className="p-4">
+                <GlassSurface radius={16} className="p-4">
                   <Label text={t("market.correction.fields.description")} />
                   <TextInput
                     accessibilityLabel={t("market.correction.fields.description")}
@@ -256,7 +256,7 @@ export default function SuggestCorrection() {
                     multiline
                     maxLength={PRODUCT_DESCRIPTION_MAX + 20}
                     className={`mt-2 min-h-[120px] py-3 ${inputClass}`}
-                    style={{ textAlign: "auto", textAlignVertical: "top" }}
+                    style={{ textAlignVertical: "top" }}
                   />
                   {shown("description") ? (
                     <FieldError text={problemText("description", shown("description")!)} />
@@ -268,7 +268,7 @@ export default function SuggestCorrection() {
                 </GlassSurface>
               )}
               {fields.includes("ingredients") && (
-                <GlassSurface radius={24} className="p-4">
+                <GlassSurface radius={16} className="p-4">
                   <Label text={t("market.correction.fields.ingredients")} />
                   <TextInput
                     accessibilityLabel={t("market.correction.fields.ingredients")}
@@ -296,7 +296,7 @@ export default function SuggestCorrection() {
           )}
 
           {step === "note" && (
-            <GlassSurface radius={24} className="p-4">
+            <GlassSurface radius={16} className="p-4">
               <Label text={t("market.correction.noteLabel")} />
               <TextInput
                 accessibilityLabel={t("market.correction.noteLabel")}
@@ -307,7 +307,7 @@ export default function SuggestCorrection() {
                 multiline
                 maxLength={CORRECTION_NOTE_MAX + 20}
                 className={`mt-2 min-h-[130px] py-3 ${inputClass}`}
-                style={{ textAlign: "auto", textAlignVertical: "top" }}
+                style={{ textAlignVertical: "top" }}
               />
               {shown("note") && <FieldError text={t(shown("note") === "missing" ? "market.correction.noteRequired" : "market.correction.noteTooLong")} />}
             </GlassSurface>

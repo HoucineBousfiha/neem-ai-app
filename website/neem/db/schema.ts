@@ -1268,6 +1268,21 @@ export const recentlyViewed = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.productId] }), index("recently_viewed_user_idx").on(table.userId, table.viewedAt)],
 );
 
+/** Shops a signed-in buyer visited, for their browsing history (guests keep theirs on the device). */
+export const viewedShops = pgTable(
+  "viewed_shops",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    viewedAt: timestamp("viewed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.shopId] }), index("viewed_shops_user_idx").on(table.userId, table.viewedAt)],
+);
+
 /** Natural-language searches already read by the AI: the filters it found, reused for everyone. */
 export const searchQueries = pgTable("search_queries", {
   normalized: text("normalized").primaryKey(),

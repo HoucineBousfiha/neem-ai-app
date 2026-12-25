@@ -1,11 +1,11 @@
 import * as Sentry from "@sentry/react-native";
-import { router } from "expo-router";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { useApi } from "@/lib/api";
 import { successHaptic } from "@/lib/haptics";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import type { CartResponse } from "@/lib/server/routes/cart";
+import type { ListingCard } from "@/lib/server/marketplace/catalog";
 import type { MarketplaceCartResponse } from "@/lib/server/routes/marketplace/cart";
 import {
   addToCart as addLine,
@@ -18,6 +18,7 @@ import {
 
 import { flyToCart } from "./cart-flight";
 import { useMarketCity } from "./city";
+import { openQuickAdd } from "./quick-add";
 
 export type CartView = MarketplaceCartResponse;
 export type CartViewShop = CartView["shops"][number];
@@ -62,6 +63,11 @@ export function setCartQuantity(offerVariantId: string, quantity: number) {
   update({ lines: setLineQuantity(stored.lines, offerVariantId, quantity) });
 }
 
+/** Puts a removed line back, with the quantity it had. */
+export function restoreToCart(offerVariantId: string, quantity: number) {
+  update({ lines: addLine(stored.lines, offerVariantId, quantity) });
+}
+
 export function removeFromCart(offerVariantId: string) {
   setCartQuantity(offerVariantId, 0);
 }
@@ -76,10 +82,9 @@ export function useCartCount() {
   return useSyncExternalStore(subscribe, () => stored.lines.reduce((total, line) => total + line.quantity, 0));
 }
 
-/** The ids of the offer variants in the cart (cards show "In cart"). */
-export function useCartIds() {
-  const lines = useCartLines();
-  return useMemo(() => new Set(lines.map((line) => line.offerVariantId)), [lines]);
+/** How many of one offer variant are in the cart. */
+export function useCartQuantity(offerVariantId: string | undefined) {
+  return useSyncExternalStore(subscribe, () => stored.lines.find((line) => line.offerVariantId === offerVariantId)?.quantity ?? 0);
 }
 
 const SAVE_DELAY_MS = 600;
@@ -146,8 +151,62 @@ export function useCartSync(userId: string | null, signedOut: boolean) {
   }, [userId, api]);
 }
 
-// The last priced cart, kept for the session, so the Cart tab shows at once when it opens again.
-let lastView: { key: string; view: CartView } | null = null;
+const PRICE_DELAY_MS = 150;
+
+// The cart as the server last priced it, shared by every screen that shows it. It is priced in the
+// background after each change (useCartPricing, in the root layout), so the cart is ready when it opens.
+type Pricing = { view: CartView | null; viewKey: string | null; failed: string | null };
+let pricing: Pricing = { view: null, viewKey: null, failed: null };
+const pricingListeners = new Set<() => void>();
+let priceNow: (() => Promise<void>) | null = null;
+
+function setPricing(patch: Partial<Pricing>) {
+  pricing = { ...pricing, ...patch };
+  pricingListeners.forEach((listener) => listener());
+}
+function subscribePricing(listener: () => void) {
+  pricingListeners.add(listener);
+  return () => {
+    pricingListeners.delete(listener);
+  };
+}
+const cartKey = (city: string, lines: readonly CartLine[]) => `${city}|${lines.map((line) => line.offerVariantId).sort().join(",")}`;
+
+/** Keeps the cart priced for the buyer's city (mounted once, in the root layout). */
+export function useCartPricing() {
+  const api = useApi();
+  const lines = useCartLines();
+  const city = useMarketCity();
+  // A stepper's taps re-price once they stop, not on each tap.
+  const contents = `${cartKey(city, lines)}|${lines.map((line) => line.quantity).join(",")}`;
+
+  useEffect(() => {
+    let latest = true;
+    const run = async () => {
+      if (stored.lines.length === 0) return;
+      const target = cartKey(city, stored.lines);
+      try {
+        const response = await api("/api/marketplace/cart", { method: "POST", json: { lines: stored.lines, city } });
+        const view = (await response.json()) as CartView;
+        // Another change is being priced: its answer is the one to show.
+        if (!latest) return;
+        // Lines that point at nothing any more leave the device's cart too.
+        view.gone.forEach((id) => setLineQuantityLocal(id));
+        setPricing({ view, viewKey: target, failed: null });
+      } catch (err) {
+        console.warn("Pricing the cart failed:", err);
+        if (latest) setPricing({ failed: target });
+        throw err;
+      }
+    };
+    priceNow = run;
+    const timer = setTimeout(() => void run().catch(() => {}), PRICE_DELAY_MS);
+    return () => {
+      latest = false;
+      clearTimeout(timer);
+    };
+  }, [api, city, contents]);
+}
 
 export type PricedCart =
   | { status: "empty" }
@@ -168,63 +227,39 @@ export type LocalCart = {
   pending: number;
 };
 
-const PRICE_DELAY_MS = 250;
-
 /**
  * The cart priced for the buyer's city. Quantities, removals and totals follow the device's cart at
- * once (from the last prices); the server is asked again shortly after each change, for stock,
- * prices and anything new.
+ * once (from the last prices); the server is asked again after each change (useCartPricing) and
+ * when a screen showing the cart opens, for stock, prices and anything new.
  */
 export function usePricedCart(): PricedCart {
-  const api = useApi();
   const lines = useCartLines();
   const city = useMarketCity();
-  const key = `${city}|${lines.map((line) => line.offerVariantId).sort().join(",")}`;
-  const [view, setView] = useState(lastView);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  // Quantities change prices only through stock problems: send the latest ones, but a stepper's taps
-  // re-price once they stop, not on each tap.
-  const quantities = lines.map((line) => line.quantity).join(",");
-
-  const price = useMemo(
-    () => async (target: string) => {
-      // The cart as it is now (a stepper may have moved since this was scheduled).
-      const response = await api("/api/marketplace/cart", { method: "POST", json: { lines: stored.lines, city } });
-      const value = (await response.json()) as CartView;
-      // Lines that point at nothing any more leave the device's cart too.
-      value.gone.forEach((id) => setLineQuantityLocal(id));
-      lastView = { key: target, view: value };
-      setView(lastView);
-      setFailed(null);
-    },
-    [api, city],
-  );
+  const shown = useSyncExternalStore(subscribePricing, () => pricing);
 
   useEffect(() => {
-    if (lines.length === 0) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      price(key).catch((err: unknown) => {
-        if (cancelled) return;
-        console.warn("Pricing the cart failed:", err);
-        setFailed(key);
-      });
-    }, PRICE_DELAY_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- quantities stand for the lines' quantities
-  }, [key, quantities, attempt, price]);
+    // Priced already for these lines: read it again quietly, the prices may be from a while ago.
+    if (pricing.viewKey !== null) void priceNow?.().catch(() => {});
+  }, []);
 
   return useMemo<PricedCart>(() => {
     if (lines.length === 0) return { status: "empty" };
-    if (!view || !view.key.startsWith(`${city}|`)) {
-      return failed === key ? { status: "error", retry: () => setAttempt((n) => n + 1) } : { status: "loading" };
+    const reprice = async () => {
+      await priceNow?.();
+    };
+    if (!shown.view || !shown.viewKey?.startsWith(`${city}|`)) {
+      return shown.failed === cartKey(city, lines)
+        ? {
+            status: "error",
+            retry: () => {
+              setPricing({ failed: null });
+              void reprice().catch(() => {});
+            },
+          }
+        : { status: "loading" };
     }
-    return { status: "ready", cart: localCart(view.view, lines, city), refresh: () => price(key) };
-  }, [lines, view, city, failed, key, price]);
+    return { status: "ready", cart: localCart(shown.view, lines, city), refresh: reprice };
+  }, [lines, city, shown]);
 }
 
 // Drops a line the server says is gone, without it counting as the buyer's change.
@@ -278,22 +313,16 @@ function localCart(view: CartView, lines: readonly CartLine[], cityId: string): 
 }
 
 /**
- * A product card's cart button: adds the card's offer (its cheapest size from that shop), with a
- * tick and its flight to the cart (`imagePath`: the card's photo); once it's in the cart, the same
- * button opens the cart.
+ * A product card's Add: one tap puts it in the cart (its cheapest offer), with its flight to the
+ * cart. A product with several sizes, or one that is in the cart already, opens the quick add sheet
+ * instead: pick the size, change the quantity, without leaving the page.
  */
-export function useCardCart() {
-  const ids = useCartIds();
-  return {
-    inCart: (offerVariantId: string) => ids.has(offerVariantId),
-    add: (offerVariantId: string, imagePath: string | null = null) => {
-      if (ids.has(offerVariantId)) {
-        router.navigate("/cart");
-        return;
-      }
-      successHaptic();
-      flyToCart(imagePath);
-      addToCart(offerVariantId);
-    },
-  };
+export function addFromCard(product: ListingCard, quantity: number) {
+  if (product.sizeCount > 1 || quantity > 0) {
+    openQuickAdd(product);
+    return;
+  }
+  successHaptic();
+  flyToCart(product.imagePath);
+  addToCart(product.offerVariantId);
 }

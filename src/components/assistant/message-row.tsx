@@ -53,7 +53,7 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
           style={{
             borderBottomEndRadius: 6,
             opacity: message.sending ? 0.8 : 1,
-            experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+            backgroundColor: colors.brand,
           }}
         >
           <Text maxFontSizeMultiplier={1.4} selectable className="text-left font-sans text-[16px] leading-[22px] text-on-brand">
@@ -63,7 +63,7 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
         {message.failed && (
           <View className="mt-1.5 flex-row flex-wrap items-center justify-end gap-x-2">
             <SymbolView name={{ ios: "exclamationmark.circle", android: "error" }} size={14} tintColor={colors.danger} />
-            <Text maxFontSizeMultiplier={1.3} className="font-sans text-[13px] text-foreground-muted">
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[13px] text-foreground-muted">
               {t(`assistant.failed.${failedKey(message.failed)}`)}
             </Text>
             {message.failed !== "daily_limit" && !handlers.readOnly && <TextLink label={t("assistant.failed.retry")} onPress={() => handlers.onRetry(message)} />}
@@ -103,7 +103,7 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
           {({ pressed }) => (
             <View className="h-7 flex-row items-center gap-1 px-1" style={{ opacity: pressed ? 0.5 : 0.85 }}>
               <SymbolView name={{ ios: "flag", android: "flag" }} size={12} tintColor={colors.foregroundMuted} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[12px] text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
                 {t("assistant.reportReply")}
               </Text>
             </View>
@@ -294,7 +294,7 @@ function SimulationCard({ simulation, onOpen }: { simulation: AssistantSimulatio
           <ProductThumb imagePath={null} photoUri={simulation.imageUrl} size={THUMB} radius={14} />
           <View className="flex-1">
             <Eyebrow>{`${t("assistant.card.simulation")} · ${date}`}</Eyebrow>
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-display text-[16px] leading-[21px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-sans-semibold text-[16px] leading-[21px] text-heading">
               {title}
             </Text>
             <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans text-[13px] text-foreground-muted">
@@ -319,7 +319,7 @@ function ProductCard({ product }: { product: AssistantProductCard }) {
       <ProductThumb imagePath={null} photoUri={product.imageUrl} size={THUMB} radius={14} />
       <View className="flex-1">
         <Eyebrow>{t("assistant.card.product")}</Eyebrow>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-display text-[16px] leading-[21px] text-heading">
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-sans-semibold text-[16px] leading-[21px] text-heading">
           {title}
         </Text>
         {!!line && (
@@ -341,13 +341,13 @@ function ScanCard({ onScan }: { onScan: () => void }) {
   const { t } = useTranslation();
   return (
     <View className={`rounded-[22px] p-4 ${GLASS_LITE}`}>
-      <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[17px] leading-[22px] text-heading">
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
         {t("assistant.card.scanTitle")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mb-3 mt-1 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
         {t("assistant.card.scanBody")}
       </Text>
-      <PrimaryButton compact label={t("scanTab.cta")} icon={{ ios: "barcode.viewfinder", android: "barcode_scanner" }} onPress={onScan} />
+      <PrimaryButton compact label={t("scanTab.cta")} onPress={onScan} />
     </View>
   );
 }

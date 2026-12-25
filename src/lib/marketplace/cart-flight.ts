@@ -12,7 +12,7 @@ import { initialWindowMetrics } from "react-native-safe-area-context";
 
 export type Point = { x: number; y: number };
 /** `to`: the cart button's centre (or the corner it lives in); undefined while it is being found. */
-export type Flight = { id: number; from: Point; to?: Point; imagePath: string | null };
+export type Flight = { id: number; from: Point; to?: Point; imagePath: string | null; quiet?: boolean };
 
 /** Where the last touch began, in window points: the place a flight takes off from. */
 let lastTouch: Point | null = null;
@@ -70,21 +70,28 @@ export const subscribeFlights = (listener: () => void) => {
 };
 export const getFlights = () => flights;
 
-/** Items added whose flight hasn't landed yet: the cart's badge counts them only on landing. */
-export const inFlightCount = () => flights.length;
-
 /** The cart button's bounce on landing (0 → 1 → 0), shared by every cart button in view. */
 export const cartBounce = makeMutable(0);
+
+let cartOnScreen = false;
+export const isCartOnScreen = () => cartOnScreen;
+/** Set while the cart itself is the screen in view. */
+export const setCartOnScreen = (shown: boolean) => {
+  cartOnScreen = shown;
+};
 
 /**
  * Sends an added product to the cart, from the last touch. `imagePath` is its ImageKit photo, shown
  * in the token that flies. With no cart button in view, it flies to the corner the headers keep it in.
+ * `quiet`: no "Added to cart" message on landing, where the button that was tapped already says it.
  */
-export function flyToCart(imagePath: string | null) {
+export function flyToCart(imagePath: string | null, { quiet = false }: { quiet?: boolean } = {}) {
+  // Already looking at the cart: the item shows up in it, there is nowhere to fly to.
+  if (cartOnScreen) return;
   const from = lastTouch ?? { x: Dimensions.get("window").width / 2, y: Dimensions.get("window").height / 2 };
   const id = nextId++;
   // Counted at once (the badge waits), drawn once the cart button is found.
-  flights = [...flights, { id, from, imagePath }];
+  flights = [...flights, { id, from, imagePath, quiet }];
   emit();
   void visibleCart().then((cart) => {
     const to = cart ?? cartCorner();

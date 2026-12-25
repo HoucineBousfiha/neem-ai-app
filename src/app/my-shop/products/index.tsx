@@ -38,7 +38,7 @@ export default function MyProducts() {
       onRefresh={reload}
       footer={
         ready && ready.shopStatus !== "suspended" ? (
-          <PrimaryButton label={t("market.listing.add")} icon={{ ios: "plus", android: "add" }} onPress={() => router.push("/my-shop/products/add" as Href)} />
+          <PrimaryButton label={t("market.listing.add")} onPress={() => router.push("/my-shop/products/add" as Href)} />
         ) : undefined
       }
     >
@@ -65,7 +65,7 @@ export default function MyProducts() {
           {products.listings.length === 0 ? (
             <Empty />
           ) : (
-            <GlassSurface radius={24} className="mt-5 overflow-hidden">
+            <GlassSurface radius={16} className="mt-5 overflow-hidden">
               {products.listings.map((listing, i) => (
                 <View key={listing.slug}>
                   {i > 0 && <View className="mx-4 bg-border" style={{ height: StyleSheet.hairlineWidth }} />}
@@ -88,7 +88,7 @@ function Empty() {
       <View className="h-20 w-20 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketBadge }}>
         <SymbolView name={{ ios: "shippingbox", android: "inventory_2" }} size={34} weight="light" tintColor={colors.mark} />
       </View>
-      <Text maxFontSizeMultiplier={1.2} className="mt-5 text-center font-display text-[22px] text-heading">
+      <Text maxFontSizeMultiplier={1.2} className="mt-5 text-center font-sans-semibold text-[18px] text-heading">
         {t("market.listing.emptyTitle")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-2 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
@@ -133,17 +133,17 @@ function ListingRow({ listing }: { listing: Listing }) {
           {sync?.status === "sending" ? (
             <>
               <PulseDots color={colors.mark} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-foreground-muted">
                 {t("market.listing.saving")}
               </Text>
             </>
           ) : sync?.status === "failed" ? (
             <>
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: colors.danger }}>
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: colors.danger }}>
                 {sync.offline ? t("market.listing.saveFailedOffline") : t("market.listing.saveFailed")}
               </Text>
               <Pressable accessibilityRole="button" hitSlop={8} onPress={() => retryListing(listing.slug)} className="active:opacity-60">
-                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[12px] text-brand">
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[12px] text-mark">
                   {t("market.myShop.tryAgain")}
                 </Text>
               </Pressable>
@@ -158,7 +158,7 @@ function ListingRow({ listing }: { listing: Listing }) {
               }}
               className="flex-1 active:opacity-60"
             >
-              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[12px] text-brand">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[12px] text-mark">
                 {t("market.listing.alreadyInCatalog")}
               </Text>
             </Pressable>

@@ -1,147 +1,134 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 
-import { AdminApiError, type AdminCorrection, type AdminCorrectionsResponse, adminFetch, adminPost, formatWhen } from "@/lib/admin-api";
+import { AdminApiError, type AdminCorrection, type AdminCorrectionsResponse, formatDay, formatWhen } from "@/lib/admin-api";
 
-import { Button, Card, Empty, failureText, ListSkeleton, LoadFailed, Pill, ReasonForm } from "./ui";
+import { useAdminChange, useAdminData, useView } from "./data";
+import { LANGUAGES } from "./labels";
+import { Actions, Block, Button, type Column, DataTable, failureText, Panel, Pill, ReasonForm, Thumb } from "./ui";
 
-type Load = { status: "loading" } | { status: "ready"; items: AdminCorrection[] } | { status: "error" };
+const PATH = "admin/corrections";
+const FIELDS: Record<AdminCorrection["fields"][number], string> = { name: "Name", category: "Category", description: "Description", ingredients: "Ingredients", other: "Something else" };
 
-const LANGUAGES: Record<string, string> = { en: "English", fr: "French", ar: "Arabic" };
+const COLUMNS: Column<AdminCorrection>[] = [
+  {
+    key: "product",
+    label: "Product",
+    render: (correction) => (
+      <span className="flex items-center gap-3">
+        <Thumb src={correction.product.image} />
+        <span>
+          <span className="font-medium text-heading">{correction.product.name}</span>
+          <span className="block text-[12.5px] text-foreground-muted">{correction.product.brand}</span>
+        </span>
+      </span>
+    ),
+  },
+  { key: "fields", label: "What", render: (correction) => correction.fields.map((field) => FIELDS[field]).join(", ") },
+  { key: "shop", label: "Suggested by", render: (correction) => correction.shop.name },
+  { key: "sent", label: "Sent", sort: (correction) => correction.sentAt, render: (correction) => formatDay(correction.sentAt), className: "whitespace-nowrap" },
+];
 
 /**
- * Shops' suggested corrections (PLAN.md 7.2: sellers suggest, admins apply), in the Catalog section:
- * each change next to what the product says now. Apply changes the product for every shop; Dismiss
- * needs a note the shop sees. Either way the shop's team hears about it in the inbox.
+ * Shops' suggested corrections (PLAN.md 7.2: sellers suggest, admins apply): each change next to what
+ * the product says now. Apply changes it for every shop; Dismiss needs a note. The shop hears either way.
  */
-export function CorrectionsAdmin({ say }: { say: (tone: "good" | "bad", text: string) => void }) {
-  const { getToken } = useAuth();
-  const [corrections, setCorrections] = useState<Load>({ status: "loading" });
-
-  const fetchCorrections = useCallback(() => {
-    adminFetch<AdminCorrectionsResponse>("admin/corrections", getToken)
-      .then((data) => setCorrections({ status: "ready", items: data.corrections }))
-      .catch(() => setCorrections({ status: "error" }));
-  }, [getToken]);
-
-  useEffect(() => {
-    fetchCorrections();
-  }, [fetchCorrections]);
-
-  const reload = () => {
-    setCorrections({ status: "loading" });
-    fetchCorrections();
-  };
-
-  /** Takes the suggestion out of the list at once, sends the decision, and puts it back if it fails. */
-  const decide = (correction: AdminCorrection, body: { action: "apply" } | { action: "dismiss"; note: string }) => {
-    const label = `${correction.product.brand} ${correction.product.name}`;
-    setCorrections((current) => (current.status === "ready" ? { status: "ready", items: current.items.filter((item) => item.id !== correction.id) } : current));
-    say("good", body.action === "apply" ? `${correction.shop.name}'s correction is applied to ${label}.` : `${correction.shop.name}'s correction was dismissed with your note.`);
-    adminPost(`admin/corrections/${correction.id}/resolve`, getToken, body).catch((err: unknown) => {
-      setCorrections((current) => (current.status === "ready" ? { status: "ready", items: [correction, ...current.items] } : current));
-      if (err instanceof AdminApiError && err.code === "name_taken") say("bad", `Not applied: ${correction.product.brand} already has a product with that name. If it's the same product, merge them instead.`);
-      else say("bad", failureText(err, `The correction to ${label}`));
-    });
-  };
-
-  if (corrections.status === "loading") return <ListSkeleton />;
-  if (corrections.status === "error") return <LoadFailed what="The suggestions" onRetry={reload} />;
-  if (corrections.items.length === 0) return <Empty text="No suggestions from shops waiting." />;
+export function CorrectionsAdmin() {
+  const view = useView();
+  const { data, error, reload } = useAdminData<AdminCorrectionsResponse>(PATH);
+  const selected = data?.corrections.find((correction) => correction.id === view.id) ?? null;
   return (
-    <div className="flex flex-col gap-4">
-      {corrections.items.map((correction) => (
-        <CorrectionCard key={correction.id} correction={correction} onDecide={(body) => decide(correction, body)} />
-      ))}
-    </div>
+    <>
+      <DataTable label="Corrections" columns={COLUMNS} rows={data?.corrections ?? null} loadFailed={error} onRetry={reload} selected={view.id} onOpen={(correction) => view.open(correction.id)} empty="No suggestions from shops waiting." />
+      {selected && <CorrectionPanel key={selected.id} correction={selected} onClose={view.close} />}
+    </>
   );
 }
 
 function Change({ label, now, proposed, dir }: { label: string; now: string | null; proposed: string; dir?: "auto" | "ltr" }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[11.5px] font-semibold uppercase tracking-[1px] text-foreground-subtle">{label}</span>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        <div className="rounded-[14px] border border-line px-3.5 py-2.5 text-[14px] leading-relaxed text-foreground-muted">
-          <span className="mb-0.5 block text-[11.5px] font-semibold text-foreground-subtle">Now</span>
-          {now ? (
-            <p dir={dir} className="whitespace-pre-line">
-              {now}
-            </p>
-          ) : (
-            <p className="italic">Nothing yet</p>
-          )}
+    <Block title={label}>
+      <div className="overflow-hidden rounded-lg border border-line text-[13.5px] leading-relaxed">
+        <div className="px-3 py-2 text-foreground-muted">
+          <span className="block text-[12px]">Now</span>
+          <p dir={dir} className="whitespace-pre-line">
+            {now || "Nothing yet"}
+          </p>
         </div>
-        <div className="rounded-[14px] border border-mark/40 bg-highlight/40 px-3.5 py-2.5 text-[14px] leading-relaxed text-heading">
-          <span className="mb-0.5 block text-[11.5px] font-semibold text-mark">Suggested</span>
+        <div className="bg-highlight/50 px-3 py-2 text-heading">
+          <span className="block text-[12px] text-mark">Suggested</span>
           <p dir={dir} className="whitespace-pre-line">
             {proposed}
           </p>
         </div>
       </div>
-    </div>
+    </Block>
   );
 }
 
-function CorrectionCard({ correction, onDecide }: { correction: AdminCorrection; onDecide: (body: { action: "apply" } | { action: "dismiss"; note: string }) => void }) {
+function CorrectionPanel({ correction, onClose }: { correction: AdminCorrection; onClose: () => void }) {
+  const change = useAdminChange();
   const [dismissing, setDismissing] = useState(false);
-  const { changes } = correction;
+  const { changes, product, shop } = correction;
   const hasChanges = Object.keys(changes).length > 0;
-  return (
-    <Card>
-      <div className="flex gap-4">
-        <div className="size-16 shrink-0 overflow-hidden rounded-[14px] border border-line bg-surface-muted">
-          {/* ImageKit already sizes it: opened as it is, not through the site's image loader. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {correction.product.image && <img src={correction.product.image} alt="" className="size-full object-contain" />}
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[16.5px] font-semibold text-heading">
-              <span className="text-foreground-muted">{correction.product.brand}</span> {correction.product.name}
-            </h2>
-            {correction.product.status !== "published" && <Pill tone="bad">{correction.product.status}</Pill>}
-          </div>
-          <p className="text-[13px] text-foreground-muted">
-            Suggested by {correction.shop.name} · {formatWhen(correction.sentAt)}
-          </p>
-        </div>
-      </div>
+  const label = `${product.brand} ${product.name}`;
 
+  const decide = (body: { action: "apply" } | { action: "dismiss"; note: string }) => {
+    onClose();
+    void change<AdminCorrectionsResponse>({
+      path: `admin/corrections/${correction.id}/resolve`,
+      body,
+      change: { path: PATH, to: (data) => ({ corrections: data.corrections.filter((item) => item.id !== correction.id) }) },
+      done: body.action === "apply" ? `${shop.name}'s correction to ${label} is ${hasChanges ? "applied" : "marked as fixed"}.` : `${shop.name}'s correction was dismissed with your note.`,
+      failed: (err) => (err instanceof AdminApiError && err.code === "name_taken" ? `Not applied: ${product.brand} already has a product with that name. If it's the same product, merge them instead.` : failureText(err, `The correction to ${label}`)),
+      refresh: ["admin/catalog"],
+    });
+  };
+
+  return (
+    <Panel
+      title={label}
+      subtitle={`Suggested by ${shop.name}, ${formatWhen(correction.sentAt)}`}
+      onClose={onClose}
+      actions={
+        dismissing ? (
+          <ReasonForm label="Why not? The shop sees this note." placeholder="e.g. The brand's site lists the same ingredients as the catalog" confirm="Dismiss" danger onConfirm={(note) => decide({ action: "dismiss", note })} onCancel={() => setDismissing(false)} />
+        ) : (
+          <Actions>
+            <Button kind="primary" onClick={() => decide({ action: "apply" })}>
+              {hasChanges ? "Apply" : "Mark as fixed"}
+            </Button>
+            <Button onClick={() => setDismissing(true)}>Dismiss</Button>
+          </Actions>
+        )
+      }>
+      {product.status !== "published" && (
+        <div>
+          <Pill tone="bad">This product is {product.status}</Pill>
+        </div>
+      )}
       {changes.name && <Change label="Name" now={changes.name.now} proposed={changes.name.proposed} />}
       {changes.category && <Change label="Category" now={changes.category.now} proposed={changes.category.proposed} />}
-      {changes.description && <Change label={`Description · ${LANGUAGES[changes.description.locale] ?? changes.description.locale}`} now={changes.description.now} proposed={changes.description.proposed} dir="auto" />}
-      {changes.ingredients && <Change label={`Ingredients · ${changes.ingredients.now.length} now, ${changes.ingredients.proposed.length} suggested`} now={changes.ingredients.now.join(", ")} proposed={changes.ingredients.proposed.join(", ")} dir="ltr" />}
-
+      {changes.description && <Change label={`Description in ${LANGUAGES[changes.description.locale] ?? changes.description.locale}`} now={changes.description.now} proposed={changes.description.proposed} dir="auto" />}
+      {changes.ingredients && <Change label={`Ingredients (${changes.ingredients.now.length} now, ${changes.ingredients.proposed.length} suggested)`} now={changes.ingredients.now.join(", ")} proposed={changes.ingredients.proposed.join(", ")} dir="ltr" />}
       {correction.note && (
-        <div className="rounded-[14px] bg-surface-muted px-4 py-3 text-[13.5px] text-foreground">
-          <span className="block font-semibold text-heading">The shop says</span>
-          <p dir="auto">{correction.note}</p>
-        </div>
+        <Block title="The shop says">
+          <p dir="auto" className="whitespace-pre-line text-[14px] leading-relaxed text-foreground">
+            {correction.note}
+          </p>
+        </Block>
       )}
-      {!hasChanges && <p className="text-[13px] text-foreground-muted">Nothing to apply automatically. If the shop is right, fix the product with Edit (Published tab), then mark this as fixed: the shop is told its correction is live.</p>}
-
-      {dismissing ? (
-        <ReasonForm
-          label="Why not? The shop sees this note."
-          placeholder="e.g. The brand's site lists the same ingredients as the catalog"
-          confirm="Dismiss"
-          danger
-          onConfirm={(note) => onDecide({ action: "dismiss", note })}
-          onCancel={() => setDismissing(false)}
-        />
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button kind="primary" onClick={() => onDecide({ action: "apply" })}>
-            {hasChanges ? "Apply" : "Mark as fixed"}
-          </Button>
-          <Button kind="danger" onClick={() => setDismissing(true)}>
-            Dismiss
-          </Button>
-        </div>
+      {!hasChanges && (
+        <p className="text-[13.5px] text-foreground-muted">
+          Nothing to apply automatically. If the shop is right,{" "}
+          <Link className="text-mark hover:underline" href={`/admin/catalog?q=${encodeURIComponent(product.slug)}&id=${product.id}`}>
+            fix the product
+          </Link>
+          , then mark this as fixed: the shop is told its correction is live.
+        </p>
       )}
-    </Card>
+    </Panel>
   );
 }

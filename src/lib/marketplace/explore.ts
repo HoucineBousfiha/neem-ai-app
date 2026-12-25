@@ -39,8 +39,6 @@ export type ExploreState = {
   sort: SearchSort;
   /** Every city's shops, not only those delivering to the buyer's. */
   allCities: boolean;
-  /** Bumped to put the cursor in the search field (Home's search). */
-  focus: number;
 };
 
 export const NO_FILTERS: ExploreFilters = {
@@ -54,7 +52,7 @@ export const NO_FILTERS: ExploreFilters = {
   deals: false,
   simulatable: false,
 };
-const INITIAL: ExploreState = { text: "", submitted: false, exact: false, filters: NO_FILTERS, sort: "relevance", allCities: false, focus: 0 };
+const INITIAL: ExploreState = { text: "", submitted: false, exact: false, filters: NO_FILTERS, sort: "relevance", allCities: false };
 
 let state = INITIAL;
 const listeners = new Set<() => void>();
@@ -91,10 +89,18 @@ export const setSort = (sort: SearchSort) => set({ sort });
 export const setAllCities = (allCities: boolean) => set({ allCities });
 export const setFilters = (patch: Partial<ExploreFilters>) => set({ filters: { ...state.filters, ...patch } });
 export const clearFilters = () => set({ filters: NO_FILTERS, sort: "relevance", allCities: false });
-/** Home's search mode starts a fresh search: no words, no filters. */
-export const startFreshSearch = () => set({ ...INITIAL, focus: state.focus });
+/** The search as it was when the search page opened, put back if the buyer goes back without searching. */
+let kept: ExploreState = INITIAL;
+/** The search page opens: from the words already searched, or on a fresh search (no words, no filters). */
+export function keepExplore(withWords: boolean) {
+  kept = state;
+  if (!withWords) set(INITIAL);
+}
+export const restoreExplore = () => set(kept);
+/** Shows Categories, where results show: the tab, closing the pages opened over the tabs. */
+export const showExplore = () => (router.canDismiss() ? router.dismissTo("/explore") : router.navigate("/explore"));
 /** Explore's Clear all: the search words and every filter go. */
-export const clearExplore = () => set({ ...INITIAL, focus: state.focus });
+export const clearExplore = () => set(INITIAL);
 
 type ListKey = "brands" | "shops" | "concerns" | "ingredients";
 /** Adds or takes off one choice of a filter that holds several (brands, shops, concerns, ingredients). */
@@ -116,15 +122,14 @@ export const filterCount = (explore: ExploreState) =>
   (explore.sort !== "relevance" ? 1 : 0) +
   (explore.allCities ? 1 : 0);
 
-/** Opens Explore from elsewhere (Home) with a fresh search: a category, a brand, a sort, or the cursor in the field. */
-export function openExplore(start: { category?: string; brand?: string; sort?: SearchSort; focus?: boolean } = {}) {
+/** Opens Explore from elsewhere (Home) with a fresh search: a category, a brand or a sort. */
+export function openExplore(start: { category?: string; brand?: string; deals?: boolean; simulatable?: boolean; sort?: SearchSort } = {}) {
   set({
     ...INITIAL,
     sort: start.sort ?? "relevance",
-    filters: { ...NO_FILTERS, category: start.category ?? null, brands: start.brand ? [start.brand] : [] },
-    focus: start.focus ? state.focus + 1 : state.focus,
+    filters: { ...NO_FILTERS, category: start.category ?? null, brands: start.brand ? [start.brand] : [], deals: start.deals ?? false, simulatable: start.simulatable ?? false },
   });
-  router.navigate("/explore");
+  showExplore();
 }
 
 /** The price ceilings offered as quick choices, in centimes (100, 200, 300 and 500 MAD). */
@@ -151,7 +156,6 @@ export function applyExploreLink(link: { q?: string; category?: string; brand?: 
     submitted: text.trim() !== "",
     sort,
     filters: { ...NO_FILTERS, category: link.category ?? null, brands: link.brand ? [link.brand] : [], concerns: link.concern ? [link.concern] : [] },
-    focus: state.focus,
   });
 }
 
@@ -220,7 +224,6 @@ function rememberSearch(text: string) {
   const key = words.toLowerCase();
   setRecent([words, ...recent.filter((entry) => entry.toLowerCase() !== key)].slice(0, MAX_RECENT_SEARCHES));
 }
-export const forgetSearch = (text: string) => setRecent(recent.filter((entry) => entry !== text));
 export const clearRecentSearches = () => setRecent([]);
 export function useRecentSearches(): string[] {
   return useSyncExternalStore(
@@ -231,27 +234,6 @@ export function useRecentSearches(): string[] {
       };
     },
     () => recent,
-  );
-}
-
-// Results as a grid of cards or a list of rows: the buyer's choice, kept on the device.
-export type ExploreView = "grid" | "list";
-let view: ExploreView = readPreferences().exploreView ?? "grid";
-const viewListeners = new Set<() => void>();
-export function setExploreView(next: ExploreView) {
-  view = next;
-  writePreferences({ exploreView: next });
-  viewListeners.forEach((listener) => listener());
-}
-export function useExploreView(): ExploreView {
-  return useSyncExternalStore(
-    (listener) => {
-      viewListeners.add(listener);
-      return () => {
-        viewListeners.delete(listener);
-      };
-    },
-    () => view,
   );
 }
 
@@ -272,7 +254,11 @@ export function useSuggestions(text: string, city: string, enabled: boolean): Se
     ? `/api/marketplace/search/suggest?${new URLSearchParams({ ...(words && { q: words }), city }).toString()}`
     : null;
   const { state: current } = useCatalog<SearchSuggestions>(path);
-  const [last, setLast] = useState<SearchSuggestions | null>(null);
-  if (current.status === "ready" && current.data !== last) setLast(current.data);
-  return current.status === "ready" ? current.data : last;
+  const blank = words === "";
+  const [last, setLast] = useState<{ blank: boolean; data: SearchSuggestions } | null>(null);
+  if (current.status === "ready" && current.data !== last?.data) setLast({ blank, data: current.data });
+  // The popular brands of an empty field are no match for the first letters typed, and the reverse.
+  const asked = text.trim() === "";
+  if (asked !== blank) return last?.blank === asked ? last.data : null;
+  return current.status === "ready" ? current.data : last?.blank === blank ? last.data : null;
 }

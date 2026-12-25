@@ -13,7 +13,7 @@ export function FormMessageText({ message }: { message: FormMessage | null }) {
   return (
     <Text
       accessibilityLiveRegion="polite"
-      className={`font-sans text-body-md ${message.tone === "error" ? "text-error" : "text-foreground-muted"}`}
+      className={`text-left font-sans text-body-md ${message.tone === "error" ? "text-error" : "text-foreground-muted"}`}
     >
       {message.text}
     </Text>
@@ -23,7 +23,7 @@ export function FormMessageText({ message }: { message: FormMessage | null }) {
 export function TextLink({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable accessibilityRole="button" hitSlop={8} disabled={disabled} onPress={onPress}>
-      <Text className="font-sans-medium text-label-lg text-brand dark:text-mark">{label}</Text>
+      <Text className="text-left font-sans-medium text-label-lg text-mark">{label}</Text>
     </Pressable>
   );
 }
@@ -46,7 +46,7 @@ export function CheckboxRow({ label, checked, onChange }: { label: string; check
       >
         {checked && <SymbolView name={{ ios: "checkmark", android: "check" }} size={12} weight="bold" tintColor={colors.onBrand} />}
       </View>
-      <Text maxFontSizeMultiplier={1.3} className="font-sans text-[14px] text-foreground">
+      <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[14px] text-foreground">
         {label}
       </Text>
     </Pressable>
@@ -58,7 +58,7 @@ export function PromptLink({ prompt, label, onPress }: { prompt: string; label: 
   return (
     <Text className="text-center font-sans text-body-md text-foreground-muted">
       {prompt}{" "}
-      <Text accessibilityRole="link" onPress={onPress} className="font-sans-medium text-brand dark:text-mark">
+      <Text accessibilityRole="link" onPress={onPress} className="text-left font-sans-medium text-mark">
         {label}
       </Text>
     </Text>

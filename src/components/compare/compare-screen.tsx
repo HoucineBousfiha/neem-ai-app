@@ -86,13 +86,13 @@ export function CompareScreen() {
       <View className="flex-1 px-4" style={{ paddingTop: insets.top + 6, paddingBottom: insets.bottom + 8 }}>
         <View className="h-11 flex-row items-center justify-between px-0.5">
           <GlassIconButton icon={{ ios: "chevron.left", android: "arrow_back" }} label={t("freeSimulation.back")} onPress={back} directional />
-          <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="mx-3 shrink font-sans-medium text-[15px] text-heading">
+          <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left mx-3 shrink font-sans-medium text-[15px] text-heading">
             {t("compare.title")}
           </Text>
           <GlassIconButton icon={{ ios: "info", android: "info" }} label={t("compare.about")} onPress={() => setAboutOpen(true)} />
         </View>
 
-        <Text maxFontSizeMultiplier={1.15} className="mt-4 px-1 text-left font-display text-[32px] leading-[38px] text-heading">
+        <Text maxFontSizeMultiplier={1.15} className="mt-4 px-1 text-left font-sans-semibold text-[24px] leading-[31px] text-heading">
           {t("compare.heading")}
         </Text>
         {viewport.height >= ROOMY_HEIGHT && (
@@ -137,7 +137,7 @@ export function CompareScreen() {
           <DaySlider progress={progress} index={index} locked={locked} />
         </View>
         <View className="mt-3">
-          <PrimaryButton label={t("compare.again")} icon={{ ios: "arrow.triangle.2.circlepath", android: "sync" }} onPress={again} />
+          <PrimaryButton label={t("compare.again")} onPress={again} />
         </View>
       </View>
 

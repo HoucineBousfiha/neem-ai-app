@@ -105,7 +105,7 @@ export default function PaywallPlans() {
               ) : (
                 <Text
                   maxFontSizeMultiplier={1.3}
-                  className="font-sans-medium text-[15px] text-on-photo"
+                  className="text-left font-sans-medium text-[15px] text-on-photo"
                   style={{ opacity: pressed ? 0.5 : 1 }}
                 >
                   {t("paywall.restore")}
@@ -173,7 +173,7 @@ export default function PaywallPlans() {
             {({ pressed }) => (
               <Text
                 maxFontSizeMultiplier={1.3}
-                className="font-sans-medium text-[15px] text-brand dark:text-mark"
+                className="text-left font-sans-medium text-[15px] text-mark"
                 style={{ opacity: pressed ? 0.5 : 1 }}
               >
                 {t("paywall.retry")}
@@ -214,7 +214,7 @@ export default function PaywallPlans() {
       {/* Centered in the gap between the plans and Subscribe. */}
       <View className="min-h-[60px] flex-1 flex-row items-center justify-center gap-2">
         <SymbolView name={{ ios: "checkmark.shield", android: "verified_user" }} size={15} tintColor={colors.onPhoto} />
-        <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-on-photo/85">
+        <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[14px] text-on-photo/85">
           {t("paywall.cancelAnytime")}
         </Text>
       </View>
@@ -332,10 +332,10 @@ function PlanCard({
               </Text>
             </View>
             <View className="items-end">
-              <Text maxFontSizeMultiplier={1.2} className="font-display text-[22px] leading-[28px] text-heading">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[22px] leading-[28px] text-heading">
                 {price}
               </Text>
-              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[12px] text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
                 {period}
               </Text>
             </View>
@@ -343,7 +343,7 @@ function PlanCard({
 
           {badge && (
             <View className="absolute -top-[9px] rounded-full bg-brand px-3 py-1" style={{ end: 22 }}>
-              <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[11px] text-on-brand">
+              <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[11px] text-on-brand">
                 {badge}
               </Text>
             </View>

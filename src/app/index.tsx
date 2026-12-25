@@ -77,12 +77,12 @@ export default function Welcome() {
               <Text
                 numberOfLines={2}
                 adjustsFontSizeToFit
-                className="mt-7 font-display text-[38px] leading-[38px] tracking-[-0.4px] text-heading">
+                className="text-left mt-7 font-display text-[38px] leading-[38px] tracking-[-0.4px] text-heading">
                 {t("welcome.headline")}
               </Text>
             </Animated.View>
             <Animated.View entering={motion.rise(260)} pointerEvents="none">
-              <Text className="mt-3 max-w-[322px] font-sans text-[16px] leading-[21px] text-foreground">
+              <Text className="text-left mt-3 max-w-[322px] font-sans text-[16px] leading-[21px] text-foreground">
                 {t("welcome.subtitle")}
               </Text>
             </Animated.View>
@@ -105,7 +105,7 @@ export default function Welcome() {
               <PrimaryButton label={t("welcome.startExploring")} onPress={markStarted} />
             </Animated.View>
             <Animated.View entering={motion.rise(580)} className="mt-4 flex-row items-center justify-center gap-1.5">
-              <Text maxFontSizeMultiplier={1.3} className="font-sans text-label-lg text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-label-lg text-foreground-muted">
                 {t("welcome.haveAccount")}
               </Text>
               <TextLink label={t("welcome.signIn")} onPress={() => router.push("/sign-in")} />

@@ -28,6 +28,7 @@ export const WEB_COPIES = [
   "shared/marketplace/localized.ts",
   "shared/marketplace/money.ts",
   "shared/marketplace/order-status.ts",
+  "shared/marketplace/recommend.ts",
   "shared/marketplace/phone.ts",
   "shared/marketplace/returns.ts",
   "shared/marketplace/verification.ts",
@@ -35,6 +36,18 @@ export const WEB_COPIES = [
   "shared/marketplace/shop-form.ts",
   "shared/marketplace/slug.ts",
 ] as const;
+
+/**
+ * The app's marketplace strings (`market` in src/i18n/locales), written for the website's seller pages
+ * so both say the same thing in the same three languages. One file per language.
+ */
+export const WEB_STRINGS_DIR = "website/lib/i18n/app";
+export const WEB_STRING_LOCALES = ["en", "fr", "ar"] as const;
+
+/** The website's copy of one language's `market` strings. */
+export function renderWebStrings(locale: string, market: unknown) {
+  return `// Copied from src/i18n/locales/${locale}.ts (market) by \`npm run web:sync\` in the app. Do not edit: change the app's strings.\nconst market = ${JSON.stringify(market, null, 2)};\n\nexport default market;\n`;
+}
 
 /** The copy of src/<path>: the same code under a do-not-edit line. */
 export function renderWebCopy(path: string, source: string) {

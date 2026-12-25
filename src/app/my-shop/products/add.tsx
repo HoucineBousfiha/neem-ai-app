@@ -2,7 +2,7 @@ import { type Href, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { StepFlow } from "@/components/flow/step-flow";
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -16,6 +16,7 @@ import { useApi } from "@/lib/api";
 import { type CatalogMatches, offerHref, sendOffer, useCatalogMatches, useOfferDraft } from "@/lib/marketplace/my-products";
 import { isMarketLocale, type MarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
+import { TextInput } from "@/components/text-input";
 import { alerts } from "@/lib/alerts";
 
 /**
@@ -68,7 +69,7 @@ export default function AddProduct() {
       scroll={index === 1}
       footer={
         index === 0 ? (
-          <SecondaryButton label={t("market.listing.notInList")} icon={{ ios: "plus.circle", android: "add_circle" }} onPress={addNew} />
+          <SecondaryButton label={t("market.listing.notInList")} onPress={addNew} />
         ) : (
           <>
             {tried && !form.check.clean && draft && (
@@ -76,7 +77,7 @@ export default function AddProduct() {
                 {t("market.myShop.fixFields")}
               </Text>
             )}
-            <PrimaryButton label={t("market.listing.putOnSale")} icon={{ ios: "checkmark", android: "check" }} disabled={!draft} onPress={save} />
+            <PrimaryButton label={t("market.listing.putOnSale")} disabled={!draft} onPress={save} />
           </>
         )
       }
@@ -131,8 +132,7 @@ function Find({
             autoCapitalize="none"
             spellCheck={false}
             returnKeyType="search"
-            className="h-full flex-1 font-sans text-body-lg text-foreground"
-            style={{ textAlign: "auto" }}
+            className="h-full flex-1 text-left font-sans text-body-lg text-foreground"
           />
           {matches.status === "loading" && <PulseDots color={colors.mark} />}
           {query.length > 0 && (
@@ -160,7 +160,7 @@ function Find({
             <Text maxFontSizeMultiplier={1.2} className={`mb-2.5 px-2 text-left font-sans-semibold text-[13px] text-foreground-muted ${I18nManager.isRTL ? "" : "uppercase tracking-[0.6px]"}`}>
               {t("market.listing.isItOne")}
             </Text>
-            <GlassSurface radius={24} className="overflow-hidden">
+            <GlassSurface radius={16} className="overflow-hidden">
               {products.map((product, i) => (
                 <View key={product.slug}>
                   {i > 0 && <View className="mx-4 bg-border" style={{ height: StyleSheet.hairlineWidth }} />}

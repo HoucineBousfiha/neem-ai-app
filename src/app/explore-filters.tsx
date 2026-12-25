@@ -72,12 +72,12 @@ export default function ExploreFilters() {
         <View className="bg-canvas px-6 pb-3 pt-7">
           <View pointerEvents="none" className="absolute bottom-0 start-0 end-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
           <View className="flex-row items-center justify-between gap-3">
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="flex-1 text-left font-display text-[28px] leading-[34px] text-heading">
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans-semibold text-[22px] leading-[29px] text-heading">
               {t("market.explore.filters")}
             </Text>
             {filterCount(explore) > 0 && (
               <Pressable accessibilityRole="button" hitSlop={8} onPress={clearFilters} className="active:opacity-60">
-                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-brand">
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-mark">
                   {t("market.explore.reset")}
                 </Text>
               </Pressable>

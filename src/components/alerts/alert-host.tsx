@@ -12,7 +12,7 @@ import { type AlertItem, type AlertKind, dismissAlert, getAlerts, subscribeAlert
 import { alertHaptic } from "@/lib/haptics";
 import { type ThemeColors, useThemeColors } from "@/theme/colors";
 
-// The in-app alert (src/lib/alerts.ts): a glass card that slides down from the top, one at a time.
+// The in-app alert (src/lib/alerts.ts): a card that slides down from the top, one at a time.
 // On iOS it is drawn in a window of its own above the app, so it shows over full-screen flows and
 // sheets too; touches around it reach the screen beneath.
 
@@ -122,7 +122,10 @@ function AlertCard({ item, queued }: { item: AlertItem; queued: boolean }) {
       style={[styles.wrap, { top: insets.top + 8 }, motion]}
     >
       {/* The denser glass: the alert floats over whatever the screen has at its top. */}
-      <GlassSurface radius={22} tone="photo" style={styles.card}>
+      <GlassSurface
+        radius={16}
+        style={[styles.card, { boxShadow: [{ offsetX: 0, offsetY: 8, blurRadius: 24, spreadDistance: -4, color: colors.shadow }] }]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={item.message ? `${item.title}. ${item.message}` : item.title}
@@ -134,11 +137,11 @@ function AlertCard({ item, queued }: { item: AlertItem; queued: boolean }) {
             <SymbolView name={ICONS[item.kind]} size={item.kind === "warning" ? 16 : 17} weight="bold" tintColor={hue} />
           </View>
           <View className="flex-1">
-            <Text numberOfLines={2} className="text-start font-sans-semibold text-[15px] leading-5 text-heading">
+            <Text numberOfLines={2} className="text-left text-start font-sans-semibold text-[15px] leading-5 text-heading">
               {item.title}
             </Text>
             {item.message ? (
-              <Text numberOfLines={3} className="mt-0.5 text-start font-sans text-[13px] leading-[18px] text-foreground-muted">
+              <Text numberOfLines={3} className="text-left mt-0.5 text-start font-sans text-[13px] leading-[18px] text-foreground-muted">
                 {item.message}
               </Text>
             ) : null}
@@ -151,7 +154,7 @@ function AlertCard({ item, queued }: { item: AlertItem; queued: boolean }) {
               onPress={act}
               className={`rounded-full px-3.5 py-2 active:opacity-70 ${GLASS_LITE}`}
             >
-              <Text maxFontSizeMultiplier={1.3} className="font-sans-semibold text-[13px]" style={{ color: hue }}>
+              <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[13px]" style={{ color: hue }}>
                 {item.action.label}
               </Text>
             </Pressable>

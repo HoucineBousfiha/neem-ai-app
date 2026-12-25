@@ -139,7 +139,7 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
       bottom={
         failed ? (
           <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(220)} className="gap-3">
-            <GlassSurface radius={22} className="px-5 py-4">
+            <GlassSurface radius={16} className="px-5 py-4">
               <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[15px] leading-[22px] text-foreground">
                 {t(ready > 0 ? "preparing.partialFailure" : "preparing.failure")}
               </Text>

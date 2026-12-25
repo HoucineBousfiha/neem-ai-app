@@ -246,11 +246,11 @@ function EmptySchedule() {
   const product = latest ? simulationProduct(latest) : null;
 
   return (
-    <GlassSurface radius={26} className="items-center px-6 py-8">
+    <GlassSurface radius={16} className="items-center px-6 py-8">
       <SymbolView name={{ ios: "calendar", android: "calendar_month" }} size={28} tintColor={colors.mark} />
       <Text
         maxFontSizeMultiplier={1.2}
-        className="mt-3 text-center font-display text-[22px] leading-[28px] text-heading"
+        className="mt-3 text-center font-sans-semibold text-[18px] leading-[23px] text-heading"
       >
         {t("schedule.emptyTitle")}
       </Text>

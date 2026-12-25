@@ -3,7 +3,7 @@ import { type Href, router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 
 import { Image } from "@/components/app-image";
 import { StepFlow } from "@/components/flow/step-flow";
@@ -16,6 +16,7 @@ import type { ProductPhoto } from "@/lib/free-simulation-draft";
 import { selectionHaptic } from "@/lib/haptics";
 import { sendVerification } from "@/lib/marketplace/my-shop";
 import { BUSINESS_DOCUMENTS, type BusinessDocument, cleanDocumentNumber, DOCUMENT_NUMBER_MAX, documentNumberOk, ICE_LENGTH } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 const STEPS = ["document", "documentPhoto", "idPhoto", "review"] as const;
@@ -27,7 +28,7 @@ const DOCUMENT_ICONS: Record<BusinessDocument, SymbolViewProps["name"]> = {
   auto_entrepreneur: { ios: "person.text.rectangle", android: "badge" },
 };
 
-const inputClass = "rounded-2xl border border-input/80 bg-surface/70 px-4 font-sans text-body-lg text-foreground dark:bg-surface/50";
+const inputClass = "rounded-2xl border border-input/80 bg-surface/70 px-4 text-left font-sans text-body-lg text-foreground dark:bg-surface/50";
 
 /**
  * Get the Verified badge (PLAN.md 7.2), for the shop's owner, in four steps over the whole screen:
@@ -115,7 +116,6 @@ export default function VerifyShop() {
       footer={
         <PrimaryButton
           label={last ? t("market.verify.send") : t("flow.continue")}
-          icon={last ? { ios: "paperplane", android: "send" } : undefined}
           onPress={next}
         />
       }
@@ -139,7 +139,7 @@ export default function VerifyShop() {
           </View>
           {shown("document") && problems.document && <FieldError text={t("market.verify.documentError")} />}
           {document && (
-            <GlassSurface radius={24} className="mt-5 p-4">
+            <GlassSurface radius={16} className="mt-5 p-4">
               <Text className="text-left font-sans-medium text-label-lg text-foreground">{t("market.verify.number", { document: documentName })}</Text>
               <TextInput
                 accessibilityLabel={t("market.verify.number", { document: documentName })}
@@ -193,7 +193,7 @@ export default function VerifyShop() {
 
       {step === "review" && (
         <>
-          <GlassSurface radius={24} className="p-4">
+          <GlassSurface radius={16} className="p-4">
             <View className="flex-row items-center gap-3">
               <SymbolView name={document ? DOCUMENT_ICONS[document] : DOCUMENT_ICONS.ice} size={18} tintColor={colors.mark} />
               <View className="flex-1">
@@ -226,7 +226,7 @@ function DocumentOption({ icon, title, hint, selected, onPress }: { icon: Symbol
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress}>
       {({ pressed }) => (
-        <GlassSurface radius={22} elevated={false} className="p-4" style={{ borderWidth: 1.5, borderColor: selected ? colors.brand : "transparent" }}>
+        <GlassSurface radius={16} elevated={false} className="p-4" style={{ borderWidth: 1.5, borderColor: selected ? colors.brand : "transparent" }}>
           <View className="flex-row items-center gap-3.5" style={{ opacity: pressed ? 0.6 : 1 }}>
             <View className="h-10 w-10 items-center justify-center rounded-full bg-accent/25 dark:bg-accent/40">
               <SymbolView name={icon} size={18} tintColor={colors.mark} />
@@ -266,7 +266,7 @@ function PhotoStep({
   const colors = useThemeColors();
   return (
     <>
-      <GlassSurface radius={26} className="overflow-hidden" style={error ? { borderWidth: 1.5, borderColor: colors.danger } : undefined}>
+      <GlassSurface radius={16} className="overflow-hidden" style={error ? { borderWidth: 1.5, borderColor: colors.danger } : undefined}>
         {photo ? (
           <Image source={{ uri: photo.uri }} style={{ width: "100%", aspectRatio: 1.45 }} contentFit="cover" accessibilityIgnoresInvertColors />
         ) : (
@@ -300,10 +300,10 @@ function PhotoSource({ icon, label, onPress }: { icon: SymbolViewProps["name"]; 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} className="flex-1">
       {({ pressed }) => (
-        <GlassSurface radius={22} className="items-center gap-2 py-4" elevated={false}>
+        <GlassSurface radius={16} className="items-center gap-2 py-4" elevated={false}>
           <View style={{ opacity: pressed ? 0.6 : 1 }} className="items-center gap-2">
             <SymbolView name={icon} size={22} tintColor={colors.mark} />
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-heading">
               {label}
             </Text>
           </View>

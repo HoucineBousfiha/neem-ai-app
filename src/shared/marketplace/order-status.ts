@@ -98,6 +98,7 @@ export function buyerUpdateOf(status: OrderStatus, actor: OrderActor, cancelReas
 /** What the shop is told besides new orders: an order closed without them (so they don't send it), and returns. */
 export const SHOP_UPDATES = [
   "buyer_cancelled",
+  "admin_cancelled",
   "timeout",
   // A return on one of its orders: asked for, disputed, decided by an admin.
   "return_requested",
@@ -112,6 +113,7 @@ export const isShopUpdate = (value: unknown): value is ShopUpdate => SHOP_UPDATE
 export function shopUpdateOf(status: OrderStatus, actor: OrderActor, cancelReason: string | null): ShopUpdate | null {
   if (status !== "cancelled") return null;
   if (actor === "buyer") return "buyer_cancelled";
+  if (actor === "admin") return "admin_cancelled";
   if (actor === "system" && cancelReason === TIMEOUT_REASON) return "timeout";
   return null;
 }

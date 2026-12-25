@@ -148,7 +148,7 @@ export function ReminderSheet({
             entering={reduceMotion ? undefined : FadeIn.duration(140)}
             maxFontSizeMultiplier={1.1}
             accessibilityLiveRegion="polite"
-            className="mt-4 text-center font-display text-[44px] leading-[52px] text-heading"
+            className="mt-4 text-center font-sans-semibold text-[24px] leading-[31px] text-heading"
           >
             {formatTime(minutes)}
           </Animated.Text>
@@ -170,7 +170,7 @@ export function ReminderSheet({
                     >
                       <Text
                         maxFontSizeMultiplier={1.2}
-                        className={`font-sans-semibold text-[14px] ${selected ? "text-canvas" : "text-heading"}`}
+                        className={`text-left font-sans-semibold text-[14px] ${selected ? "text-canvas" : "text-heading"}`}
                       >
                         {formatTime(preset)}
                       </Text>
@@ -197,7 +197,7 @@ export function ReminderSheet({
                 onChange={(h) => setTime(uses24h ? h : (h % 12) + (pm ? 12 : 0), minute)}
               />
               <View style={{ height: ROW * VISIBLE, justifyContent: "center" }}>
-                <Text className="font-sans-semibold text-[22px] text-heading">:</Text>
+                <Text className="text-left font-sans-semibold text-[22px] text-heading">:</Text>
               </View>
               <Wheel
                 values={minuteValues}
@@ -212,7 +212,6 @@ export function ReminderSheet({
           <View className="mt-5">
             <PrimaryButton
               label={t("routineSetup.sheetSet")}
-              icon={{ ios: "bell", android: "notifications" }}
               onPress={() => onDone(minutes)}
             />
           </View>
@@ -221,7 +220,7 @@ export function ReminderSheet({
               {({ pressed }) => (
                 <Text
                   maxFontSizeMultiplier={1.3}
-                  className="font-sans-medium text-[15px] text-error"
+                  className="text-left font-sans-medium text-[15px] text-error"
                   style={{ opacity: pressed ? 0.6 : 1 }}
                 >
                   {t("routineSetup.sheetRemove")}
@@ -353,7 +352,7 @@ function WheelText({ index, offset, children }: { index: number; offset: SharedV
     };
   });
   return (
-    <Animated.Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[22px] text-heading" style={style}>
+    <Animated.Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[22px] text-heading" style={style}>
       {children}
     </Animated.Text>
   );

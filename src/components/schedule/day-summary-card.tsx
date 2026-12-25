@@ -132,7 +132,8 @@ export function DaySummaryCard({
 
       <View className="min-h-[156px] flex-row items-center gap-4 px-6 py-5">
         {/* No layout animation here: on Android it can keep the old height and clip a longer status. */}
-        <View className="flex-1">
+        {/* Without the ring the text keeps clear of the bright leaves at the end. */}
+        <View className="flex-1" style={showRing ? undefined : { paddingEnd: "32%" }}>
           <Animated.View key={date} entering={fadeIn}>
             {/* One line whatever the weekday ("Wednesday's", "mercredi", "الأربعاء"): long names shrink
                 to fit instead of wrapping, so the card keeps the same height across the week. */}
@@ -141,7 +142,7 @@ export function DaySummaryCard({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.6}
-              className="text-left font-display text-[28px] leading-[34px] text-on-photo"
+              className="text-left font-sans-semibold text-[22px] leading-[29px] text-on-photo"
             >
               {title}
             </Text>
@@ -157,7 +158,7 @@ export function DaySummaryCard({
             <Animated.View key={status} entering={fadeIn}>
               <Text
                 maxFontSizeMultiplier={1.2}
-                numberOfLines={2}
+                numberOfLines={3}
                 className="mt-3.5 text-left font-sans text-[16px] leading-[22px] text-on-photo"
               >
                 {status}
@@ -189,7 +190,7 @@ export function DaySummaryCard({
                   key={`${done}/${total}`}
                   entering={fadeIn}
                   maxFontSizeMultiplier={1.1}
-                  className="font-sans-semibold text-[19px] text-heading"
+                  className="text-left font-sans-semibold text-[19px] text-heading"
                 >
                   {`${done}/${total}`}
                 </Animated.Text>

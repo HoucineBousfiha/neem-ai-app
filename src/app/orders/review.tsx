@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Image } from "@/components/app-image";
@@ -17,6 +17,7 @@ import { useApi } from "@/lib/api";
 import { imageKitUrl } from "@/lib/imagekit";
 import { type OrderDetail, type OrderReview, saveReviewSoon, useOrder } from "@/lib/marketplace/orders";
 import { isMarketLocale, REVIEW_TEXT_MAX } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 const THUMB = 48;
@@ -86,7 +87,7 @@ function ReviewForm({ order }: { order: OrderDetail }) {
 
   return (
     <>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[26px] leading-[32px] text-heading">
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
         {editing ? t("market.reviews.editTitle") : t("market.reviews.title")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -160,7 +161,7 @@ function ReviewForm({ order }: { order: OrderDetail }) {
       {tried && missingShop && <FieldError text={t("market.reviews.rateShopMissing")} />}
 
       <View className="mt-7">
-        <PrimaryButton label={editing ? t("market.reviews.save") : t("market.reviews.send")} icon={{ ios: "paperplane.fill", android: "send" }} onPress={send} />
+        <PrimaryButton label={editing ? t("market.reviews.save") : t("market.reviews.send")} onPress={send} />
       </View>
     </>
   );

@@ -65,7 +65,7 @@ export default function OfferPage() {
               {t("market.myShop.fixFields")}
             </Text>
           )}
-          <PrimaryButton label={draft?.offer ? t("market.myShop.save") : t("market.listing.putOnSale")} icon={{ ios: "checkmark", android: "check" }} disabled={!draft} onPress={save} />
+          <PrimaryButton label={draft?.offer ? t("market.myShop.save") : t("market.listing.putOnSale")} disabled={!draft} onPress={save} />
         </>
       }
     >

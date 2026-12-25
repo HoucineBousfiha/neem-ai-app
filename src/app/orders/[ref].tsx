@@ -94,11 +94,11 @@ function Card({ title, children }: { title?: string; children: React.ReactNode }
   return (
     <View className="mt-5">
       {title && (
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mb-2.5 px-1 text-left font-display text-[20px] text-heading">
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mb-2.5 px-1 text-left font-sans-semibold text-[18px] text-heading">
           {title}
         </Text>
       )}
-      <GlassSurface radius={24} className="p-4">
+      <GlassSurface radius={16} className="p-4">
         {children}
       </GlassSurface>
     </View>
@@ -204,7 +204,7 @@ function ReviewCard({ order }: { order: OrderDetail }) {
           </View>
         </View>
         <View className="mt-3.5">
-          <PrimaryButton label={t("market.reviews.rate")} icon={{ ios: "star", android: "star_border" }} onPress={open} />
+          <PrimaryButton label={t("market.reviews.rate")} onPress={open} />
         </View>
       </Card>
     );
@@ -229,7 +229,7 @@ function ReviewCard({ order }: { order: OrderDetail }) {
           {({ pressed }) => (
             <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
               <SymbolView name={{ ios: "pencil", android: "edit" }} size={14} tintColor={colors.mark} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
                 {t("market.reviews.edit")}
               </Text>
             </View>
@@ -306,7 +306,7 @@ function GlassAction({ label, icon, onPress }: { label: string; icon: SymbolView
       {({ pressed }) => (
         <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
           <SymbolView name={icon} size={15} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[15px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[15px] text-heading">
             {label}
           </Text>
         </View>
@@ -338,10 +338,10 @@ function ShopCard({ order }: { order: OrderDetail }) {
                   width: AVATAR,
                   height: AVATAR,
                   opacity: pressed ? 0.6 : 1,
-                  experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+                  backgroundColor: colors.brand,
                 }}
               >
-                <Text maxFontSizeMultiplier={1} className="font-display text-[15px] text-on-brand">
+                <Text maxFontSizeMultiplier={1} className="text-left font-sans-semibold text-[15px] text-on-brand">
                   {shopInitials(order.shop.name)}
                 </Text>
               </View>
@@ -389,7 +389,7 @@ function ContactPill({ label, icon, onPress }: { label: string; icon: SymbolView
       {({ pressed }) => (
         <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
           <SymbolView name={icon} size={14} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
             {label}
           </Text>
         </View>
@@ -403,10 +403,10 @@ function ItemsCard({ order, locale }: { order: OrderDetail; locale: MarketLocale
   const colors = useThemeColors();
   const row = (label: string, value: string, strong = false) => (
     <View className="flex-row items-center justify-between">
-      <Text maxFontSizeMultiplier={1.2} className={`text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans text-foreground-muted"}`}>
+      <Text maxFontSizeMultiplier={1.2} className={`text-left text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans text-foreground-muted"}`}>
         {label}
       </Text>
-      <Text maxFontSizeMultiplier={1.2} className={`text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans-medium text-foreground"}`}>
+      <Text maxFontSizeMultiplier={1.2} className={`text-left text-[15px] ${strong ? "font-sans-semibold text-heading" : "font-sans-medium text-foreground"}`}>
         {value}
       </Text>
     </View>
@@ -444,7 +444,7 @@ function ItemsCard({ order, locale }: { order: OrderDetail; locale: MarketLocale
                 {item.brand} · {item.variant} · {t("market.orders.quantity", { count: item.quantity })}
               </Text>
             </View>
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
               {formatMad(item.unitPrice * item.quantity, locale)}
             </Text>
           </Pressable>
@@ -507,7 +507,7 @@ function CancelButton({ order }: { order: OrderDetail }) {
         {({ pressed }) => (
           <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
             <SymbolView name={{ ios: "xmark.circle", android: "cancel" }} size={16} tintColor={colors.danger} />
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[16px]" style={{ color: colors.danger }}>
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[16px]" style={{ color: colors.danger }}>
               {t("market.orders.cancel")}
             </Text>
           </View>

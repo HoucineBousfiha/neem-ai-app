@@ -65,7 +65,6 @@ export default function TeamScreen() {
             )}
             <PrimaryButton
               label={t("market.team.invite")}
-              icon={{ ios: "person.badge.plus", android: "person_add" }}
               disabled={full || creating.status === "creating"}
               onPress={() => createInviteSoon(api, shopName)}
             />
@@ -98,7 +97,7 @@ export default function TeamScreen() {
                 control={
                   member.role === "staff" ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={`${t("market.team.remove")} ${member.name ?? ""}`} hitSlop={8} onPress={() => confirmRemove(member)} className="active:opacity-60">
-                      <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px]" style={{ color: colors.danger }}>
+                      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px]" style={{ color: colors.danger }}>
                         {t("market.team.remove")}
                       </Text>
                     </Pressable>
@@ -122,7 +121,7 @@ export default function TeamScreen() {
                       <SymbolView name={{ ios: "xmark", android: "close" }} size={14} tintColor={colors.foregroundMuted} />
                     </Pressable>
                     <Pressable accessibilityRole="button" hitSlop={8} onPress={() => createInviteSoon(api, shopName)} className="active:opacity-60">
-                      <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-brand">
+                      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
                         {t("market.myShop.tryAgain")}
                       </Text>
                     </Pressable>
@@ -138,7 +137,7 @@ export default function TeamScreen() {
                 hint={t("market.team.expires", { date: day(invite.expiresAt) })}
                 control={
                   <Pressable accessibilityRole="button" hitSlop={8} onPress={() => confirmRevoke(invite.id)} className="active:opacity-60">
-                    <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-brand">
+                    <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
                       {t("market.team.revoke")}
                     </Text>
                   </Pressable>
@@ -171,10 +170,10 @@ function Avatar({ name, owner }: { name: string | null; owner: boolean }) {
   return (
     <View
       className={`h-10 w-10 items-center justify-center rounded-full ${owner ? "" : "bg-accent/25 dark:bg-accent/40"}`}
-      style={owner ? { experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` } : undefined}
+      style={owner ? { backgroundColor: colors.brand } : undefined}
     >
       {initials ? (
-        <Text maxFontSizeMultiplier={1.1} className={`font-sans-semibold text-[14px] ${owner ? "text-white" : "text-mark"}`}>
+        <Text maxFontSizeMultiplier={1.1} className={`text-left font-sans-semibold text-[14px] ${owner ? "text-white" : "text-mark"}`}>
           {initials}
         </Text>
       ) : (
