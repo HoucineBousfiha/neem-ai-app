@@ -3,6 +3,7 @@
 // products by attributes.demo = true. No ingredients, benefits, concerns or usage are invented for
 // real brands (PLAN.md 7.2): those sections show their "not confirmed yet" state.
 //   npm run db:seed:demo-catalog             (adds or refreshes the demo rows)
+//   npm run db:seed:demo-catalog -- photos   (only the demo product with photos; the shops must exist)
 //   npm run db:seed:demo-catalog -- remove   (deletes every demo row)
 // Uses DATABASE_URL from .env: point it at the database you mean to change.
 import { neon } from "@neondatabase/serverless";
@@ -69,7 +70,50 @@ const SHOPS: { slug: string; name: string; city: string; rating: number; reviews
 
 // [shop, price, former price] per offer; prices in centimes for the first variant (the second costs 60% more).
 type Offer = [shop: string, price: number, compareAt: number | null];
-const PRODUCTS: { name: string; brand: string; category: string; simulatable: boolean; variants: string[]; offers: Offer[] }[] = [
+type DemoProduct = {
+  name: string;
+  brand: string;
+  category: string;
+  simulatable: boolean;
+  variants: string[];
+  offers: Offer[];
+  /** Only for the made-up product: a real brand's facts are never invented. */
+  sample?: { images: string[]; description: Names; benefits: Names[]; inci: string[]; concerns: string[]; usage: Names };
+};
+
+// A made-up product with several photos and every section filled in, to see the whole product page.
+// Its texts say it is a sample. Photos from Unsplash, copied to ImageKit:
+//   1, 2 Eveling Salazar  https://unsplash.com/photos/01YhA5XDDLk  https://unsplash.com/photos/bM-aV4Jt5qM
+//   3    Mohamed Nohassi  https://unsplash.com/photos/0tBtPriPMX8
+//   4    Tony Litvyak     https://unsplash.com/photos/s1Blm0ICtQU
+//   5    Birgith Roosipuu https://unsplash.com/photos/W71jxsXrwyQ
+const SAMPLE_PRODUCT: DemoProduct = {
+  name: "Daily Face Cream (sample)",
+  brand: "Neem Demo",
+  category: "moisturisers",
+  simulatable: true,
+  variants: ["50 ml", "100 ml"],
+  offers: [["demo-skinlab", 12900, 15900], ["demo-dermacare", 13500, null], ["demo-argan-house", 13900, null], ["demo-pharma-nour", 14500, null]],
+  sample: {
+    images: [1, 2, 3, 4, 5].map((n) => `neem/products/demo-face-cream-${n}-v1.jpg`),
+    description: {
+      en: "This is a sample product, not a real cream. It is here to show how a product page looks when a shop adds several photos and fills in every section. A real page has the shop’s own words here: what the product is, who it suits and what it feels like on the skin.",
+      fr: "Ceci est un produit d’exemple, pas une vraie crème. Il montre à quoi ressemble une fiche lorsque la boutique ajoute plusieurs photos et remplit chaque section. Une vraie fiche présente ici le texte de la boutique : ce qu’est le produit, à qui il convient et sa texture sur la peau.",
+      ar: "هذا منتج تجريبي وليس كريمًا حقيقيًا. يوضّح كيف تبدو صفحة المنتج عندما يضيف المتجر عدة صور ويملأ كل الأقسام. في الصفحة الحقيقية يظهر هنا وصف المتجر: ما هو المنتج، ولمن يناسب، وملمسه على البشرة.",
+    },
+    benefits: [
+      { en: "Sample text: a first benefit", fr: "Texte d’exemple : un premier bienfait", ar: "نص تجريبي: فائدة أولى" },
+      { en: "Sample text: a second benefit", fr: "Texte d’exemple : un deuxième bienfait", ar: "نص تجريبي: فائدة ثانية" },
+      { en: "Sample text: a third benefit", fr: "Texte d’exemple : un troisième bienfait", ar: "نص تجريبي: فائدة ثالثة" },
+    ],
+    inci: ["Sample ingredient 1", "Sample ingredient 2", "Sample ingredient 3", "Sample ingredient 4", "Sample ingredient 5", "Sample ingredient 6", "Sample ingredient 7", "Sample ingredient 8", "Sample ingredient 9", "Sample ingredient 10"],
+    concerns: ["dryness", "dullness"],
+    usage: { en: "Sample text: how to use the product, as written on its label.", fr: "Texte d’exemple : le mode d’emploi, tel qu’indiqué sur l’étiquette.", ar: "نص تجريبي: طريقة استعمال المنتج كما هي مكتوبة على الملصق." },
+  },
+};
+
+const PRODUCTS: DemoProduct[] = [
+  SAMPLE_PRODUCT,
   { name: "Niacinamide 10% + Zinc 1%", brand: "The Ordinary", category: "serums", simulatable: true, variants: ["30 ml", "60 ml"], offers: [["demo-skinlab", 14900, null], ["demo-dermacare", 15500, null], ["demo-pharma-nour", 15900, null]] },
   { name: "Anthelios UVMune 400 SPF50+ Fluid", brand: "La Roche-Posay", category: "sunscreen", simulatable: true, variants: ["50 ml"], offers: [["demo-dermacare", 18900, null], ["demo-skinlab", 19500, null]] },
   { name: "Moisturising Cream", brand: "CeraVe", category: "moisturisers", simulatable: true, variants: ["177 ml", "454 g"], offers: [["demo-pharma-nour", 16500, null], ["demo-skinlab", 16900, null], ["demo-dermacare", 17200, null]] },
@@ -90,9 +134,11 @@ const DESCRIPTION: Names = {
   ar: "منتج تجريبي: سيظهر هنا وصف المتجر ومعلومات الملصق.",
 };
 
-async function seed() {
+async function seed(photosOnly: boolean) {
   const shopIds = new Map<string, string>();
-  for (const shop of SHOPS) {
+  // `photos` leaves the shops as they are: it only looks them up.
+  if (photosOnly) for (const row of await sql`select id, slug from shops where slug like 'demo-%'`) shopIds.set(row.slug as string, row.id as string);
+  for (const shop of photosOnly ? [] : SHOPS) {
     const [row] = await sql`
       insert into shops (slug, name, city_id, status, bio, rating_avg, rating_count, verified_at, phone, whatsapp, return_policy_accepted_at, submitted_at, reviewed_at, reviewed_by)
       values (${shop.slug}, ${shop.name}, ${shop.city}, 'approved', ${JSON.stringify(shop.bio)}::jsonb, ${shop.rating}, ${shop.reviews}, ${shop.verified ? new Date() : null}, '+212600000000', '+212600000000', now(), now(), now(), 'demo')
@@ -104,8 +150,9 @@ async function seed() {
       await sql`insert into shop_delivery_zones (shop_id, city_id, fee, free_over, eta_days) values (${row.id}, ${city}, ${fee}, ${freeOver}, ${days})`;
   }
 
+  const products = photosOnly ? [SAMPLE_PRODUCT] : PRODUCTS;
   let at = Date.now();
-  for (const product of PRODUCTS) {
+  for (const product of products) {
     const [brand] = await sql`
       insert into brands (slug, name) values (${slugify(product.brand)}, ${product.brand})
       on conflict (slug) do update set name = excluded.name returning id`;
@@ -117,6 +164,18 @@ async function seed() {
       values (${slug}, ${brand.id}, ${product.name}, ${product.category}, ${JSON.stringify(DESCRIPTION)}::jsonb, 'published', ${product.simulatable ? "eligible" : "ineligible"}, '{"demo": true}'::jsonb, ${new Date(at)})
       on conflict (slug) do update set name = excluded.name, category_id = excluded.category_id, description = excluded.description, status = 'published', simulation = excluded.simulation, attributes = excluded.attributes, updated_at = now()
       returning id`;
+    if (product.sample) {
+      const { images, description, benefits, inci, concerns, usage } = product.sample;
+      await sql`
+        update catalog_products set
+          images = ${JSON.stringify(images.map((path) => ({ path, width: 1400, height: 1400 })))}::jsonb,
+          description = ${JSON.stringify(description)}::jsonb,
+          benefits = ${JSON.stringify(benefits)}::jsonb,
+          ingredients = ${JSON.stringify({ inci, source: "label" })}::jsonb,
+          concerns = ${concerns},
+          usage = ${JSON.stringify({ text: usage, source: "label" })}::jsonb
+        where id = ${row.id}`;
+    }
     const variantIds: string[] = [];
     for (const [index, label] of product.variants.entries()) {
       const [variant] = await sql`
@@ -139,8 +198,8 @@ async function seed() {
       }
     }
   }
-  console.log(`Seeded ${SHOPS.length} demo shops and ${PRODUCTS.length} demo products.`);
+  console.log(photosOnly ? "Seeded the demo product with photos." : `Seeded ${SHOPS.length} demo shops and ${products.length} demo products.`);
 }
 
 if (process.argv[2] === "remove") await remove();
-else await seed();
+else await seed(process.argv[2] === "photos");

@@ -1,9 +1,8 @@
-import { Image } from "@/components/app-image";
-import { router, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
-import { useEffect, useRef, useState } from "react";
+import { type Href, router, useLocalSearchParams } from "expo-router";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { I18nManager, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedRef,
@@ -11,14 +10,16 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { CartButton } from "@/components/market/cart-button";
 import { CartStepperButton } from "@/components/market/cart-stepper-button";
-import { categoryIcon } from "@/components/market/category-icon";
+import { PhotoGallery } from "@/components/market/photo-gallery";
 import { ProductGrid } from "@/components/market/product-card";
 import { RatingSummary, ReviewItem } from "@/components/market/reviews";
+import { SECTION_TABS_HEIGHT, SectionTabs } from "@/components/market/section-tabs";
 import { SizeChips } from "@/components/market/size-chips";
 import { Stars } from "@/components/market/stars";
 import { SearchButton } from "@/components/market/search-field";
@@ -29,12 +30,12 @@ import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic, successHaptic } from "@/lib/haptics";
-import { imageKitUrl } from "@/lib/imagekit";
-import { type ProductDetail, type ProductOffer, shopInitials, useProduct } from "@/lib/marketplace/catalog";
+import { type ProductDetail, type ProductOffer, shopHref, shopInitials, useProduct } from "@/lib/marketplace/catalog";
 import { addToCart as addOfferToCart } from "@/lib/marketplace/cart";
 import { canSell, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
 import { flyToCart } from "@/lib/marketplace/cart-flight";
 import { useMarketCity } from "@/lib/marketplace/city";
+import { openExplore } from "@/lib/marketplace/explore";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { noteProductViewed } from "@/lib/marketplace/history";
@@ -46,14 +47,20 @@ import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
 const GUTTER = 16;
+/** Shops shown before "Show all". */
+const FIRST_SHOPS = 3;
+
+/** The page's blocks, in reading order: each has a tab in the bar. */
+const SECTIONS = ["overview", "shops", "details", "reviews", "similar"] as const;
+type Section = (typeof SECTIONS)[number];
 
 /**
- * A product page (PLAN.md 7.6): photos, brand and name, the sizes with their prices, Simulate for
- * products Neem can simulate, every shop's offer with its price and delivery to the buyer's city,
- * then what the product is (description, benefits, ingredients with their source, concerns, usage
- * only when confirmed) and related products. Back and the heart stay in reach while scrolling, a
- * compact bar with the name fades in past the photos, and Add to cart stays at the bottom with the
- * chosen shop and its delivery fee. Open to guests.
+ * A product page (PLAN.md 7.6, 7.9), in clear blocks: photos (a tap opens them full screen); price,
+ * name, rating and sizes; delivery to the buyer's city and Simulate; the shops to compare; what the
+ * product is; its reviews; similar products. Past the photos, the bar at the top shows the blocks as
+ * tabs: the one being read is underlined, a tap goes to another. Back, search, the heart and the cart
+ * stay in the bar, and Add to cart stays at the bottom with the chosen shop and its delivery fee.
+ * Open to guests.
  */
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -68,7 +75,7 @@ export default function ProductScreen() {
       <PageBackdrop />
       {state.status === "ready" ? (
         <ProductView product={state.data} city={city} pull={pull} refreshControl={refreshControl}>
-          <PullIndicator pull={pull} refreshing={refreshing} center={insets.top + 30} />
+          <PullIndicator pull={pull} refreshing={refreshing} center={insets.top + COLLAPSING_BAR_HEIGHT + 40} over />
         </ProductView>
       ) : (
         <>
@@ -130,13 +137,59 @@ function ProductView({
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    pull.set(Math.max(0, -event.contentOffset.y));
-    scrollY.set(event.contentOffset.y);
-  });
   // A photo deserves a tall stage; the category icon alone doesn't.
   const galleryHeight = Math.round(viewport.width * (product.images.length > 0 ? 1 : 0.6)) + insets.top;
-  const offersAt = useRef(0);
+  // The bar with the section tabs covers this much; a block chosen there stops right under it.
+  const barHeight = insets.top + COLLAPSING_BAR_HEIGHT + 8 + SECTION_TABS_HEIGHT;
+  const reveal = galleryHeight - insets.top - COLLAPSING_BAR_HEIGHT;
+
+  // Where each block starts, and the one being read (it follows the scroll).
+  const [starts] = useState(() => new Map<Section, number>());
+  const sectionStarts = useSharedValue<{ key: Section; y: number }[]>([]);
+  const measured = (key: Section) => (event: LayoutChangeEvent) => {
+    starts.set(key, event.nativeEvent.layout.y);
+    sectionStarts.set(SECTIONS.filter((entry) => starts.has(entry)).map((entry) => ({ key: entry, y: starts.get(entry) ?? 0 })));
+  };
+  const [section, setSection] = useState<Section>("overview");
+  const [barShown, setBarShown] = useState(false);
+  const reading = useSharedValue<Section>("overview");
+  const shown = useSharedValue(false);
+  // While a tapped tab scrolls the page, the tabs passed on the way don't light up.
+  const jumping = useSharedValue(false);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const y = event.contentOffset.y;
+      pull.set(Math.max(0, -y));
+      scrollY.set(y);
+      const past = y >= reveal - 30;
+      if (past !== shown.get()) {
+        shown.set(past);
+        scheduleOnRN(setBarShown, past);
+      }
+      if (jumping.get()) return;
+      const list = sectionStarts.get();
+      let now: Section = "overview";
+      for (const entry of list) if (entry.y <= y + barHeight + 40) now = entry.key;
+      // The last block may be too short to reach the bar.
+      if (list.length > 0 && y > 0 && y + event.layoutMeasurement.height >= event.contentSize.height - 4) now = list[list.length - 1].key;
+      if (now !== reading.get()) {
+        reading.set(now);
+        scheduleOnRN(setSection, now);
+      }
+    },
+    onBeginDrag: () => {
+      jumping.set(false);
+    },
+    onMomentumEnd: () => {
+      jumping.set(false);
+    },
+  });
+  const goTo = (key: Section) => {
+    jumping.set(true);
+    reading.set(key);
+    setSection(key);
+    scrollRef.current?.scrollTo({ y: key === "overview" ? 0 : Math.max(0, (starts.get(key) ?? 0) - barHeight), animated: true });
+  };
 
   // The size shown first: the first one some shop has in stock.
   const [variantId, setVariantId] = useState(() => firstSize(product) ?? "");
@@ -176,9 +229,12 @@ function ProductView({
   };
   const reviews = useProductReviews(product.slug);
   const reviewSummary = reviews.state.status === "ready" ? reviews.state.data : null;
-  const reviewsAt = useRef(0);
-  const toReviews = () => scrollRef.current?.scrollTo({ y: Math.max(0, reviewsAt.current - insets.top - COLLAPSING_BAR_HEIGHT - 24), animated: true });
-  const toOffers = () => scrollRef.current?.scrollTo({ y: Math.max(0, offersAt.current - insets.top - COLLAPSING_BAR_HEIGHT - 24), animated: true });
+  const reviewsFailed = reviews.state.status === "error";
+  const [allShops, setAllShops] = useState(false);
+  const listedOffers = allShops ? product.offers : product.offers.filter((offer, index) => index < FIRST_SHOPS || offer === chosen);
+  const tabs = SECTIONS.filter(
+    (key) => (key !== "shops" || product.offers.length > 0) && (key !== "reviews" || !reviewsFailed) && (key !== "similar" || product.related.length > 0),
+  ).map((key) => ({ key, label: t(`market.product.tabs.${key}`) }));
 
   const description = pickLocalized(product.description, locale);
   const benefits = product.benefits.map((benefit) => pickLocalized(benefit, locale)).filter(Boolean);
@@ -195,6 +251,18 @@ function ProductView({
       : delivery?.delivers
         ? t("market.product.barDeliveryFee", { shop: chosen.shop.name, fee: formatMad(delivery.fee, locale) })
         : chosen.shop.name;
+
+  const eta = delivery?.delivers && delivery.etaDays ? (delivery.etaDays <= 1 ? t("market.shopPage.etaOneShort") : t("market.shopPage.etaManyShort", { count: delivery.etaDays })) : null;
+  const deliveryLine = !delivery?.delivers
+    ? t("market.product.unavailable", { city: cityName })
+    : delivery.free
+      ? t("market.product.deliveryFree", { city: cityName })
+      : t("market.product.deliveryFee", { city: cityName, fee: formatMad(delivery.fee, locale) });
+  const facts = [
+    { label: t("market.product.factBrand"), value: product.brand.name },
+    { label: t("market.product.factCategory"), value: pickLocalized(product.category.names, locale) },
+    ...(product.variants.length > 0 ? [{ label: t("market.product.factSizes"), value: product.variants.map((variant) => variant.label).join(" · ") }] : []),
+  ];
 
   // The details, in reading order; each one after the first gets a hairline above it.
   const details: { key: string; node: React.ReactNode }[] = [];
@@ -303,34 +371,11 @@ function ProductView({
         contentContainerStyle={{ paddingBottom: 132 + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
-        {children}
-        <Gallery product={product} width={viewport.width} height={galleryHeight} topInset={insets.top} />
+        <PhotoGallery product={product} width={viewport.width} height={galleryHeight} topInset={insets.top} pull={pull} />
 
-        <Animated.View entering={motion.rise(60)} className="px-4 pt-5">
-          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] uppercase tracking-[1.2px] text-mark">
-            {product.brand.name}
-          </Text>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} className="mt-1 text-left font-sans-semibold text-[22px] leading-[29px] text-heading">
-            {product.name}
-          </Text>
-          {reviewSummary && reviewSummary.ratingAvg !== null && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("market.reviews.summaryLabel", { rating: formatRating(reviewSummary.ratingAvg), count: reviewSummary.count })}
-              onPress={toReviews}
-              hitSlop={8}
-              className="mt-1.5 flex-row items-center gap-1.5 self-start"
-            >
-              <Stars value={starsOf(reviewSummary.ratingAvg)} size={13} />
-              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] text-heading">
-                {formatRating(reviewSummary.ratingAvg)}
-              </Text>
-              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted underline">
-                {t("market.reviews.count", { count: reviewSummary.count })}
-              </Text>
-            </Pressable>
-          )}
-          <View className="mt-2.5 flex-row flex-wrap items-center gap-x-2.5 gap-y-1">
+        <Animated.View entering={motion.rise(60)}>
+          <Block first onLayout={measured("overview")}>
+          <View className="flex-row flex-wrap items-center gap-x-2.5 gap-y-1">
             {chosenPrice ? (
               <>
                 <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[24px] text-heading">
@@ -358,7 +403,7 @@ function ProductView({
           </View>
           {/* Several shops sell it: say the price shown is the best one, and lead to the comparison. */}
           {sellers.length > 1 && chosen === sellers[0] ? (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={toOffers} className="mt-2 self-start">
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => goTo("shops")} className="mt-1.5 self-start">
               {({ pressed }) => (
                 <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
                   <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[13px] text-mark">
@@ -369,50 +414,77 @@ function ProductView({
               )}
             </Pressable>
           ) : null}
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} className="mt-3 text-left font-sans-semibold text-[20px] leading-[27px] text-heading">
+            {product.name}
+          </Text>
+          <View className="mt-1.5 flex-row flex-wrap items-center gap-x-4 gap-y-1.5">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("market.product.allFromBrand", { brand: product.brand.name })}
+              hitSlop={8}
+              onPress={() => openExplore({ brand: product.brand.slug })}
+              className="flex-row items-center gap-1 active:opacity-60"
+            >
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-mark">
+                {product.brand.name}
+              </Text>
+              <Chevron color={colors.mark} />
+            </Pressable>
+          {reviewSummary && reviewSummary.ratingAvg !== null && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("market.reviews.summaryLabel", { rating: formatRating(reviewSummary.ratingAvg), count: reviewSummary.count })}
+              onPress={() => goTo("reviews")}
+              hitSlop={8}
+              className="flex-row items-center gap-1.5"
+            >
+              <Stars value={starsOf(reviewSummary.ratingAvg)} size={13} />
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] text-heading">
+                {formatRating(reviewSummary.ratingAvg)}
+              </Text>
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted underline">
+                {t("market.reviews.count", { count: reviewSummary.count })}
+              </Text>
+            </Pressable>
+          )}
+          </View>
+          {product.variants.length > 1 && (
+            <View className="mt-5">
+              <SizeChips product={product} selected={variantId} locale={locale} onSelect={chooseSize} />
+            </View>
+          )}
+          </Block>
+
+          <Block>
+            <InfoRow
+              icon={{ ios: "shippingbox", android: "local_shipping" }}
+              title={deliveryLine}
+              note={delivery?.delivers ? eta : null}
+              action={t("market.product.changeCity")}
+              onPress={() => router.push("/city" as Href)}
+            />
+            <Divider className="my-4" />
+            <TrustStrip />
+          </Block>
+
+          {product.simulatable && (
+            <Block>
+              <InfoRow
+                icon={{ ios: "sparkles", android: "auto_awesome" }}
+                title={t("market.product.simulateTitle")}
+                note={t("market.product.simulateBody")}
+                action={t("market.product.simulateCta")}
+                onPress={() => startSimulation(product.slug)}
+              />
+            </Block>
+          )}
         </Animated.View>
 
-        {product.variants.length > 1 && (
-          <Animated.View entering={motion.rise(100)} className="mt-6 px-4">
-            <SizeChips product={product} selected={variantId} locale={locale} onSelect={chooseSize} />
-          </Animated.View>
-        )}
-
-        {product.simulatable && (
-          <Animated.View entering={motion.rise(140)} className="mt-6 px-4">
-            <GlassSurface radius={16} className="flex-row items-center gap-3.5 p-4">
-              <View
-                className="h-[48px] w-[48px] items-center justify-center rounded-full"
-                style={{ backgroundColor: colors.brand }}
-              >
-                <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={20} tintColor={colors.onBrand} />
-              </View>
-              <View className="flex-1 gap-0.5">
-                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
-                  {t("market.product.simulateTitle")}
-                </Text>
-                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
-                  {t("market.product.simulateBody")}
-                </Text>
-              </View>
-              <Pressable accessibilityRole="button" onPress={() => startSimulation(product.slug)} className={`rounded-full px-4 py-2.5 active:opacity-60 ${GLASS_LITE}`}>
-                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-heading">
-                  {t("market.product.simulateCta")}
-                </Text>
-              </Pressable>
-            </GlassSurface>
-          </Animated.View>
-        )}
-
         {product.offers.length > 0 && (
-          <View
-            className="mt-8 px-4"
-            onLayout={(event) => {
-              offersAt.current = event.nativeEvent.layout.y;
-            }}
-          >
+          <Block onLayout={measured("shops")}>
             <SectionTitle>{product.offers.length === 1 ? t("market.product.soldByOne") : t("market.product.soldByMany", { count: product.offers.length })}</SectionTitle>
             <View accessibilityRole="radiogroup" className="mt-3 gap-2.5">
-              {product.offers.map((offer) => (
+              {listedOffers.map((offer) => (
                 <OfferRow
                   key={offer.shop.slug}
                   offer={offer}
@@ -425,35 +497,62 @@ function ProductView({
                 />
               ))}
             </View>
-            <View className="mt-4">
-              <TrustStrip />
-            </View>
-          </View>
+            {listedOffers.length < product.offers.length && (
+              <Pressable accessibilityRole="button" onPress={() => setAllShops(true)} className={`mt-3 h-11 items-center justify-center rounded-full active:opacity-60 ${GLASS_LITE}`}>
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
+                  {t("market.product.allShops", { count: product.offers.length })}
+                </Text>
+              </Pressable>
+            )}
+            {chosen && (
+              <Pressable accessibilityRole="button" onPress={() => router.push(shopHref(chosen.shop.slug))} className="-mb-2 mt-2 h-11 flex-row items-center justify-center gap-1 active:opacity-60">
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-medium text-[14px] text-mark">
+                  {t("market.product.visitShop", { shop: chosen.shop.name })}
+                </Text>
+                <Chevron color={colors.mark} />
+              </Pressable>
+            )}
+          </Block>
         )}
 
-        <View className="mt-9 px-4">
+        <Block onLayout={measured("details")}>
+          <SectionTitle>{t("market.product.details")}</SectionTitle>
+          <View className="mb-6 mt-3 rounded-[12px] bg-surface-muted px-3.5">
+            {facts.map((fact, index) => (
+              <View key={fact.label}>
+                {index > 0 && <Divider />}
+                <View accessible className="flex-row gap-3 py-2.5">
+                  <Text maxFontSizeMultiplier={1.2} className="w-[38%] text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
+                    {fact.label}
+                  </Text>
+                  <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans-medium text-[14px] leading-[20px] text-heading">
+                    {fact.value}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
           {details.map((detail, index) => (
             <View key={detail.key}>
-              {index > 0 && <View className="my-6" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />}
+              {index > 0 && <Divider className="my-6" />}
               {detail.node}
             </View>
           ))}
-        </View>
+        </Block>
 
-        {reviewSummary && (
-          <View
-            className="mt-10 px-4"
-            onLayout={(event) => {
-              reviewsAt.current = event.nativeEvent.layout.y;
-            }}
-          >
+        {!reviewsFailed && (
+          <Block onLayout={measured("reviews")}>
             <SectionTitle>{t("market.reviews.sectionTitle")}</SectionTitle>
-            {reviewSummary.count === 0 ? (
+            {!reviewSummary ? (
+              <SkeletonGroup label={t("simulationFlow.loading")}>
+                <Skeleton height={18} width="60%" className="mt-3" />
+              </SkeletonGroup>
+            ) : reviewSummary.count === 0 ? (
               <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
                 {t("market.reviews.none")}
               </Text>
             ) : (
-              <GlassSurface radius={16} className="mt-3 p-4">
+              <View className="mt-4">
                 <RatingSummary reviews={reviewSummary} />
                 <View className="my-4" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
                 {reviewSummary.reviews.slice(0, 3).map((review, index) => (
@@ -481,14 +580,14 @@ function ProductView({
                     )}
                   </Pressable>
                 )}
-              </GlassSurface>
+              </View>
             )}
-          </View>
+          </Block>
         )}
 
         {product.related.length > 0 && (
-          <View className="mt-10">
-            <View className="px-4">
+          <View className="mt-6" onLayout={measured("similar")}>
+            <View className="px-4 pt-2">
               <SectionTitle>{t("market.product.related")}</SectionTitle>
             </View>
             <View className="mt-3 px-4">
@@ -497,11 +596,14 @@ function ProductView({
           </View>
         )}
       </Animated.ScrollView>
+      {/* The refresh badge, over the photo that stretches with the pull. */}
+      {children}
 
       <CollapsingBar
         scrollY={scrollY}
-        reveal={galleryHeight - insets.top - COLLAPSING_BAR_HEIGHT}
+        reveal={reveal}
         title={product.name}
+        below={{ height: SECTION_TABS_HEIGHT, shown: barShown, node: <SectionTabs tabs={tabs} value={section} onSelect={goTo} /> }}
         end={
           <View className="flex-row gap-2">
             <SearchButton />
@@ -545,57 +647,57 @@ function ProductView({
   );
 }
 
-/** The photos, swiped sideways (or the category icon on the studio backdrop), with the AI Simulate badge. */
-function Gallery({ product, width, height, topInset }: { product: ProductDetail; width: number; height: number; topInset: number }) {
-  const { t } = useTranslation();
+/** One block of the page: a full-width white panel, set apart from the next by the canvas. */
+function Block({ children, first = false, onLayout }: { children: React.ReactNode; first?: boolean; onLayout?: (event: LayoutChangeEvent) => void }) {
   const colors = useThemeColors();
-  const [page, setPage] = useState(0);
-  const images = product.images;
   return (
-    <View
-      style={{
-        height,
-        backgroundColor: colors.stage,
-      }}
-      className="overflow-hidden"
-    >
-      {images.length > 0 ? (
-        <ScrollView
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(event) => setPage(Math.round(Math.abs(event.nativeEvent.contentOffset.x) / width))}
-        >
-          {images.map((image, index) => (
-            <Image
-              key={image.path}
-              source={{ uri: imageKitUrl(image.path, { width }) }}
-              style={{ width, height }}
-              contentFit="contain"
-              accessibilityLabel={t("market.product.gallery", { index: index + 1, count: images.length })}
-            />
-          ))}
-        </ScrollView>
-      ) : (
-        <View className="flex-1 items-center justify-center" style={{ paddingTop: topInset }}>
-          <SymbolView name={categoryIcon(product.category.icon)} size={width * 0.22} weight="ultraLight" tintColor={colors.mark} style={{ marginBottom: 12 }} />
-        </View>
-      )}
-      {images.length > 1 && (
-        <View pointerEvents="none" className="absolute bottom-4 end-4 rounded-full px-2.5 py-1" style={{ backgroundColor: colors.marketCard }}>
-          <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[12px] text-heading">
-            {page + 1}/{images.length}
-          </Text>
-        </View>
-      )}
-      {product.simulatable ? (
-        <View className="absolute bottom-4 start-5 flex-row items-center gap-1 rounded-full px-2.5 py-1.5" style={{ backgroundColor: colors.marketBadge }}>
-          <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[12px] text-heading">
-            {t("market.card.aiSimulate")}
-          </Text>
-        </View>
-      ) : null}
+    <View onLayout={onLayout} className={`px-4 py-5 ${first ? "" : "mt-2.5"}`} style={{ backgroundColor: colors.marketCard }}>
+      {children}
     </View>
+  );
+}
+
+function Divider({ className = "" }: { className?: string }) {
+  const colors = useThemeColors();
+  return <View className={className} style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />;
+}
+
+/** A small arrow towards the end of the line (it turns round in Arabic). */
+function Chevron({ color }: { color: string }) {
+  return (
+    <SymbolView
+      name={{ ios: "chevron.right", android: "chevron_right" }}
+      size={10}
+      weight="bold"
+      tintColor={color}
+      style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
+    />
+  );
+}
+
+/** One line of help with what it leads to: delivery (change the city), Simulate. The whole row is the button. */
+function InfoRow({ icon, title, note, action, onPress }: { icon: SymbolViewProps["name"]; title: string; note: string | null; action: string; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={[title, note, action].filter(Boolean).join(", ")} onPress={onPress} className="flex-row items-center gap-3 active:opacity-60">
+      <SymbolView name={icon} size={22} tintColor={colors.mark} />
+      <View className="flex-1 gap-0.5">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] leading-[20px] text-heading">
+          {title}
+        </Text>
+        {note ? (
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+            {note}
+          </Text>
+        ) : null}
+      </View>
+      <View className="flex-row items-center gap-1">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-mark">
+          {action}
+        </Text>
+        <Chevron color={colors.mark} />
+      </View>
+    </Pressable>
   );
 }
 

@@ -13,14 +13,17 @@ export function TextTabs<T extends string>({
   tabs,
   value,
   onChange,
+  clear = false,
 }: {
   tabs: readonly { value: T; label: string; count?: number; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
+  /** No background of its own, over a page with a picture behind it. */
+  clear?: boolean;
 }) {
   const colors = useThemeColors();
   return (
-    <View className="bg-canvas" style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
+    <View className={clear ? undefined : "bg-canvas"} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerClassName="px-2">
         {tabs.map((tab) => {
           const active = tab.value === value;

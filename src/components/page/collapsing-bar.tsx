@@ -27,12 +27,15 @@ export function CollapsingBar({
   reveal,
   title,
   end,
+  below,
 }: {
   scrollY: SharedValue<number>;
   /** The scroll offset at which the bar is fully shown. */
   reveal: number;
   title: string;
   end?: React.ReactNode;
+  /** A second row that comes in with the bar (the page's section tabs), touchable once `shown`. */
+  below?: { node: React.ReactNode; height: number; shown: boolean };
 }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -42,11 +45,11 @@ export function CollapsingBar({
     transform: [{ translateY: interpolate(scrollY.value, [reveal - 10, reveal + 30], [6, 0], Extrapolation.CLAMP) }],
   }));
   return (
-    <View pointerEvents="box-none" className="absolute start-0 end-0 top-0" style={{ paddingTop: insets.top, height: insets.top + COLLAPSING_BAR_HEIGHT + 8 }}>
+    <View pointerEvents="box-none" className="absolute start-0 end-0 top-0" style={{ paddingTop: insets.top, height: insets.top + COLLAPSING_BAR_HEIGHT + 8 + (below?.height ?? 0) }}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.canvas }, backdrop]}>
         <View className="absolute bottom-0 start-0 end-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
       </Animated.View>
-      <View pointerEvents="box-none" className="flex-1 flex-row items-center gap-3 px-4">
+      <View pointerEvents="box-none" className="flex-row items-center gap-3 px-4" style={{ height: COLLAPSING_BAR_HEIGHT + 8 }}>
         <BackButton />
         <Animated.Text
           numberOfLines={1}
@@ -61,6 +64,16 @@ export function CollapsingBar({
         {/* Keeps the title centred when there is no control at the end. */}
         {end ?? <View style={{ width: 44 }} />}
       </View>
+      {below ? (
+        <Animated.View
+          pointerEvents={below.shown ? "auto" : "none"}
+          accessibilityElementsHidden={!below.shown}
+          importantForAccessibility={below.shown ? "auto" : "no-hide-descendants"}
+          style={[{ height: below.height }, backdrop]}
+        >
+          {below.node}
+        </Animated.View>
+      ) : null}
     </View>
   );
 }

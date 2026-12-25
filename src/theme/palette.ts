@@ -18,6 +18,9 @@ const light = {
   softShadow: "rgba(20, 84, 50, 0.08)",
   sheen: "rgba(255, 255, 255, 0.18)",
   leavesOpacity: 0.85,
+  // Calmer leaves behind Home (home-leaves.tsx): softened, veiled where content sits.
+  pageLeavesOpacity: 0.34,
+  pageVeil: 0.8,
   // Neem Plus banner on Home: sage card, matching the illustration's own background.
   plusBanner: "#EEF4E7",
   // Marketplace product card (design/Home-page-new-vision.png).
@@ -194,6 +197,8 @@ const dark: ThemeColors = {
   softShadow: "rgba(0, 0, 0, 0.35)",
   sheen: "rgba(255, 255, 255, 0.10)",
   leavesOpacity: 0.25,
+  pageLeavesOpacity: 0.2,
+  pageVeil: 0.5,
   plusBanner: "#1B2820",
   marketCard: "#151E19",
   marketCardEdge: "rgba(255, 255, 255, 0.08)",

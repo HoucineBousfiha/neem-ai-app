@@ -25,6 +25,8 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - **Neem Plus** (the assistant) opens from "Ask Neem" tiles and rows, never from a floating button.
 - **Search** is one page, opened from any search bar: the bar moves up into place (`SearchField`, `src/components/market/search-overlay.tsx`). Don't add a second search screen.
 - **Buying is short:** a card's cart button opens the quick-add sheet (`src/app/quick-add.tsx`: size and quantity) without leaving the page, then Cart, then one checkout page. Payment is cash on delivery only. The cart shows similar products (`src/lib/server/marketplace/recommend.ts`).
+- **The product page** is full-width blocks set apart by the canvas. Past the photos, its bar shows the blocks as tabs that follow the scroll (`SectionTabs`, `src/components/market/section-tabs.tsx`); a new block gets a tab. The bottom bar (price, shop, Add to cart) always stays. Photos open full screen (`PhotoGallery`). In Arabic a sideways pager's offsets run from the left edge: convert them as that file does.
+- **Pull to refresh** is one look everywhere (`src/components/refresh/neem-refresh.tsx`): the mark in a round badge whose ring fills with the pull. A page with a photo at the top wraps it in `PullStretch` and puts `PullIndicator over` after the scroll view, so no gap opens above the photo.
 - Every page uses the one header, `PageHeader` (`src/components/page/page-header.tsx`): Back at the start, the name in the middle, its action at the end.
 - The app is **guest-first**: first launch is the language picker, then Home with no sign-in. Actions that need an account (Simulate, Favorites, Neem Plus, Open your shop) go through `useRequireAccount()` (`src/lib/require-account.ts`), which opens sign-in and runs the action once the account is ready.
 - **Create flows are step flows**: opening a shop, adding a product and similar multi-field forms go one step at a time over the whole screen (no tab bar), with `StepFlow` (`src/components/flow/step-flow.tsx`: progress bar, steps sliding in from the side, mirrored in RTL, action pinned at the bottom) and the `STEP_FLOW` stack options (full-screen modal rising from the bottom). Each step checks its own fields before Continue.
@@ -110,7 +112,7 @@ Neem follows the norms people know from marketplace apps: easy to read, easy to 
 - `GlassIconButton` is for controls over photos; in headers use `HeaderButton`. `GLASS_LITE` is the flat pale fill for chips and secondary buttons.
 - **Main buttons are text only:** no icon in Continue, Checkout, Place order, Add a product and so on. The main action is the solid green `PrimaryButton`, one per screen.
 - **One typeface:** Inter everywhere. Playfair only for brand moments (welcome, sign-in, paywall, the logo).
-- **No decoration behind content:** no leaf backdrops on ordinary pages.
+- **No decoration behind content:** the soft leaves stand behind Home only (`src/components/market/home-leaves.tsx`, owner's call); every other ordinary page keeps the plain canvas.
 - Icons always come with a word, except the few everyone knows (back, close, search, heart, cart).
 - Text fields use `src/components/text-input.tsx` (reading side in Arabic, words centred in one-line fields), never React Native's `TextInput` directly.
 - **Honest selling:** never invent sold counts, scarcity, countdowns, ratings, ingredients or claims.

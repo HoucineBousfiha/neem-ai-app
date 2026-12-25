@@ -4,7 +4,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -13,6 +13,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 import { DealFlame } from "@/components/market/deal-flame";
 import { CATEGORY_TILE_WIDTH, CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
 import { useExploreLabels } from "@/components/market/explore-labels";
+import { HomeLeaves } from "@/components/market/home-leaves";
 import { LocationPin } from "@/components/market/location-pin";
 import { CARD_GAP, ProductGrid, ProductGridSkeleton, ProductRail } from "@/components/market/product-card";
 import { SearchField } from "@/components/market/search-field";
@@ -41,6 +42,8 @@ import { useThemeColors } from "@/theme/colors";
 import { useTabEntrance } from "@/theme/motion";
 
 const GUTTER = 12;
+/** The brand's row, above the search. */
+const BRAND_ROW = 50;
 /** "Under 200 MAD", Home's budget tab (centimes). */
 const BUDGET = 20_000;
 
@@ -103,6 +106,8 @@ export default function Home() {
   useAnimatedReaction(isPinned, (now, before) => {
     if (now !== before) scheduleOnRN(setPinned, now);
   });
+  // Over the leaves at first; solid by the time the search reaches the top and products pass under it.
+  const headerStyle = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.get(), [0, BRAND_ROW], [0, 1], Extrapolation.CLAMP) }));
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y);
     pull.set(Math.max(0, -event.contentOffset.y));
@@ -122,8 +127,9 @@ export default function Home() {
   const railCard = Math.floor((width - GUTTER - CARD_GAP * 2) / 2.4);
   const shopCard = Math.round(width * 0.62);
 
-  const productTabs = (
+  const productTabs = (clear: boolean) => (
     <TextTabs
+      clear={clear}
       value={tab}
       onChange={changeTab}
       tabs={[
@@ -137,6 +143,9 @@ export default function Home() {
 
   return (
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
+      <HomeLeaves />
+      {/* The status bar's part of the header, solid with it. */}
+      <Animated.View pointerEvents="none" className="absolute end-0 start-0 top-0 bg-canvas" style={[{ height: insets.top }, headerStyle]} />
       {revealed && (
         <Animated.View style={[{ flex: 1 }, entrance]}>
           <TabScrollMarker>
@@ -152,7 +161,7 @@ export default function Home() {
               showsVerticalScrollIndicator={false}
             >
               {/* [0] The brand, the delivery city and the bell, which scroll away. */}
-              <View className="h-[50px] flex-row items-center px-4 pe-1">
+              <View className="flex-row items-center px-4 pe-1" style={{ height: BRAND_ROW }}>
                 <PullIndicator pull={pull} refreshing={refreshing} center={8} />
                 {/* The lockup never mirrors: mark, then wordmark, in every language. */}
                 <View className="flex-row items-center gap-2" style={{ direction: "ltr" }} accessibilityRole="header" accessibilityLabel="Neem">
@@ -167,8 +176,9 @@ export default function Home() {
               </View>
 
               {/* [1] The search, always at the top. */}
-              <View className="bg-canvas" onLayout={(event) => setSearchHeight(event.nativeEvent.layout.height)}>
-                <View className="px-3 pb-2" style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
+              <View onLayout={(event) => setSearchHeight(event.nativeEvent.layout.height)}>
+                <Animated.View pointerEvents="none" className="absolute inset-0 bg-canvas" style={[{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }, headerStyle]} />
+                <View className="px-3 pb-2">
                   <SearchField />
                 </View>
               </View>
@@ -262,7 +272,7 @@ export default function Home() {
                     setTabsHeight(event.nativeEvent.layout.height);
                   }}
                 >
-                  {productTabs}
+                  {productTabs(true)}
                 </View>
                 {/* Always tall enough for the tabs to stay pinned, however short the list is. */}
                 <View className="mt-3 px-3" style={{ minHeight: height - insets.top - searchHeight - tabsHeight - tabBarSpace }}>
@@ -295,7 +305,7 @@ export default function Home() {
             importantForAccessibility={pinned ? "auto" : "no-hide-descendants"}
             style={[{ position: "absolute", top: searchHeight, start: 0, end: 0 }, pinnedStyle]}
           >
-            {productTabs}
+            {productTabs(false)}
           </Animated.View>
         </Animated.View>
       )}

@@ -112,7 +112,25 @@ const market = {
     "barDeliveryFree": "{{shop}} · توصيل مجاني",
     "readMore": "اقرأ المزيد",
     "showLess": "عرض أقل",
-    "showAll": "عرض الكل ({{count}})"
+    "showAll": "عرض الكل ({{count}})",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "shops": "المتاجر",
+      "details": "التفاصيل",
+      "reviews": "التقييمات",
+      "similar": "مشابهة"
+    },
+    "sections": "أقسام هذه الصفحة",
+    "visitShop": "زيارة {{shop}}",
+    "allShops": "عرض كل المتاجر ({{count}})",
+    "allFromBrand": "كل منتجات {{brand}}",
+    "changeCity": "تغيير",
+    "details": "التفاصيل",
+    "factBrand": "العلامة التجارية",
+    "factCategory": "الفئة",
+    "factSizes": "الأحجام",
+    "openPhoto": "فتح الصورة {{index}} من {{count}} بملء الشاشة",
+    "closePhotos": "إغلاق الصور"
   },
   "shop": {
     "verified": "متجر موثّق",
