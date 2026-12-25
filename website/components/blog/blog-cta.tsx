@@ -15,7 +15,7 @@ export function BlogCta({ locale }: { locale: Locale }) {
       />
       <div className="relative px-7 py-12 sm:px-12 sm:py-14">
         <span className="flex size-12 items-center justify-center rounded-2xl border border-white/25 bg-white/10 backdrop-blur-md">
-          <NeemMark size={28} reversed />
+          <NeemMark size={32} tone="reversed" />
         </span>
         <h2 className="mt-6 max-w-[520px] font-display text-[30px] leading-[1.12] font-semibold tracking-[-0.015em] text-white sm:text-[38px]">
           {t.title}

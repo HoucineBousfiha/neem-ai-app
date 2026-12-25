@@ -11,6 +11,13 @@ export const images = {
   heroBackdrop: "neem/website/hero-bg-v1.png",
   showcaseBackdrop: "neem/website/try-now-bg-v1.png",
   footerBackdrop: "neem/website/footer-bg-v1.png",
+  // The marketplace's Home: photos the app already uses.
+  marketLeaves: "neem/website/try-now-bg-v1.png",
+  marketCreams: "neem/products/demo-face-cream-5-v1.jpg",
+  marketSerum: "neem/products/sample-niacinamide-serum-v1.jpg",
+  marketWall: "neem/routine/edit-routine-bg-v1.png",
+  marketWallDark: "neem/routine/edit-routine-bg-dark-v1.png",
+  marketSell: "neem/home/today-card-bg-v1.png",
   // The app's welcome faces: same canvas, aligned pixel for pixel, for the before/after compare.
   faceDay0: "neem/onboarding/face-day0-v1.png",
   faceDay90: "neem/onboarding/face-day90-v1.png",

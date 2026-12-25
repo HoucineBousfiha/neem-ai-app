@@ -520,7 +520,7 @@ function CloseRow({ onClose }: { onClose: () => void }) {
   const { w } = useSeller();
   return (
     <div className="xl:hidden">
-      <button type="button" onClick={onClose} className="border border-line bg-surface flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold text-heading">
+      <button type="button" onClick={onClose} className="border border-line bg-surface flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold text-heading hover:border-mark hover:bg-highlight">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" className="rtl:-scale-x-100">
           <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

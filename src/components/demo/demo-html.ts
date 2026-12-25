@@ -32,11 +32,13 @@ const THEME = `
   --n-page:#FAF8F2;--n-stage:#F1EDE2;--n-card:#FFFFFF;--n-card-warm:#F7F2E6;--n-track:#E4DECF;--n-line:#ECE6D8;
   --n-glow:#E3EBD6;--n-off:#D9D3C4;--n-forest:#1F4A33;--n-leaf:#3D6B47;--n-on-forest:#FAF8F2;--n-ai:#A9C29A;
   --n-heading:#1F4A33;--n-ink:#17251C;--n-body:#4A5A4F;--n-muted:#5C6B61;--n-leaf-ink:#3D6B47;
+  --n-mark-bottle:#0B3A24;--n-mark-leaf-hi:#86BF74;--n-mark-leaf-lo:#1F6B40;--n-mark-moon-hi:#2E7A45;--n-mark-moon-lo:#0B3A24;
 }
 .dark .demo{
   --n-page:#0E1411;--n-stage:#151E19;--n-card:#1E2924;--n-card-warm:#1A241F;--n-track:#2D3934;--n-line:#34413A;
   --n-glow:#1E3A2A;--n-off:#3A4740;--n-forest:#2C744E;--n-leaf:#7FB08A;--n-on-forest:#F7F2E8;--n-ai:#B9D6AE;
   --n-heading:#F1ECE0;--n-ink:#F5F3EC;--n-body:#C3CBC5;--n-muted:#A7B0AA;--n-leaf-ink:#8FB898;
+  --n-mark-bottle:#F5EEDC;--n-mark-leaf-hi:#BFE0A2;--n-mark-leaf-lo:#4E9A5C;--n-mark-moon-hi:#C9E4AE;--n-mark-moon-lo:#7DB874;
 }
 html,body{margin:0;height:100%;background:var(--bg);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 .demo{height:100%;box-sizing:border-box;padding:var(--top) 16px var(--bottom);background:var(--bg);color:var(--n-ink);
@@ -141,7 +143,7 @@ const PLAYER = `
 const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const MARK = `<svg width="26" height="26" viewBox="16 17 86 86" aria-hidden="true"><use href="#d-mark" x="16" y="17" width="86" height="86"></use></svg>`;
+const MARK = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><use href="#d-mark" width="26" height="26"></use></svg>`;
 const PAUSE = `<svg class="i-pause" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"></rect><rect x="14" y="4" width="5" height="16" rx="1.5"></rect></svg>`;
 // Playback icons keep their direction in RTL, like media controls everywhere.
 const PLAY = `<svg class="i-play" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5V19.5L19 12Z"></path></svg>`;

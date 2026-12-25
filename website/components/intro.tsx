@@ -9,13 +9,13 @@ import { markIntroDone } from "./motion";
 
 // The app's launch splash (src/components/splash/animated-splash.tsx): the same Neem splash video,
 // light (cream) or dark (forest), streamed from ImageKit. Frame 0 is the plain background. The
-// overlay uses the video's background as browsers render it (#F3F0E7 / #22543A, a touch off the
+// overlay uses the video's background as browsers render it (#F3F0E7 / #225439, a touch off the
 // app's #F1EDE2 / #1F4A33 because video is color-managed differently), and on wide screens the
 // video's sides are feathered into it, so no browser shows a seam.
-const VIDEO = (scheme: "light" | "dark") => `${IMAGEKIT_ENDPOINT}/neem/splash/neem-splash-${scheme}-v3.mp4?tr=orig-true`;
+const VIDEO = (scheme: "light" | "dark") => `${IMAGEKIT_ENDPOINT}/neem/splash/neem-splash-${scheme}-v4.mp4?tr=orig-true`;
 // Same budgets as the app: wait at most this long for the first frame, then skip the video.
 const FIRST_FRAME_BUDGET_MS = 1200;
-// Ceiling on playback (the video is 2.6 s), in case it stalls on a slow network.
+// Ceiling on playback (the video is 2.75 s), in case it stalls on a slow network.
 const PLAYBACK_LIMIT_MS = 4000;
 const FADE_S = 0.45;
 
@@ -72,7 +72,7 @@ export function Intro() {
           id="intro"
           key="intro"
           aria-hidden="true"
-          className="fixed inset-0 z-[100] bg-[#F3F0E7] dark:bg-[#22543A]"
+          className="fixed inset-0 z-[100] bg-[#F3F0E7] dark:bg-[#225439]"
           exit={{ opacity: 0 }}
           transition={{ duration: FADE_S, ease: "easeOut" }}>
           {scheme && (

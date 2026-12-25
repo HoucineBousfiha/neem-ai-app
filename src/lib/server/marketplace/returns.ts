@@ -19,6 +19,7 @@ import {
   type OrderStatus,
   refundOwed,
   type ReturnActor,
+  type ReturnInfo,
   type ReturnReason,
   type ReturnStatus,
   returnDeadline,
@@ -28,22 +29,9 @@ import {
 import { memberShop } from "./my-products";
 import { type OrderKey, whereOf } from "./order-key";
 
-/** A return as the buyer and the shop see it. */
-export type ReturnInfo = {
-  id: string;
-  status: ReturnStatus;
-  reason: ReturnReason;
-  details: string | null;
-  items: { orderItemId: string; quantity: number }[];
-  shopNote: string | null;
-  adminNote: string | null;
-  requestedAt: string;
-  answeredAt: string | null;
-  disputedAt: string | null;
-  resolvedAt: string | null;
-  refundedAt: string | null;
-};
+export type { ReturnInfo } from "@/shared/marketplace";
 
+/** A return as the buyer and the shop see it. */
 type ReturnRow = {
   id: string;
   status: ReturnStatus;

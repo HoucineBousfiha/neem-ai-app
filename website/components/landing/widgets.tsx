@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { NeemMark } from "@/components/brand";
 import { CheckIcon } from "@/components/icons";
 import { useLocale } from "@/components/locale";
 import { Reveal, WordReveal } from "@/components/motion";
@@ -80,20 +81,6 @@ function Step({ y, n, art, name, detail }: { y: number; n: 1 | 2 | 3 | 4; art: R
   );
 }
 
-/** The Neem mark as the widgets draw it, with a cream rim around the leaf. */
-function WidgetMark({ x, y, size }: { x: number; y: number; size: number }) {
-  return (
-    <svg x={x} y={y} width={size} height={size} viewBox="16 17 86 86" aria-hidden="true">
-      <path transform="translate(73 71) rotate(-42) scale(1.08)" fill="#A9C29A" d={FORM} />
-      <path transform="translate(47 49) rotate(-42) scale(1.08)" fill="#1F4A33" d={FORM} />
-      <path d={LEAF} fill="#3D6B47" stroke="#F7F2E6" strokeWidth={5} paintOrder="stroke" />
-    </svg>
-  );
-}
-
-const FORM = "M-17-13C-8-13-6-7.5 0-7.5C6-7.5 8-13 17-13A13 13 0 0 1 17 13C8 13 6 7.5 0 7.5C-6 7.5-8 13-17 13A13 13 0 0 1-17-13Z";
-const LEAF = "M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z";
-
 /**
  * A phone Home Screen with the three widgets, surrounded by floating products. On an 8 s loop the
  * routine's steps tick off one by one while its bar fills, and a beam sweeps the scanned product
@@ -140,7 +127,7 @@ function HomeScreenIllustration() {
 
         {/* Routine widget */}
         <rect x={140} y={56} width={320} height={300} rx={32} fill="#F7F2E6" />
-        <WidgetMark x={160} y={74} size={22} />
+        <NeemMark x={160} y={74} size={22} tone="light" />
         <text x={188} y={91} fontFamily={PLAYFAIR} fontWeight={600} fontSize={17} fill="#1F4A33">
           {t.widgets.morningRoutine}
         </text>
@@ -152,7 +139,7 @@ function HomeScreenIllustration() {
         <Step y={248} n={3} art={<PumpArt x={195} y={230} width={30} height={36} />} name={130} detail={80} />
         <Step y={300} n={4} art={<AmberArt x={195} y={282} width={30} height={36} />} name={140} detail={90} />
         <rect x={160} y={324} width={78} height={22} rx={11} fill="#FFFFFF" />
-        <WidgetMark x={168} y={328} size={14} />
+        <NeemMark x={168} y={328} size={14} tone="light" />
         <rect x={188} y={332} width={40} height={6} rx={3} fill="#1F4A33" opacity={0.75} />
         <rect x={246} y={324} width={60} height={22} rx={11} fill="#FFFFFF" />
         <ScanGlyph x={253} y={328} size={14} color="#1F4A33" />
@@ -189,12 +176,8 @@ function HomeScreenIllustration() {
         <rect x={410} y={392} width={34} height={30} rx={7} fill="#FAF8F2" opacity={0.85} />
         <rect x={310} y={458} width={66} height={66} rx={16} fill="#8FA8B8" />
         <path d="M330 498L343 476L356 498Z" fill="#FAF8F2" opacity={0.85} />
-        <svg x={394} y={458} width={66} height={66} viewBox="0 0 120 120" aria-hidden="true">
-          <rect width={120} height={120} rx={28} fill="#1F4A33" />
-          <path transform="translate(73 71) rotate(-42) scale(1.08)" fill="#B9CC9F" d={FORM} />
-          <path transform="translate(47 49) rotate(-42) scale(1.08)" fill="#F5EEDC" d={FORM} />
-          <path d={LEAF} fill="#3D6B47" stroke="#1F4A33" strokeWidth={3} paintOrder="stroke" />
-        </svg>
+        <rect x={394} y={458} width={66} height={66} rx={16} fill="#14532F" />
+        <NeemMark x={403} y={467} size={48} tone="reversed" />
 
         {/* Simulations widget: an illustrated face, Day 0 on the left, Day 90 on the right. */}
         <rect x={140} y={544} width={320} height={134} rx={30} fill="#F7F2E6" />

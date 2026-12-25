@@ -6,13 +6,13 @@ import { successHaptic } from "@/lib/haptics";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import type { CartResponse } from "@/lib/server/routes/cart";
 import type { ListingCard } from "@/lib/server/marketplace/catalog";
-import type { MarketplaceCartResponse } from "@/lib/server/routes/marketplace/cart";
 import {
   addToCart as addLine,
   type CartLine,
-  MAX_QUANTITY_PER_LINE,
+  type CartView,
+  type LocalCart,
+  localCart,
   mergeCarts,
-  quoteDelivery,
   setQuantity as setLineQuantity,
 } from "@/shared/marketplace";
 
@@ -20,9 +20,7 @@ import { flyToCart } from "./cart-flight";
 import { useMarketCity } from "./city";
 import { openQuickAdd } from "./quick-add";
 
-export type CartView = MarketplaceCartResponse;
-export type CartViewShop = CartView["shops"][number];
-export type CartViewLine = CartViewShop["lines"][number];
+export type { CartViewLine, CartViewShop, LocalCart, LocalLine, LocalShop } from "@/shared/marketplace";
 
 // The cart (PLAN.md 7.2) lives on the device, guest or not, so Add to cart is instant and works
 // offline. Signed in, the device's cart is also the account's: each change is saved to it in the
@@ -214,19 +212,6 @@ export type PricedCart =
   | { status: "error"; retry: () => void }
   | { status: "ready"; cart: LocalCart; refresh: () => Promise<void> };
 
-export type LocalLine = CartViewLine & { lineTotal: number; max: number };
-export type LocalShop = Omit<CartViewShop, "lines"> & { lines: LocalLine[] };
-export type LocalCart = {
-  shops: LocalShop[];
-  itemCount: number;
-  subtotal: number;
-  deliveryTotal: number;
-  grandTotal: number;
-  orderable: boolean;
-  /** Lines added since the last pricing, still being priced. */
-  pending: number;
-};
-
 /**
  * The cart priced for the buyer's city. Quantities, removals and totals follow the device's cart at
  * once (from the last prices); the server is asked again after each change (useCartPricing) and
@@ -266,50 +251,6 @@ export function usePricedCart(): PricedCart {
 function setLineQuantityLocal(offerVariantId: string) {
   if (!stored.lines.some((line) => line.offerVariantId === offerVariantId)) return;
   update({ lines: setLineQuantity(stored.lines, offerVariantId, 0) });
-}
-
-/** The priced cart, with the device's current quantities and lines (totals and delivery redone). */
-function localCart(view: CartView, lines: readonly CartLine[], cityId: string): LocalCart {
-  const quantityOf = new Map(lines.map((line) => [line.offerVariantId, line.quantity]));
-  const priced = new Set(view.shops.flatMap((shop) => shop.lines.map((line) => line.offerVariantId)));
-  const shops: LocalShop[] = [];
-  for (const shop of view.shops) {
-    const shopLines: LocalLine[] = [];
-    for (const line of shop.lines) {
-      const quantity = quantityOf.get(line.offerVariantId);
-      if (quantity === undefined) continue;
-      const max = Math.max(1, Math.min(line.available, MAX_QUANTITY_PER_LINE));
-      const problem =
-        line.problem === "unavailable" || line.problem === "out_of_stock"
-          ? line.problem
-          : quantity > line.available
-            ? "not_enough_stock"
-            : null;
-      shopLines.push({ ...line, quantity, problem, lineTotal: line.unitPrice * quantity, max });
-    }
-    if (shopLines.length === 0) continue;
-    const subtotal = shopLines.reduce((total, line) => total + line.lineTotal, 0);
-    const delivery: CartViewShop["delivery"] = shop.delivery.delivers
-      ? (() => {
-          const zone = { cityId, fee: shop.delivery.baseFee, freeOver: shop.delivery.freeOver, etaDays: shop.delivery.etaDays };
-          const quote = quoteDelivery([zone], cityId, subtotal);
-          return quote.delivers ? { ...shop.delivery, fee: quote.fee, free: quote.free } : { delivers: false };
-        })()
-      : { delivers: false };
-    const fee = delivery.delivers ? delivery.fee : 0;
-    shops.push({ ...shop, lines: shopLines, subtotal, delivery, total: subtotal + fee });
-  }
-  const all = shops.flatMap((shop) => shop.lines);
-  const pending = lines.filter((line) => !priced.has(line.offerVariantId) && !view.gone.includes(line.offerVariantId)).length;
-  return {
-    shops,
-    itemCount: all.reduce((total, line) => total + line.quantity, 0),
-    subtotal: shops.reduce((total, shop) => total + shop.subtotal, 0),
-    deliveryTotal: shops.reduce((total, shop) => total + (shop.delivery.delivers ? shop.delivery.fee : 0), 0),
-    grandTotal: shops.reduce((total, shop) => total + shop.total, 0),
-    orderable: shops.length > 0 && pending === 0 && all.every((line) => line.problem === null) && shops.every((shop) => shop.delivery.delivers),
-    pending,
-  };
 }
 
 /**

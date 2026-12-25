@@ -6,9 +6,9 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { hashOrderToken } from "@/lib/server/public-access";
-import type { CartLine } from "@/shared/marketplace";
+import type { CartLine, CheckoutResult, PlacedOrder } from "@/shared/marketplace";
 
-import { type CartView, priceCart } from "./cart";
+import { priceCart } from "./cart";
 
 export type CheckoutInput = {
   requestId: string;
@@ -23,21 +23,7 @@ export type CheckoutInput = {
 
 export type Buyer = { userId: string } | { guestId: string };
 
-export type PlacedOrder = {
-  number: string;
-  shop: { slug: string; name: string; phone: string | null; whatsapp: string | null };
-  itemCount: number;
-  total: number;
-  /** A guest's private key to the order (the order link); null for signed-in buyers. */
-  token: string | null;
-};
-
-export type CheckoutResult =
-  | { status: "placed"; checkoutId: string; orders: PlacedOrder[]; grandTotal: number; phone: string }
-  /** The cart can't be ordered as it is (stock, prices, delivery): the app shows it again. */
-  | { status: "cart_changed"; cart: CartView }
-  /** This request id was already used by someone else. */
-  | { status: "conflict" };
+export type { CheckoutResult, PlacedOrder } from "@/shared/marketplace";
 
 // No 0/O or 1/I/L: the number is read out over the phone.
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";

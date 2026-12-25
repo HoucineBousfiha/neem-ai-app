@@ -26,7 +26,7 @@ export const viewport: Viewport = {
  */
 export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr" className={`${playfair.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html data-scroll-behavior="smooth" lang="en" dir="ltr" className={`${playfair.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
@@ -47,7 +47,9 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
               fontFamily: "var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif",
             },
             // Admins sign in with an existing Neem account: no sign-up from here.
-            elements: { footerAction: { display: "none" } },
+            // The logo already stands above the card.
+            options: { logoImageUrl: "/icon.svg" },
+            elements: { footerAction: { display: "none" }, logoBox: { display: "none" } },
           }}>
           {/* The frame lives here, so moving between sections only changes what is inside it. */}
           <AdminApp>{children}</AdminApp>

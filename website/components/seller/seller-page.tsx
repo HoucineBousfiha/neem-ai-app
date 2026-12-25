@@ -36,7 +36,9 @@ export async function SellerArea({ locale, children }: { locale: Locale; childre
           fontFamily: "var(--font-sans)",
         },
         // Shops sign in with the account they use in the app: no sign-up from here.
-        elements: { footerAction: { display: "none" } },
+        options: { logoImageUrl: "/icon.svg" },
+        // The seller logo already stands above the card.
+        elements: { footerAction: { display: "none" }, logoBox: { display: "none" } },
       }}>
       <div className="min-h-dvh bg-canvas text-foreground">
         <SellerApp locale={locale} strings={strings}>

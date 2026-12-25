@@ -1,6 +1,6 @@
 // Brings the website up to date with the app's shared code (PLAN.md 7.3):
 //   website/app/tokens.css   the theme's colours (global.css + src/theme/palette.ts)
-//   website/neem/…           copies of the Drizzle schema and the shared marketplace rules
+//   website/neem/…           copies of the Drizzle schema, the catalog queries and the shared marketplace rules
 //   website/lib/i18n/app/…   the app's marketplace strings in three languages
 //   npm run web:sync
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -23,11 +23,11 @@ const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]));
 for (const file of files(WEB_COPY_DIR)) if (!wanted.has(relative(WEB_COPY_DIR, file))) rmSync(file);
 
-// The marketplace strings, for the seller pages.
+// The marketplace strings, for the marketplace and seller pages.
 mkdirSync(WEB_STRINGS_DIR, { recursive: true });
 for (const locale of WEB_STRING_LOCALES) {
-  const { default: strings } = (await import(`../src/i18n/locales/${locale}.ts`)) as { default: { market: unknown } };
-  writeFileSync(join(WEB_STRINGS_DIR, `${locale}.ts`), renderWebStrings(locale, strings.market));
+  const { default: strings } = (await import(`../src/i18n/locales/${locale}.ts`)) as { default: { market: unknown; skinConcerns: unknown } };
+  writeFileSync(join(WEB_STRINGS_DIR, `${locale}.ts`), renderWebStrings(locale, strings));
 }
 
 console.log(`Wrote ${WEB_TOKENS_PATH} and ${WEB_COPIES.length} files in ${WEB_COPY_DIR}.`);

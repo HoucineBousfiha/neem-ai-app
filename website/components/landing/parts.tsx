@@ -8,15 +8,23 @@ import { useLocale } from "@/components/locale";
 import { Reveal, WordReveal } from "@/components/motion";
 import { site } from "@/lib/site";
 
-/** App Store and Google Play badges, drawn in the store style (black capsule, white type). */
-export function StoreBadges({ className = "", onDark = false }: { className?: string; onDark?: boolean }) {
+const inStore = (url: string) => url.startsWith("http");
+
+/**
+ * App Store and Google Play badges, drawn in the store style (black capsule, white type). Until the
+ * app is in a store, its badge leads to the landing page's download section; with `soon` (pages
+ * without that section) it is no link and a line says the app is coming.
+ */
+export function StoreBadges({ className = "", onDark = false, soon = false }: { className?: string; onDark?: boolean; soon?: boolean }) {
   const { t } = useLocale();
-  const badge = `group flex h-[52px] items-center gap-2.5 rounded-[14px] ps-3.5 pe-5 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 active:scale-[0.98]`;
+  const badge = `group flex h-[52px] items-center gap-2.5 rounded-[14px] ps-3.5 pe-5`;
+  const lift = "transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 active:scale-[0.98]";
+  const to = (url: string) => (soon && !inStore(url) ? undefined : url);
   return (
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>
       <a
-        href={site.appStoreUrl}
-        className={`${badge} bg-[#0B1A12] text-white shadow-[0_12px_28px_-14px_rgba(11,58,36,0.8)] ring-1 ring-white/10 dark:bg-white dark:text-[#0B1A12]`}>
+        href={to(site.appStoreUrl)}
+        className={`${badge} ${to(site.appStoreUrl) ? lift : ""} bg-[#0B1A12] text-white shadow-[0_12px_28px_-14px_rgba(11,58,36,0.8)] ring-1 ring-white/10 dark:bg-white dark:text-[#0B1A12]`}>
         <AppleLogo size={26} />
         <span className="flex flex-col leading-none">
           <span className="text-[9.5px] font-medium opacity-80">{t.stores.appStoreTop}</span>
@@ -24,8 +32,8 @@ export function StoreBadges({ className = "", onDark = false }: { className?: st
         </span>
       </a>
       <a
-        href={site.playStoreUrl}
-        className={`${badge} ${
+        href={to(site.playStoreUrl)}
+        className={`${badge} ${to(site.playStoreUrl) ? lift : ""} ${
           onDark
             ? "border border-white/30 bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] backdrop-blur-xl"
             : "glass text-heading"
@@ -36,6 +44,7 @@ export function StoreBadges({ className = "", onDark = false }: { className?: st
           <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.01em]">{t.stores.play}</span>
         </span>
       </a>
+      {soon && !inStore(site.appStoreUrl) && !inStore(site.playStoreUrl) && <p className={`w-full text-[13px] ${onDark ? "text-on-brand/80" : "text-foreground-muted"}`}>{t.download.soon}</p>}
     </div>
   );
 }

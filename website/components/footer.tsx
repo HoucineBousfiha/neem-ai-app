@@ -8,7 +8,8 @@ import { BrandLockup } from "./brand";
 import { useLocale } from "./locale";
 import { ThemeSwitcher } from "./theme";
 
-export function Footer() {
+/** `width` lines its columns up with the page above. */
+export function Footer({ width = "max-w-[1180px]" }: { width?: string }) {
   const { t, href } = useLocale();
   const company = [
     { path: "/about", label: t.footer.about },
@@ -21,7 +22,7 @@ export function Footer() {
 
   return (
     <footer className="relative border-t border-line bg-background/60">
-      <div className="mx-auto grid max-w-[1180px] gap-10 px-6 py-14 md:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
+      <div className={`mx-auto grid ${width} gap-10 px-6 py-14 md:grid-cols-[1.3fr_1fr_1fr_1.2fr]`}>
         <div>
           <BrandLockup />
           <p className="mt-5 max-w-xs text-[13.5px] leading-relaxed text-foreground-muted">{t.footer.blurb}</p>
@@ -63,7 +64,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-[1180px] flex-col gap-2 px-6 py-6 text-[12.5px] text-foreground-subtle sm:flex-row sm:items-center sm:justify-between">
+        <div className={`mx-auto flex ${width} flex-col gap-2 px-6 py-6 text-[12.5px] text-foreground-subtle sm:flex-row sm:items-center sm:justify-between`}>
           <p>
             © 2026 {legal.entityName}. {t.footer.rights}
           </p>

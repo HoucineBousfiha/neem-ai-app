@@ -9,9 +9,9 @@ export const en = {
       "See how a skincare product could work for your skin before you start. Neem simulates your skin journey from Day 0 to Day 90 on a realistic AI face — no selfie needed.",
     ogDescription: "See how a skincare product could work for your skin, before you start.",
   },
-  brand: { tagline: "AI Skincare Simulator", home: "Neem home" },
+  brand: { tagline: "Skincare marketplace", home: "Neem home" },
   nav: {
-    items: { "how-it-works": "How it works", features: "Features", routine: "Routine", pricing: "Pricing", faq: "FAQ", blog: "Blog" },
+    items: { shop: "Shop", "how-it-works": "How it works", features: "Features", routine: "Routine", pricing: "Pricing", faq: "FAQ", blog: "Blog" },
     main: "Main",
     mobile: "Mobile",
     download: "Download",
