@@ -89,6 +89,8 @@ export default function ProfileTab() {
           <HeaderButton icon={{ ios: "gearshape", android: "settings" }} label={t("market.settings.title")} onPress={() => router.push("/settings" as Href)} />
         </View>
       }
+      scrolled={state.status === "ready" ? <MemberBar plus={plus} /> : undefined}
+      scrolledAt={MEMBER_ROW}
       onRefresh={pullToRefresh}
     >
       {state.status === "signed-out" ? (
@@ -188,16 +190,44 @@ function GuestCard() {
   );
 }
 
+/** The member's row (a 56 pt photo and its padding): scrolled by this much, it has left the page. */
+const MEMBER_ROW = 64;
+
+/** A real name, else a readable email; Apple relay addresses are left out. */
+function useMemberName() {
+  const { t } = useTranslation();
+  const { user } = useUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  return displayFullName(user) ?? (email && !isPrivateRelayEmail(email) ? email : t("menu.profile"));
+}
+
+/** Who is signed in, small, in the header once the row below has scrolled away. */
+function MemberBar({ plus }: { plus: boolean }) {
+  const { t } = useTranslation();
+  const name = useMemberName();
+  const plan = plus ? t("menu.planPlus") : t("menu.planFree");
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${plan}`} onPress={() => router.push("/profile")} className="flex-row items-center gap-2.5 active:opacity-60">
+      <UserAvatar size={34} />
+      <View className="flex-1">
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[15px] leading-[19px] text-heading">
+          {name}
+        </Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="text-left font-sans text-[12px] leading-[16px] text-foreground-muted">
+          {plan}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /** Who is signed in (photo, name, plan), opening the account; the day's simulations for Neem Plus. */
 function Member({ plus }: { plus: boolean }) {
   const { t } = useTranslation();
-  const { user } = useUser();
   const [opens, setOpens] = useState(0);
   useFocusEffect(useCallback(() => setOpens((n) => n + 1), []));
   const allowance = useSimulationAllowance(plus, opens);
-  const email = user?.primaryEmailAddress?.emailAddress;
-  // A real name, else a readable email; Apple relay addresses are left out.
-  const name = displayFullName(user) ?? (email && !isPrivateRelayEmail(email) ? email : t("menu.profile"));
+  const name = useMemberName();
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => router.push("/profile")} className="flex-row items-center gap-3.5 py-2 active:opacity-60">

@@ -7,7 +7,7 @@ import { LanguageSelect } from "@/components/menu/language-select";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
 import { Subpage } from "@/components/menu/subpage";
-import { SegmentedControl } from "@/components/segmented-control";
+import { AppearancePicker } from "@/components/settings/appearance-picker";
 import { useAccount } from "@/lib/account";
 import { openLegalPage } from "@/lib/legal";
 import { useNotificationPermission } from "@/lib/notifications/push";
@@ -59,16 +59,7 @@ export default function Settings() {
           <Text maxFontSizeMultiplier={1.3} className="mb-2.5 text-left font-sans-medium text-[16px] text-heading">
             {t("menu.appearance")}
           </Text>
-          <SegmentedControl
-            size="compact"
-            value={appearance}
-            onChange={setAppearance}
-            options={[
-              { value: "system", label: t("settings.appearanceSystem") },
-              { value: "light", label: t("settings.appearanceLight") },
-              { value: "dark", label: t("settings.appearanceDark") },
-            ]}
-          />
+          <AppearancePicker value={appearance} onChange={setAppearance} />
         </View>
       </ListGroup>
 
