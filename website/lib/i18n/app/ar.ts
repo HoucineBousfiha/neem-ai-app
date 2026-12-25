@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/ar.ts (market, skinConcerns) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/ar.ts (market, skinConcerns, alerts) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "اسأل نيم",
@@ -1022,6 +1022,58 @@ export const skinConcerns = {
   "large_pores": "المسام الواسعة",
   "flaking": "تقشّر",
   "dullness": "بشرة باهتة"
+};
+
+export const alerts = {
+  "correctionSent": "تم إرسال التصحيح",
+  "correctionSentBody": "سيراجعه Neem ويخبرك بالنتيجة.",
+  "correctionFailed": "لم يُرسل تصحيحك",
+  "correctionRefused": "لم يتم إرسال تصحيحك",
+  "correctionRefusedBody": "تغيّر {{product}} في هذه الأثناء. افتحه من جديد لترى ما هو مكتوب الآن.",
+  "correctionTooMany": "تصحيحات كثيرة في الانتظار",
+  "correctionTooManyBody": "ما زال Neem يراجع تصحيحاتك الأخرى. أعد المحاولة بعد الرد عليها.",
+  "favoriteSaved": "أُضيف إلى المفضلة",
+  "favoriteRemoved": "أُزيل من المفضلة",
+  "favoriteFailed": "لم تُحدَّث مفضلتك",
+  "undo": "تراجع",
+  "addedToCart": "أُضيف إلى السلة",
+  "viewCart": "عرض السلة",
+  "dismissHint": "يغلق هذه الرسالة",
+  "retry": "إعادة المحاولة",
+  "view": "عرض",
+  "openSettings": "الإعدادات",
+  "offlineBody": "يبدو أنك غير متصل. تحقّق من اتصالك وحاول مجددًا.",
+  "failedBody": "حدث خطأ من جهتنا. حاول مجددًا.",
+  "shopSaved": "تم حفظ المتجر",
+  "shopSubmitted": "أُرسل المتجر للمراجعة",
+  "shopSubmittedBody": "يراجع Neem كل متجر جديد قبل فتحه للمتسوقين.",
+  "shopFailed": "لم يُحفظ متجرك",
+  "offerSaved": "تم حفظ العرض",
+  "offerFailed": "لم يُحفظ عرضك",
+  "verificationSent": "أُرسل طلب الشارة",
+  "verificationSentBody": "سيتحقق Neem من وثائقك ويُعلمك بالنتيجة.",
+  "verificationFailed": "لم يُرسَل طلب الشارة",
+  "teamFull": "فريقك مكتمل",
+  "teamFullBody": "أزِل أحد الأعضاء أو اسحب رابطًا لدعوة المزيد.",
+  "inviteFailed": "لم يُنشأ رابط الدعوة",
+  "inviteRevoked": "سُحب الرابط",
+  "inviteRevokeFailed": "لم يُسحب الرابط",
+  "memberRemoved": "أُزيل {{name}}",
+  "memberRemoveFailed": "لم يُزَل عضو الفريق",
+  "leftShop": "غادرت {{shop}}",
+  "leaveFailed": "لم تغادر المتجر",
+  "joinedShop": "مرحبًا بك في {{shop}}",
+  "joinedShopBody": "يمكنك الآن إدارة منتجاته وطلباته.",
+  "joinHasShop": "حسابك موجود بالفعل في متجر",
+  "joinHasShopBody": "غادره أولًا للانضمام إلى هذا الفريق.",
+  "joinTeamFull": "هذا الفريق مكتمل",
+  "joinFailed": "لم تنضم إلى الفريق",
+  "productSent": "أُرسل المنتج للمراجعة",
+  "productSentBody": "يراجع Neem المنتجات الجديدة قبل ظهورها في السوق.",
+  "productFailed": "لم يُرسل منتجك",
+  "productExists": "هذا المنتج موجود على Neem",
+  "productExistsBody": "يمكنك بيعه من صفحته الخاصة.",
+  "orderCancelled": "أُلغي الطلب"
 };
 
 export default market;

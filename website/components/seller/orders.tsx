@@ -1,10 +1,10 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
 
-import { ApiError, apiFetch, postInit, type ShopOrderDetail, type ShopOrdersResponse, type ShopOrderSummary } from "@/lib/seller/api";
+import { ApiError, postInit, type ShopOrderDetail, type ShopOrdersResponse, type ShopOrderSummary } from "@/lib/seller/api";
 import { pickLocalized } from "@/neem/shared/marketplace/localized";
 import { formatMad } from "@/neem/shared/marketplace/money";
 import type { OrderStatus } from "@/neem/shared/marketplace/order-status";
@@ -23,8 +23,8 @@ import {
 } from "@/neem/shared/marketplace/seller-orders";
 
 import { useNow } from "./clock";
-import { type Flash, FlashBanner, formatDay, formatWhen, isClosed, LoadFailed, OrderStatusPill, PageHeader, ReturnStatusPill, Thumb } from "./parts";
-import { useSeller } from "./seller-context";
+import { formatDay, formatWhen, isClosed, LoadFailed, OrderStatusPill, PageHeader, ReturnStatusPill, Thumb } from "./parts";
+import { useSeller, useShopData } from "./seller-context";
 
 type ListState = { status: "loading" } | { status: "ready"; data: ShopOrdersResponse } | { status: "error" };
 type DetailState = { status: "loading" } | { status: "ready"; order: ShopOrderDetail } | { status: "error"; notFound: boolean };
@@ -36,8 +36,8 @@ type DetailState = { status: "loading" } | { status: "ready"; order: ShopOrderDe
  * the address, so a link opens the same view.
  */
 export function SellerOrders() {
-  const { getToken } = useAuth();
   const { t, w } = useSeller();
+  const { api, setFresh } = useShopData();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -45,7 +45,6 @@ export function SellerOrders() {
   const tab: OrderTab = isOrderTab(tabParam) ? tabParam : "new";
   const selected = params.get("order");
   const [list, setList] = useState<ListState>({ status: "loading" });
-  const [flash, setFlash] = useState<Flash>(null);
 
   const go = (next: { tab?: OrderTab; order?: string | null }) => {
     const search = new URLSearchParams();
@@ -60,15 +59,18 @@ export function SellerOrders() {
   const fetchList = useCallback(() => setReload((n) => n + 1), []);
   useEffect(() => {
     let gone = false;
-    apiFetch<ShopOrdersResponse>(`my-shop/orders?tab=${tab}`, getToken)
-      .then((data) => !gone && setList({ status: "ready", data }))
+    api<ShopOrdersResponse>(`my-shop/orders?tab=${tab}`)
+      .then((data) => {
+        if (gone) return;
+        setList({ status: "ready", data });
+        setFresh(data.counts.new);
+      })
       .catch(() => !gone && setList((cur) => (cur.status === "ready" ? cur : { status: "error" })));
     return () => {
       gone = true;
     };
-  }, [tab, getToken, reload]);
+  }, [tab, api, setFresh, reload]);
 
-  const say = useCallback((next: Omit<NonNullable<Flash>, "id">) => setFlash((cur) => ({ ...next, id: (cur?.id ?? 0) + 1 })), []);
   const counts = list.status === "ready" ? list.data.counts : null;
   const tabs: { id: OrderTab; label: string }[] = [
     { id: "new", label: t("market.sellerOrders.tabNew") },
@@ -79,7 +81,6 @@ export function SellerOrders() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("market.sellerOrders.title")} intro={w.ordersIntro} />
-      <FlashBanner key={flash?.id} flash={flash} onDone={() => setFlash(null)} />
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <section className={`flex min-w-0 flex-col gap-4 xl:w-[400px] xl:shrink-0 ${selected ? "hidden xl:flex" : ""}`}>
           <div role="tablist" aria-label={t("market.sellerOrders.title")} className="border border-line bg-surface-muted flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1">
@@ -107,7 +108,7 @@ export function SellerOrders() {
           {list.status === "loading" ? (
             <div aria-busy="true" aria-label={t("market.sellerOrders.loading")} className="flex flex-col gap-3">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-[84px] animate-pulse rounded-[20px] bg-surface-muted" />
+                <div key={i} className="h-[84px] animate-pulse rounded-xl bg-surface-muted" />
               ))}
             </div>
           ) : list.status === "error" ? (
@@ -126,7 +127,7 @@ export function SellerOrders() {
         </section>
         <section className="min-w-0 flex-1">
           {selected ? (
-            <OrderDetail key={selected} number={selected} onClose={() => go({ order: null })} onChanged={fetchList} say={say} />
+            <OrderDetail key={selected} number={selected} onClose={() => go({ order: null })} onChanged={fetchList} />
           ) : (
             <div className="hidden rounded-xl border border-dashed border-line p-10 text-center text-[14.5px] text-foreground-muted xl:block">{w.pickOrder}</div>
           )}
@@ -169,7 +170,7 @@ export function OrderRow({ order, selected, onOpen, href }: { order: ShopOrderSu
   const { t, locale } = useSeller();
   const body = (
     <>
-      <Thumb imagePath={order.imagePath} size={52} />
+      <Thumb imagePath={order.imagePath} icon={order.icon} size={52} />
       <span className="flex min-w-0 flex-1 flex-col gap-1 text-start">
         <span className="flex items-center justify-between gap-3">
           <span className="truncate text-[15px] font-semibold text-heading">{order.contactName}</span>
@@ -187,17 +188,15 @@ export function OrderRow({ order, selected, onOpen, href }: { order: ShopOrderSu
   );
   const box = `flex w-full items-center gap-3.5 px-4 py-3.5 transition-colors ${selected ? "bg-highlight/60" : "hover:bg-surface-muted"}`;
   return href ? (
-    <a href={href} className={box}>
+    <Link href={href} className={box}>
       {body}
-    </a>
+    </Link>
   ) : (
     <button type="button" onClick={onOpen} aria-current={selected ? "true" : undefined} className={box}>
       {body}
     </button>
   );
 }
-
-type Say = (flash: Omit<NonNullable<Flash>, "id">) => void;
 
 /** Why a closed order closed: the buyer, the 48-hour limit, or the shop's reason. */
 function closedReasonKey(reason: string | null) {
@@ -209,18 +208,18 @@ function closedReasonKey(reason: string | null) {
 
 type Ask = { kind: "decline"; to: "rejected" | "cancelled" } | { kind: "confirm"; to: "delivered" | "returned" } | { kind: "refuse_return" } | { kind: "refund" } | null;
 
-function OrderDetail({ number, onClose, onChanged, say }: { number: string; onClose: () => void; onChanged: () => void; say: Say }) {
-  const { getToken } = useAuth();
-  const { t, w, locale } = useSeller();
+function OrderDetail({ number, onClose, onChanged }: { number: string; onClose: () => void; onChanged: () => void }) {
+  const { t, w, locale, say } = useSeller();
+  const { api } = useShopData();
   const [state, setState] = useState<DetailState>({ status: "loading" });
   const [ask, setAsk] = useState<Ask>(null);
 
   const fetchOrder = useCallback(
     () =>
-      apiFetch<ShopOrderDetail>(`my-shop/orders/${encodeURIComponent(number)}`, getToken)
+      api<ShopOrderDetail>(`my-shop/orders/${encodeURIComponent(number)}`)
         .then((order) => setState({ status: "ready", order }))
         .catch((err: unknown) => setState({ status: "error", notFound: err instanceof ApiError && err.status === 404 })),
-    [number, getToken],
+    [number, api],
   );
 
   useEffect(() => {
@@ -263,18 +262,18 @@ function OrderDetail({ number, onClose, onChanged, say }: { number: string; onCl
       cancelReason: extra.reason ?? order.cancelReason,
       events: [...order.events, { status: to, actor: "shop", note: extra.note ?? null, at: new Date().toISOString() }],
     });
-    say({ tone: "good", text: t(`market.sellerOrders.moved.${to}`) });
-    apiFetch(`my-shop/orders/${encodeURIComponent(order.number)}/status`, getToken, postInit({ to, ...extra }))
+    say({ id: `order:${order.number}`, tone: "good", title: t(`market.sellerOrders.moved.${to}`) });
+    api(`my-shop/orders/${encodeURIComponent(order.number)}/status`, postInit({ to, ...extra }))
       .then(onChanged)
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.code === "not_allowed") {
-          say({ tone: "bad", text: t("market.sellerOrders.changedTitle"), body: t("market.sellerOrders.changedBody") });
+          say({ id: `order:${order.number}`, tone: "bad", title: t("market.sellerOrders.changedTitle"), body: t("market.sellerOrders.changedBody") });
           fetchOrder();
           onChanged();
           return;
         }
         set(before);
-        say({ tone: "bad", text: t("market.sellerOrders.moveFailed"), body: w.retryBody, action: { label: t("market.myShop.tryAgain"), run: () => moveAgain(to, extra) } });
+        say({ id: `order:${order.number}`, tone: "bad", title: t("market.sellerOrders.moveFailed"), body: w.retryBody, action: { label: t("market.myShop.tryAgain"), run: () => moveAgain(to, extra) } });
       });
   };
   // A retry from the banner, on the order as it is now.
@@ -287,18 +286,18 @@ function OrderDetail({ number, onClose, onChanged, say }: { number: string; onCl
     setAsk(null);
     const status = decision === "refunded" ? "refunded" : decision;
     set({ ...order, return: { ...info, status, shopNote: note ?? info.shopNote, canAnswer: false, canRefund: decision === "accepted" } });
-    say({ tone: "good", text: t(`market.returns.moved.${decision}`) });
+    say({ id: `order:${order.number}`, tone: "good", title: t(`market.returns.moved.${decision}`) });
     const path = `my-shop/orders/${encodeURIComponent(order.number)}/return${decision === "refunded" ? "/refunded" : ""}`;
-    apiFetch(path, getToken, postInit(decision === "refunded" ? {} : { decision, note }))
+    api(path, postInit(decision === "refunded" ? {} : { decision, note }))
       .then(onChanged)
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.code === "not_allowed") {
-          say({ tone: "bad", text: t("market.returns.moveFailed"), body: t("market.returns.changedBody") });
+          say({ id: `order:${order.number}`, tone: "bad", title: t("market.returns.moveFailed"), body: t("market.returns.changedBody") });
           fetchOrder();
           return;
         }
         set(before);
-        say({ tone: "bad", text: t("market.returns.moveFailed"), body: w.retryBody, action: { label: t("market.myShop.tryAgain"), run: () => answerReturn(decision, note) } });
+        say({ id: `order:${order.number}`, tone: "bad", title: t("market.returns.moveFailed"), body: w.retryBody, action: { label: t("market.myShop.tryAgain"), run: () => answerReturn(decision, note) } });
       });
   };
 
@@ -318,7 +317,7 @@ function OrderDetail({ number, onClose, onChanged, say }: { number: string; onCl
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <h2 className="text-[26px] font-semibold leading-tight text-heading">{t("market.sellerOrders.orderNumber", { number: order.number })}</h2>
+            <h2 className="text-[24px] font-semibold leading-tight text-heading">{t("market.sellerOrders.orderNumber", { number: order.number })}</h2>
             <span className="text-[13px] text-foreground-muted">{formatWhen(order.placedAt, locale)}</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -333,12 +332,12 @@ function OrderDetail({ number, onClose, onChanged, say }: { number: string; onCl
             {!ask && (
               <div className="flex flex-wrap items-center gap-2.5">
                 {primary && (
-                  <button type="button" onClick={() => run(primary)} className="btn-primary rounded-full px-5 py-2.5 text-[14.5px] font-semibold">
+                  <button type="button" onClick={() => run(primary)} className="btn-primary min-h-11 rounded-full px-6 text-[15px] font-semibold">
                     {t(`market.sellerOrders.action.${primary}`)}
                   </button>
                 )}
                 {secondary && (
-                  <button type="button" onClick={() => run(secondary)} className="rounded-full px-4 py-2.5 text-[14.5px] font-semibold text-danger transition-colors hover:bg-danger/10">
+                  <button type="button" onClick={() => run(secondary)} className="min-h-11 rounded-full px-4 text-[14.5px] font-semibold text-danger transition-colors hover:bg-danger/10">
                     {t(`market.sellerOrders.action.${secondary}`)}
                   </button>
                 )}
@@ -405,17 +404,17 @@ function OrderDetail({ number, onClose, onChanged, say }: { number: string; onCl
             <div className="flex flex-col gap-3 border-t border-line pt-4">
               {!ask && info.canAnswer && (
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <button type="button" onClick={() => answerReturn("accepted")} className="btn-primary rounded-full px-5 py-2.5 text-[14.5px] font-semibold">
+                  <button type="button" onClick={() => answerReturn("accepted")} className="btn-primary min-h-11 rounded-full px-6 text-[15px] font-semibold">
                     {t("market.returns.accept")}
                   </button>
-                  <button type="button" onClick={() => setAsk({ kind: "refuse_return" })} className="rounded-full px-4 py-2.5 text-[14.5px] font-semibold text-danger transition-colors hover:bg-danger/10">
+                  <button type="button" onClick={() => setAsk({ kind: "refuse_return" })} className="min-h-11 rounded-full px-4 text-[14.5px] font-semibold text-danger transition-colors hover:bg-danger/10">
                     {t("market.returns.refuse")}
                   </button>
                 </div>
               )}
               {!ask && info.canRefund && (
                 <div>
-                  <button type="button" onClick={() => setAsk({ kind: "refund" })} className="btn-primary rounded-full px-5 py-2.5 text-[14.5px] font-semibold">
+                  <button type="button" onClick={() => setAsk({ kind: "refund" })} className="btn-primary min-h-11 rounded-full px-6 text-[15px] font-semibold">
                     {t("market.returns.refund")}
                   </button>
                 </div>
@@ -472,7 +471,7 @@ function OrderDetail({ number, onClose, onChanged, say }: { number: string; onCl
           <ul className="flex flex-col gap-3">
             {order.items.map((item) => (
               <li key={item.id} className="flex items-center gap-3">
-                <Thumb imagePath={item.imagePath} size={48} />
+                <Thumb imagePath={item.imagePath} icon={item.icon} size={48} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[14.5px] font-semibold text-heading">{item.name}</span>
                   <span className="truncate text-[12.5px] text-foreground-muted">
@@ -559,7 +558,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 
 function Confirm({ title, body, confirm, cancel, danger, onConfirm, onCancel }: { title: string; body: string; confirm: string; cancel: string; danger?: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <div role="group" aria-label={title} className="flex flex-col gap-3 rounded-[18px] bg-surface-muted p-4">
+    <div role="group" aria-label={title} className="flex flex-col gap-3 rounded-xl bg-surface-muted p-4">
       <p className="text-[15px] font-semibold text-heading">{title}</p>
       <p className="text-[14px] leading-relaxed text-foreground-muted">{body}</p>
       <div className="flex flex-wrap gap-2">
@@ -589,7 +588,7 @@ function DeclineForm({ to, onConfirm, onCancel }: { to: "rejected" | "cancelled"
   const problem = tried && !check.ok ? check.problem : null;
   return (
     <form
-      className="flex flex-col gap-3 rounded-[18px] bg-surface-muted p-4"
+      className="flex flex-col gap-3 rounded-xl bg-surface-muted p-4"
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
@@ -600,7 +599,7 @@ function DeclineForm({ to, onConfirm, onCancel }: { to: "rejected" | "cancelled"
       <fieldset className="flex flex-col gap-1.5">
         <legend className="sr-only">{t("market.sellerOrders.reasonMissing")}</legend>
         {SHOP_DECLINE_REASONS.map((option) => (
-          <label key={option} className={`flex cursor-pointer items-center gap-3 rounded-[14px] px-3.5 py-2.5 text-[14.5px] transition-colors ${reason === option ? "bg-highlight font-semibold text-heading" : "bg-surface text-heading hover:bg-surface/70"}`}>
+          <label key={option} className={`flex cursor-pointer items-center gap-3 rounded-lg px-3.5 py-2.5 text-[14.5px] transition-colors ${reason === option ? "bg-highlight font-semibold text-heading" : "bg-surface text-heading hover:bg-surface/70"}`}>
             <input type="radio" name={`${id}-reason`} value={option} checked={reason === option} onChange={() => setReason(option)} className="accent-[var(--mark)]" />
             {t(`market.sellerOrders.reason.${option}`)}
           </label>
@@ -618,7 +617,7 @@ function DeclineForm({ to, onConfirm, onCancel }: { to: "rejected" | "cancelled"
         placeholder={t("market.sellerOrders.notePlaceholder")}
         rows={2}
         dir="auto"
-        className="resize-y rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[14px] text-foreground outline-none placeholder:text-foreground-muted focus:border-mark"
+        className="resize-y rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[14px] text-foreground outline-none placeholder:text-foreground-muted focus:border-mark"
       />
       {problem === "note" && <p className="text-[13px] text-danger">{t("market.sellerOrders.noteMissing")}</p>}
       <div className="flex flex-wrap gap-2">
@@ -642,7 +641,7 @@ function RefuseReturnForm({ onConfirm, onCancel }: { onConfirm: (note: string) =
   const missing = tried && note.trim().length === 0;
   return (
     <form
-      className="flex flex-col gap-3 rounded-[18px] bg-surface-muted p-4"
+      className="flex flex-col gap-3 rounded-xl bg-surface-muted p-4"
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
@@ -662,7 +661,7 @@ function RefuseReturnForm({ onConfirm, onCancel }: { onConfirm: (note: string) =
         placeholder={t("market.returns.refusePlaceholder")}
         rows={3}
         dir="auto"
-        className="resize-y rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[14px] text-foreground outline-none placeholder:text-foreground-muted focus:border-mark"
+        className="resize-y rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[14px] text-foreground outline-none placeholder:text-foreground-muted focus:border-mark"
       />
       {missing && <p className="text-[13px] text-danger">{t("market.returns.refuseNoteMissing")}</p>}
       <div className="flex flex-wrap gap-2">

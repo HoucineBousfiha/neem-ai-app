@@ -2,6 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { arSA, frFR } from "@clerk/localizations";
 import type { Metadata } from "next";
 
+import { listCategories, listCities } from "@/lib/data/marketplace";
 import type { Locale } from "@/lib/i18n";
 import { sellerStrings } from "@/lib/seller/strings";
 
@@ -18,7 +19,7 @@ export async function sellerMetadata(locale: Locale, section: SellerSection): Pr
  * Clerk's sign-in in the same language and the site's colours, then the client app around the section.
  */
 export async function SellerArea({ locale, children }: { locale: Locale; children: React.ReactNode }) {
-  const strings = await sellerStrings(locale);
+  const [strings, cities, categories] = await Promise.all([sellerStrings(locale), listCities(locale), listCategories(locale)]);
   return (
     <ClerkProvider
       localization={locale === "fr" ? frFR : locale === "ar" ? arSA : undefined}
@@ -40,11 +41,9 @@ export async function SellerArea({ locale, children }: { locale: Locale; childre
         // The seller logo already stands above the card.
         elements: { footerAction: { display: "none" }, logoBox: { display: "none" } },
       }}>
-      <div className="min-h-dvh bg-canvas text-foreground">
-        <SellerApp locale={locale} strings={strings}>
-          {children}
-        </SellerApp>
-      </div>
+      <SellerApp locale={locale} strings={strings} cities={cities} categories={categories}>
+        {children}
+      </SellerApp>
     </ClerkProvider>
   );
 }

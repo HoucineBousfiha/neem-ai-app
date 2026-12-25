@@ -10,8 +10,15 @@ import { useMarket } from "./context";
  * A sheet from the bottom on a phone, a card in the middle on a computer. The browser's own dialog:
  * it traps the focus, closes with Escape and gives the focus back.
  */
-export function Dialog({ open, onClose, title, children, footer, wide = false }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
+type DialogProps = { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean };
+
+export function Dialog(props: DialogProps) {
   const { t } = useMarket();
+  return <DialogFrame {...props} closeLabel={t("quickAdd.close")} />;
+}
+
+/** The same dialog outside the marketplace's pages (the seller area), which name its close button. */
+export function DialogFrame({ open, onClose, title, children, footer, wide = false, closeLabel }: DialogProps & { closeLabel: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -24,6 +31,11 @@ export function Dialog({ open, onClose, title, children, footer, wide = false }:
       ref={ref}
       aria-label={title}
       onClose={onClose}
+      onCancel={(event) => {
+        // Escape asks the page first, which may want to keep what was typed.
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
@@ -32,7 +44,7 @@ export function Dialog({ open, onClose, title, children, footer, wide = false }:
         <div className="flex max-h-[88dvh] flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-line py-3 ps-5 pe-3">
             <h2 className="text-[17px] font-semibold text-heading">{title}</h2>
-            <button type="button" onClick={onClose} aria-label={t("quickAdd.close")} className="flex size-10 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-muted hover:text-heading">
+            <button type="button" onClick={onClose} aria-label={closeLabel} className="flex size-10 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-muted hover:text-heading">
               <CloseIcon size={18} />
             </button>
           </header>

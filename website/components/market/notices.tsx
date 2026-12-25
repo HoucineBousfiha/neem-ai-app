@@ -5,8 +5,6 @@ import { useEffect } from "react";
 
 import { CloseIcon } from "@/components/icons";
 
-import { useMarket } from "./context";
-
 export type Notice = {
   id: string;
   tone: "good" | "bad" | "info";
@@ -18,18 +16,17 @@ export type Notice = {
 const TONES = { good: "var(--neem-alert-success)", bad: "var(--neem-alert-error)", info: "var(--neem-alert-info)" };
 
 /** How the last actions went, above every page (the website's side of the app's alerts). */
-export function Notices({ notices, onDone }: { notices: Notice[]; onDone: (id: string) => void }) {
+export function Notices({ notices, onDone, dismiss }: { notices: Notice[]; onDone: (id: string) => void; dismiss: string }) {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-4 md:top-[calc(var(--bar)+12px)]">
       {notices.map((notice) => (
-        <NoticeCard key={notice.id} notice={notice} onDone={onDone} />
+        <NoticeCard key={notice.id} notice={notice} onDone={onDone} dismiss={dismiss} />
       ))}
     </div>
   );
 }
 
-function NoticeCard({ notice, onDone }: { notice: Notice; onDone: (id: string) => void }) {
-  const { web } = useMarket();
+function NoticeCard({ notice, onDone, dismiss }: { notice: Notice; onDone: (id: string) => void; dismiss: string }) {
   useEffect(() => {
     const timer = setTimeout(() => onDone(notice.id), notice.tone === "bad" ? 9000 : 4000);
     return () => clearTimeout(timer);
@@ -59,7 +56,7 @@ function NoticeCard({ notice, onDone }: { notice: Notice; onDone: (id: string) =
           {action.label}
         </button>
       )}
-      <button type="button" onClick={() => onDone(notice.id)} aria-label={web("dismiss")} className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-muted hover:text-heading">
+      <button type="button" onClick={() => onDone(notice.id)} aria-label={dismiss} className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-muted hover:text-heading">
         <CloseIcon size={16} />
       </button>
     </div>
