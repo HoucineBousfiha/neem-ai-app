@@ -81,8 +81,14 @@ export function ReviewItem({ review, divider }: { review: ProductReview; divider
             {t("market.reviews.verified")}
           </Text>
         </View>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left flex-shrink font-sans text-[12px] text-foreground-muted">
-          {t("market.reviews.meta", { variant: review.variant, shop: review.shop })}
+        {/* A Latin size ("50 ml") comes first: the line keeps the page's direction, and the size is isolated so it stays "50 ml" in Arabic. */}
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.2}
+          className="text-left flex-shrink font-sans text-[12px] text-foreground-muted"
+          style={{ writingDirection: I18nManager.isRTL ? "rtl" : "ltr" }}
+        >
+          {t("market.reviews.meta", { variant: `\u2066${review.variant}\u2069`, shop: review.shop })}
         </Text>
       </View>
     </View>
