@@ -1,17 +1,17 @@
 "use client";
 
-import { SignIn, useAuth, useUser, UserButton } from "@clerk/nextjs";
+import { SignIn, SignUp, useAuth, useUser, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { NeemMark, Wordmark } from "@/components/brand";
 import { ArrowRightIcon, BoxIcon, CartIcon, HomeIcon, StoreIcon } from "@/components/icons";
-import { PRIMARY, SECONDARY, ShopLogo, Skeleton } from "@/components/market/parts";
+import { PRIMARY, SECONDARY, ShopLogo, Skeleton, TEXT_LINK } from "@/components/market/parts";
 import { SiteBar } from "@/components/market/top-bar";
 import type { Category, City } from "@/lib/data/marketplace";
 import { type Locale, stripLocale } from "@/lib/i18n";
-import { apiFetch, type MyShop, type MyShopResponse, type ShopOrdersResponse } from "@/lib/seller/api";
+import { apiFetch, type MyShop, type MyShopResponse, postInit, type ShopOrdersResponse } from "@/lib/seller/api";
 import type { SellerStrings } from "@/lib/seller/translate";
 
 import { type SellerApi, SellerProvider, ShopData, useSeller, useShopData } from "./seller-context";
@@ -36,6 +36,7 @@ export function SellerApp({ children, ...base }: { locale: Locale; strings: Sell
 }
 
 function Gate({ children }: { children: React.ReactNode }) {
+  const { locale } = useSeller();
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const [access, setAccess] = useState<Access>({ status: "checking" });
   const api = useCallback<SellerApi>((path, init) => apiFetch(path, getToken, init), [getToken]);
@@ -43,16 +44,25 @@ function Gate({ children }: { children: React.ReactNode }) {
   const check = useCallback(
     () =>
       api<MyShopResponse>("my-shop")
-        .then(({ shop }) => setAccess({ status: "ready", shop }))
+        .then(async ({ shop }) => {
+          // An account made here is new to Neem: it must know it before a shop can open under it (the app does the same after sign-in).
+          if (!shop) await api("me", postInit({ locale }));
+          setAccess({ status: "ready", shop });
+        })
         .catch(() => setAccess({ status: "error" })),
-    [api],
+    [api, locale],
   );
   useEffect(() => {
     if (isSignedIn) check();
   }, [isSignedIn, check]);
 
   if (!isLoaded) return <ShellSkeleton />;
-  if (!isSignedIn) return <SignInScreen />;
+  if (!isSignedIn)
+    return (
+      <Suspense fallback={<ShellSkeleton />}>
+        <SignInScreen />
+      </Suspense>
+    );
   if (access.status === "checking") return <ShellSkeleton />;
   if (access.status === "error")
     return (
@@ -211,11 +221,25 @@ function Centered({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Sign in, or create an account to open a shop, each with the way to the other; both come back to the
+ * page that was asked for. Which one shows is in the address, so it holds through Google or Apple.
+ */
 function SignInScreen() {
+  const { w, href } = useSeller();
+  const here = href(stripLocale(usePathname()));
+  const joinUrl = `${here}?new=1`;
+  const joining = useSearchParams().has("new");
   return (
     <Centered>
       <Brand />
-      <SignIn routing="hash" />
+      {joining ? <SignUp routing="hash" signInUrl={here} fallbackRedirectUrl={here} signInFallbackRedirectUrl={here} /> : <SignIn routing="hash" signUpUrl={joinUrl} fallbackRedirectUrl={here} signUpFallbackRedirectUrl={here} />}
+      <p className="text-center text-[15px] text-foreground-muted">
+        {joining ? w.haveAccount : w.newToNeem}{" "}
+        <Link href={joining ? here : joinUrl} className={`inline-block py-2 ${TEXT_LINK}`}>
+          {joining ? w.signIn : w.createAccount}
+        </Link>
+      </p>
     </Centered>
   );
 }
