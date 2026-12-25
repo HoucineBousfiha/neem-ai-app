@@ -8,19 +8,15 @@ import { useThemeColors } from "@/theme/colors";
 // Native Liquid Glass (iOS 26+). Elsewhere the surface is a frosted translucent fill with the same rim.
 const LIQUID_GLASS = Platform.OS === "ios" && isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
-/**
- * Cheap glass for small, repeated elements (chips, secondary pills) where a native
- * glass view per item would be too much. Light: a pale sage fill with a hairline rim, so it holds
- * on the white cards as well as on the ivory page and photos. Dark: translucent fill, bright rim.
- */
-export const GLASS_LITE = "border border-border bg-surface-muted/90 dark:border-glass-edge/80 dark:bg-glass/60";
+/** Small, repeated controls (chips, secondary buttons): a flat pale sage fill that holds on cards and on the canvas. */
+export const GLASS_LITE = "border border-border bg-surface-muted";
 
 type Props = ViewProps & {
   className?: string;
   /** Corner radius; 999 for capsules and circles. */
   radius?: number;
   /**
-   * `photo` is the cream glass that sits over the dark auth photo; `night` is smoky forest glass
+   * `canvas`: the plain card. `photo` is the cream glass that sits over the dark auth photo; `night` is smoky forest glass
    * over the dark paywall photo, for cream text (dark in every appearance, like the photo).
    */
   tone?: "canvas" | "photo" | "night";
@@ -52,11 +48,31 @@ function useReduceTransparency() {
 }
 
 /**
- * The app's luxury glass layer: frosted surface, warm tint, hairline rim with a sheen along
- * the top edge, and a soft shadow. Children render on top. With Reduce Transparency on, it
- * becomes a solid cream (or deep green) surface.
+ * The app's panel. On the canvas (almost everywhere) it is a plain, solid card with a hairline
+ * edge: calm, quick to draw, and easy to read. Only over photos (`photo`, `night`) is it glass, with
+ * its tint, rim and sheen, so the picture stays present behind it.
  */
-export function GlassSurface({ radius = 24, tone = "canvas", elevated = true, style, children, ...rest }: Props) {
+export function GlassSurface({ tone = "canvas", ...props }: Props) {
+  return tone === "canvas" ? <Card {...props} /> : <Glass tone={tone} {...props} />;
+}
+
+function Card({ radius = 16, elevated = true, style, children, ...rest }: Omit<Props, "tone">) {
+  const colors = useThemeColors();
+  return (
+    <View
+      style={[
+        { borderRadius: radius, backgroundColor: colors.marketCard, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge },
+        elevated && { boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 3, color: colors.softShadow }] },
+        style,
+      ]}
+      {...rest}
+    >
+      {children}
+    </View>
+  );
+}
+
+function Glass({ radius = 24, tone, elevated = true, style, children, ...rest }: Props) {
   const colors = useThemeColors();
   const { colorScheme } = useColorScheme();
   const reduceTransparency = useReduceTransparency();

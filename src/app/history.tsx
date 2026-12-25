@@ -10,7 +10,6 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
-import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import type { FaceGeometry } from "@/components/simulation/compare-viewer";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -23,8 +22,8 @@ import { flowPath } from "@/lib/simulation-flow";
 import { frameSources, simulationGeometry } from "@/lib/simulation-frames";
 import { LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
-import { useMotion, usePressScale } from "@/theme/motion";
-import { PageBackdrop } from "@/components/page/page-backdrop";
+import { useMotion } from "@/theme/motion";
+import { HeaderBack, HeaderButton, PageHeader } from "@/components/page/page-header";
 import { ProductPhoto } from "@/components/simulation/product-photo";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 
@@ -115,35 +114,24 @@ export default function History() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <PageBackdrop />
+      <PageHeader
+        title={t("market.simulate.historyTitle")}
+        start={<HeaderBack label={t("freeSimulation.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/account"))} />}
+        end={
+          // The full Skincare Report, once there is something to report on.
+          state.status === "ready" && state.simulations.length > 0 ? (
+            <HeaderButton icon={{ ios: "arrow.down.doc", android: "download" }} label={t("history.fullReport")} onPress={() => router.push(plus ? "/skincare-report" : "/paywall")} />
+          ) : undefined
+        }
+      />
 
-      <View className="flex-1 px-6" style={{ paddingTop: insets.top + 12 }}>
-        {/* Back to the Profile tab (or to it, when opened on its own from a link). At the end, the full Skincare Report. */}
-        <View className="flex-row items-center justify-between">
-          <GlassIconButton
-            icon={{ ios: "chevron.left", android: "arrow_back" }}
-            label={t("freeSimulation.back")}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace("/account"))}
-            directional
-          />
-          <ReportButton onPress={() => router.push(plus ? "/skincare-report" : "/paywall")} />
-        </View>
-
-        <View className="mt-5 px-2">
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[36px] leading-[42px] text-heading">
-            {t("history.title")}
-          </Text>
-          <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-body-lg text-foreground-muted">
-            {t("history.subtitle")}
-          </Text>
-        </View>
-
+      <View className="flex-1">
         <Animated.ScrollView
           onScroll={onScroll}
           scrollEventThrottle={16}
           refreshControl={refreshControl}
-          className="-mx-6 mt-5 flex-1"
-          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 2, paddingBottom: insets.bottom + 24 }}
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 24 }}
           showsVerticalScrollIndicator={false}
         >
           <PullIndicator pull={pull} refreshing={refreshing} center={1} />
@@ -178,35 +166,6 @@ export default function History() {
 }
 
 /**
- * The full Skincare Report, at the top end: a glass capsule that says what it is ("Skincare Report"
- * with a download symbol), the same height as the back button beside it.
- */
-function ReportButton({ onPress }: { onPress: () => void }) {
-  const { t } = useTranslation();
-  const colors = useThemeColors();
-  const press = usePressScale(0.94);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("history.fullReport")}
-      hitSlop={8}
-      onPress={onPress}
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-    >
-      <Animated.View style={press.style}>
-        <GlassSurface radius={999} className="h-10 flex-row items-center gap-2 pe-4 ps-3.5">
-          <SymbolView name={{ ios: "arrow.down.doc", android: "download" }} size={16} weight="semibold" tintColor={colors.mark} />
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
-            {t("skincareReport.title")}
-          </Text>
-        </GlassSurface>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
-/**
  * One saved simulation: when it was saved and its state, Day 0 and Day 90 in one split thumbnail with
  * the concerns it was made for, the product used (with the user's photo of it), then its report.
  */
@@ -230,7 +189,7 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
   const download = () => router.push(plus ? { pathname: "/skincare-report", params: { simulationId: simulation.id } } : "/paywall");
 
   return (
-    <GlassSurface radius={26} className="px-4 pb-4 pt-4">
+    <GlassSurface radius={16} className="px-4 pb-4 pt-4">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[isNew ? t("history.newBadge") : null, t("history.openLabel", { product }), concerns, savedOn].filter(Boolean).join(", ")}
@@ -242,22 +201,22 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
             <View className="flex-row items-center justify-between gap-3 px-1">
               <View className="flex-row items-center gap-1.5">
                 <SymbolView name={{ ios: "calendar", android: "calendar_today" }} size={14} tintColor={colors.foregroundMuted} />
-                <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-foreground-muted">
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-foreground-muted">
                   {savedOn ?? t("history.savedJustNow")}
                 </Text>
               </View>
               {isNew ? (
                 <View
                   className="h-6 justify-center rounded-full px-2.5"
-                  style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+                  style={{ backgroundColor: colors.brand }}
                 >
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[11px] uppercase tracking-[0.6px]" style={{ color: colors.onBrand }}>
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[11px] uppercase tracking-[0.6px]" style={{ color: colors.onBrand }}>
                     {t("history.newBadge")}
                   </Text>
                 </View>
               ) : (
                 <View className="h-6 justify-center rounded-full bg-accent/25 px-2.5 dark:bg-accent/30">
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-mark">
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-mark">
                     {t("history.completed")}
                   </Text>
                 </View>
@@ -267,7 +226,7 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
             <View className="mt-3.5 flex-row items-center gap-3.5">
               <SplitThumb before={sources[0] ?? null} after={sources[LAST_FRAME] ?? null} geometry={geometry} />
               <View className="flex-1">
-                <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
                   {cardTitle(t, simulation.product)}
                 </Text>
                 {/* One badge per concern (glass-lite: the card is glass already). */}
@@ -275,7 +234,7 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
                   <View className="mt-2 flex-row flex-wrap gap-1.5">
                     {concernNames.map((name) => (
                       <View key={name} className={`h-6 justify-center rounded-full px-2.5 ${GLASS_LITE}`}>
-                        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="font-sans-medium text-[12px] text-heading">
+                        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left font-sans-medium text-[12px] text-heading">
                           {name}
                         </Text>
                       </View>
@@ -295,7 +254,6 @@ function SavedSimulation({ simulation, latest, now, plus }: { simulation: Simula
       <View className="mt-3.5">
         <PrimaryButton
           label={t("skincareReport.entryDownload")}
-          icon={{ ios: "arrow.down.to.line", android: "download" }}
           onPress={download}
         />
       </View>
@@ -312,7 +270,7 @@ function ProductUsed({ imageUrl, name }: { imageUrl: string | null; name: string
       <View className="mx-1 mt-3.5 h-px bg-accent/30 dark:bg-glass-edge/40" />
       <View className="mt-3 flex-row items-center gap-2.5 px-1">
         <SymbolView name={{ ios: "drop", android: "water_drop" }} size={14} tintColor={colors.foregroundMuted} />
-        <Text maxFontSizeMultiplier={1.3} className="font-sans text-[13px] text-foreground-muted">
+        <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[13px] text-foreground-muted">
           {t("history.productUsed")}
         </Text>
         <View className="flex-1 flex-row items-center justify-end gap-2">
@@ -349,7 +307,7 @@ function RunningSimulation({ simulation }: { simulation: SimulationDto }) {
   const open = () => router.push({ pathname: flowPath(flow, "preparing"), params: { simulationId: simulation.id } });
 
   return (
-    <GlassSurface radius={26} className="px-4 pb-4 pt-4">
+    <GlassSurface radius={16} className="px-4 pb-4 pt-4">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[t(failed ? "history.failedLabel" : "history.runningLabel", { product }), progress].join(", ")}
@@ -361,21 +319,21 @@ function RunningSimulation({ simulation }: { simulation: SimulationDto }) {
             <View className="flex-row items-center justify-between gap-3 px-1">
               <View className="shrink flex-row items-center gap-1.5">
                 <SymbolView name={{ ios: "clock", android: "schedule" }} size={14} tintColor={colors.foregroundMuted} />
-                <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="shrink font-sans-medium text-[13px] text-foreground-muted">
+                <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left shrink font-sans-medium text-[13px] text-foreground-muted">
                   {progress}
                 </Text>
               </View>
               {failed ? (
                 // The theme's danger color at 15%.
                 <View className="h-6 justify-center rounded-full px-2.5" style={{ backgroundColor: `${colors.danger}26` }}>
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: colors.danger }}>
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: colors.danger }}>
                     {t("history.failedBadge")}
                   </Text>
                 </View>
               ) : (
                 <View className="h-6 flex-row items-center gap-1.5 rounded-full bg-accent/25 px-2.5 dark:bg-accent/30">
                   <PulseDots size={4} />
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-mark">
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-mark">
                     {t("history.running")}
                   </Text>
                 </View>
@@ -391,7 +349,7 @@ function RunningSimulation({ simulation }: { simulation: SimulationDto }) {
                 <Skeleton width={THUMB} height={THUMB} radius={20} />
               )}
               <View className="flex-1">
-                <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
                   {t(failed ? "history.failedTitle" : "history.runningTitle")}
                 </Text>
                 <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[19px] text-foreground-muted">
@@ -466,7 +424,7 @@ function Chevron() {
 /** A saved simulation on its way: the card's own shape (date, thumbnail and lines, product, button). */
 function SavedSimulationSkeleton() {
   return (
-    <GlassSurface radius={26} className="px-4 pb-4 pt-4">
+    <GlassSurface radius={16} className="px-4 pb-4 pt-4">
       <View className="flex-row justify-between px-1">
         <Skeleton width={110} height={13} radius={7} />
         <Skeleton width={72} height={22} radius={11} />
@@ -495,14 +453,17 @@ function EmptyState() {
   const colors = useThemeColors();
 
   return (
-    <GlassSurface radius={26} className="items-center px-6 py-8">
+    <GlassSurface radius={16} className="items-center px-6 py-8">
       <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={28} tintColor={colors.mark} />
-      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-display text-[22px] leading-[28px] text-heading">
+      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-sans-semibold text-[18px] leading-[23px] text-heading">
         {t("history.emptyTitle")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
         {t("history.emptyBody")}
       </Text>
+      <View className="mt-5">
+        <PrimaryButton compact label={t("market.simulate.scanCta")} onPress={() => router.push("/simulate")} />
+      </View>
     </GlassSurface>
   );
 }

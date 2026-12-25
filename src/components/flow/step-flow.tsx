@@ -4,8 +4,7 @@ import { BackHandler, I18nManager, KeyboardAvoidingView, Pressable, ScrollView, 
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlassIconButton } from "@/components/glass/glass-icon-button";
-import { PageBackdrop } from "@/components/page/page-backdrop";
+import { HeaderBack, HeaderButton } from "@/components/page/page-header";
 import { useThemeColors } from "@/theme/colors";
 import { EASE_OUT } from "@/theme/motion";
 
@@ -65,15 +64,14 @@ export function StepFlow({
 
   return (
     <View className="flex-1 bg-canvas">
-      <PageBackdrop />
-      <View className="px-5" style={{ paddingTop: insets.top + 10 }}>
-        <View className="h-11 flex-row items-center">
+      <View className="px-4" style={{ paddingTop: insets.top + 3 }}>
+        <View className="-mx-2 h-11 flex-row items-center">
           {single ? (
-            <GlassIconButton icon={{ ios: "chevron.left", android: "arrow_back" }} label={t("flow.back")} size={44} onPress={onClose} directional />
+            <HeaderBack label={t("flow.back")} onPress={onClose} />
           ) : first ? (
-            <GlassIconButton icon={{ ios: "xmark", android: "close" }} label={t("flow.close")} size={44} onPress={onClose} />
+            <HeaderButton icon={{ ios: "xmark", android: "close" }} label={t("flow.close")} onPress={onClose} />
           ) : (
-            <GlassIconButton icon={{ ios: "chevron.left", android: "arrow_back" }} label={t("flow.back")} size={44} onPress={onBack} directional />
+            <HeaderBack label={t("flow.back")} onPress={onBack} />
           )}
           <Text
             maxFontSizeMultiplier={1.2}
@@ -94,7 +92,7 @@ export function StepFlow({
           {scroll ? (
             <ScrollView
               className="flex-1"
-              contentContainerClassName="px-5"
+              contentContainerClassName="px-4"
               contentContainerStyle={{ paddingBottom: 28 }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
@@ -107,8 +105,8 @@ export function StepFlow({
           )}
         </StepPage>
 
-        <View className="px-5 pt-3" style={{ paddingBottom: insets.bottom + 10, backgroundColor: `${colors.canvas}E6` }}>
-          <View pointerEvents="none" className="absolute start-0 end-0 top-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />
+        <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 10, backgroundColor: colors.canvas }}>
+          <View pointerEvents="none" className="absolute start-0 end-0 top-0" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.cardEdge }} />
           {footer}
         </View>
       </KeyboardAvoidingView>
@@ -118,8 +116,8 @@ export function StepFlow({
 
 function StepHeading({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <View className="px-6 pb-3 pt-6">
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[30px] leading-[38px] text-heading">
+    <View className="px-4 pb-3 pt-5">
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[24px] leading-[31px] text-heading">
         {title}
       </Text>
       {subtitle ? (
@@ -172,11 +170,11 @@ function Segment({ state }: { state: "done" | "current" | "next" }) {
   );
 }
 
-/** A quiet text action for the header's end (e.g. "Save" while editing). */
+/** A quiet text action for the header's end (e.g. "Save" while editing), in line with the page's content. */
 export function FlowHeaderAction({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" hitSlop={10} onPress={onPress} className="active:opacity-60">
-      <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-brand">
+    <Pressable accessibilityRole="button" hitSlop={10} onPress={onPress} className="px-2 active:opacity-60">
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-mark">
         {label}
       </Text>
     </Pressable>

@@ -35,7 +35,7 @@ export function ReturnStatusPill({ status }: { status: ReturnStatus }) {
   return (
     <View className="flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: `${tint}1F` }}>
       <SymbolView name={ICONS[status]} size={12} tintColor={tint} />
-      <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: tint }}>
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: tint }}>
         {t(`market.returns.status.${status}`)}
       </Text>
     </View>

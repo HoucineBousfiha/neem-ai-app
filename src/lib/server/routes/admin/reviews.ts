@@ -11,5 +11,5 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const tab = params.get("tab") ?? "visible";
   if (!isAdminReviewTab(tab)) return error("invalid_tab", 400);
-  return Response.json({ reviews: await adminReviews(tab, params.get("text") === "1") } satisfies AdminReviewsResponse, { headers: noStore });
+  return Response.json({ reviews: await adminReviews(tab, params.get("text") === "1", (params.get("q") ?? "").slice(0, 80)) } satisfies AdminReviewsResponse, { headers: noStore });
 }

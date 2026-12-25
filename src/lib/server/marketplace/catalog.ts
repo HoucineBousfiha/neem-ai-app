@@ -25,6 +25,11 @@ export type ListingCard = {
   shop: { slug: string; name: string; verified: boolean };
   /** How many shops sell it (to the buyer's city, when given). */
   shopCount: number;
+  /** Its buyers' ratings, ×100 (4.8 ★ = 480); null until the first review. */
+  ratingAvg: number | null;
+  ratingCount: number;
+  /** Its sizes: Add asks which one when there are several. */
+  sizeCount: number;
 };
 
 const CITY = /^[a-z][a-z-]{1,39}$/;
@@ -54,7 +59,16 @@ export type CardRow = {
   shop_name: string;
   verified: boolean;
   shop_count: number;
+  rating_avg: number | null;
+  rating_count: number;
+  size_count: number;
 };
+
+/** A product's rating and sizes for a card's query (`CardRow`), from its visible reviews. `id` is the product's id column. */
+export const cardColumns = (id: SQL) => sql`
+  (select round(avg(r.product_rating) * 100)::int from reviews r where r.product_id = ${id} and r.status = 'visible') as rating_avg,
+  (select count(*)::int from reviews r where r.product_id = ${id} and r.status = 'visible') as rating_count,
+  (select count(*)::int from product_variants pv where pv.product_id = ${id} and pv.active) as size_count`;
 
 /**
  * Cards for published products with a buyable offer. `where` and `order` are SQL over `p` (the
@@ -77,7 +91,8 @@ export async function listingCards({ cityId, where, order, limit }: { cityId: st
       group by o.product_id
     )
     select best.offer_variant_id, c.id as category_id, p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable,
-      best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count
+      best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count,
+      ${cardColumns(sql`p.id`)}
     from catalog_products p
     join brands b on b.id = p.brand_id
     join categories c on c.id = p.category_id
@@ -104,6 +119,9 @@ export function toListingCard(row: CardRow): ListingCard {
     offerVariantId: row.offer_variant_id,
     shop: { slug: row.shop_slug, name: row.shop_name, verified: row.verified },
     shopCount: row.shop_count,
+    ratingAvg: row.rating_avg,
+    ratingCount: row.rating_count,
+    sizeCount: row.size_count,
   };
 }
 
@@ -121,7 +139,21 @@ export type ShopSummary = {
 };
 
 /** Approved shops for Home: verified and best rated first, delivering to the city when given. */
-export async function shopSummaries(cityId: string | null, limit: number): Promise<ShopSummary[]> {
+export function shopSummaries(cityId: string | null, limit: number): Promise<ShopSummary[]> {
+  return summaries(sql`(s.verified_at is not null) desc, s.rating_avg desc nulls last, s.rating_count desc`, cityId, limit);
+}
+
+/** The approved shops among these, in any city. */
+export function shopsForSlugs(slugs: string[]): Promise<ShopSummary[]> {
+  if (slugs.length === 0) return Promise.resolve([]);
+  const list = sql.join(
+    slugs.map((slug) => sql`${slug}`),
+    sql`, `,
+  );
+  return summaries(sql`s.name`, null, slugs.length, sql`s.slug in (${list})`);
+}
+
+async function summaries(order: SQL, cityId: string | null, limit: number, where?: SQL): Promise<ShopSummary[]> {
   const { rows } = await db.execute<{
     slug: string;
     name: string;
@@ -136,8 +168,8 @@ export async function shopSummaries(cityId: string | null, limit: number): Promi
       (select count(*)::int from offers o where o.shop_id = s.id and o.status = 'live') as product_count
     from shops s
     left join cities ci on ci.id = s.city_id
-    where ${sellingShop(cityId)}
-    order by (s.verified_at is not null) desc, s.rating_avg desc nulls last, s.rating_count desc
+    where ${sellingShop(cityId)} ${where ? sql`and ${where}` : sql``}
+    order by ${order}
     limit ${limit}`);
   return rows.map((row) => ({
     slug: row.slug,
@@ -354,7 +386,8 @@ export async function shopDetail(slug: string): Promise<ShopDetail | null> {
           )
           select mine.offer_variant_id, c.id as category_id, p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable, mine.price, mine.compare_at_price,
             (select count(distinct o2.shop_id)::int from offers o2 join shops s2 on s2.id = o2.shop_id and s2.status = 'approved' and s2.listings_hidden_at is null
-              where o2.product_id = p.id and o2.status = 'live') as shop_count
+              where o2.product_id = p.id and o2.status = 'live') as shop_count,
+            ${cardColumns(sql`p.id`)}
           from catalog_products p
           join brands b on b.id = p.brand_id
           join categories c on c.id = p.category_id
@@ -391,6 +424,9 @@ export async function shopDetail(slug: string): Promise<ShopDetail | null> {
       offerVariantId: row.offer_variant_id,
       shop: { slug: shop.slug, name: shop.name, verified: shop.verified },
       shopCount: row.shop_count,
+      ratingAvg: row.rating_avg,
+      ratingCount: row.rating_count,
+      sizeCount: row.size_count,
     })),
   };
 }

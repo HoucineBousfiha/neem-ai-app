@@ -56,7 +56,7 @@ export function SimulationAllowanceMeter({ allowance, explain = false }: { allow
           {t("allowance.title")}
         </Text>
         {/* Digits read the same way in every language: used / limit. */}
-        <Text maxFontSizeMultiplier={1.3} className={`font-sans-semibold text-[15px] ${full ? "text-plus-text" : "text-mark"}`} style={{ direction: "ltr" }}>
+        <Text maxFontSizeMultiplier={1.3} className={`text-left font-sans-semibold text-[15px] ${full ? "text-plus-text" : "text-mark"}`} style={{ direction: "ltr" }}>
           {used}/{limit}
         </Text>
       </View>

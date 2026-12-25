@@ -74,7 +74,7 @@ export function ComparePickScreen() {
         ) : !choices ? (
           <SkeletonGroup label={t("simulationFlow.loading")} className="gap-3">
             {[0, 1, 2].map((i) => (
-              <GlassSurface key={i} radius={24} className="flex-row items-center gap-3.5 p-3.5">
+              <GlassSurface key={i} radius={16} className="flex-row items-center gap-3.5 p-3.5">
                 <Skeleton width={PHOTO} height={PHOTO} radius={16} />
                 <View className="flex-1 gap-2">
                   <Skeleton width="70%" height={15} radius={8} />
@@ -84,16 +84,16 @@ export function ComparePickScreen() {
             ))}
           </SkeletonGroup>
         ) : choices.length === 0 ? (
-          <GlassSurface radius={26} className="items-center px-6 py-8">
+          <GlassSurface radius={16} className="items-center px-6 py-8">
             <SymbolView name={{ ios: "square.split.2x1", android: "compare" }} size={28} tintColor={colors.mark} />
-            <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-display text-[22px] leading-[28px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-sans-semibold text-[18px] leading-[23px] text-heading">
               {t("compare.emptyTitle")}
             </Text>
             <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
               {t("compare.emptyBody")}
             </Text>
             <View className="mt-5 self-stretch">
-              <PrimaryButton label={t("compare.scan")} icon={{ ios: "barcode.viewfinder", android: "qr_code_scanner" }} onPress={() => router.push("/scan-product")} />
+              <PrimaryButton label={t("compare.scan")} onPress={() => router.push("/scan-product")} />
             </View>
           </GlassSurface>
         ) : (
@@ -131,12 +131,12 @@ function Choice({ simulation, otherFace, onPress }: { simulation: SimulationDto;
       onPress={onPress}
     >
       {({ pressed }) => (
-        <GlassSurface radius={24} className="flex-row items-center gap-3.5 p-3.5" style={{ opacity: pressed ? 0.85 : 1 }}>
+        <GlassSurface radius={16} className="flex-row items-center gap-3.5 p-3.5" style={{ opacity: pressed ? 0.85 : 1 }}>
           <View className={`overflow-hidden rounded-[16px] ${GLASS_LITE}`} style={{ width: PHOTO, height: PHOTO }}>
             <ProductPhoto url={imageUrl} />
           </View>
           <View className="flex-1">
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[17px] leading-[22px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
               {title}
             </Text>
             {brand && name && (

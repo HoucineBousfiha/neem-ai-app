@@ -53,12 +53,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
             start: INSET,
             top: INSET,
             bottom: INSET,
-            // Same forest fill and sheen as the primary button, so the selection reads as a jewel in the glass.
-            experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
-            boxShadow: [
-              { offsetX: 0, offsetY: 4, blurRadius: 10, spreadDistance: -2, color: colors.shadow },
-              { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true },
-            ],
+            backgroundColor: colors.brand,
           },
           pillStyle,
         ]}
@@ -77,7 +72,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
               numberOfLines={1}
               adjustsFontSizeToFit
               maxFontSizeMultiplier={1.3}
-              className={`px-2 ${compact ? "font-sans-medium text-[15px]" : "font-sans-semibold text-[18px]"} ${
+              className={`text-left px-2 ${compact ? "font-sans-medium text-[15px]" : "font-sans-semibold text-[18px]"} ${
                 selected ? "text-on-brand" : "text-heading"
               }`}
             >

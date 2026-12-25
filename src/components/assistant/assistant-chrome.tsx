@@ -71,7 +71,7 @@ export function AssistantTopBar({
           accessibilityLabel={accessibilityLabel ?? title}
         >
           <LeafBadge size={28} />
-          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} ellipsizeMode="tail" className="flex-shrink font-display text-[16px] leading-[20px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} ellipsizeMode="tail" className="text-left flex-shrink font-sans-semibold text-[16px] leading-[21px] text-heading">
             {title}
           </Text>
         </GlassSurface>

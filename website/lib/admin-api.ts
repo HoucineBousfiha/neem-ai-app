@@ -27,6 +27,8 @@ export async function adminFetch<T>(path: string, getToken: GetToken, init: Requ
     const body = (await response.json().catch(() => null)) as ({ error?: string } & Record<string, unknown>) | null;
     throw new AdminApiError(response.status, body?.error ?? null, body);
   }
+  // 204: done, nothing to read.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -35,11 +37,24 @@ export async function adminFetch<T>(path: string, getToken: GetToken, init: Requ
 export type AdminMe = { admin: boolean };
 export type AdminOverview = {
   queues: { shops: number; verifications: number; products: number; corrections: number; disputes: number };
-  totals: { liveShops: number; publishedProducts: number; ordersLast7Days: number };
+  totals: {
+    openOrders: number;
+    ordersLast7Days: number;
+    /** Delivered in the last 30 days, in centimes. */
+    deliveredLast30Days: number;
+    liveShops: number;
+    publishedProducts: number;
+    liveOffers: number;
+    outOfStock: number;
+    users: number;
+    usersLast7Days: number;
+  };
+  /** Orders placed on each of the last 30 days (Morocco's days), oldest first. */
+  days: { day: string; orders: number }[];
 };
 
 // Shops (routes/admin/shops*).
-export type AdminShopTab = "pending" | "approved" | "suspended" | "rejected";
+export type AdminShopTab = "pending" | "approved" | "suspended" | "rejected" | "draft" | "all";
 export type AdminShopActionKind = "warning" | "listings_hidden" | "listings_restored" | "suspended" | "reinstated";
 export type AdminShop = {
   id: string;
@@ -211,6 +226,33 @@ export type AdminCorrection = {
 };
 export type AdminCorrectionsResponse = { corrections: AdminCorrection[] };
 
+// What shops sell (routes/admin/offers*).
+export type AdminOfferTab = "live" | "paused" | "hidden" | "out" | "all";
+export type AdminOffer = {
+  id: string;
+  status: "live" | "paused" | "hidden";
+  product: { slug: string; name: string; brand: string; image: string | null; status: string };
+  shop: { slug: string; name: string; status: string };
+  variants: { id: string; label: string; price: number; compareAtPrice: number | null; stock: number; reserved: number; active: boolean }[];
+  updatedAt: string;
+};
+export type AdminOffersResponse = { offers: AdminOffer[] };
+
+// The lists behind the app (routes/admin/brands*, categories*, cities*).
+export type AdminNames = Partial<Record<"en" | "fr" | "ar", string>>;
+export type AdminBrand = { id: string; slug: string; name: string; active: boolean; products: number; offers: number; createdAt: string };
+export type AdminBrandsResponse = { brands: AdminBrand[] };
+export type AdminCategoryRow = { id: string; parentId: string | null; names: AdminNames; sortOrder: number; active: boolean; products: number };
+export type AdminCategoriesResponse = { categories: AdminCategoryRow[] };
+export type AdminCity = { id: string; names: AdminNames; region: string | null; sortOrder: number; active: boolean; shops: number; orders: number };
+export type AdminCitiesResponse = { cities: AdminCity[] };
+
+// What admins changed, and the search across everything.
+export type AdminActivity = { id: string; action: string; admin: string; subject: { type: string; id: string; label: string | null }; note: string | null; at: string };
+export type AdminActivityResponse = { activity: AdminActivity[] };
+export type AdminFound = { kind: "order" | "shop" | "product" | "user"; id: string; title: string; detail: string; status: string; q: string };
+export type AdminSearchResponse = { results: AdminFound[] };
+
 /** POST JSON to an admin route. */
 export const adminPost = <T = { ok: true; repeat: boolean }>(path: string, getToken: GetToken, body: unknown) =>
   adminFetch<T>(path, getToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -220,3 +262,10 @@ export { formatMad } from "@/neem/shared/marketplace/money";
 
 /** "24 Dec 2026, 20:50". */
 export const formatWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+
+/** "24 Dec", for a table's row (with the year when it isn't this one). */
+export const formatDay = (iso: string) => {
+  const date = new Date(iso);
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(date.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+};

@@ -33,7 +33,7 @@ export function SlotsSkeleton({ rows = 2 }: { rows?: number }) {
       <View className="mb-2.5 px-1">
         <Skeleton width={110} height={21} radius={10} />
       </View>
-      <GlassSurface radius={24} className="py-1.5">
+      <GlassSurface radius={16} className="py-1.5">
         {Array.from({ length: rows }, (_, i) => (
           <View key={i}>
             {i > 0 && <View className="mx-5 my-0.5 h-px bg-accent/25 dark:bg-glass-edge/50" />}
@@ -62,7 +62,7 @@ export function ShelfSkeleton() {
       </View>
       <View className="flex-row overflow-hidden" style={{ marginHorizontal: -EDGE, paddingHorizontal: EDGE, gap: GAP }}>
         {[0, 1].map((i) => (
-          <GlassSurface key={i} radius={26} style={{ width: cardWidth }}>
+          <GlassSurface key={i} radius={16} style={{ width: cardWidth }}>
             <View className="m-2">
               <Skeleton height={cardWidth - 16} radius={20} />
             </View>

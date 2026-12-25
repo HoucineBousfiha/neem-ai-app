@@ -33,7 +33,9 @@ export type AdminReview = {
 };
 
 /** The latest reviews in one tab, newest first; `withText` keeps those with words only. */
-export async function adminReviews(tab: AdminReviewTab, withText: boolean): Promise<AdminReview[]> {
+export async function adminReviews(tab: AdminReviewTab, withText: boolean, q = ""): Promise<AdminReview[]> {
+  const like = `%${q.trim().toLowerCase().replace(/[\\%_]/g, "\\$&")}%`;
+  const search = q.trim() ? sql`and (lower(b.name || ' ' || p.name) like ${like} or lower(s.name) like ${like} or lower(r.text) like ${like} or lower(o.number) like ${like})` : sql``;
   const { rows } = await db.execute<{
     id: string;
     status: AdminReviewTab;
@@ -61,7 +63,7 @@ export async function adminReviews(tab: AdminReviewTab, withText: boolean): Prom
     join catalog_products p on p.id = r.product_id
     join brands b on b.id = p.brand_id
     join shops s on s.id = r.shop_id
-    where r.status = ${tab} ${withText ? sql`and coalesce(r.text, '') <> ''` : sql``}
+    where r.status = ${tab} ${withText ? sql`and coalesce(r.text, '') <> ''` : sql``} ${search}
     order by r.created_at desc
     limit 100`);
   return rows.map((row) => ({

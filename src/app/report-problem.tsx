@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { TextLink } from "@/components/auth/form-bits";
 import { ConcernChip } from "@/components/free-simulation/concern-chip";
@@ -18,6 +18,7 @@ import { type AiReportSubject, isAiReportSubject } from "@/lib/ai-report";
 import { isUuid } from "@/lib/routine-schedule";
 import { displayFullName } from "@/lib/user-name";
 import { reportProblem } from "@/lib/support";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 const TOPICS = ["account", "scan", "simulation", "routine", "billing", "other"] as const;
@@ -158,7 +159,7 @@ export default function ReportProblem() {
       title={subject ? t(`report.aiTitle.${subject.about}`) : t("report.title")}
       subtitle={subject ? t("report.aiSubtitle") : t("report.subtitle")}
       backLabel={t("report.back")}
-      footer={<PrimaryButton label={t("report.send")} icon={{ ios: "paperplane", android: "send" }} onPress={send} disabled={!canSend} />}
+      footer={<PrimaryButton label={t("report.send")} onPress={send} disabled={!canSend} />}
     >
       {subject ? (
         <>
@@ -176,7 +177,7 @@ export default function ReportProblem() {
                   {subject.content}
                 </Text>
               ) : (
-                <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-display text-[17px] leading-[22px] text-heading">
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
                   {[subject.label, subject.day && t("report.simulationDay", { day: subject.day })].filter(Boolean).join(" · ") ||
                     t(`report.aiAbout.${subject.about}`)}
                 </Text>
@@ -213,7 +214,7 @@ export default function ReportProblem() {
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} className="mt-7 px-2 text-left font-sans-semibold text-[17px] text-heading">
         {subject ? t("report.anythingToAdd") : t("report.whatHappened")}
       </Text>
-      <GlassSurface radius={20} className="mt-3 h-[160px]">
+      <GlassSurface radius={16} className="mt-3 h-[160px]">
         {focused && <View pointerEvents="none" className="absolute inset-0 rounded-[20px] border-[1.5px] border-brand dark:border-mark" />}
         <TextInput
           accessibilityLabel={t("report.whatHappened")}
@@ -250,7 +251,7 @@ export default function ReportProblem() {
             {({ pressed }) => (
               <View className={`h-10 flex-row items-center gap-2 rounded-full px-4 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
                 <SymbolView name={{ ios: "photo.badge.plus", android: "add_photo_alternate" }} size={16} tintColor={colors.mark} />
-                <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-heading">
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[14px] text-heading">
                   {t("report.addScreenshot")}
                 </Text>
               </View>

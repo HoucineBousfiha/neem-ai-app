@@ -67,7 +67,6 @@ export function UpdateRequiredScreen() {
         title={t("states.updateTitle")}
         body={t("states.updateBody")}
         retryLabel={t("states.updateAction")}
-        retryIcon={{ ios: "arrow.down", android: "download" }}
         onRetry={url ? () => void Linking.openURL(url) : undefined}
       />
     </BlockingScreen>

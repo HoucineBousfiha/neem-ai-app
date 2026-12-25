@@ -51,7 +51,7 @@ export function ProductShelf({ routines }: { routines: Routine[] }) {
       <Text
         accessibilityRole="header"
         maxFontSizeMultiplier={1.2}
-        className="mb-3 px-1 text-left font-display text-[22px] leading-[28px] text-heading"
+        className="mb-3 px-1 text-left font-sans-semibold text-[18px] leading-[23px] text-heading"
       >
         {t("schedule.productsTitle")}
       </Text>
@@ -149,7 +149,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
     >
       {({ pressed }) => (
         <GlassSurface
-          radius={26}
+          radius={16}
           elevated={false}
           style={{
             width,
@@ -197,7 +197,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
             <Text
               maxFontSizeMultiplier={1.2}
               numberOfLines={2}
-              className="text-left font-display text-[19px] leading-[24px] text-heading"
+              className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading"
             >
               {routine.productName}
             </Text>
@@ -219,7 +219,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
                   className="h-7 flex-row items-center gap-1 rounded-full bg-highlight/80 px-2.5 dark:bg-highlight"
                 >
                   <SymbolView name={SLOT_ICON[slot]} size={12} tintColor={colors.mark} />
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px] text-heading">
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-heading">
                     {t(`schedule.${slot}`)}
                   </Text>
                 </View>
@@ -264,7 +264,7 @@ function Fact({ icon, text, muted = false }: { icon: SymbolViewProps["name"]; te
 function Badge({ label }: { label: string }) {
   return (
     <View className={`h-6 justify-center rounded-full px-2.5 ${GLASS_LITE}`}>
-      <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[11px] text-heading">
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[11px] text-heading">
         {label}
       </Text>
     </View>

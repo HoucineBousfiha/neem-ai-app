@@ -25,6 +25,9 @@ const requestDb = new AsyncLocalStorage<RequestDb>();
 /** Runs a request with its own database connection, closed once the response is ready. */
 export async function withRequestDatabase<T>(run: () => T | Promise<T>): Promise<T> {
   const pool = new Pool({ connectionString: databaseUrl, max: 3 });
+  // A dropped idle connection (Neon closing the socket) emits "error" on the pool: unhandled, it
+  // would end the whole server process. The query that needed it fails on its own.
+  pool.on("error", (err: Error) => console.warn("[db] connection closed:", err.message));
   const store: RequestDb = { db: drizzlePool(pool, { schema }), closed: false };
   try {
     return await requestDb.run(store, run);

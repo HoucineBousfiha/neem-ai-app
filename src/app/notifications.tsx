@@ -92,6 +92,7 @@ const ORDER_UPDATE_ICONS = {
 
 const SHOP_UPDATE_ICONS = {
   buyer_cancelled: { ios: "xmark.circle", android: "cancel" },
+  admin_cancelled: { ios: "xmark.circle", android: "cancel" },
   timeout: { ios: "xmark.circle", android: "cancel" },
   return_requested: { ios: "arrow.uturn.backward.circle", android: "assignment_return" },
   return_disputed: { ios: "exclamationmark.bubble", android: "report" },
@@ -256,7 +257,7 @@ export default function NotificationsScreen() {
       {hasAny && (
         // Swipe a notification away to delete it (the gesture root covers just this list).
         <GestureHandlerRootView>
-          <GlassSurface radius={24} className="mt-6 overflow-hidden">
+          <GlassSurface radius={16} className="mt-6 overflow-hidden">
             {list.map((n, i) => (
               <Animated.View key={n.id} layout={LinearTransition.duration(220)} exiting={FadeOut.duration(120)}>
                 {/* A divider View, not a border: side borders don't flip in RTL here. */}
@@ -294,7 +295,7 @@ function FooterAction({
           style={{ opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }}
         >
           <SymbolView name={icon} size={16} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="font-sans-medium text-[16px] text-heading">
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans-medium text-[16px] text-heading">
             {label}
           </Text>
         </View>
@@ -379,9 +380,9 @@ function EmptyInbox() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   return (
-    <GlassSurface radius={26} className="mt-6 items-center px-6 py-8">
+    <GlassSurface radius={16} className="mt-6 items-center px-6 py-8">
       <SymbolView name={{ ios: "bell", android: "notifications_none" }} size={28} tintColor={colors.mark} />
-      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-display text-[21px] leading-[27px] text-heading">
+      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-sans-semibold text-[18px] leading-[23px] text-heading">
         {t("inbox.emptyTitle")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">

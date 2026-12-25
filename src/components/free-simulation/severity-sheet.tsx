@@ -71,7 +71,7 @@ export function SeveritySheet({
         >
           <View className="mb-3 h-1.5 w-10 self-center rounded-full bg-foreground-subtle/40" />
 
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[24px] leading-[30px] text-heading">
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
             {t(`skinConcerns.${concern}`)}
           </Text>
           <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -118,7 +118,7 @@ export function SeveritySheet({
               {({ pressed }) => (
                 <View className="flex-row items-center gap-2 px-4 py-2" style={{ opacity: pressed ? 0.6 : 1 }}>
                   <SymbolView name={{ ios: "trash", android: "delete" }} size={15} tintColor={colors.danger} />
-                  <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px]" style={{ color: colors.danger }}>
+                  <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px]" style={{ color: colors.danger }}>
                     {t("skinProfile.removeConcern")}
                   </Text>
                 </View>

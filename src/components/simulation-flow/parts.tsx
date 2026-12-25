@@ -1,5 +1,5 @@
 import { Image } from "@/components/app-image";
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
@@ -25,19 +25,16 @@ export function SectionTitle({ children, className = "mt-6" }: { children: React
   );
 }
 
-/** Secondary action: a frosted glass capsule (the primary action stays the forest button). */
+/** Secondary action: a quiet capsule with its label only (the primary action stays the forest button). */
 export function SecondaryButton({
   label,
   onPress,
-  icon,
   disabled,
 }: {
   label: string;
   onPress: () => void;
-  icon?: SymbolViewProps["name"];
   disabled?: boolean;
 }) {
-  const colors = useThemeColors();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}>
       {({ pressed }) => (
@@ -45,8 +42,7 @@ export function SecondaryButton({
           className={`h-[50px] flex-row items-center justify-center gap-2 rounded-full px-5 ${GLASS_LITE}`}
           style={{ opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }}
         >
-          {icon && <SymbolView name={icon} size={17} tintColor={colors.mark} />}
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="font-sans-medium text-[17px] text-heading">
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans-medium text-[17px] text-heading">
             {label}
           </Text>
         </View>
@@ -71,7 +67,7 @@ export function StatusPill({ label, tone }: { label: string; tone: "verified" | 
         weight="semibold"
         tintColor={verified ? colors.mark : colors.foregroundMuted}
       />
-      <Text maxFontSizeMultiplier={1.3} className={`font-sans-medium text-[12px] ${verified ? "text-mark" : "text-foreground-muted"}`}>
+      <Text maxFontSizeMultiplier={1.3} className={`text-left font-sans-medium text-[12px] ${verified ? "text-mark" : "text-foreground-muted"}`}>
         {label}
       </Text>
     </View>
@@ -126,7 +122,7 @@ export function ProductCard({
   const { t } = useTranslation();
   const line = product ? productLine(product, t) : "";
   return (
-    <GlassSurface radius={24} className="flex-row items-center gap-4 px-4 py-4">
+    <GlassSurface radius={16} className="flex-row items-center gap-4 px-4 py-4">
       <ProductThumb imagePath={null} photoUri={photoUri} size={76} radius={18} />
       <View className="flex-1">
         {product ? (
@@ -144,7 +140,7 @@ export function ProductCard({
                 </Text>
               )}
             </View>
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[19px] leading-[24px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
               {product.name ?? t("productAnalysis.unnamedProduct")}
             </Text>
             {line !== "" && (
@@ -185,7 +181,7 @@ export function ReportLink({ label, onPress }: { label: string; onPress: () => v
       {({ pressed }) => (
         <>
           <SymbolView name={{ ios: "flag", android: "flag" }} size={13} tintColor={colors.foregroundMuted} style={{ opacity: pressed ? 0.5 : 1 }} />
-          <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
+          <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
             {label}
           </Text>
         </>

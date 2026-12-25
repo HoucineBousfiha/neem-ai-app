@@ -133,7 +133,7 @@ export function AnalysisLoader({ width, succeeded, onDone }: { width: number; su
           entering={reduceMotion ? undefined : FadeIn.duration(260)}
           exiting={reduceMotion ? undefined : FadeOut.duration(160)}
           maxFontSizeMultiplier={1.2}
-          className="text-center font-display text-[20px] leading-[26px] text-heading"
+          className="text-center font-sans-semibold text-[18px] leading-[23px] text-heading"
         >
           {line}
         </Animated.Text>

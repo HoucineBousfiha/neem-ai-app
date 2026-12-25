@@ -1,27 +1,26 @@
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { Cascade } from "@/components/motion/cascade";
 import { useAccount } from "@/lib/account";
-import { useMotion } from "@/theme/motion";
-import { PageBackdrop } from "@/components/page/page-backdrop";
+import { useThemeColors } from "@/theme/colors";
+import { HeaderBack, PageHeader } from "@/components/page/page-header";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 
 /**
- * Frame for pages pushed from the menu or the avatar: the leaf backdrop, a glass back button, a
- * Playfair title with an optional subtitle, scrolling content and an optional fixed footer
- * (e.g. the Save button) and an optional control beside the back button. The title rises in and the page's blocks cascade in after it.
- * With `onRefresh`, the page can be pulled to refresh (useNeemRefresh).
+ * Frame for every page pushed over the tabs: the standard header (Back, the page's name, an optional
+ * action), scrolling content, and an optional footer that stays in reach (Save, Checkout). With
+ * `onRefresh`, the page can be pulled to refresh (useNeemRefresh).
  */
 export function Subpage({
   title,
   subtitle,
   backLabel,
   trailing,
+  tabs,
   footer,
   onRefresh,
   children,
@@ -29,8 +28,10 @@ export function Subpage({
   title: string;
   subtitle?: string;
   backLabel: string;
-  /** A control at the end of the back button's row (e.g. the profile's Demo button). */
+  /** The page's action, at the header's end (Edit, a cart button). */
   trailing?: ReactNode;
+  /** Tabs pinned under the header (TextTabs): what the page lists. */
+  tabs?: ReactNode;
   footer?: ReactNode;
   /** Pull to refresh: reloads what the page shows. */
   onRefresh?: () => Promise<unknown>;
@@ -38,7 +39,7 @@ export function Subpage({
 }) {
   const insets = useSafeAreaInsets();
   const { state: account } = useAccount();
-  const motion = useMotion();
+  const colors = useThemeColors();
   const { pull, refreshing, onScroll, refreshControl } = useNeemRefresh(onRefresh);
 
   // Restored as the only screen (after a restart, or from a link) there is nothing to go back to:
@@ -51,54 +52,33 @@ export function Subpage({
 
   return (
     <View className="flex-1 bg-canvas">
-      <PageBackdrop />
-
-      <View className="flex-row items-center justify-between px-6" style={{ paddingTop: insets.top + 12 }}>
-        <GlassIconButton
-          icon={{ ios: "chevron.left", android: "arrow_back" }}
-          label={backLabel}
-          size={44}
-          onPress={back}
-          directional
-        />
-        {trailing}
-      </View>
+      <PageHeader title={title} start={<HeaderBack label={backLabel} onPress={back} />} end={trailing} />
+      {tabs}
 
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
-        contentContainerClassName="px-6"
+        contentContainerClassName="px-4"
         contentContainerStyle={{ paddingBottom: footer ? 24 : insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        {/* In the space above the title (its top margin). */}
         {onRefresh && <PullIndicator pull={pull} refreshing={refreshing} center={12} />}
-        <Animated.View entering={motion.rise(40, 18)}>
-          <Text
-            accessibilityRole="header"
-            maxFontSizeMultiplier={1.2}
-            className="mt-6 px-2 text-left font-display text-[34px] leading-[42px] text-heading"
-          >
-            {title}
-          </Text>
-        </Animated.View>
         {subtitle && (
-          <Animated.View entering={motion.rise(110)}>
-            <Text maxFontSizeMultiplier={1.3} className="mt-2 px-2 text-left font-sans text-body-lg text-foreground-muted">
-              {subtitle}
-            </Text>
-          </Animated.View>
+          <Text maxFontSizeMultiplier={1.3} className="px-6 pt-1 text-center font-sans text-[14px] leading-[20px] text-foreground-muted">
+            {subtitle}
+          </Text>
         )}
-        <Cascade delay={180} step={80}>
+        <Cascade delay={40} step={40}>
           {children}
         </Cascade>
       </Animated.ScrollView>
 
       {footer && (
-        <Animated.View entering={motion.rise(320)} className="px-6 pt-2" style={{ paddingBottom: insets.bottom + 12 }}>
+        <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
           {footer}
-        </Animated.View>
+        </View>
       )}
     </View>
   );

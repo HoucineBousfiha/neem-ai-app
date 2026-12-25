@@ -1,5 +1,4 @@
 import { useClerk } from "@clerk/expo";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
@@ -10,7 +9,7 @@ import { useApi } from "@/lib/api";
 import { unregisterDevice } from "@/lib/notifications/push";
 import { useThemeColors } from "@/theme/colors";
 
-/** Secondary glass capsule that ends the session; the forest fill stays reserved for primary actions. */
+/** Secondary capsule that ends the session; the forest fill stays reserved for primary actions. */
 export function LogOutButton({ disabled = false, className }: { disabled?: boolean; className?: string }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -45,16 +44,9 @@ export function LogOutButton({ disabled = false, className }: { disabled?: boole
           {busy ? (
             <PulseDots color={colors.heading} />
           ) : (
-            <>
-              <SymbolView
-                name={{ ios: "rectangle.portrait.and.arrow.right", android: "logout" }}
-                size={16}
-                tintColor={colors.heading}
-              />
-              <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[16px] text-heading">
-                {t("profile.signOut")}
-              </Text>
-            </>
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[16px] text-heading">
+              {t("profile.signOut")}
+            </Text>
           )}
         </View>
       )}

@@ -1,6 +1,6 @@
 import { Image } from "@/components/app-image";
 import { SymbolView } from "expo-symbols";
-import { Fragment, useEffect } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Pressable, Text, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown, useReducedMotion } from "react-native-reanimated";
@@ -88,7 +88,7 @@ export function FaceLockSheet({
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={1.2}
-            className="mt-5 text-center font-display text-[24px] leading-[30px] text-heading"
+            className="mt-5 text-center font-sans-semibold text-[20px] leading-[26px] text-heading"
           >
             {t("chooseModel.lockSheet.title")}
           </Text>
@@ -96,29 +96,10 @@ export function FaceLockSheet({
             {t("chooseModel.lockSheet.body")}
           </Text>
 
-          {/* Where to change it later: a quiet hint, with the menu's icon right after the word "menu"
-              (`<icon/>` in the text marks the spot in each language). */}
-          <View className="mt-3 flex-row flex-wrap items-center justify-center">
-            {t("chooseModel.lockSheet.later")
-              .split("<icon/>")
-              .map((part, i) => (
-                <Fragment key={i}>
-                  {i > 0 && (
-                    <SymbolView
-                      name={{ ios: "line.3.horizontal", android: "menu" }}
-                      size={13}
-                      tintColor={colors.mark}
-                      style={{ marginHorizontal: 4 }}
-                    />
-                  )}
-                  {part.trim() !== "" && (
-                    <Text maxFontSizeMultiplier={1.3} className="font-sans text-[13px] leading-[18px] text-foreground-muted">
-                      {part.trim()}
-                    </Text>
-                  )}
-                </Fragment>
-              ))}
-          </View>
+          {/* Where to change it later: a quiet hint. */}
+          <Text maxFontSizeMultiplier={1.3} className="mt-3 text-center font-sans text-[13px] leading-[18px] text-foreground-muted">
+            {t("chooseModel.lockSheet.later")}
+          </Text>
 
           <View className="mt-6 gap-2.5 self-stretch">
             <PrimaryButton label={t("chooseModel.lockSheet.confirm")} onPress={onConfirm} />

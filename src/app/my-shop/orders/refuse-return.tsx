@@ -1,8 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, Text, TextInput } from "react-native";
+import { Pressable, ScrollView, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
@@ -10,6 +9,7 @@ import { FieldError } from "@/components/market/listing-parts";
 import { useApi } from "@/lib/api";
 import { moveShopReturn } from "@/lib/marketplace/shop-orders";
 import { checkReturnNote, RETURN_NOTE_MAX } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 /**
@@ -37,7 +37,7 @@ export default function RefuseReturn() {
   // One scroll view, first in the sheet (native sheets size and drag by it).
   return (
     <ScrollView className="flex-1 bg-canvas" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 28, paddingBottom: insets.bottom + 24 }}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[26px] leading-[32px] text-heading">
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
         {t("market.returns.refuseTitle")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -66,8 +66,7 @@ export default function RefuseReturn() {
         className="mt-7 h-[52px] flex-row items-center justify-center gap-2 rounded-full active:opacity-80"
         style={{ backgroundColor: colors.alertError }}
       >
-        <SymbolView name={{ ios: "xmark", android: "close" }} size={15} weight="semibold" tintColor={colors.onBrand} />
-        <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-on-brand">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-on-brand">
           {t("market.returns.refuseConfirm")}
         </Text>
       </Pressable>

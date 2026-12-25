@@ -1,13 +1,14 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 
 import { Image } from "@/components/app-image";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { type ListingState, MAX_STOCK, OFFER_NOTE_MAX, type PriceProblem } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 import { categoryIcon } from "./category-icon";
@@ -33,7 +34,7 @@ export function ProductThumb({ imagePath, localImage, icon, size }: { imagePath:
 /** The product being listed, as a quiet summary at the top of a step. */
 export function ProductSummary({ name, brand, imagePath, icon, trailing }: { name: string; brand: string; imagePath: string | null; icon: string | null; trailing?: ReactNode }) {
   return (
-    <GlassSurface radius={22} className="flex-row items-center gap-3.5 p-3">
+    <GlassSurface radius={16} className="flex-row items-center gap-3.5 p-3">
       <ProductThumb imagePath={imagePath} icon={icon} size={56} />
       <View className="flex-1">
         <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left font-sans-medium text-[12px] uppercase tracking-[0.8px] text-foreground-muted">
@@ -48,7 +49,7 @@ export function ProductSummary({ name, brand, imagePath, icon, trailing }: { nam
   );
 }
 
-const fieldClass = "h-[48px] rounded-2xl border border-input/80 bg-surface/70 px-3.5 font-sans text-body-lg text-foreground dark:bg-surface/50";
+const fieldClass = "h-[48px] rounded-2xl border border-input/80 bg-surface/70 px-3.5 text-left font-sans text-body-lg text-foreground dark:bg-surface/50";
 
 /** A labelled amount in MAD, typed as text ("149,50"). */
 export function MadField({ label, value, onChange, placeholder, invalid }: { label: string; value: string; onChange: (value: string) => void; placeholder: string; invalid?: boolean }) {
@@ -71,10 +72,9 @@ export function MadField({ label, value, onChange, placeholder, invalid }: { lab
           placeholderTextColor={colors.foregroundSubtle}
           keyboardType="decimal-pad"
           maxLength={10}
-          className="h-full min-w-0 flex-1 font-sans text-body-lg text-foreground"
-          style={{ textAlign: "auto" }}
+          className="h-full min-w-0 flex-1 text-left font-sans text-body-lg text-foreground"
         />
-        <Text maxFontSizeMultiplier={1.1} className="font-sans-medium text-[13px] text-foreground-muted">
+        <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-medium text-[13px] text-foreground-muted">
           {t("market.listing.currency")}
         </Text>
       </View>
@@ -127,7 +127,7 @@ function StepButton({ icon, label, onPress, disabled }: { icon: SymbolViewProps[
       className="h-11 w-11 items-center justify-center rounded-full active:opacity-60"
       style={{ backgroundColor: colors.marketSoftButton, opacity: disabled ? 0.45 : 1 }}
     >
-      <SymbolView name={icon} size={15} weight="semibold" tintColor={colors.brand} />
+      <SymbolView name={icon} size={15} weight="semibold" tintColor={colors.mark} />
     </Pressable>
   );
 }
@@ -181,7 +181,7 @@ export function OfferSettings({ live, onLive, note, onNote }: { live: boolean; o
   const { t } = useTranslation();
   const colors = useThemeColors();
   return (
-    <GlassSurface radius={24} className="mt-4 p-4">
+    <GlassSurface radius={16} className="mt-4 p-4">
       <View className="flex-row items-center gap-3">
         <View className="flex-1">
           <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[15px] text-heading">
@@ -210,8 +210,8 @@ export function OfferSettings({ live, onLive, note, onNote }: { live: boolean; o
         placeholderTextColor={colors.foregroundMuted}
         multiline
         maxLength={OFFER_NOTE_MAX + 20}
-        className="mt-2 min-h-[72px] rounded-2xl border border-input/80 bg-surface/70 px-4 py-3 font-sans text-body-lg text-foreground dark:bg-surface/50"
-        style={{ textAlign: "auto", textAlignVertical: "top" }}
+        className="mt-2 min-h-[72px] rounded-2xl border border-input/80 bg-surface/70 px-4 py-3 text-left font-sans text-body-lg text-foreground dark:bg-surface/50"
+        style={{ textAlignVertical: "top" }}
       />
     </GlassSurface>
   );
@@ -248,7 +248,7 @@ export function ListingStatePill({ state }: { state: ListingState }) {
       style={soft ? undefined : { backgroundColor: tone === colors.danger ? `${colors.danger}1A` : colors.marketSoftButton }}
     >
       <SymbolView name={STATE_ICON[state]} size={11} tintColor={tone} />
-      <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[11px]" style={{ color: tone }}>
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[11px]" style={{ color: tone }}>
         {t(`market.listing.state.${state}`)}
       </Text>
     </View>

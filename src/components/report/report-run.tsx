@@ -37,7 +37,7 @@ export function ReportRunCard({
         <View className="flex-row items-center gap-3">
           <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={22} tintColor={colors.mark} />
           <View className="flex-1">
-            <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
               {t("skincareReport.readyTitle")}
             </Text>
             <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[13px] text-foreground-muted">
@@ -68,7 +68,7 @@ export function ReportRunCard({
 
   return (
     <Animated.View entering={motion.rise(0, 12)} className={surface} accessibilityLiveRegion="polite">
-      <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
         {t("skincareReport.preparingTitle")}
       </Text>
       <View className="mt-3 gap-2.5">
@@ -92,7 +92,7 @@ export function ReportRunCard({
                 {t(`skincareReport.steps.${step.key}`)}
               </Text>
               {step.detail && (
-                <Text maxFontSizeMultiplier={1.3} className="font-sans text-[13px] text-foreground-muted">
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[13px] text-foreground-muted">
                   {step.detail}
                 </Text>
               )}
@@ -112,7 +112,7 @@ function SecondaryAction({ icon, label, onPress }: { icon: SymbolViewProps["name
       {({ pressed }) => (
         <View className={`h-11 flex-row items-center justify-center gap-2 rounded-full px-3 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.8 : 1 }}>
           <SymbolView name={icon} size={16} tintColor={colors.mark} />
-          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3} className="font-sans-medium text-[15px] text-heading">
+          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[15px] text-heading">
             {label}
           </Text>
         </View>

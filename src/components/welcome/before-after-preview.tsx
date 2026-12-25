@@ -356,7 +356,7 @@ function DayPill({
       {variant === "before" && (
         <View className="absolute inset-0 rounded-full bg-accent/30 dark:bg-highlight/60" />
       )}
-      <Text className="font-sans text-[15px] text-foreground">{label}</Text>
+      <Text className="text-left font-sans text-[15px] text-foreground">{label}</Text>
     </GlassSurface>
   );
 }

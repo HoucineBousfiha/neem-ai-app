@@ -1,28 +1,24 @@
 import { type Href, router, useLocalSearchParams, useScrollToTop } from "expo-router";
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeOut, interpolate, interpolateColor, LinearTransition, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, FadeOut, useAnimatedScrollHandler } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
-import { CartButton } from "@/components/market/cart-button";
-import { CategoryTile, CategoryTileSkeleton } from "@/components/market/category-tile";
+import { categoryIcon } from "@/components/market/category-icon";
 import { activeFilters, useExploreLabels } from "@/components/market/explore-labels";
 import { FilterChip } from "@/components/market/filter-chip";
-import { matchCategories, SearchBar, Suggestions, VoicePanel } from "@/components/market/search-panel";
-import { ProductCard, ProductCardSkeleton, ProductRow, ProductRowSkeleton } from "@/components/market/product-card";
-import { PageBackdrop } from "@/components/page/page-backdrop";
+import { ProductGrid, ProductGridSkeleton } from "@/components/market/product-card";
+import { SearchField } from "@/components/market/search-field";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
-import { SkeletonGroup } from "@/components/skeleton/skeleton";
+import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
+import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScrollMarker } from "@/components/tabs/tab-scroll-marker";
-import { ANDROID_BAR_HEIGHT, ANDROID_BAR_OFFSET, NEEM_PLUS_BUTTON_SIZE, TAB_BAR_DROP, useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic } from "@/lib/haptics";
-import { productHref } from "@/lib/marketplace/catalog";
-import { useCardCart } from "@/lib/marketplace/cart";
 import { setMarketCity, useMarketCity } from "@/lib/marketplace/city";
 import {
   applyExploreLink,
@@ -30,130 +26,71 @@ import {
   clearFilters,
   filterCount,
   searchExactWords,
-  searchFor,
   setAllCities,
-  setExploreView,
   setFilters,
-  setSearchText,
   setSort,
-  submitSearch,
   toggleFilter,
+  type SearchSort,
   type Understood,
   useExplore,
-  useExploreView,
   useSearchResults,
 } from "@/lib/marketplace/explore";
-import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { type Located, locateCity } from "@/lib/marketplace/locate";
-import { useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
-import { useStartSimulation } from "@/lib/start-simulation";
-import { useDictation } from "@/lib/use-dictation";
-import { tabBarAway, useTabBarScroll } from "@/lib/tab-bar-scroll";
+import { type MarketCategory, useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
-import { useMotion, usePressScale, useTabEntrance } from "@/theme/motion";
+import { useTabEntrance } from "@/theme/motion";
 
-/** The page's side padding, and the gap between cards and tiles. */
-const GUTTER = 16;
-const GAP = 12;
-/** Category tiles across the screen; the half tile at the edge shows the row scrolls. */
-const TILES_IN_VIEW = 4.4;
-const TILE_GAP = 10;
+/** The categories' rail, and the products' side padding beside it. */
+const RAIL = 88;
+const GUTTER = 10;
 /** "Under 200 MAD", the quick price chip (centimes). */
 const QUICK_CEILING = 20_000;
-
+const SORTS: SearchSort[] = ["relevance", "nearby", "price_asc", "price_desc", "newest"];
 
 /**
- * Explore (PLAN.md 7.2), where buyers spend most of their time: search and filters over every product
- * their city can receive, open to guests.
- * - The search bar and the quick filters stick to the top while the results scroll under them.
- * - Tapping the bar opens search: recent and trending searches, then products, brands and categories
- *   suggested as the buyer types. Results follow the words as they type; a sentence that is sent
- *   ("serum for dark spots under 200") is read by Neem into filters, shown with a way back.
- * - The microphone searches by voice, in English, French or Arabic.
+ * Categories (PLAN.md 7.2): every product the buyer's city can receive, open to guests.
+ * - The search and the quick filters stay at the top.
+ * - The categories stand in a rail at the start; tapping one changes the products beside it in
+ *   place, so a buyer moves between categories without ever going back.
+ * - Searching gives the products the whole width. Suggestions come while typing; a sentence that is
+ *   sent ("serum for dark spots under 200") is read by Neem into filters, shown with a way back, and
+ *   the microphone searches by voice in English, French or Arabic.
  * - "Near you" finds the buyer's city (approximate location, asked once) and puts the shops that
  *   deliver there fastest first.
- * - Results show as a grid or a list. Words, filters and sort are kept while the buyer opens products.
+ * - Words, filters and sort are kept while the buyer opens products.
  */
 export default function Explore() {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const motion = useMotion();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const city = useMarketCity();
   const explore = useExplore();
-  const view = useExploreView();
   const labels = useExploreLabels();
   const meta = useMarketplaceMeta();
   const refreshMeta = useRefreshMarketplaceMeta();
   const { state, stale, refresh } = useSearchResults(explore, city);
-  const favourites = useFavorites();
-  const toggleFavourite = useToggleFavorite();
-  const cardCart = useCardCart();
-  const startSimulation = useStartSimulation();
+  const entrance = useTabEntrance();
   const { pull, refreshing, refreshControl } = useNeemRefresh(() => Promise.all([refresh(), refreshMeta()]));
 
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
-  const scrollY = useSharedValue(0);
-  const headerHeight = useSharedValue(0);
-  const [headerAt, setHeaderAt] = useState(0);
-  const tabBarScroll = useTabBarScroll();
-  const entrance = useTabEntrance();
   const onScroll = useAnimatedScrollHandler((event) => {
-    scrollY.set(event.contentOffset.y);
-    tabBarScroll(event.contentOffset.y, event.contentSize.height, event.layoutMeasurement.height);
     pull.set(Math.max(0, -event.contentOffset.y));
   });
-  // Once stuck to the top, the search header gets a frosted canvas and a hairline under it.
-  const stuck = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.get(), [headerHeight.get() - 12, headerHeight.get() + 2], [0, 1], "clamp") }));
-  const canvas = colors.canvas;
-  const stuckFill = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(scrollY.get(), [headerHeight.get() - 12, headerHeight.get() + 2], [`${canvas}00`, canvas]),
-  }));
-
-  // Search mode: the field has the cursor; suggestions show instead of the results.
-  const [searching, setSearching] = useState(false);
-  const input = useRef<TextInput>(null);
-  const searchingNow = useRef(false);
-  const startSearching = () => {
-    searchingNow.current = true;
-    setSearching(true);
-    // The bar moves up to the top, with the suggestions right under it.
-    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: headerAt, animated: true }));
-    // A field in a sticky header loses the cursor when the header sticks: give it back once the bar has landed.
-    setTimeout(() => {
-      if (searchingNow.current && !input.current?.isFocused()) input.current?.focus();
-    }, 380);
-  };
-  const stopSearching = () => {
-    searchingNow.current = false;
-    input.current?.blur();
-    Keyboard.dismiss();
-    setSearching(false);
-  };
-
-  // Voice search: what was said is searched at once.
-  const dictation = useDictation((said) => searchFor(said));
-  const listening = dictation.status !== "idle";
 
   // "Near you": the buyer's city from an approximate location, then the shops nearest to it first.
   const [locating, setLocating] = useState(false);
   const [located, setLocated] = useState<Located | null>(null);
   const cities = meta.status === "ready" ? meta.meta.cities : [];
-  const cityName = (id: string) => {
-    const names = cities.find((entry) => entry.id === id)?.names;
-    return names ? pickLocalized(names, labels.locale) : id;
-  };
   const toggleNearby = async () => {
     if (explore.sort === "nearby") {
       setSort("relevance");
       setLocated(null);
       return;
     }
-    selectionHaptic();
     setLocating(true);
     const result = await locateCity(cities);
     setLocating(false);
@@ -162,6 +99,27 @@ export default function Explore() {
       setMarketCity(result.cityId);
       setAllCities(false);
       setSort("nearby");
+    }
+  };
+
+  // The sort menu, open under its chip over the products.
+  const [sorting, setSorting] = useState(false);
+  useEffect(() => {
+    if (!sorting) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setSorting(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [sorting]);
+  const pickSort = (sort: SearchSort) => {
+    setSorting(false);
+    if (sort === explore.sort) return;
+    // "Near you" needs the buyer's city first, like its chip.
+    if (sort === "nearby") void toggleNearby();
+    else {
+      setLocated(null);
+      setSort(sort);
     }
   };
 
@@ -175,378 +133,215 @@ export default function Explore() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkKey]);
 
-  // Home's search bumps `focus`: put the cursor in the field once the tab is shown.
+  // Another category or search starts at its first product.
+  const { category } = explore.filters;
   useEffect(() => {
-    if (explore.focus === 0) return;
-    const timer = setTimeout(() => input.current?.focus(), 250);
-    return () => clearTimeout(timer);
-  }, [explore.focus]);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [category, explore.submitted]);
 
-  const cardWidth = Math.floor((width - GUTTER * 2 - GAP) / 2);
-  const tileWidth = Math.floor((width - GUTTER - TILE_GAP * Math.floor(TILES_IN_VIEW)) / TILES_IN_VIEW);
-  const filtersOn = filterCount(explore);
-  const idle = explore.text.trim() === "" && filtersOn === 0;
-  const categories = meta.status === "ready" ? meta.meta.categories.filter((category) => !category.parentId) : [];
+  const categories = meta.status === "ready" ? meta.meta.categories.filter((entry) => !entry.parentId) : [];
+  const words = explore.text.trim();
+  // Words search every category: the rail steps aside for the results.
+  const browsing = words === "";
+  const pane = width - (browsing ? RAIL : 0) - GUTTER * 2;
   const results = state.status === "ready" ? state.data : null;
   const understood = results?.understood && explore.submitted && !explore.exact ? results.understood : null;
 
-  // The quick chips stand for their own filters; the rest of what is on shows as removable chips.
+  // While browsing, the rail shows the category; the quick chips stand for their own filters; the
+  // rest of what is on shows as removable chips.
   const quickPrice = explore.filters.maxPrice === QUICK_CEILING && explore.filters.minPrice === null;
   const chips = activeFilters(explore, labels, { setFilters, toggleFilter, setSort, setAllCities }).filter(
-    (chip) => !(chip.key === "deals" || chip.key === "sim" || (chip.key === "sort" && explore.sort === "nearby") || (chip.key === "price" && quickPrice)),
+    (chip) =>
+      !(
+        chip.key === "deals" ||
+        chip.key === "sim" ||
+        chip.key === "sort" ||
+        (chip.key === "price" && quickPrice) ||
+        (chip.key === "category" && browsing)
+      ),
   );
+  // The sort has its own chip, and while browsing the rail shows the category.
+  const filtersOn = filterCount(explore) - (browsing && category ? 1 : 0) - (explore.sort !== "relevance" ? 1 : 0);
+  const clearAll = () => {
+    if (browsing) {
+      // The category in the rail is where the buyer is, not a filter to lose.
+      clearFilters();
+      setFilters({ category });
+    } else clearExplore();
+    setLocated(null);
+  };
 
-  const openProduct = (slug: string) => router.push(productHref(slug));
+  const title = browsing ? (category ? labels.category(category) : t("market.explore.allProducts")) : null;
 
   return (
-    <View className="flex-1 bg-canvas">
-      <PageBackdrop />
-      {/* The status bar's strip takes the stuck header's frosted canvas, so nothing shows through. */}
-      <Animated.View pointerEvents="none" style={[{ height: insets.top, backgroundColor: colors.canvas }, stuck]} />
-      {/* Starts under the status bar, so the stuck header stays clear of it. */}
+    <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
+      <View className="px-3 pb-2 pt-0.5">
+        <SearchField words={words} />
+      </View>
+
       <Animated.View style={[{ flex: 1 }, entrance]}>
-        <TabScrollMarker>
-          <Animated.ScrollView
-            ref={scrollRef}
-            className="flex-1"
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            refreshControl={searching ? undefined : refreshControl}
-            stickyHeaderIndices={[1]}
-            contentContainerStyle={{ paddingTop: 20, paddingBottom: tabBarSpace + 24 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-          >
-            {/* [0] The title, which scrolls away. */}
-            <View
-              onLayout={(event) => {
-                const bottom = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
-                headerHeight.set(bottom);
-                setHeaderAt(bottom);
+        {/* Filters, the quick ones, then what else is on: each chip takes its filter off. */}
+        <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-3 pb-2.5" keyboardShouldPersistTaps="handled">
+            <FilterChip
+              label={filtersOn > 0 ? `${t("market.explore.filters")} · ${filtersOn}` : t("market.explore.filters")}
+              icon={{ ios: "slider.horizontal.3", android: "tune" }}
+              active={false}
+              onPress={() => {
+                setSorting(false);
+                router.push("/explore-filters" as Href);
               }}
-            >
-              <PullIndicator pull={pull} refreshing={refreshing} center={10} />
-              <Animated.View entering={motion.rise(20, 18)} className="flex-row items-center justify-between gap-3 px-5">
-                <View className="flex-1">
-                  <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[36px] leading-[42px] text-heading">
-                    {t("market.explore.title")}
-                  </Text>
-                  <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-body-lg text-foreground-muted">
-                    {t("market.explore.subtitle")}
-                  </Text>
-                </View>
-                <CartButton />
-              </Animated.View>
-            </View>
+            />
+            <FilterChip label={labels.sort(explore.sort)} active={false} expanded={sorting} onPress={() => setSorting((open) => !open)} />
+            {(filtersOn > 0 || !browsing) && <FilterChip label={t("market.explore.clearAll")} active={false} removable onPress={clearAll} />}
+            {chips.map((chip) => (
+              <FilterChip key={chip.key} label={chip.label} active={false} removable onPress={chip.remove} />
+            ))}
+            <FilterChip
+              label={locating ? t("market.explore.locating") : t("market.explore.nearYou")}
+              active={explore.sort === "nearby"}
+              onPress={() => void toggleNearby()}
+            />
+            <FilterChip label={labels.deals} active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
+            <FilterChip label={labels.canSimulate} active={explore.filters.simulatable} onPress={() => setFilters({ simulatable: !explore.filters.simulatable })} />
+            <FilterChip
+              label={labels.under(QUICK_CEILING)}
+              active={quickPrice}
+              onPress={() => setFilters(quickPrice ? { minPrice: null, maxPrice: null } : { minPrice: null, maxPrice: QUICK_CEILING })}
+            />
+          </ScrollView>
+        </View>
 
-            {/* [1] The search bar and quick filters, stuck to the top once the title has gone. */}
-            <View>
-              {/* The fill sits one level in: the sticky child's own props get frozen by the ScrollView. */}
-              <Animated.View style={stuckFill}>
-              <Animated.View
-                pointerEvents="none"
-                style={[{ position: "absolute", bottom: 0, start: 0, end: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }, stuck]}
-              />
-              <View className="h-3.5" />
-              <Animated.View entering={motion.rise(80)} className="px-4">
-                {listening ? (
-                  <VoicePanel dictation={dictation} />
-                ) : (
-                  <View className="flex-row items-center gap-3">
-                    <View className="flex-1">
-                      <SearchBar
-                        explore={explore}
-                        inputRef={input}
-                        onFocus={startSearching}
-                        onSubmit={() => {
-                          submitSearch();
-                          stopSearching();
-                        }}
-                        onVoice={() => void dictation.start()}
-                      />
-                    </View>
-                    {searching && (
-                      <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)}>
-                        <Pressable accessibilityRole="button" hitSlop={8} onPress={stopSearching} className="active:opacity-60">
-                          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-brand">
-                            {t("market.explore.cancelSearch")}
-                          </Text>
-                        </Pressable>
-                      </Animated.View>
-                    )}
-                  </View>
-                )}
-              </Animated.View>
+        <View className="flex-1 flex-row">
+          {browsing && <CategoryRail categories={categories} loading={meta.status === "loading"} selected={category} bottom={tabBarSpace} />}
 
-              {/* Filters, the quick ones, then what else is on: each chip takes its filter off. */}
-              {!searching && (
-                <Animated.View entering={motion.rise(120)}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-4 pb-3 pt-3" keyboardShouldPersistTaps="handled">
-                    <FilterChip
-                      label={filtersOn > 0 ? `${t("market.explore.filters")} · ${filtersOn}` : t("market.explore.filters")}
-                      icon={{ ios: "slider.horizontal.3", android: "tune" }}
-                      active={filtersOn > 0}
-                      onPress={() => router.push("/explore-filters" as Href)}
-                    />
-                    <FilterChip
-                      label={locating ? t("market.explore.locating") : t("market.explore.nearYou")}
-                      icon={{ ios: "location.fill", android: "near_me" }}
-                      active={explore.sort === "nearby"}
-                      onPress={() => void toggleNearby()}
-                    />
-                    <FilterChip label={labels.deals} icon={{ ios: "tag", android: "sell" }} active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
-                    <FilterChip
-                      label={labels.canSimulate}
-                      icon={{ ios: "sparkles", android: "auto_awesome" }}
-                      active={explore.filters.simulatable}
-                      onPress={() => setFilters({ simulatable: !explore.filters.simulatable })}
-                    />
-                    <FilterChip
-                      label={labels.under(QUICK_CEILING)}
-                      active={quickPrice}
-                      onPress={() => setFilters(quickPrice ? { minPrice: null, maxPrice: null } : { minPrice: null, maxPrice: QUICK_CEILING })}
-                    />
-                    {chips.map((chip) => (
-                      <FilterChip key={chip.key} label={chip.label} active={false} removable onPress={chip.remove} />
-                    ))}
-                  </ScrollView>
-                </Animated.View>
-              )}
-              {searching && <View className="h-3" />}
-              </Animated.View>
-            </View>
+          <View className="flex-1">
+            <TabScrollMarker>
+              <Animated.ScrollView
+                ref={scrollRef}
+                className="flex-1"
+                onScroll={onScroll}
+                scrollEventThrottle={16}
+                refreshControl={refreshControl}
+                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: tabBarSpace + 24 }}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+              >
+                <PullIndicator pull={pull} refreshing={refreshing} center={8} />
 
-            {/* [2] Suggestions while searching, else the results. */}
-            {searching ? (
-              <View className="px-4" style={{ minHeight: height }}>
-                <Suggestions
-                  text={explore.text}
-                  city={city}
-                  categoryMatches={matchCategories(explore.text, categories)}
-                  categoryName={labels.category}
-                  onSearch={(words) => {
-                    searchFor(words);
-                    stopSearching();
-                  }}
-                  onBrand={(slug) => {
-                    setSearchText("");
-                    setFilters({ brands: [slug] });
-                    stopSearching();
-                  }}
-                  onCategory={(id) => {
-                    setSearchText("");
-                    setFilters({ category: id });
-                    stopSearching();
-                  }}
-                  onProduct={(slug) => {
-                    stopSearching();
-                    openProduct(slug);
-                  }}
-                />
-              </View>
-            ) : (
-              <View className="px-4">
                 {located && located.status !== "found" && (
-                  <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} className="mt-2">
+                  <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} className="mb-3">
                     <LocationNotice located={located} onDismiss={() => setLocated(null)} />
                   </Animated.View>
                 )}
-                {located?.status === "found" && explore.sort === "nearby" && (
-                  <Animated.View entering={FadeIn.duration(200)} className="mt-1 flex-row items-center gap-2 px-1">
-                    <SymbolView name={{ ios: "location.fill", android: "near_me" }} size={13} tintColor={colors.mark} />
-                    <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[13px] text-foreground-muted">
-                      {t("market.explore.locatedIn", { city: cityName(located.cityId) })}
-                    </Text>
-                  </Animated.View>
-                )}
-
                 {understood && (
-                  <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} className="mt-3">
+                  <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} className="mb-3">
                     <UnderstoodCard understood={understood} />
                   </Animated.View>
                 )}
 
-                {idle && (
-                  <Animated.View entering={motion.rise(160)} className="mt-4">
-                    <SectionTitle>{t("market.explore.categories")}</SectionTitle>
-                    {meta.status === "error" && (
-                      <View className="mt-3">
-                        <ErrorState onRetry={meta.retry} />
+                <View className="mb-2.5 min-h-[24px] flex-row items-baseline justify-between gap-2">
+                  {title && (
+                    <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-semibold text-[17px] text-heading">
+                      {title}
+                    </Text>
+                  )}
+                  {results && results.total > 0 && (
+                    <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted">
+                      {t(results.total === 1 ? "market.explore.resultsOne" : "market.explore.resultsMany", { count: results.total })}
+                    </Text>
+                  )}
+                </View>
+
+                {state.status === "loading" ? (
+                  <ProductGridSkeleton width={pane} count={6} />
+                ) : state.status === "error" ? (
+                  <ErrorState body={t("market.explore.loadFailed")} onRetry={state.retry} />
+                ) : results && results.cards.length === 0 ? (
+                  <View className="items-center px-2 py-12">
+                    <Text maxFontSizeMultiplier={1.2} className="text-center font-sans-semibold text-[17px] leading-[23px] text-heading">
+                      {browsing && filtersOn === 0 ? t("market.explore.emptyCategory") : t("market.explore.noResultsTitle")}
+                    </Text>
+                    <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[14px] leading-[20px] text-foreground-muted">
+                      {browsing && filtersOn === 0 ? t("market.explore.emptyCategoryBody", { city: labels.cityName }) : t("market.explore.noResultsBody")}
+                    </Text>
+                    {(filtersOn > 0 || !browsing) && (
+                      <View className="mt-4">
+                        <PrimaryButton compact label={t("market.explore.clearAll")} onPress={clearAll} />
                       </View>
                     )}
-                    {/* One compact row, as on Home, so the products show from the first screen. */}
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 mt-3" contentContainerClassName="px-4" contentContainerStyle={{ gap: TILE_GAP }}>
-                      {meta.status === "loading" ? (
-                        <SkeletonGroup label={t("market.explore.loading")} className="flex-row" style={{ gap: TILE_GAP }}>
-                          {[0, 1, 2, 3, 4].map((index) => (
-                            <CategoryTileSkeleton key={index} compact width={tileWidth} />
-                          ))}
-                        </SkeletonGroup>
-                      ) : (
-                        categories.map((category) => (
-                          <CategoryTile key={category.id} compact category={category} width={tileWidth} onPress={() => setFilters({ category: category.id })} />
-                        ))
-                      )}
-                    </ScrollView>
-                  </Animated.View>
-                )}
-
-                <View className={idle ? "mt-6" : "mt-3"}>
-                  <View className="min-h-[36px] flex-row items-center justify-between gap-3">
-                    <View className="flex-1">
-                      {idle ? (
-                        <SectionTitle>{t("market.explore.allProducts")}</SectionTitle>
-                      ) : results && results.total > 0 ? (
-                        <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} className="px-1 text-left font-sans-medium text-[15px] text-foreground-muted">
-                          {t(results.total === 1 ? "market.explore.resultsOne" : "market.explore.resultsMany", { count: results.total })}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {results && results.cards.length > 0 && <ViewToggle />}
                   </View>
-
-                  {state.status === "loading" ? (
-                    view === "list" ? (
-                      <SkeletonGroup label={t("market.explore.loading")} className="mt-3 gap-2.5">
-                        {[0, 1, 2, 3].map((index) => (
-                          <ProductRowSkeleton key={index} />
-                        ))}
-                      </SkeletonGroup>
-                    ) : (
-                      <SkeletonGroup label={t("market.explore.loading")} className="mt-3 flex-row flex-wrap" style={{ gap: GAP }}>
-                        {[0, 1, 2, 3].map((index) => (
-                          <ProductCardSkeleton key={index} width={cardWidth} />
-                        ))}
-                      </SkeletonGroup>
-                    )
-                  ) : state.status === "error" ? (
-                    <View className="mt-3">
-                      <ErrorState body={t("market.explore.loadFailed")} onRetry={state.retry} />
-                    </View>
-                  ) : results && results.cards.length === 0 ? (
-                    <Animated.View entering={FadeIn.duration(220)}>
-                      <GlassSurface radius={26} className="mt-3 items-center px-6 py-8">
-                        <SymbolView name={{ ios: "magnifyingglass", android: "search_off" }} size={30} tintColor={colors.mark} />
-                        <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-display text-[22px] leading-[28px] text-heading">
-                          {t("market.explore.noResultsTitle")}
-                        </Text>
-                        <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-                          {t("market.explore.noResultsBody")}
-                        </Text>
-                        {filtersOn > 0 && (
-                          <View className="mt-5">
-                            <PrimaryButton compact label={t("market.explore.clearFilters")} onPress={clearFilters} />
-                          </View>
-                        )}
-                      </GlassSurface>
-                    </Animated.View>
-                  ) : results ? (
-                    // While a new answer comes, the last one stays, dimmed, so the grid doesn't flash.
-                    <View className={view === "list" ? "mt-3" : "mt-3 flex-row flex-wrap"} style={{ gap: view === "list" ? 10 : GAP, opacity: stale ? 0.55 : 1 }}>
-                      {results.cards.map((card) => (
-                        <Animated.View key={`${view}:${card.offerVariantId}`} layout={LinearTransition.duration(220)} entering={FadeIn.duration(180)}>
-                          {view === "list" ? (
-                            <ProductRow
-                              product={card}
-                              favourite={favourites.has(card.slug)}
-                              added={cardCart.inCart(card.offerVariantId)}
-                              onOpen={() => openProduct(card.slug)}
-                              onFavourite={() => toggleFavourite(card.slug)}
-                              onSimulate={startSimulation}
-                              onAdd={() => cardCart.add(card.offerVariantId, card.imagePath)}
-                            />
-                          ) : (
-                            <ProductCard
-                              product={card}
-                              width={cardWidth}
-                              favourite={favourites.has(card.slug)}
-                              added={cardCart.inCart(card.offerVariantId)}
-                              onOpen={() => openProduct(card.slug)}
-                              onFavourite={() => toggleFavourite(card.slug)}
-                              onSimulate={startSimulation}
-                              onAdd={() => cardCart.add(card.offerVariantId, card.imagePath)}
-                            />
-                          )}
-                        </Animated.View>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            )}
-          </Animated.ScrollView>
-        </TabScrollMarker>
+                ) : results ? (
+                  // While a new answer comes, the last one stays, dimmed, so the grid doesn't flash.
+                  <View style={{ opacity: stale ? 0.5 : 1 }}>
+                    <ProductGrid products={results.cards} width={pane} />
+                  </View>
+                ) : null}
+              </Animated.ScrollView>
+            </TabScrollMarker>
+          </View>
+          {sorting && <SortMenu value={explore.sort} label={labels.sort} onPick={pickSort} onClose={() => setSorting(false)} />}
+        </View>
       </Animated.View>
-
-      {/* Clear all floats just above the tab bar while a search or a filter is on. */}
-      {!searching && !listening && (filtersOn > 0 || explore.submitted) && <ClearAllButton />}
     </View>
   );
 }
 
-/**
- * Explore's Clear all: a glass capsule floating in the middle just above the tab bar (beside
- * Neem Plus), shown while a search or a filter is on. It takes everything off in one tap, and drops
- * with the bar when the bar steps aside on scroll.
- */
-function ClearAllButton() {
+/** Every category down the start side, the chosen one opening onto its products. */
+function CategoryRail({ categories, loading, selected, bottom }: { categories: MarketCategory[]; loading: boolean; selected: string | null; bottom: number }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const press = usePressScale(0.94);
-  const follow = useAnimatedStyle(() => ({ transform: [{ translateY: tabBarAway.get() * TAB_BAR_DROP }] }));
-  // Lined up with the middle of Neem Plus. iOS: a native tab screen's bottom inset already holds the bar.
-  const bottom =
-    Platform.OS === "ios" ? insets.bottom + CLEAR_ALL_LIFT : insets.bottom + ANDROID_BAR_OFFSET + ANDROID_BAR_HEIGHT + 12 + (NEEM_PLUS_BUTTON_SIZE - CLEAR_ALL_HEIGHT) / 2;
-
+  const labels = useExploreLabels();
+  const scroll = useRef<ScrollView>(null);
+  // Opened on a category from Home, the rail shows it.
+  const index = selected ? categories.findIndex((category) => category.id === selected) + 1 : 0;
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: Math.max(0, index * RAIL_ITEM - RAIL_ITEM * 2.5), animated: true });
+  }, [index]);
+  const item = (id: string | null, label: string, icon: string | null) => {
+    const on = id === selected;
+    return (
+      <Pressable
+        key={id ?? "all"}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={label}
+        onPress={() => {
+          if (on) return;
+          selectionHaptic();
+          setFilters({ category: id });
+        }}
+        className="items-center justify-center px-1 active:opacity-60"
+        style={{ height: RAIL_ITEM, backgroundColor: on ? colors.canvas : "transparent" }}
+      >
+        <SymbolView name={id ? categoryIcon(icon) : { ios: "square.grid.2x2", android: "grid_view" }} size={23} tintColor={on ? colors.mark : colors.foregroundMuted} />
+        <Text numberOfLines={2} maxFontSizeMultiplier={1.1} className={`mt-1 text-center text-[11.5px] leading-[14px] ${on ? "font-sans-semibold text-heading" : "font-sans-medium text-foreground-muted"}`}>
+          {label}
+        </Text>
+        {on && <View className="absolute bottom-3 start-0 top-3 w-[3px] rounded-full" style={{ backgroundColor: colors.brand }} />}
+      </Pressable>
+    );
+  };
   return (
-    <Animated.View
-      pointerEvents="box-none"
-      entering={FadeIn.duration(180)}
-      exiting={FadeOut.duration(140)}
-      style={{ position: "absolute", start: 0, end: 0, bottom, alignItems: "center" }}
-    >
-      <Animated.View style={follow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("market.explore.clearAll")}
-          accessibilityHint={t("market.explore.clearAllHint")}
-          hitSlop={6}
-          onPress={() => {
-            selectionHaptic();
-            clearExplore();
-          }}
-          onPressIn={press.onPressIn}
-          onPressOut={press.onPressOut}
-        >
-          <Animated.View style={press.style}>
-            <GlassSurface
-              radius={CLEAR_ALL_HEIGHT / 2}
-              style={{
-                height: CLEAR_ALL_HEIGHT,
-                paddingHorizontal: 18,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 24, spreadDistance: -6, color: colors.shadow }],
-              }}
-            >
-              <SymbolView name={{ ios: "xmark", android: "close" }} size={13} weight="bold" tintColor={colors.heading} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
-                {t("market.explore.clearAll")}
-              </Text>
-            </GlassSurface>
-          </Animated.View>
-        </Pressable>
-      </Animated.View>
-    </Animated.View>
+    <ScrollView ref={scroll} accessibilityRole="tablist" className="bg-surface-muted" style={{ width: RAIL, flexGrow: 0 }} contentContainerStyle={{ paddingBottom: bottom + 16 }} showsVerticalScrollIndicator={false}>
+      {item(null, t("market.explore.allCategories"), null)}
+      {loading ? (
+        <SkeletonGroup label={t("market.explore.loading")} className="items-center">
+          {Array.from({ length: 7 }, (_, i) => (
+            <View key={i} className="items-center justify-center gap-2" style={{ height: RAIL_ITEM }}>
+              <Skeleton width={26} height={26} radius={13} />
+              <Skeleton width={50} height={10} />
+            </View>
+          ))}
+        </SkeletonGroup>
+      ) : (
+        categories.map((category) => item(category.id, pickLocalized(category.names, labels.locale), category.icon))
+      )}
+    </ScrollView>
   );
 }
-
-const CLEAR_ALL_HEIGHT = 44;
-// Above the native tab bar, level with the middle of Neem Plus.
-const CLEAR_ALL_LIFT = 14;
+const RAIL_ITEM = 74;
 
 /** Why "Near you" couldn't find the city, with the way forward (Settings, or choosing the city). */
 function LocationNotice({ located, onDismiss }: { located: Located; onDismiss: () => void }) {
@@ -563,7 +358,7 @@ function LocationNotice({ located, onDismiss }: { located: Located; onDismiss: (
             ? t("market.explore.locationUnavailable")
             : t("market.explore.locationFailed");
   return (
-    <GlassSurface radius={20} elevated={false} className="px-4 py-3">
+    <GlassSurface radius={16} elevated={false} className="px-4 py-3">
       <View className="flex-row gap-2.5">
         <SymbolView name={{ ios: "location.slash", android: "location_off" }} size={16} tintColor={colors.mark} style={{ marginTop: 2 }} />
         <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[14px] leading-[20px] text-foreground">
@@ -583,52 +378,19 @@ function LocationNotice({ located, onDismiss }: { located: Located; onDismiss: (
           }}
           className="active:opacity-60"
         >
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-brand">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
             {t("market.explore.chooseCity")}
           </Text>
         </Pressable>
         {located.status === "denied" && located.settings && (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void Linking.openSettings()} className="active:opacity-60">
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-brand">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
               {t("market.explore.openSettings")}
             </Text>
           </Pressable>
         )}
       </View>
     </GlassSurface>
-  );
-}
-
-/** Grid of cards or list of rows; the choice is kept on the device. */
-function ViewToggle() {
-  const { t } = useTranslation();
-  const colors = useThemeColors();
-  const view = useExploreView();
-  const option = (value: "grid" | "list", icon: SymbolViewProps["name"], label: string) => {
-    const on = view === value;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ selected: on }}
-        hitSlop={4}
-        onPress={() => {
-          if (on) return;
-          selectionHaptic();
-          setExploreView(value);
-        }}
-        className="h-8 w-9 items-center justify-center rounded-full"
-        style={on ? { backgroundColor: colors.marketAdd } : undefined}
-      >
-        <SymbolView name={icon} size={14} weight="semibold" tintColor={on ? colors.onBrand : colors.foregroundMuted} />
-      </Pressable>
-    );
-  };
-  return (
-    <View className={`flex-row rounded-full p-0.5 ${GLASS_LITE}`}>
-      {option("grid", { ios: "square.grid.2x2", android: "grid_view" }, t("market.explore.viewGrid"))}
-      {option("list", { ios: "list.bullet", android: "view_list" }, t("market.explore.viewList"))}
-    </View>
   );
 }
 
@@ -651,7 +413,7 @@ function UnderstoodCard({ understood }: { understood: Understood }) {
   ].filter((part): part is string => Boolean(part));
 
   return (
-    <GlassSurface radius={22} className="px-4 py-3.5">
+    <GlassSurface radius={16} className="px-4 py-3.5">
       <View className="flex-row items-center gap-2">
         <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={15} weight="semibold" tintColor={colors.mark} />
         <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans-semibold text-[14px] text-heading">
@@ -661,14 +423,14 @@ function UnderstoodCard({ understood }: { understood: Understood }) {
       <View className="mt-2.5 flex-row flex-wrap gap-1.5">
         {parts.map((part) => (
           <View key={part} className={`h-7 justify-center rounded-full px-3 ${GLASS_LITE}`}>
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="font-sans-medium text-[13px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left font-sans-medium text-[13px] text-heading">
               {part}
             </Text>
           </View>
         ))}
       </View>
       <Pressable accessibilityRole="button" hitSlop={8} onPress={searchExactWords} className="mt-3 self-start active:opacity-60">
-        <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-brand">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
           {t("market.explore.exactWords")}
         </Text>
       </Pressable>
@@ -676,10 +438,29 @@ function UnderstoodCard({ understood }: { understood: Understood }) {
   );
 }
 
-function SectionTitle({ children }: { children: string }) {
+/** The sort choices, dropped under the chips over the dimmed products: one tap picks and closes. */
+function SortMenu({ value, label, onPick, onClose }: { value: SearchSort; label: (sort: SearchSort) => string; onPick: (sort: SearchSort) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
   return (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="px-1 text-left font-display text-[24px] leading-[30px] text-heading">
-      {children}
-    </Text>
+    <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(120)} className="absolute inset-0">
+      <Pressable accessibilityRole="button" accessibilityLabel={t("market.explore.cancelSearch")} onPress={onClose} className="absolute inset-0 bg-black/40" />
+      <View accessibilityRole="radiogroup" className="rounded-b-[16px] bg-canvas px-4 pb-1.5">
+        {SORTS.map((sort, i) => {
+          const active = sort === value;
+          return (
+            <Pressable key={sort} accessibilityRole="radio" accessibilityState={{ selected: active }} onPress={() => onPick(sort)} className="active:opacity-60">
+              {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.cardEdge }} />}
+              <View className="h-[48px] flex-row items-center justify-between gap-3">
+                <Text maxFontSizeMultiplier={1.2} className={`text-left text-[16px] text-heading ${active ? "font-sans-semibold" : "font-sans"}`}>
+                  {label(sort)}
+                </Text>
+                {active && <SymbolView name={{ ios: "checkmark", android: "check" }} size={16} weight="semibold" tintColor={colors.mark} />}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Animated.View>
   );
 }

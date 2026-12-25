@@ -547,6 +547,7 @@ describe("order updates", () => {
 
   it("tells the shop when an order closes without them", () => {
     assert.equal(shopUpdateOf("cancelled", "buyer", "buyer"), "buyer_cancelled");
+    assert.equal(shopUpdateOf("cancelled", "admin", null), "admin_cancelled");
     assert.equal(shopUpdateOf("cancelled", "system", "timeout"), "timeout");
     assert.equal(shopUpdateOf("cancelled", "shop", "other"), null);
     assert.equal(shopUpdateOf("confirmed", "shop", null), null);

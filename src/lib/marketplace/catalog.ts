@@ -6,6 +6,7 @@ import type { ListingCard, ShopSummary } from "@/lib/server/marketplace/catalog"
 import type { MarketplaceHomeResponse } from "@/lib/server/routes/marketplace/home";
 import type { MarketplaceProductResponse } from "@/lib/server/routes/marketplace/products/[slug]";
 import type { MarketplaceShopResponse } from "@/lib/server/routes/marketplace/shops/[slug]";
+import { type MarketLocale, pickLocalized } from "@/shared/marketplace";
 
 export type { ListingCard, ShopSummary };
 export type HomeFeed = MarketplaceHomeResponse;
@@ -129,6 +130,16 @@ export function shopInitials(name: string) {
     .join("")
     .toUpperCase();
 }
+
+/** What a shop's card (src/components/market/shop-card.tsx) shows, in the app's language. */
+export const shopCardData = (shop: ShopSummary, locale: MarketLocale) => ({
+  name: shop.name,
+  initials: shopInitials(shop.name),
+  rating: shop.ratingAvg !== null ? shop.ratingAvg / 100 : null,
+  products: shop.productCount,
+  city: shop.city ? pickLocalized(shop.city, locale) : "",
+  verified: shop.verified,
+});
 
 /** The product page of a listing. (Cast: typed routes list /product/[slug] once the dev server regenerates them.) */
 export const productHref = (slug: string) => ({ pathname: "/product/[slug]", params: { slug } }) as unknown as Href;

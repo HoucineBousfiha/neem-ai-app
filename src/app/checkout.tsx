@@ -2,29 +2,33 @@ import { type Href, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Image } from "@/components/app-image";
 import { TextField } from "@/components/auth/text-field";
-import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { categoryIcon } from "@/components/market/category-icon";
 import { LocationPin } from "@/components/market/location-pin";
-import { PageBackdrop } from "@/components/page/page-backdrop";
+import { HeaderBack, PageHeader } from "@/components/page/page-header";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
-import { useCartLines, usePricedCart } from "@/lib/marketplace/cart";
+import { imageKitUrl } from "@/lib/imagekit";
+import { type LocalLine, useCartLines, usePricedCart } from "@/lib/marketplace/cart";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { placeOrder, savedContact } from "@/lib/marketplace/checkout";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
-import { formatMad, isMarketLocale, type MarketLocale, normalizeMoroccanPhone, pickLocalized } from "@/shared/marketplace";
+import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, normalizeMoroccanPhone, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
+const PHOTO = 60;
+
 /**
- * Checkout (PLAN.md 7.2): who to call, where to deliver, then one tap places one order per shop.
- * No account needed; the details are kept on the device for next time. Each shop calls the buyer
+ * Checkout (PLAN.md 7.2): one page, one tap. Who and where show as a line to check (kept on the
+ * device from the last order), then what is being ordered from each shop and how it is paid. No account needed. Each shop calls the buyer
  * to confirm before sending, and the buyer pays cash on delivery. Place order opens the confirmation
  * at once, which shows the wait (rule 6).
  */
@@ -47,6 +51,8 @@ export default function Checkout() {
   const [phone, setPhone] = useState(saved?.phone ? formatLocal(saved.phone) : "");
   const [address, setAddress] = useState(saved?.address ?? "");
   const [note, setNote] = useState("");
+  // Known already: one line to check, and Change opens the fields. The first order fills them in.
+  const [editing, setEditing] = useState(!saved?.name || !saved.phone || !saved.address);
   // Errors show once the buyer has tried to place the order, then follow their typing.
   const [tried, setTried] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
@@ -65,6 +71,7 @@ export default function Checkout() {
   const submit = () => {
     setTried(true);
     if (!valid) {
+      setEditing(true);
       // Brings the first field to fix into view.
       scrollRef.current?.scrollTo({ y: nameError || phoneError ? 0 : deliveryAt.current, animated: true });
       return;
@@ -84,31 +91,21 @@ export default function Checkout() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <PageBackdrop />
-      <View className="flex-row items-center px-6" style={{ paddingTop: insets.top + 12 }}>
-        <GlassIconButton icon={{ ios: "chevron.left", android: "arrow_back" }} label={t("market.product.back")} size={44} onPress={back} directional />
-      </View>
+      <PageHeader title={t("market.checkout.title")} start={<HeaderBack label={t("market.product.back")} onPress={back} />} />
 
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <ScrollView
           ref={scrollRef}
           className="flex-1"
-          contentContainerClassName="px-5"
+          contentContainerClassName="px-4"
           contentContainerStyle={{ paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View entering={motion.rise(40, 18)}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mt-5 px-1 text-left font-display text-[34px] leading-[42px] text-heading">
-              {t("market.checkout.title")}
-            </Text>
-            <Text maxFontSizeMultiplier={1.3} className="mt-1.5 px-1 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
-              {t("market.checkout.subtitle")}
-            </Text>
-          </Animated.View>
-
-          <Animated.View entering={motion.rise(120)}>
+          {editing ? (
+            <>
+          <Animated.View entering={motion.rise(40)}>
             <Section title={t("market.checkout.contact")}>
               <TextField
                 label={t("market.checkout.name")}
@@ -139,9 +136,9 @@ export default function Checkout() {
             </Section>
           </Animated.View>
 
-          <Animated.View entering={motion.rise(200)} onLayout={(event) => (deliveryAt.current = event.nativeEvent.layout.y)}>
+          <Animated.View entering={motion.rise(90)} onLayout={(event) => (deliveryAt.current = event.nativeEvent.layout.y)}>
             <Section title={t("market.checkout.delivery")}>
-              <Text className="font-sans-medium text-label-lg text-foreground">{t("market.checkout.city")}</Text>
+              <Text className="text-left font-sans-medium text-label-lg text-foreground">{t("market.checkout.city")}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${t("market.checkout.city")}: ${cityName}`}
@@ -172,27 +169,38 @@ export default function Checkout() {
                 />
               </View>
               {tried && addressError && <FieldError text={addressError} />}
-              <View className="mt-4">
-                <TextField
-                  label={t("market.checkout.note")}
-                  icon={{ ios: "text.bubble", android: "chat" }}
-                  value={note}
-                  onChangeText={setNote}
-                  placeholder={t("market.checkout.notePlaceholder")}
-                  maxLength={300}
-                />
-              </View>
             </Section>
           </Animated.View>
 
-          <Animated.View entering={motion.rise(260)} className="mt-4 flex-row gap-2.5 px-2">
-            <SymbolView name={{ ios: "phone.arrow.down.left", android: "phone_callback" }} size={16} tintColor={colors.mark} style={{ marginTop: 2 }} />
-            <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
-              {t("market.checkout.callNote")}
-            </Text>
-          </Animated.View>
+            </>
+          ) : (
+            <Animated.View entering={motion.rise(40)} className="mt-3">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${name}, ${phone}, ${address}, ${cityName}`}
+                accessibilityHint={t("market.checkout.change")}
+                onPress={() => setEditing(true)}
+                className="active:opacity-70"
+              >
+                <GlassSurface radius={16} className="flex-row items-center gap-3 p-4">
+                  <LocationPin size={20} color={colors.mark} />
+                  <View className="flex-1">
+                    <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
+                      {name} · {formatMoroccanPhone(normalizeMoroccanPhone(phone) ?? phone)}
+                    </Text>
+                    <Text numberOfLines={2} maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[14px] leading-[19px] text-foreground-muted">
+                      {address}, {cityName}
+                    </Text>
+                  </View>
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
+                    {t("market.checkout.change")}
+                  </Text>
+                </GlassSurface>
+              </Pressable>
+            </Animated.View>
+          )}
 
-          <Animated.View entering={motion.rise(320)}>
+          <Animated.View entering={motion.rise(130)}>
             <Section title={t("market.checkout.orders")}>
               {priced.status === "empty" || priced.status === "error" ? (
                 <Pressable accessibilityRole="button" onPress={priced.status === "error" ? priced.retry : back} className="flex-row items-center gap-2">
@@ -228,19 +236,17 @@ export default function Checkout() {
                               : t("market.product.noDelivery", { city: cityName })}
                           </Text>
                         </View>
-                        <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+                        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
                           {formatMad(shop.total, locale)}
                         </Text>
                       </View>
+                      <View className="mt-3 flex-row flex-wrap gap-2">
+                        {shop.lines.map((line) => (
+                          <LinePhoto key={line.offerVariantId} line={line} />
+                        ))}
+                      </View>
                     </View>
                   ))}
-                  <View className="my-3 h-px" style={{ backgroundColor: colors.searchFieldEdge }} />
-                  <View className="flex-row items-center gap-2">
-                    <SymbolView name={{ ios: "banknote", android: "payments" }} size={16} tintColor={colors.mark} />
-                    <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans text-[14px] text-foreground">
-                      {t("market.checkout.payment")}
-                    </Text>
-                  </View>
                   {!cart.orderable && (
                     <Pressable accessibilityRole="button" onPress={back} className="mt-3 flex-row items-center gap-2">
                       <SymbolView name={{ ios: "exclamationmark.circle", android: "error" }} size={15} tintColor={colors.danger} />
@@ -253,22 +259,56 @@ export default function Checkout() {
               )}
             </Section>
           </Animated.View>
+
+          <Animated.View entering={motion.rise(180)}>
+            <Section title={t("market.checkout.paymentTitle")}>
+              <View className="flex-row items-center gap-3">
+                <SymbolView name={{ ios: "banknote", android: "payments" }} size={20} tintColor={colors.mark} />
+                <View className="flex-1">
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
+                    {t("market.checkout.payment")}
+                  </Text>
+                  <Text maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[13px] leading-[18px] text-foreground-muted">
+                    {t("market.checkout.paymentBody")}
+                  </Text>
+                </View>
+              </View>
+            </Section>
+            <View className="mt-5">
+              <TextField
+                label={t("market.checkout.note")}
+                icon={{ ios: "text.bubble", android: "chat" }}
+                value={note}
+                onChangeText={setNote}
+                placeholder={t("market.checkout.notePlaceholder")}
+                maxLength={300}
+              />
+            </View>
+          </Animated.View>
+
+          <Animated.View entering={motion.rise(220)} className="mt-4 flex-row gap-2.5 px-2">
+            <SymbolView name={{ ios: "phone.arrow.down.left", android: "phone_callback" }} size={16} tintColor={colors.mark} style={{ marginTop: 2 }} />
+            <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
+              {t("market.checkout.callNote")}
+            </Text>
+          </Animated.View>
+
         </ScrollView>
 
-        <View className="border-t px-5 pt-3" style={{ paddingBottom: insets.bottom + 10, borderColor: colors.searchFieldEdge, backgroundColor: `${colors.canvas}E6` }}>
+        <View className="bg-canvas px-4 pt-3" style={{ paddingBottom: insets.bottom + 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
           <View className="mb-3 flex-row items-end justify-between px-1">
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
               {t("market.cart.total")}
             </Text>
             {cart || priced.status === "empty" || priced.status === "error" ? (
-              <Text maxFontSizeMultiplier={1.15} className="font-display text-[24px] leading-[30px] text-heading">
+              <Text maxFontSizeMultiplier={1.15} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
                 {cart ? formatMad(cart.grandTotal, locale) : "—"}
               </Text>
             ) : (
               <Skeleton width={110} height={24} />
             )}
           </View>
-          <PrimaryButton label={t("market.checkout.place")} icon={{ ios: "checkmark", android: "check" }} disabled={!canPlace} onPress={submit} />
+          <PrimaryButton label={t("market.checkout.place")} disabled={!canPlace} onPress={submit} />
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -282,13 +322,34 @@ function formatLocal(e164: string) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View className="mt-6">
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mb-2.5 px-1 text-left font-display text-[20px] text-heading">
+    <View className="mt-5">
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mb-2 px-1 text-left font-sans-semibold text-[16px] text-heading">
         {title}
       </Text>
-      <GlassSurface radius={24} className="p-4">
+      <GlassSurface radius={16} className="p-4">
         {children}
       </GlassSurface>
+    </View>
+  );
+}
+
+/** What was chosen, as a photo with how many: enough to recognise the order at a glance. */
+function LinePhoto({ line }: { line: LocalLine }) {
+  const colors = useThemeColors();
+  return (
+    <View accessible accessibilityLabel={`${line.quantity} × ${line.product.name}, ${line.variantLabel}`}>
+      <View className="items-center justify-center overflow-hidden rounded-[10px]" style={{ width: PHOTO, height: PHOTO, backgroundColor: colors.stage }}>
+        {line.product.imagePath ? (
+          <Image source={{ uri: imageKitUrl(line.product.imagePath, { width: PHOTO }) }} style={{ width: PHOTO, height: PHOTO }} contentFit="cover" accessible={false} />
+        ) : (
+          <SymbolView name={categoryIcon(line.product.icon)} size={24} weight="light" tintColor={colors.mark} />
+        )}
+      </View>
+      <View className="absolute bottom-1 end-1 min-w-[22px] items-center rounded-full bg-surface px-1.5 py-0.5">
+        <Text maxFontSizeMultiplier={1} className="text-center font-sans-semibold text-[11px] text-heading">
+          ×{line.quantity}
+        </Text>
+      </View>
     </View>
   );
 }

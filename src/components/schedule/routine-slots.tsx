@@ -108,17 +108,17 @@ export function RoutineSlots({
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={1.2}
-              className="flex-1 text-left font-display text-[21px] leading-[27px] text-heading"
+              className="flex-1 text-left font-sans-semibold text-[18px] leading-[23px] text-heading"
             >
               {t("schedule.overdue")}
             </Text>
             <View className={`h-6 min-w-[26px] items-center justify-center rounded-full px-2 ${GLASS_LITE}`}>
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[13px] text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] text-foreground-muted">
                 {overdueTasks.length}
               </Text>
             </View>
           </View>
-          <GlassSurface radius={24} className="py-1.5">
+          <GlassSurface radius={16} className="py-1.5">
             {/* A warm glow washing in from the corner and a hairline amber rim: this card needs you. */}
             <View
               pointerEvents="none"
@@ -144,7 +144,7 @@ export function RoutineSlots({
               <Text
                 accessibilityRole="header"
                 maxFontSizeMultiplier={1.2}
-                className="flex-1 text-left font-display text-[21px] leading-[27px] text-heading"
+                className="flex-1 text-left font-sans-semibold text-[18px] leading-[23px] text-heading"
               >
                 {t(`schedule.${slot}`)}
               </Text>
@@ -158,13 +158,13 @@ export function RoutineSlots({
                     size={15}
                     tintColor={colors.mark}
                   />
-                  <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-mark">
+                  <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-mark">
                     {t("schedule.statusDone")}
                   </Text>
                 </Animated.View>
               )}
             </View>
-            <GlassSurface radius={24} className="py-1.5">
+            <GlassSurface radius={16} className="py-1.5">
               {rows(slotTasks, false)}
             </GlassSurface>
           </Animated.View>

@@ -9,9 +9,9 @@ import { ProductThumb } from "@/components/market/listing-parts";
 import { OrderStatusPill } from "@/components/market/order-status";
 import { ReturnStatusPill } from "@/components/market/return-details";
 import { Subpage } from "@/components/menu/subpage";
-import { SegmentedControl } from "@/components/segmented-control";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
+import { TextTabs } from "@/components/text-tabs";
 import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
 import { shopOrderHref, type ShopOrderSummary, useShopOrders } from "@/lib/marketplace/shop-orders";
@@ -39,22 +39,25 @@ export default function ShopOrders() {
     }, [refresh]),
   );
   const counts = state.status === "ready" ? state.data.counts : null;
-  const label = (key: OrderTab, text: string) => (counts && counts[key] > 0 ? t("market.sellerOrders.tabCount", { label: text, count: counts[key] }) : text);
 
   return (
-    <Subpage title={t("market.sellerOrders.title")} backLabel={t("market.myShop.back")} onRefresh={refresh}>
-      <NotifyPrompt />
-      <View className="mt-5">
-        <SegmentedControl
+    <Subpage
+      title={t("market.sellerOrders.title")}
+      backLabel={t("market.myShop.back")}
+      onRefresh={refresh}
+      tabs={
+        <TextTabs
           value={tab}
           onChange={setTab}
-          options={[
-            { value: "new", label: label("new", t("market.sellerOrders.tabNew")) },
-            { value: "active", label: label("active", t("market.sellerOrders.tabActive")) },
-            { value: "done", label: label("done", t("market.sellerOrders.tabDone")) },
+          tabs={[
+            { value: "new", label: t("market.sellerOrders.tabNew"), count: counts?.new },
+            { value: "active", label: t("market.sellerOrders.tabActive"), count: counts?.active },
+            { value: "done", label: t("market.sellerOrders.tabDone"), count: counts?.done },
           ]}
         />
-      </View>
+      }
+    >
+      <NotifyPrompt />
       {state.status === "loading" ? (
         <SkeletonGroup label={t("market.sellerOrders.loading")} className="mt-5 gap-3">
           {[0, 1, 2].map((i) => (
@@ -68,7 +71,7 @@ export default function ShopOrders() {
       ) : state.data.orders.length === 0 ? (
         <Empty tab={tab} />
       ) : (
-        <GlassSurface radius={24} className="mt-5 overflow-hidden">
+        <GlassSurface radius={16} className="mt-5 overflow-hidden">
           {state.data.orders.map((order, i) => (
             <View key={order.number}>
               {i > 0 && <View className="mx-4 bg-border" style={{ height: StyleSheet.hairlineWidth }} />}
@@ -103,7 +106,7 @@ function NotifyPrompt() {
     });
   };
   return (
-    <GlassSurface radius={22} className="mt-6 flex-row items-center gap-3 p-3.5">
+    <GlassSurface radius={16} className="mt-6 flex-row items-center gap-3 p-3.5">
       <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: colors.marketBadge }}>
         <SymbolView name={{ ios: "bell.badge", android: "notifications_active" }} size={18} tintColor={colors.mark} />
       </View>
@@ -116,7 +119,7 @@ function NotifyPrompt() {
         </Text>
       </View>
       <Pressable accessibilityRole="button" hitSlop={6} onPress={turnOn} className={`rounded-full px-3.5 py-2 active:opacity-70 ${GLASS_LITE}`}>
-        <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[13px] text-heading">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] text-heading">
           {denied ? t("market.sellerOrders.notifySettings") : t("market.sellerOrders.notifyOn")}
         </Text>
       </Pressable>
@@ -134,9 +137,9 @@ function Empty({ tab }: { tab: OrderTab }) {
         ? [t("market.sellerOrders.emptyActive"), t("market.sellerOrders.emptyActiveBody")]
         : [t("market.sellerOrders.emptyDone"), t("market.sellerOrders.emptyDoneBody")];
   return (
-    <GlassSurface radius={26} className="mt-5 items-center px-6 py-8">
+    <GlassSurface radius={16} className="mt-5 items-center px-6 py-8">
       <SymbolView name={{ ios: "bag", android: "shopping_bag" }} size={28} tintColor={colors.mark} />
-      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-display text-[21px] leading-[27px] text-heading">
+      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-sans-semibold text-[18px] leading-[23px] text-heading">
         {title}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -164,7 +167,7 @@ function OrderRow({ order, locale }: { order: ShopOrderSummary; locale: MarketLo
           <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-semibold text-[15px] text-heading">
             {order.contactName}
           </Text>
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
             {formatMad(order.total, locale)}
           </Text>
         </View>
@@ -179,7 +182,7 @@ function OrderRow({ order, locale }: { order: ShopOrderSummary; locale: MarketLo
           {hours !== null ? (
             <View className="flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: `${urgent ? colors.alertWarning : colors.alertSuccess}1F` }}>
               <SymbolView name={{ ios: "clock", android: "schedule" }} size={12} tintColor={urgent ? colors.alertWarning : colors.mark} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: urgent ? colors.alertWarning : colors.mark }}>
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: urgent ? colors.alertWarning : colors.mark }}>
                 {hours === 0 ? t("market.sellerOrders.confirmDue") : t("market.sellerOrders.confirmWithin", { hours })}
               </Text>
             </View>

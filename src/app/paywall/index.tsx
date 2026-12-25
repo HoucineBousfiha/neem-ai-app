@@ -55,7 +55,7 @@ export default function PaywallFeatures() {
             {({ pressed }) => (
               <Text
                 maxFontSizeMultiplier={1.3}
-                className="font-sans-medium text-[15px] text-on-photo/85"
+                className="text-left font-sans-medium text-[15px] text-on-photo/85"
                 style={{ opacity: pressed ? 0.5 : 1 }}
               >
                 {t("paywall.later")}
@@ -185,7 +185,7 @@ function ComparisonTable({ compact, tracked }: { compact: boolean; tracked: stri
           <Text
             maxFontSizeMultiplier={1.1}
             numberOfLines={1}
-            className={`font-sans-semibold text-[10px] text-plus-deep ${tracked ? "uppercase tracking-[0.8px]" : ""}`}
+            className={`text-left font-sans-semibold text-[10px] text-plus-deep ${tracked ? "uppercase tracking-[0.8px]" : ""}`}
           >
             {t("paywall.table.mostPopular")}
           </Text>

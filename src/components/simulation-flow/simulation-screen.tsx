@@ -177,7 +177,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
         )}
         <GlassSurface radius={999} className="h-[40px] flex-row items-center gap-2 px-4">
           <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={16} weight="semibold" tintColor={colors.mark} />
-          <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="font-sans-medium text-[15px] text-heading">
+          <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[15px] text-heading">
             {t("simulation.badge")}
           </Text>
         </GlassSurface>
@@ -229,7 +229,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
         >
           <GlassSurface radius={999} className="h-9 flex-row items-center gap-2 px-4">
             <PulseDots />
-            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-heading">
+            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[13px] text-heading">
               {t("simulation.creatingTimeline")}
             </Text>
           </GlassSurface>
@@ -245,7 +245,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
           className="absolute items-center"
           style={{ left: 0, right: 0, top: arrowsTop - 46 }}
         >
-          <GlassSurface radius={24} className="items-center px-5 py-4" style={{ maxWidth: viewport.width - 144 }}>
+          <GlassSurface radius={16} className="items-center px-5 py-4" style={{ maxWidth: viewport.width - 144 }}>
             <SymbolView name={{ ios: "exclamationmark.circle", android: "error_outline" }} size={20} tintColor={colors.warning} />
             <Text maxFontSizeMultiplier={1.2} className="mt-2 text-center font-sans-medium text-[14px] leading-[20px] text-heading">
               {t("simulation.dayFailed", { day })}
@@ -255,7 +255,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
                 {({ pressed }) => (
                   <Text
                     maxFontSizeMultiplier={1.2}
-                    className="font-sans-semibold text-[14px] text-heading underline"
+                    className="text-left font-sans-semibold text-[14px] text-heading underline"
                     style={{ opacity: pressed ? 0.6 : 1 }}
                   >
                     {t("simulationFlow.tryAgain")}
@@ -284,9 +284,9 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
             onPress={unlock}
             style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, maxWidth: viewport.width - 144 })}
           >
-            <GlassSurface radius={24} className="items-center px-5 py-4">
+            <GlassSurface radius={16} className="items-center px-5 py-4">
               <SymbolView name={{ ios: "lock.fill", android: "lock" }} size={20} tintColor={colors.mark} />
-              <Text maxFontSizeMultiplier={1.2} className="mt-2 text-center font-display text-[18px] leading-[24px] text-heading">
+              <Text maxFontSizeMultiplier={1.2} className="mt-2 text-center font-sans-semibold text-[17px] leading-[22px] text-heading">
                 {t("simulation.lockedTitle", { day })}
               </Text>
               <Text maxFontSizeMultiplier={1.2} className="mt-1 text-center font-sans text-[13px] leading-[18px] text-foreground-muted">
@@ -306,7 +306,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
 
         <View className="mt-3.5">
           {dayLocked ? (
-            <PrimaryButton label={t("simulation.unlock")} icon={{ ios: "lock.open", android: "lock_open" }} onPress={unlock} />
+            <PrimaryButton label={t("simulation.unlock")} onPress={unlock} />
           ) : (
             // On to the summary: it goes on to the routine step until that is done, then it only
             // leads back (to History and the other simulations).

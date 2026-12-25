@@ -226,7 +226,7 @@ export function CompareViewer({
         <View pointerEvents="none" className="absolute items-center" style={{ left: 0, right: 0, top: imageTop + imageHeight * 0.42 }}>
           <View className={`flex-row items-center gap-2 rounded-full px-4 py-2 ${GLASS_LITE}`}>
             <PulseDots />
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[13px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[13px] text-heading">
               {t("simulation.generatingDay", { day })}
             </Text>
           </View>
@@ -368,7 +368,7 @@ function SideLabel({ label, side, style }: { label: string; side: "start" | "end
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={1.2}
-          className="font-sans-medium text-[12px] text-heading"
+          className="text-left font-sans-medium text-[12px] text-heading"
         >
           {label}
         </Text>

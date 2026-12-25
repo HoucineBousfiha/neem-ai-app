@@ -282,7 +282,7 @@ export function ProductScanner({
                   className={`h-[50px] items-center justify-center rounded-full ${GLASS_LITE}`}
                   style={{ opacity: pressed ? 0.7 : 1 }}
                 >
-                  <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[17px] text-heading">
+                  <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[17px] text-heading">
                     {t("scanProduct.retake")}
                   </Text>
                 </View>
@@ -380,7 +380,7 @@ function SheetAction({
       {({ pressed }) => (
         <View className="w-[72px] items-center gap-2" style={{ opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }}>
           <SymbolView name={icon} size={30} weight="regular" tintColor={selected ? colors.mark : colors.heading} />
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="font-sans-medium text-[15px] text-heading">
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans-medium text-[15px] text-heading">
             {label}
           </Text>
         </View>
@@ -400,7 +400,7 @@ function PermissionPrompt({ canAskAgain, onAllow }: { canAskAgain: boolean; onAl
       <Text
         accessibilityRole="header"
         maxFontSizeMultiplier={1.2}
-        className="mt-4 text-center font-display text-[26px] leading-[32px] text-on-photo"
+        className="mt-4 text-center font-sans-semibold text-[20px] leading-[26px] text-on-photo"
       >
         {t("scanProduct.permissionTitle")}
       </Text>
@@ -422,7 +422,7 @@ function PermissionPrompt({ canAskAgain, onAllow }: { canAskAgain: boolean; onAl
             className="h-12 justify-center px-7"
             style={{ transform: [{ scale: pressed ? 0.97 : 1 }] }}
           >
-            <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[17px] text-heading">
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[17px] text-heading">
               {t(canAskAgain ? "scanProduct.permissionAllow" : "scanProduct.openSettings")}
             </Text>
           </GlassSurface>

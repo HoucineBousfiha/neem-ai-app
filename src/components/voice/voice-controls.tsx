@@ -54,7 +54,7 @@ export function VoiceControls({ dictation }: { dictation: Dictation }) {
         {({ pressed }) => (
           <View className={`h-8 min-w-[44px] flex-row items-center justify-center gap-1 rounded-full px-2.5 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
             <SymbolView name={{ ios: "globe", android: "language" }} size={12} tintColor={colors.mark} />
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[13px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] text-heading">
               {VOICE_LABEL[dictation.language]}
             </Text>
           </View>
@@ -73,7 +73,7 @@ export function VoiceControls({ dictation }: { dictation: Dictation }) {
             className="h-10 w-10 items-center justify-center rounded-full"
             style={{
               opacity: stopping ? 0.6 : pressed ? 0.85 : 1,
-              experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+              backgroundColor: colors.brand,
             }}
           >
             <SymbolView name={{ ios: "checkmark", android: "check" }} size={16} weight="bold" tintColor={colors.onBrand} />

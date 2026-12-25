@@ -3,7 +3,7 @@ import { type Href, router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Linking, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { I18nManager, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { Image } from "@/components/app-image";
 import { StepFlow } from "@/components/flow/step-flow";
@@ -35,6 +35,7 @@ import {
   PRODUCT_NAME_MAX,
   VARIANT_LABEL_MAX,
 } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 const STEPS = ["photos", "product", "details", "sizes", "review"] as const;
@@ -49,7 +50,7 @@ const STEP_FIELDS: Record<Step, NewProductField[]> = {
 
 type SizeDraft = PriceLineDraft & { key: number; label: string };
 
-const inputClass = "rounded-2xl border border-input/80 bg-surface/70 px-4 font-sans text-body-lg text-foreground dark:bg-surface/50";
+const inputClass = "rounded-2xl border border-input/80 bg-surface/70 px-4 text-left font-sans text-body-lg text-foreground dark:bg-surface/50";
 
 /**
  * A new product (seller listing, PLAN.md 7.2), for a product the catalog doesn't have, in five steps
@@ -174,7 +175,6 @@ export default function NewProduct() {
           )}
           <PrimaryButton
             label={last ? t("market.newProduct.send") : step === "details" && !description && !ingredients ? t("market.newProduct.skip") : t("flow.continue")}
-            icon={last ? { ios: "paperplane", android: "send" } : undefined}
             disabled={meta.status !== "ready"}
             onPress={next}
           />
@@ -184,7 +184,7 @@ export default function NewProduct() {
       {step === "photos" && <PhotosStep photos={photos} onAdd={addPhotos} onRemove={(uri) => setPhotos((current) => current.filter((photo) => photo.uri !== uri))} error={shown("photos")} />}
 
       {step === "product" && (
-        <GlassSurface radius={24} className="p-4">
+        <GlassSurface radius={16} className="p-4">
           <BrandField
             brandId={brandId}
             value={brandName}
@@ -209,7 +209,6 @@ export default function NewProduct() {
             placeholderTextColor={colors.foregroundMuted}
             maxLength={PRODUCT_NAME_MAX + 10}
             className={`mt-2 h-[50px] ${inputClass}`}
-            style={{ textAlign: "auto" }}
           />
           {shown("name") && <FieldError text={t("market.newProduct.nameError")} />}
 
@@ -230,7 +229,7 @@ export default function NewProduct() {
                   style={selected ? { backgroundColor: colors.brand } : undefined}
                 >
                   <SymbolView name={categoryIcon(category.icon)} size={14} tintColor={selected ? "#FFFFFF" : colors.mark} />
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px]" style={{ color: selected ? "#FFFFFF" : colors.heading }}>
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px]" style={{ color: selected ? "#FFFFFF" : colors.heading }}>
                     {pickLocalized(category.names, locale)}
                   </Text>
                 </Pressable>
@@ -242,7 +241,7 @@ export default function NewProduct() {
       )}
 
       {step === "details" && (
-        <GlassSurface radius={24} className="p-4">
+        <GlassSurface radius={16} className="p-4">
           <Text className="text-left font-sans-medium text-label-lg text-foreground">{t("market.newProduct.description")}</Text>
           <TextInput
             accessibilityLabel={t("market.newProduct.description")}
@@ -253,7 +252,7 @@ export default function NewProduct() {
             multiline
             maxLength={PRODUCT_DESCRIPTION_MAX + 20}
             className={`mt-2 min-h-[110px] py-3 ${inputClass}`}
-            style={{ textAlign: "auto", textAlignVertical: "top" }}
+            style={{ textAlignVertical: "top" }}
           />
           {shown("description") && <FieldError text={t("market.newProduct.descriptionError")} />}
 
@@ -284,7 +283,7 @@ export default function NewProduct() {
       {step === "sizes" && (
         <>
           {sizes.map((size, i) => (
-            <GlassSurface key={size.key} radius={24} className={i === 0 ? "p-4" : "mt-4 p-4"}>
+            <GlassSurface key={size.key} radius={16} className={i === 0 ? "p-4" : "mt-4 p-4"}>
               <View className="flex-row items-end gap-3">
                 <View className="flex-1">
                   <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
@@ -298,7 +297,7 @@ export default function NewProduct() {
                     placeholderTextColor={colors.foregroundSubtle}
                     maxLength={VARIANT_LABEL_MAX + 5}
                     className={`mt-1.5 h-[48px] ${inputClass}`}
-                    style={[{ textAlign: "auto" }, shown(`variant:${i}`) === "label" || shown(`variant:${i}`) === "duplicate" ? { borderColor: colors.danger } : null]}
+                    style={shown(`variant:${i}`) === "label" || shown(`variant:${i}`) === "duplicate" ? { borderColor: colors.danger } : null}
                   />
                 </View>
                 {sizes.length > 1 && (
@@ -325,8 +324,8 @@ export default function NewProduct() {
               className="mt-4 h-11 flex-row items-center justify-center gap-2 rounded-full border border-dashed active:opacity-60"
               style={{ borderColor: colors.searchFieldEdge }}
             >
-              <SymbolView name={{ ios: "plus", android: "add" }} size={14} weight="semibold" tintColor={colors.brand} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-brand">
+              <SymbolView name={{ ios: "plus", android: "add" }} size={14} weight="semibold" tintColor={colors.mark} />
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-mark">
                 {t("market.newProduct.addSize")}
               </Text>
             </Pressable>
@@ -370,7 +369,7 @@ function PhotosStep({ photos, onAdd, onRemove, error }: { photos: ProductPhoto[]
             <Image source={{ uri: photo.uri }} style={{ width: tile, height: tile }} contentFit="cover" accessible={false} />
             {i === 0 && (
               <View className="absolute bottom-2 start-2 rounded-full px-2 py-0.5" style={{ backgroundColor: colors.paywallScrim }}>
-                <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[11px] text-white">
+                <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[11px] text-white">
                   {t("market.newProduct.mainPhoto")}
                 </Text>
               </View>
@@ -393,7 +392,7 @@ function PhotosStep({ photos, onAdd, onRemove, error }: { photos: ProductPhoto[]
             style={{ width: tile, height: tile, borderColor: error ? colors.danger : colors.searchFieldEdge, backgroundColor: `${colors.marketCard}99` }}
           >
             <SymbolView name={{ ios: "photo.on.rectangle.angled", android: "add_photo_alternate" }} size={26} weight="light" tintColor={colors.mark} />
-            <Text maxFontSizeMultiplier={1.1} className="mt-1.5 font-sans text-[12px] text-foreground-muted">
+            <Text maxFontSizeMultiplier={1.1} className="text-left mt-1.5 font-sans text-[12px] text-foreground-muted">
               {t("market.newProduct.photoCount", { count: photos.length, max: MAX_PRODUCT_PHOTOS })}
             </Text>
           </View>
@@ -419,10 +418,10 @@ function PhotoSource({ icon, label, onPress, disabled }: { icon: SymbolViewProps
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} className="flex-1" style={{ opacity: disabled ? 0.45 : 1 }}>
       {({ pressed }) => (
-        <GlassSurface radius={22} className="items-center gap-2 py-4" elevated={false}>
+        <GlassSurface radius={16} className="items-center gap-2 py-4" elevated={false}>
           <View style={{ opacity: pressed ? 0.6 : 1 }} className="items-center gap-2">
             <SymbolView name={icon} size={22} tintColor={colors.mark} />
-            <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-heading">
               {label}
             </Text>
           </View>
@@ -464,8 +463,7 @@ function BrandField({ brandId, value, onChange, onPick }: { brandId: string | nu
           autoCorrect={false}
           autoCapitalize="words"
           maxLength={BRAND_NAME_MAX + 10}
-          className="h-full flex-1 font-sans text-body-lg text-foreground"
-          style={{ textAlign: "auto" }}
+          className="h-full flex-1 text-left font-sans text-body-lg text-foreground"
         />
         {brandId && <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={17} tintColor={colors.mark} />}
       </View>
@@ -478,7 +476,7 @@ function BrandField({ brandId, value, onChange, onPick }: { brandId: string | nu
               onPress={() => onPick(brand)}
               className="h-9 justify-center rounded-full border border-border bg-surface-muted/90 px-3.5 active:opacity-70 dark:border-glass-edge/80 dark:bg-glass/60"
             >
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
                 {brand.name}
               </Text>
             </Pressable>
@@ -526,7 +524,7 @@ function ReviewStep({
   const colors = useThemeColors();
   return (
     <>
-      <GlassSurface radius={26} className="overflow-hidden">
+      <GlassSurface radius={16} className="overflow-hidden">
         {photo && (
           <View style={{ height: 220, experimental_backgroundImage: `radial-gradient(ellipse 80% 70% at 50% 35%, ${colors.stage} 0%, ${colors.stageDeep} 100%)` }}>
             <Image source={{ uri: photo }} style={{ width: "100%", height: 220 }} contentFit="cover" accessible={false} />
@@ -537,7 +535,7 @@ function ReviewStep({
             {brand.trim()}
             {newBrand ? ` · ${t("market.newProduct.newBrand")}` : ""}
           </Text>
-          <Text maxFontSizeMultiplier={1.2} className="mt-1 text-left font-display text-[22px] leading-[28px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="mt-1 text-left font-sans-semibold text-[18px] leading-[23px] text-heading">
             {name.trim()}
           </Text>
           <Text maxFontSizeMultiplier={1.2} className="mt-1 text-left font-sans text-[14px] text-foreground-muted">
@@ -549,11 +547,11 @@ function ReviewStep({
               <Text maxFontSizeMultiplier={1.2} className="flex-1 text-left font-sans-medium text-[15px] text-heading">
                 {size.label}
               </Text>
-              <Text maxFontSizeMultiplier={1.2} className="font-sans text-[14px] text-foreground-muted">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[14px] text-foreground-muted">
                 {t("market.listing.inStock", { count: size.stock })}
                 {"  ·  "}
               </Text>
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-heading">
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
                 {formatMad(size.price, locale)}
               </Text>
             </View>
@@ -578,7 +576,7 @@ function ReviewStep({
         multiline
         maxLength={OFFER_NOTE_MAX + 20}
         className={`mt-2 min-h-[72px] py-3 ${inputClass}`}
-        style={{ textAlign: "auto", textAlignVertical: "top" }}
+        style={{ textAlignVertical: "top" }}
       />
       {noteError && <FieldError text={t("market.listing.noteError")} />}
     </>

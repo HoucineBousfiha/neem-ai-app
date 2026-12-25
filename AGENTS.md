@@ -6,7 +6,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 |---|---|---|
 | App | React Native + Expo (SDK in `package.json`), Expo Router | Development builds via `expo-dev-client`, not Expo Go |
 | Styling | NativeWind v4 (Tailwind CSS 3) | Theme tokens in `global.css` + `tailwind.config.js` |
-| Luxury glass | `expo-glass-effect` via `src/components/glass/` | Native Liquid Glass on iOS 26+, frosted fallback elsewhere (see rule 5) |
+| Surfaces | `src/components/glass/` (`expo-glass-effect` over photos only) | Flat, solid cards on the canvas; glass only over photos (see rule 5) |
 | Auth | Clerk (`@clerk/expo`) | Server verifies the Clerk session JWT on every API request |
 | Database | Neon (serverless PostgreSQL) | Accessed only from server code (API routes, Inngest functions) |
 | ORM | Drizzle ORM | Schema, queries and migrations (`drizzle-kit`) for the Neon database |
@@ -15,15 +15,19 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 | Errors & monitoring | Sentry (`@sentry/react-native`) | Initialized in `src/app/_layout.tsx` |
 | Code review | CodeRabbit | Reviews every GitHub pull request |
 
-### Navigation: native tabs (iOS only for now)
+### Navigation: five fixed tabs
 
-- The main tab bar on **iOS** uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`). Put it in a `_layout.ios.tsx` file.
-- The bar holds the marketplace's places (PLAN.md 7.2): **Home, Explore, Simulate, Profile**. History, Compare and My routine live in Profile. The **cart** is a focused page of its own (`src/app/cart.tsx`, no tab bar, back chevron, fixed Checkout bar), opened from the `CartButton` (count badge) in the shopping pages' headers: Home, Explore, product and shop. **Neem Plus** (the assistant) is a round glass sparkle button floating just above the bar's end (`src/components/tabs/neem-plus-button.tsx`), because native tabs can't separate a tab. Tab screens' `useTabBarSpace()` room already clears it (inside native tab screens the bottom safe area already includes the tab bar).
-- The bar steps aside while scrolling down a tab and comes back on the way up: iOS 26+ natively (`minimizeBehavior="onScrollDown"`; wrap a tab's main scroll view in `TabScrollMarker` so the bar follows it), Android's glass bar by sliding away. Call `useTabBarScroll()` from the tab's scroll handler: on Android it slides the bar and moves what floats over it (Neem Plus, Explore's Clear all); on iOS those stay put, since the app can't read the native bar's state (`src/lib/tab-bar-scroll.ts`).
-- The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge).
+- The tab bar holds the marketplace's places (PLAN.md 7.9): **Home, Categories** (route `explore`), **Simulate, Cart** (route `basket`, with a count badge) and **Profile** (route `account`). It never hides, shrinks or moves, and nothing floats over the pages.
+- On **iOS** the bar uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`) in `_layout.ios.tsx`. On **Android** (and any non-iOS fallback) it is `src/components/tabs/tab-bar.tsx` in `_layout.tsx`. Keep both in step when tabs change.
+- The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge). A native `Badge` shows even with `hidden` when it has children: give an empty one no children.
+- Tab screens leave `useTabBarSpace()` at their end (inside native tab screens the bottom safe area already includes the bar) and wrap their main scroll view in `TabScrollMarker`.
+- **Profile and Settings are separate.** Profile holds the person's things (orders, favorites, browsing history, routine, simulations, their shop). `src/app/settings.tsx` holds appearance, language, notifications, account and legal.
+- **Neem Plus** (the assistant) opens from "Ask Neem" tiles and rows, never from a floating button.
+- **Search** is one page, opened from any search bar: the bar moves up into place (`SearchField`, `src/components/market/search-overlay.tsx`). Don't add a second search screen.
+- **Buying is short:** a card's cart button opens the quick-add sheet (`src/app/quick-add.tsx`: size and quantity) without leaving the page, then Cart, then one checkout page. Payment is cash on delivery only. The cart shows similar products (`src/lib/server/marketplace/recommend.ts`).
+- Every page uses the one header, `PageHeader` (`src/components/page/page-header.tsx`): Back at the start, the name in the middle, its action at the end.
 - The app is **guest-first**: first launch is the language picker, then Home with no sign-in. Actions that need an account (Simulate, Favorites, Neem Plus, Open your shop) go through `useRequireAccount()` (`src/lib/require-account.ts`), which opens sign-in and runs the action once the account is ready.
 - **Create flows are step flows**: opening a shop, adding a product and similar multi-field forms go one step at a time over the whole screen (no tab bar), with `StepFlow` (`src/components/flow/step-flow.tsx`: progress bar, steps sliding in from the side, mirrored in RTL, action pinned at the bottom) and the `STEP_FLOW` stack options (full-screen modal rising from the bottom). Each step checks its own fields before Continue.
-- On **Android** (and any non-iOS fallback) the tabs are JS tabs with the floating glass tab bar in `_layout.tsx` (`src/components/tabs/glass-tab-bar.tsx`), Neem Plus as a round button at its end. Keep both layouts in step when tabs change.
 
 ## Expo has changed — do not trust your training data
 
@@ -99,20 +103,18 @@ When building or modifying a UI screen:
 
 The user runs the dev server — never start it yourself. If the simulator is not available or the app is not running, ask the user to start it before beginning the visual QA loop.
 
-### 5. Luxury glass design language
-Neem should feel **premium and unique**: the forest/cream design system from rule 4, finished with a restrained **luxury glassmorphism** layer. Every new screen, component or feature must follow this language. Use the `glassmorphism` skill (`.claude/skills/glassmorphism`) for ideas, but note that it shows web CSS (`backdrop-blur`), which React Native does not support. Build with the primitives below instead.
+### 5. Clean marketplace design language
+Neem follows the norms people know from marketplace apps: easy to read, easy to find things, few steps, for every kind of user, including people with little phone experience. (Dec 2026, owner's call: this replaces the earlier luxury glass look.)
 
-**Primitives** (`src/components/glass/`), never hand-rolled glass:
-- `GlassSurface`: the glass layer. It uses native Liquid Glass (`expo-glass-effect`) on iOS 26+, a frosted translucent fill elsewhere, and a solid surface when Reduce Transparency is on. It has a hairline rim, a top-edge sheen and a soft forest shadow. Props: `radius`, `tone` (`canvas` | `photo` for cream glass over the dark auth photo), `elevated`.
-- `GlassIconButton`: round glass control (back chevrons, close). Pass `directional` for arrows so they flip in RTL.
-- `GLASS_LITE`: class string for small, repeated elements (chips, secondary capsules), where a native glass view per item would be wasteful.
-- Tokens: `glass` / `glass-edge` in `global.css` + `tailwind.config.js`; `glass*` values in `src/theme/colors.ts`, each with light and dark values.
-
-**Where glass goes** (judge as a senior designer: glass is a finish, not a fill):
-- Yes: cards and panels floating over the leaf backdrop or photos (forms, lists, result cards), overlays on images (day pills, compare handles, scan-frame labels), floating controls (back, close, avatar ring, language pill), segmented-control tracks, secondary buttons and unselected chips, sheets and menus.
-- No: the primary call to action stays the **solid forest gradient** (`PrimaryButton`). Glass is for secondary actions, so the hierarchy stays clear. Don't put glass on glass (use `elevated={false}` or `GLASS_LITE` inside a glass card), don't cover large scrolling areas with many native glass views, and don't use glass behind long body text.
-- Luxury details: generous radii (20–28 for cards, capsules for controls), hairline rims instead of heavy borders, soft and wide shadows, Playfair for display type, lots of breathing room. Restraint over decoration.
-- Check glass in Light, Dark and Arabic (rule 4): text on glass must stay readable over the busiest part of the backdrop behind it.
+- **Flat surfaces:** solid white cards on the ivory canvas (solid dark cards in dark mode) with a hairline edge. `GlassSurface` with the default `canvas` tone is that card. Real glass (`tone="photo"` or `"night"`) is only for panels over photos: sign-in, paywall, camera, simulation frames.
+- `GlassIconButton` is for controls over photos; in headers use `HeaderButton`. `GLASS_LITE` is the flat pale fill for chips and secondary buttons.
+- **Main buttons are text only:** no icon in Continue, Checkout, Place order, Add a product and so on. The main action is the solid green `PrimaryButton`, one per screen.
+- **One typeface:** Inter everywhere. Playfair only for brand moments (welcome, sign-in, paywall, the logo).
+- **No decoration behind content:** no leaf backdrops on ordinary pages.
+- Icons always come with a word, except the few everyone knows (back, close, search, heart, cart).
+- Text fields use `src/components/text-input.tsx` (reading side in Arabic, words centred in one-line fields), never React Native's `TextInput` directly.
+- **Honest selling:** never invent sold counts, scarcity, countdowns, ratings, ingredients or claims.
+- Check every screen in Light, Dark and Arabic (rule 4).
 
 ### 6. Instant buttons: no spinner on the button
 - Tapping a button responds at once: never show a loading spinner on the button while a request runs. The app moves to the next screen (or shows the result) immediately, and any wait is shown **on the screen it leads to**, in context (e.g. the scan sweep over the face on the skin profile, the step list on Preparing).

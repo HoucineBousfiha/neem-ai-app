@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, KeyboardAvoidingView, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, KeyboardAvoidingView, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,6 +25,7 @@ import {
 } from "@/lib/simulation-client";
 import { type Flow, flowPath } from "@/lib/simulation-flow";
 import { useThemeColors } from "@/theme/colors";
+import { TextInput } from "@/components/text-input";
 import { useMotion } from "@/theme/motion";
 
 import { AnalysisLoader } from "./analysis-loader";
@@ -197,7 +198,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
 
             {failure !== null && (
               <Animated.View entering={enter}>
-                <GlassSurface radius={22} className="mt-5 items-center px-6 py-6">
+                <GlassSurface radius={16} className="mt-5 items-center px-6 py-6">
                   <SymbolView name={{ ios: "exclamationmark.triangle", android: "warning" }} size={26} tintColor={colors.mark} />
                   <Text maxFontSizeMultiplier={1.3} className="mt-3 text-center font-sans text-[15px] leading-[22px] text-foreground">
                     {flowErrorText(t, failure)}
@@ -208,8 +209,8 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
 
             {resultsShown && scan && !usable && (
               <Animated.View entering={enter}>
-                <GlassSurface radius={22} className="mt-5 px-5 py-5">
-                  <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[21px] leading-[27px] text-heading">
+                <GlassSurface radius={16} className="mt-5 px-5 py-5">
+                  <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[18px] leading-[23px] text-heading">
                     {t(scan.status === "not_skincare" ? "productAnalysis.notSkincareTitle" : "productAnalysis.unreadableTitle")}
                   </Text>
                   <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
@@ -227,7 +228,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
                     {(scan.product.actives.length > 0 ? scan.product.actives.map((a) => (a.strength ? `${a.name} ${a.strength}` : a.name)) : scan.product.ingredients.slice(0, 6)).map(
                       (name, i) => (
                         <Animated.View key={name} entering={motion.pop(160 + i * 50)} className={`rounded-full px-3 py-1.5 ${GLASS_LITE}`}>
-                          <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-heading">
+                          <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-heading">
                             {name}
                           </Text>
                         </Animated.View>
@@ -262,18 +263,18 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
                 )}
 
                 {scan.relevance && (
-                  <GlassSurface radius={22} className="mt-6 px-5 py-4">
+                  <GlassSurface radius={16} className="mt-6 px-5 py-4">
                     <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[16px] text-heading">
                       {t("productAnalysis.relevanceTitle")}
                     </Text>
                     <View className="mt-3 flex-row items-center gap-4">
                       <ProgressRing size={68} stroke={6} progress={scan.relevance.score / 10} color={colors.mark} trackColor={colors.accent}>
-                        <Text maxFontSizeMultiplier={1.1} className="font-sans-semibold text-[16px] text-heading">
+                        <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[16px] text-heading">
                           {t("productAnalysis.scoreOutOf", { score: scan.relevance.score })}
                         </Text>
                       </ProgressRing>
                       <View className="flex-1">
-                        <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[19px] leading-[24px] text-heading">
+                        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
                           {t(`productAnalysis.match.${matchLabel(scan.relevance.score)}`)}
                         </Text>
                         <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -287,7 +288,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
             )}
 
             {manual && (
-              <GlassSurface radius={22} className="mt-5 px-5 py-5">
+              <GlassSurface radius={16} className="mt-5 px-5 py-5">
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] text-heading">
                   {t("productAnalysis.manualTitle")}
                 </Text>
@@ -333,7 +334,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
             </>
           ) : scan && !usable ? (
             <>
-              <PrimaryButton label={t("scanProduct.retake")} icon={{ ios: "camera", android: "photo_camera" }} onPress={retake} />
+              <PrimaryButton label={t("scanProduct.retake")} onPress={retake} />
               {scan.status !== "not_skincare" && (
                 <View className="flex-row gap-3">
                   <View className="flex-1">
@@ -356,7 +357,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
                 }
               />
               {resultsShown && usable && !scan.hasLabelPhoto && scan.product.ingredients.length === 0 && scan.product.source === "photo" && (
-                <SecondaryButton label={t("productAnalysis.addLabelPhoto")} icon={{ ios: "text.viewfinder", android: "document_scanner" }} onPress={pickLabelPhoto} disabled={busy} />
+                <SecondaryButton label={t("productAnalysis.addLabelPhoto")} onPress={pickLabelPhoto} disabled={busy} />
               )}
             </>
           )}

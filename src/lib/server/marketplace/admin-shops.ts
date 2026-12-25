@@ -10,7 +10,7 @@ import { logAdminAction } from "@/lib/server/admin";
 import { recordNotification } from "@/lib/server/notifications";
 import type { DeliveryZone, LocalizedText, ShopStatus } from "@/shared/marketplace";
 
-export const ADMIN_SHOP_TABS = ["pending", "approved", "suspended", "rejected"] as const;
+export const ADMIN_SHOP_TABS = ["pending", "approved", "suspended", "rejected", "draft", "all"] as const;
 export type AdminShopTab = (typeof ADMIN_SHOP_TABS)[number];
 export const isAdminShopTab = (value: unknown): value is AdminShopTab => ADMIN_SHOP_TABS.includes(value as AdminShopTab);
 
@@ -41,8 +41,15 @@ export type AdminShop = {
 
 const iso = (value: Date | string | null) => (value === null ? null : new Date(value).toISOString());
 
-/** The shops in one tab: waiting ones oldest first (fair queue), the others most recent first. */
-export async function adminShops(tab: AdminShopTab): Promise<AdminShop[]> {
+/** The shops in one tab: waiting ones oldest first (fair queue), the others most recent first. `q`: name, phone, city or owner. */
+export async function adminShops(tab: AdminShopTab, q = ""): Promise<AdminShop[]> {
+  const text = q.trim().toLowerCase();
+  const like = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  const digits = text.replace(/\D/g, "").replace(/^(212|0)/, "");
+  const search = text
+    ? sql`and (lower(s.name) like ${like} or s.slug = ${text} or lower(ci.names->>'en') like ${like} or lower(u.email) like ${like}
+        or lower(concat_ws(' ', u.first_name, u.last_name)) like ${like} ${digits.length >= 4 ? sql`or s.phone like ${`%${digits}%`}` : sql``})`
+    : sql``;
   const order = tab === "pending" ? sql`s.submitted_at asc nulls last` : sql`coalesce(s.reviewed_at, s.updated_at) desc`;
   const { rows } = await db.execute<{
     id: string;
@@ -81,7 +88,7 @@ export async function adminShops(tab: AdminShopTab): Promise<AdminShop[]> {
     left join cities ci on ci.id = s.city_id
     left join shop_members m on m.shop_id = s.id and m.role = 'owner'
     left join users u on u.id = m.user_id
-    where s.status = ${tab}
+    where ${tab === "all" ? sql`true` : sql`s.status = ${tab}`} ${search}
     order by ${order}
     limit 200`);
   return rows.map((row) => ({

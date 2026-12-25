@@ -44,9 +44,9 @@ export default function OrderPlaced() {
       <Frame>
         <View className="flex-1 items-center justify-center px-8">
           <Animated.View entering={FadeIn.duration(200)} className="w-full">
-            <GlassSurface radius={28} className="items-center px-6 py-9">
+            <GlassSurface radius={16} className="items-center px-6 py-9">
               <PulseDots size={8} />
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mt-5 text-center font-display text-[24px] leading-[30px] text-heading">
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="mt-5 text-center font-sans-semibold text-[20px] leading-[26px] text-heading">
                 {t("market.placed.placingTitle")}
               </Text>
               <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
@@ -71,7 +71,6 @@ export default function OrderPlaced() {
             body={changed ? t("market.placed.changedBody") : t("market.placed.failedBody")}
             onRetry={changed ? toCart : request ? () => retryOrder(request) : toCart}
             retryLabel={changed ? t("market.placed.backToCart") : undefined}
-            retryIcon={changed ? { ios: "cart", android: "shopping_cart" } : undefined}
             onBack={changed ? undefined : toCart}
             backLabel={t("market.placed.backToCart")}
           />
@@ -89,7 +88,7 @@ export default function OrderPlaced() {
           <Animated.View
             entering={ZoomIn.springify().damping(14)}
             className="h-[76px] w-[76px] items-center justify-center rounded-full"
-            style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+            style={{ backgroundColor: colors.brand }}
           >
             <SymbolView name={{ ios: "checkmark", android: "check" }} size={34} weight="bold" tintColor={colors.onBrand} />
           </Animated.View>
@@ -97,7 +96,7 @@ export default function OrderPlaced() {
             entering={motion.rise(120)}
             accessibilityRole="header"
             maxFontSizeMultiplier={1.2}
-            className="mt-5 text-center font-display text-[32px] leading-[40px] text-heading"
+            className="mt-5 text-center font-sans-semibold text-[24px] leading-[31px] text-heading"
           >
             {many ? t("market.placed.titleMany", { count: result.orders.length }) : t("market.placed.titleOne")}
           </Animated.Text>
@@ -113,10 +112,10 @@ export default function OrderPlaced() {
         ))}
 
         <Animated.View entering={motion.rise(300 + result.orders.length * 70)} className="mt-4 flex-row items-center justify-between px-2">
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
             {t("market.placed.payOnDelivery")}
           </Text>
-          <Text maxFontSizeMultiplier={1.15} className="font-display text-[24px] leading-[30px] text-heading">
+          <Text maxFontSizeMultiplier={1.15} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
             {formatMad(result.grandTotal, locale)}
           </Text>
         </Animated.View>
@@ -148,7 +147,7 @@ function OrderCard({ order, locale }: { order: PlacedOrder; locale: MarketLocale
   const call = order.shop.phone;
   const whatsapp = order.shop.whatsapp;
   return (
-    <GlassSurface radius={24} className="p-4">
+    <GlassSurface radius={16} className="p-4">
       <Pressable
         accessibilityRole="button"
         accessibilityHint={t("market.placed.openOrder")}
@@ -165,13 +164,13 @@ function OrderCard({ order, locale }: { order: PlacedOrder; locale: MarketLocale
             {t(order.itemCount === 1 ? "market.cart.itemsOne" : "market.cart.itemsMany", { count: order.itemCount })}
           </Text>
         </View>
-        <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[16px] text-heading">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
           {formatMad(order.total, locale)}
         </Text>
       </Pressable>
       <View className="mt-3 flex-row items-center gap-2 self-start rounded-full px-3 py-1.5" style={{ backgroundColor: colors.marketBadge }}>
         <SymbolView name={{ ios: "clock", android: "schedule" }} size={12} tintColor={colors.mark} />
-        <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[12px]" style={{ color: colors.mark }}>
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: colors.mark }}>
           {t("market.placed.waiting")}
         </Text>
       </View>
@@ -198,7 +197,7 @@ function ContactPill({ label, icon, onPress }: { label: string; icon: React.Comp
       {({ pressed }) => (
         <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
           <SymbolView name={icon} size={14} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
             {label}
           </Text>
         </View>

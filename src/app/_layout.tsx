@@ -21,6 +21,7 @@ import { Dimensions, View } from "react-native";
 
 import { AlertHost } from "@/components/alerts/alert-host";
 import { CartFlightLayer } from "@/components/market/cart-flight-layer";
+import { SearchHost } from "@/components/market/search-overlay";
 import { AnimatedSplash } from "@/components/splash/animated-splash";
 import { CrashScreen, UpdateRequiredScreen } from "@/components/states/blocking-screens";
 import { AccountProvider, useAccount } from "@/lib/account";
@@ -28,7 +29,8 @@ import { useApi } from "@/lib/api";
 import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
-import { useCartSync } from "@/lib/marketplace/cart";
+import { useThemeColors } from "@/theme/colors";
+import { useCartPricing, useCartSync } from "@/lib/marketplace/cart";
 import { recordTouch } from "@/lib/marketplace/cart-flight";
 import { useFavoritesSync } from "@/lib/marketplace/favorites";
 import { readPreferences } from "@/lib/preferences";
@@ -178,12 +180,14 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
     if (isSignedIn) markStarted();
   }, [isSignedIn]);
 
+  const colors = useThemeColors();
   const accountReady = account.status === "ready";
   // The screens that need an account open once it is ready. The marketplace never waits for it.
   const appOpen = !!isSignedIn && accountReady;
   // An action that sent a guest to sign in (Simulate, Neem Plus) goes on once the account is ready.
   usePendingAccountAction();
   // The cart joins the account once it's ready, and is saved to it as it changes.
+  useCartPricing();
   useCartSync(isSignedIn && accountReady && userId ? userId : null, isLoaded && !isSignedIn);
   // The account's favorites, read once it's ready; forgotten (with the recently viewed) at sign-out.
   useFavoritesSync(isSignedIn && accountReady && userId ? userId : null, isLoaded && !isSignedIn);
@@ -225,6 +229,9 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="checkout" />
                 {/* Placed: nothing to swipe back to. */}
                 <Stack.Screen name="favorites" />
+                {/* From Profile's gear: language, look, city, help. Guests have it too. */}
+                <Stack.Screen name="settings" />
+                <Stack.Screen name="browsing-history" />
                 <Stack.Screen name="orders/index" />
                 <Stack.Screen name="orders/[ref]" />
                 {/* Reviewing an order: a native sheet over the order. */}
@@ -251,6 +258,11 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 />
                 <Stack.Screen name="reviews/[slug]" />
                 <Stack.Screen name="order-placed" options={{ gestureEnabled: false, animation: "fade" }} />
+                {/* Add from a card: sizes and quantity, a native sheet as tall as what it holds. */}
+                <Stack.Screen
+                  name="quick-add"
+                  options={{ presentation: "formSheet", sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true, sheetCornerRadius: 28, contentStyle: { backgroundColor: colors.marketCard } }}
+                />
                 {/* Explore's filters: a native sheet, like the city picker. */}
                 <Stack.Screen
                   name="explore-filters"
@@ -281,7 +293,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               </Stack.Protected>
               {/* Declared after the main screens, so a guard change never lands on them first. */}
               <Stack.Protected guard={appOpen}>
-                {/* From Profile and Simulate: saved simulations; from the Neem Plus button: the assistant. */}
+                {/* From Profile and Simulate: saved simulations; from Home, Simulate and Profile: the assistant. */}
                 <Stack.Screen name="history" />
                 <Stack.Screen name="assistant" />
                 {/* From Profile: the routine schedule (Home before the marketplace). */}
@@ -363,6 +375,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
               <Stack.Screen name="demo" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
             </Stack>
           </View>
+          {/* The search page, over the tabs and every pushed page. */}
+          <SearchHost />
           <CartFlightLayer />
           {/* In-app alerts (src/lib/alerts.ts), over every screen. */}
           <AlertHost />

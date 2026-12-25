@@ -265,7 +265,7 @@ export function RoutineSetupScreen({
               <Text
                 accessibilityRole="header"
                 maxFontSizeMultiplier={1.2}
-                className="mt-5 text-left font-display text-[32px] leading-[38px] text-heading"
+                className="mt-5 text-left font-sans-semibold text-[24px] leading-[31px] text-heading"
                 style={{ maxWidth: "85%" }}
               >
                 {t(mode === "create" ? "routineSetup.title" : "routineSetup.editTitle")}
@@ -414,7 +414,6 @@ export function RoutineSetupScreen({
         )}
         <PrimaryButton
           label={t(mode === "create" ? "routineSetup.confirm" : "routineSetup.save")}
-          icon={{ ios: "checkmark", android: "check" }}
           loading={saving}
           disabled={errors.length > 0 || !dirty}
           onPress={() => void submit()}
@@ -467,7 +466,7 @@ export function RoutineSetupSkeleton() {
       </View>
 
       <View style={{ zIndex: 2, marginHorizontal: STEP_PADDING_X + 12, marginTop: -(HEADER_OVERLAP + card / 2) }}>
-        <GlassSurface radius={24} className="flex-row items-center gap-4 px-4 py-4">
+        <GlassSurface radius={16} className="flex-row items-center gap-4 px-4 py-4">
           <Skeleton width={76} height={76} radius={20} />
           <View className="flex-1 gap-2">
             <Skeleton width="70%" height={18} radius={9} />
@@ -478,7 +477,7 @@ export function RoutineSetupSkeleton() {
 
       <View className="gap-4" style={{ paddingHorizontal: STEP_PADDING_X, paddingTop: 16 }}>
         {[2, 3].map((rows, i) => (
-          <GlassSurface key={i} radius={24} className="px-4 pb-4 pt-3.5">
+          <GlassSurface key={i} radius={16} className="px-4 pb-4 pt-3.5">
             <View className="mb-3.5 flex-row items-center gap-3">
               <Skeleton width={40} height={40} radius={20} />
               <View className="flex-1 gap-2">
@@ -527,14 +526,14 @@ export function TextButton({
             className={`h-[50px] items-center justify-center rounded-full ${GLASS_LITE}`}
             style={{ opacity: disabled ? 0.45 : pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }}
           >
-            <Text maxFontSizeMultiplier={1.3} className="font-sans-semibold text-[16px] text-heading">
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[16px] text-heading">
               {label}
             </Text>
           </View>
         ) : (
           <Text
             maxFontSizeMultiplier={1.3}
-            className="font-sans-medium text-[16px] text-heading"
+            className="text-left font-sans-medium text-[16px] text-heading"
             style={{ opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }}
           >
             {label}
@@ -559,7 +558,7 @@ function Section({
 }) {
   const colors = useThemeColors();
   return (
-    <GlassSurface radius={24} className="px-4 pb-4 pt-3.5">
+    <GlassSurface radius={16} className="px-4 pb-4 pt-3.5">
       <View className="mb-3.5 flex-row items-center gap-3">
         <View className="h-10 w-10 items-center justify-center rounded-full bg-highlight/80 dark:bg-highlight">
           <SymbolView name={icon} size={19} tintColor={colors.mark} />
@@ -603,7 +602,7 @@ function ProductCard({
   const details = productDetails(product, t);
 
   return (
-    <GlassSurface radius={24} className="px-4 py-4">
+    <GlassSurface radius={16} className="px-4 py-4">
       <View className="flex-row items-center gap-4">
         <ProductThumb
           imagePath={product.imagePath}
@@ -614,7 +613,7 @@ function ProductCard({
           radius={18}
         />
         <View className="flex-1">
-          <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[20px] leading-[26px] text-heading">
+          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[18px] leading-[23px] text-heading">
             {product.name}
           </Text>
           {details !== "" && (
@@ -630,7 +629,7 @@ function ProductCard({
                 className="flex-row items-center gap-1 rounded-full bg-warning/15 px-2.5 py-1"
               >
                 <SymbolView name={{ ios: "pause.fill", android: "pause" }} size={11} tintColor={colors.warning} />
-                <Text maxFontSizeMultiplier={1.3} className="font-sans-semibold text-[12px] text-foreground">
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[12px] text-foreground">
                   {t("schedule.paused")}
                 </Text>
               </Animated.View>
@@ -647,7 +646,7 @@ function ProductCard({
                 size={13}
                 tintColor={colors.mark}
               />
-              <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[12px] text-mark">
+              <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[12px] text-mark">
                 {product.sample
                   ? t("routineSetup.sample")
                   : product.label.basis === "label"
@@ -789,7 +788,7 @@ export function Notice({
             {({ pressed }) => (
               <Text
                 maxFontSizeMultiplier={1.3}
-                className="font-sans-semibold text-[14px] text-mark"
+                className="text-left font-sans-semibold text-[14px] text-mark"
                 style={{ opacity: pressed ? 0.6 : 1 }}
               >
                 {action.label}
@@ -839,7 +838,7 @@ function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (weekda
               >
                 <Text
                   maxFontSizeMultiplier={1.2}
-                  className={`font-sans-semibold text-[15px] ${selected ? "text-on-brand" : "text-heading"}`}
+                  className={`text-left font-sans-semibold text-[15px] ${selected ? "text-on-brand" : "text-heading"}`}
                 >
                   {t(`weekdays.letter.d${day}`)}
                 </Text>
@@ -920,7 +919,7 @@ function TimeRow({
                       size={13}
                       tintColor={colors.mark}
                     />
-                    <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-mark">
+                    <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-mark">
                       {t("routineSetup.remindMe")}
                     </Text>
                   </View>
@@ -960,7 +959,7 @@ function TimeRow({
                     className={`h-9 flex-row items-center gap-1.5 rounded-full px-3.5 ${GLASS_LITE}`}
                     style={{ opacity: pressed ? 0.7 : 1 }}
                   >
-                    <Text maxFontSizeMultiplier={1.3} className="font-sans-semibold text-[16px] text-heading">
+                    <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[16px] text-heading">
                       {formatTime(reminder)}
                     </Text>
                     <SymbolView
@@ -1048,7 +1047,7 @@ function PauseButton({ status }: { status: NonNullable<Props["status"]> }) {
             key={paused ? "resume" : "pause"}
             entering={motion.fadeIn}
             maxFontSizeMultiplier={1.2}
-            className="font-sans-semibold text-[14px] text-heading"
+            className="text-left font-sans-semibold text-[14px] text-heading"
           >
             {t(paused ? "routineSetup.resumeAction" : "routineSetup.pauseAction")}
           </Animated.Text>

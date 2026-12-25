@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
@@ -14,6 +14,7 @@ import { useApi } from "@/lib/api";
 import { selectionHaptic } from "@/lib/haptics";
 import { type OrderDetail, requestReturnSoon, type ReturnRequestInput, useOrder } from "@/lib/marketplace/orders";
 import { checkReturnRequest, RETURN_DETAILS_MAX, RETURN_REASONS, type ReturnReason } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 /**
@@ -93,7 +94,7 @@ function ReturnForm({ order }: { order: OrderDetail }) {
 
   return (
     <>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[26px] leading-[32px] text-heading">
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
         {t("market.returns.sheetTitle")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
@@ -191,7 +192,7 @@ function ReturnForm({ order }: { order: OrderDetail }) {
       {problem === "details" && <FieldError text={t("market.returns.detailsMissing")} />}
 
       <View className="mt-7">
-        <PrimaryButton label={t("market.returns.send")} icon={{ ios: "arrow.uturn.backward", android: "undo" }} onPress={send} />
+        <PrimaryButton label={t("market.returns.send")} onPress={send} />
       </View>
     </>
   );

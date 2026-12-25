@@ -56,7 +56,7 @@ export function SkinProfileStrip({ profile }: { profile: ReturnType<typeof useCu
   const canPreview = !!(full || modelPath);
 
   return (
-    <GlassSurface tone="photo" radius={24} className="flex-row items-center gap-3 py-2.5 pe-2.5 ps-2.5">
+    <GlassSurface tone="photo" radius={16} className="flex-row items-center gap-3 py-2.5 pe-2.5 ps-2.5">
       <View>
         <Pressable
           accessibilityRole="button"
@@ -99,7 +99,7 @@ export function SkinProfileStrip({ profile }: { profile: ReturnType<typeof useCu
       <Pressable accessibilityRole="button" accessibilityHint={t("scanProduct.updateSkinHint")} hitSlop={6} onPress={editSkinProfile}>
         {({ pressed }) => (
           <View className={`h-9 items-center justify-center rounded-full px-3.5 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="font-sans-medium text-[13px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left font-sans-medium text-[13px] text-heading">
               {t("scanProduct.updateSkin")}
             </Text>
           </View>

@@ -75,7 +75,7 @@ export function PreparingView({
           >
             <NeemMark size={36} />
             <View>
-              <Text maxFontSizeMultiplier={1} className="text-left font-display text-[22px] leading-[27px] tracking-[1.5px] text-wordmark">
+              <Text maxFontSizeMultiplier={1} className="text-left font-sans-semibold text-[18px] leading-[23px] tracking-[1.5px] text-wordmark">
                 NEEM
               </Text>
               <Text maxFontSizeMultiplier={1} className={`text-left font-sans-medium text-[8.5px] uppercase text-tagline ${tracking}`}>
@@ -88,7 +88,7 @@ export function PreparingView({
               {({ pressed }) => (
                 <View className={`h-10 flex-row items-center gap-1.5 rounded-full px-4 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
                   <SymbolView name={{ ios: "house", android: "home" }} size={15} tintColor={colors.mark} />
-                  <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[15px] text-heading">
+                  <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[15px] text-heading">
                     {t("preparing.goHome")}
                   </Text>
                 </View>
@@ -101,7 +101,7 @@ export function PreparingView({
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={1.15}
-            className={`text-left font-display text-heading ${compact ? "mt-4 text-[28px] leading-[34px]" : "mt-6 text-[34px] leading-[41px]"}`}
+            className={`text-left font-sans-semibold text-heading ${compact ? "mt-4 text-[28px] leading-[34px]" : "mt-6 text-[34px] leading-[41px]"}`}
           >
             {t("preparing.headline")}
           </Text>

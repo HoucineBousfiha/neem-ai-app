@@ -1,5 +1,4 @@
-// Server-only: a buyer's favorites (signed in only, PLAN.md 7.2) and recently viewed products (kept
-// on the device for everyone, and on the account too when signed in).
+// Server-only: a buyer's favorites (signed in only, PLAN.md 7.2).
 
 import { sql } from "drizzle-orm";
 
@@ -9,17 +8,6 @@ import { type ListingCard, listingCards } from "./catalog";
 
 /** At most this many favorites per account (a list to come back to, not a catalog copy). */
 export const MAX_FAVORITES = 200;
-/** Recently viewed products kept, newest first. */
-export const MAX_RECENT = 20;
-
-const SLUG = /^[a-z0-9][a-z0-9-]{0,119}$/;
-export const isProductSlug = (value: unknown): value is string => typeof value === "string" && SLUG.test(value);
-
-/** A list of product slugs from a request body, or null when it isn't one. */
-export function parseSlugs(value: unknown, max: number): string[] | null {
-  if (!Array.isArray(value) || value.length > max || !value.every(isProductSlug)) return null;
-  return [...new Set(value)];
-}
 
 /** The account's favorite products, newest first. */
 export async function favoriteSlugs(userId: string): Promise<string[]> {
@@ -63,34 +51,6 @@ export function favoriteCards(userId: string, cityId: string | null): Promise<Li
     order: sql`(select f.created_at from favorites f where f.user_id = ${userId} and f.product_id = p.id) desc`,
     limit: MAX_FAVORITES,
   });
-}
-
-/**
- * Notes products a signed-in buyer viewed on the device (`slugs`, newest first) and returns the
- * account's recently viewed products, newest first: what this device and the account's other
- * devices viewed.
- */
-export async function recordRecent(userId: string, slugs: string[]): Promise<string[]> {
-  if (slugs.length > 0) {
-    // Newest first: the first slug gets the latest time.
-    const values = sql.join(
-      slugs.map((slug, index) => sql`(${slug}::text, ${index}::int)`),
-      sql`, `,
-    );
-    await db.execute(sql`
-      insert into recently_viewed (user_id, product_id, viewed_at)
-      select ${userId}, p.id, now() - make_interval(secs => v.position)
-      from (values ${values}) as v(slug, position)
-      join catalog_products p on p.slug = v.slug
-      on conflict (user_id, product_id) do update set viewed_at = greatest(recently_viewed.viewed_at, excluded.viewed_at)`);
-    await db.execute(sql`
-      delete from recently_viewed where user_id = ${userId} and product_id not in (
-        select product_id from recently_viewed where user_id = ${userId} order by viewed_at desc limit ${MAX_RECENT})`);
-  }
-  const { rows } = await db.execute<{ slug: string }>(sql`
-    select p.slug from recently_viewed r join catalog_products p on p.id = r.product_id
-    where r.user_id = ${userId} order by r.viewed_at desc limit ${MAX_RECENT}`);
-  return rows.map((row) => row.slug);
 }
 
 /** Cards for these products that can be bought (in the city, when given), in the order given. */

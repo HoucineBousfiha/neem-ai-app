@@ -2,7 +2,7 @@ import { type Href, router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import { TextField } from "@/components/auth/text-field";
 import { FlowHeaderAction, StepFlow } from "@/components/flow/step-flow";
@@ -29,6 +29,7 @@ import {
   type ShopFormField,
 } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
+import { TextInput } from "@/components/text-input";
 import { alerts } from "@/lib/alerts";
 
 /** A delivery city as typed: amounts stay text (in MAD) until the form is sent. */
@@ -167,14 +168,13 @@ export default function EditShop() {
           )}
           <PrimaryButton
             label={last ? (editing ? t("market.myShop.save") : t("market.myShop.send")) : t("flow.continue")}
-            icon={last ? (editing ? { ios: "checkmark", android: "check" } : { ios: "paperplane", android: "send" }) : undefined}
             disabled={meta.status !== "ready"}
             onPress={next}
           />
         </>
       }
     >
-      <GlassSurface radius={24} className="p-4">
+      <GlassSurface radius={16} className="p-4">
         {step === "shop" && (
           <>
             <TextField
@@ -189,7 +189,7 @@ export default function EditShop() {
             />
             {shown("name") && <FieldError text={t("market.myShop.nameError")} />}
 
-            <Text className="mt-4 font-sans-medium text-label-lg text-foreground">{t("market.myShop.city")}</Text>
+            <Text className="text-left mt-4 font-sans-medium text-label-lg text-foreground">{t("market.myShop.city")}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t("market.myShop.city")}: ${cityId ? cityName(cityId) : t("market.myShop.cityPlaceholder")}`}
@@ -212,7 +212,7 @@ export default function EditShop() {
             </Pressable>
             {shown("city") && <FieldError text={t("market.myShop.cityError")} />}
 
-            <Text className="mt-4 font-sans-medium text-label-lg text-foreground">{t("market.myShop.bio")}</Text>
+            <Text className="text-left mt-4 font-sans-medium text-label-lg text-foreground">{t("market.myShop.bio")}</Text>
             <TextInput
               accessibilityLabel={t("market.myShop.bio")}
               value={bio}
@@ -221,8 +221,8 @@ export default function EditShop() {
               placeholderTextColor={colors.foregroundMuted}
               multiline
               maxLength={SHOP_BIO_MAX + 20}
-              className="mt-2 min-h-[92px] rounded-2xl border border-input/80 bg-surface/70 px-4 py-3 font-sans text-body-lg text-foreground dark:bg-surface/50"
-              style={{ textAlign: "auto", textAlignVertical: "top" }}
+              className="mt-2 min-h-[92px] rounded-2xl border border-input/80 bg-surface/70 px-4 py-3 text-left font-sans text-body-lg text-foreground dark:bg-surface/50"
+              style={{ textAlignVertical: "top" }}
             />
             {shown("bio") && <FieldError text={t("market.myShop.bioError")} />}
           </>
@@ -324,8 +324,8 @@ export default function EditShop() {
               className="mt-4 h-11 flex-row items-center justify-center gap-2 rounded-full border border-dashed active:opacity-60"
               style={{ borderColor: colors.searchFieldEdge }}
             >
-              <SymbolView name={{ ios: "plus", android: "add" }} size={14} weight="semibold" tintColor={colors.brand} />
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[15px] text-brand">
+              <SymbolView name={{ ios: "plus", android: "add" }} size={14} weight="semibold" tintColor={colors.mark} />
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-mark">
                 {t("market.myShop.addCity")}
               </Text>
             </Pressable>
@@ -379,8 +379,7 @@ function AmountField({ label, value, onChange, placeholder }: { label: string; v
         placeholderTextColor={colors.foregroundSubtle}
         keyboardType="decimal-pad"
         maxLength={9}
-        className="h-[46px] rounded-2xl border border-input/80 bg-surface/70 px-3.5 font-sans text-body-lg text-foreground dark:bg-surface/50"
-        style={{ textAlign: "auto" }}
+        className="h-[46px] rounded-2xl border border-input/80 bg-surface/70 px-3.5 text-left font-sans text-body-lg text-foreground dark:bg-surface/50"
       />
     </View>
   );

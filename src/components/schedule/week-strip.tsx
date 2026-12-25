@@ -121,7 +121,7 @@ export function WeekStrip({
           accessibilityRole="header"
           maxFontSizeMultiplier={1.2}
           numberOfLines={1}
-          className="flex-1 text-left font-display text-[20px] leading-[26px] text-heading"
+          className="flex-1 text-left font-sans-semibold text-[18px] leading-[23px] text-heading"
         >
           {weekLabel}
         </Text>
@@ -132,7 +132,7 @@ export function WeekStrip({
                 className={`h-8 justify-center rounded-full px-3.5 ${GLASS_LITE}`}
                 style={{ opacity: pressed ? 0.7 : 1 }}
               >
-                <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[13px] text-mark">
+                <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[13px] text-mark">
                   {t("schedule.today")}
                 </Text>
               </View>
@@ -173,7 +173,7 @@ export function WeekStrip({
                 width: capsule,
                 height: CAPSULE_HEIGHT,
                 borderRadius: 999,
-                experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+                backgroundColor: colors.brand,
                 boxShadow: [
                   { offsetX: 0, offsetY: 6, blurRadius: 14, spreadDistance: -4, color: colors.shadow },
                   { offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true },
@@ -212,7 +212,7 @@ export function WeekStrip({
                     maxFontSizeMultiplier={1.1}
                     numberOfLines={1}
                     adjustsFontSizeToFit
-                    className={`px-0.5 font-sans-medium text-[11px] ${
+                    className={`text-left px-0.5 font-sans-medium text-[11px] ${
                       isSelected ? "text-on-brand/85" : isToday ? "text-mark" : "text-foreground-muted"
                     }`}
                   >
@@ -220,7 +220,7 @@ export function WeekStrip({
                   </Text>
                   <Text
                     maxFontSizeMultiplier={1.1}
-                    className={`mt-0.5 font-sans-semibold text-[17px] ${isSelected ? "text-on-brand" : isToday ? "text-mark" : "text-heading"}`}
+                    className={`text-left mt-0.5 font-sans-semibold text-[17px] ${isSelected ? "text-on-brand" : isToday ? "text-mark" : "text-heading"}`}
                   >
                     {formatDayNumber(day)}
                   </Text>

@@ -1,24 +1,28 @@
+import { useUser } from "@clerk/expo";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, Text, TextInput, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, Text, View, type TextInput as NativeTextInput } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Image } from "@/components/app-image";
-import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
 import { FilterChip } from "@/components/market/filter-chip";
 import { transcriptStyle, VoiceControls } from "@/components/voice/voice-controls";
 import { imageKitUrl } from "@/lib/imagekit";
-import { clearRecentSearches, type ExploreState, forgetSearch, setSearchText, useRecentSearches, useSuggestions } from "@/lib/marketplace/explore";
+import { clearRecentSearches, type ExploreState, setSearchText, useRecentSearches, useSuggestions } from "@/lib/marketplace/explore";
+import type { ListingCard } from "@/lib/marketplace/catalog";
+import { useRecentCards } from "@/lib/marketplace/history";
 import type { useDictation } from "@/lib/use-dictation";
+import { formatMad, isMarketLocale } from "@/shared/marketplace";
+import { TextInput } from "@/components/text-input";
 import { useThemeColors } from "@/theme/colors";
 
 /**
- * Search, shared by Explore and Home's search mode: the field itself, voice search while it listens,
- * and the suggestions under the field. Both write to the one Explore search (src/lib/marketplace/explore.ts).
+ * The search page's parts (search-overlay.tsx): the field itself, voice search while it listens, and the
+ * suggestions under the field. They write to the one Explore search (src/lib/marketplace/explore.ts).
  */
 
-/** Lower case without accents, so "creme" finds "Crème" (category suggestions). */
 /** Categories whose name (in any language) holds the words, for the suggestions (two at most). */
 export function matchCategories<T extends { names: Record<string, string | null | undefined> }>(text: string, categories: T[]): T[] {
   const words = fold(text);
@@ -26,6 +30,7 @@ export function matchCategories<T extends { names: Record<string, string | null 
   return categories.filter((category) => Object.values(category.names).some((name) => fold(name ?? "").includes(words))).slice(0, 2);
 }
 
+/** Lower case without accents, so "creme" finds "Crème" (category suggestions). */
 export const fold = (text: string) =>
   text
     .normalize("NFD")
@@ -33,44 +38,41 @@ export const fold = (text: string) =>
     .toLowerCase()
     .trim();
 
+export const SEARCH_BAR_HEIGHT = 46;
+
 /**
  * The search field. Results follow as the buyer types (once typing pauses); pressing Search sends the
- * words, which lets Neem read a sentence. With nothing typed, the microphone searches by voice.
+ * words, which lets Neem read a sentence. It fills its container, which the search page animates.
+ * With nothing typed, the microphone searches by voice.
  */
 export function SearchBar({
   explore,
   inputRef,
-  onFocus,
   onSubmit,
   onVoice,
-  fill = false,
 }: {
   explore: ExploreState;
-  inputRef: React.RefObject<TextInput | null>;
-  onFocus?: () => void;
+  inputRef: React.RefObject<NativeTextInput | null>;
   onSubmit: () => void;
   onVoice: () => void;
-  /** Takes the height of its container (Home's search mode animates it) instead of its own 52 pt. */
-  fill?: boolean;
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
 
   return (
     <View
-      className={`${fill ? "flex-1" : "h-[52px]"} flex-row items-center gap-3 rounded-full border ps-5 pe-1.5`}
+      className="flex-row items-center gap-2.5 rounded-full border-[1.5px] pe-1 ps-4"
       style={{
+        flex: 1,
         backgroundColor: colors.searchField,
-        borderColor: colors.searchFieldEdge,
-        boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, spreadDistance: -6, color: colors.glassShadow }],
+        borderColor: colors.brand,
       }}
     >
-      <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={19} weight="semibold" tintColor={colors.mark} />
+      <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={18} weight="semibold" tintColor={colors.mark} />
       <TextInput
         ref={inputRef}
         value={explore.text}
         onChangeText={setSearchText}
-        onFocus={onFocus}
         onSubmitEditing={onSubmit}
         placeholder={t("market.explore.searchPlaceholder")}
         placeholderTextColor={colors.foregroundMuted}
@@ -90,7 +92,7 @@ export function SearchBar({
           accessibilityLabel={t("market.explore.clearSearch")}
           hitSlop={8}
           onPress={() => setSearchText("")}
-          className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
+          className="h-9 w-10 items-center justify-center active:opacity-60"
         >
           <SymbolView name={{ ios: "xmark.circle.fill", android: "cancel" }} size={18} tintColor={colors.foregroundMuted} />
         </Pressable>
@@ -100,9 +102,9 @@ export function SearchBar({
           accessibilityLabel={t("market.explore.voiceSearch")}
           hitSlop={6}
           onPress={onVoice}
-          className={`h-10 w-10 items-center justify-center rounded-full active:opacity-70 ${GLASS_LITE}`}
+          className="h-9 w-10 items-center justify-center active:opacity-60"
         >
-          <SymbolView name={{ ios: "mic.fill", android: "mic" }} size={17} tintColor={colors.mark} />
+          <SymbolView name={{ ios: "mic", android: "mic" }} size={19} tintColor={colors.mark} />
         </Pressable>
       )}
     </View>
@@ -114,10 +116,10 @@ export function VoicePanel({ dictation }: { dictation: ReturnType<typeof useDict
   const { t } = useTranslation();
   return (
     <Animated.View entering={FadeIn.duration(180)}>
-      <GlassSurface radius={26} className="gap-3 px-4 pb-3 pt-4">
+      <GlassSurface radius={16} className="gap-3 px-4 pb-3 pt-4">
         <View className="min-h-[44px] justify-center px-1">
           {dictation.transcript ? (
-            <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[17px] leading-[24px] text-heading" style={transcriptStyle(dictation.language)}>
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[17px] leading-[24px] text-heading" style={transcriptStyle(dictation.language)}>
               {dictation.transcript}
             </Text>
           ) : (
@@ -139,7 +141,8 @@ export function VoicePanel({ dictation }: { dictation: ReturnType<typeof useDict
 
 /**
  * What search offers while the buyer types: the words themselves, matching categories, brands and
- * products. With nothing typed: recent searches, what is trending and the biggest brands.
+ * products. With nothing typed: recent searches, what is trending, the biggest brands and the products
+ * viewed lately.
  */
 export function Suggestions({
   text,
@@ -164,6 +167,8 @@ export function Suggestions({
   const colors = useThemeColors();
   const recent = useRecentSearches();
   const suggestions = useSuggestions(text, city, true);
+  const { isSignedIn } = useUser();
+  const viewed = useRecentCards(city, isSignedIn === true);
   const words = text.trim();
 
   if (words === "") {
@@ -174,30 +179,14 @@ export function Suggestions({
             <View className="mt-2 flex-row items-center justify-between px-1">
               <PanelTitle>{t("market.explore.recentTitle")}</PanelTitle>
               <Pressable accessibilityRole="button" hitSlop={8} onPress={clearRecentSearches} className="active:opacity-60">
-                <Text maxFontSizeMultiplier={1.2} className="font-sans-semibold text-[14px] text-brand">
+                <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
                   {t("market.explore.clearRecent")}
                 </Text>
               </Pressable>
             </View>
-            <View className="mt-1">
+            <View className="mt-2 flex-row flex-wrap gap-2">
               {recent.map((entry) => (
-                <SuggestionRow
-                  key={entry}
-                  icon={{ ios: "clock.arrow.circlepath", android: "history" }}
-                  label={entry}
-                  onPress={() => onSearch(entry)}
-                  trailing={
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t("market.explore.removeRecent", { query: entry })}
-                      hitSlop={10}
-                      onPress={() => forgetSearch(entry)}
-                      className="h-8 w-8 items-center justify-center active:opacity-60"
-                    >
-                      <SymbolView name={{ ios: "xmark", android: "close" }} size={11} weight="bold" tintColor={colors.foregroundSubtle} />
-                    </Pressable>
-                  }
-                />
+                <FilterChip key={entry} label={entry} active={false} onPress={() => onSearch(entry)} />
               ))}
             </View>
           </>
@@ -209,7 +198,7 @@ export function Suggestions({
             </View>
             <View className="mt-2.5 flex-row flex-wrap gap-2">
               {suggestions.trending.map((entry) => (
-                <FilterChip key={entry} label={entry} icon={{ ios: "chart.line.uptrend.xyaxis", android: "trending_up" }} active={false} onPress={() => onSearch(entry)} />
+                <FilterChip key={entry} label={entry} active={false} onPress={() => onSearch(entry)} />
               ))}
             </View>
           </>
@@ -225,6 +214,18 @@ export function Suggestions({
               ))}
             </View>
           </>
+        )}
+        {viewed.length > 0 && (
+          <View className="mt-6">
+            <View className="px-1">
+              <PanelTitle>{t("market.home.recent")}</PanelTitle>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" className="-mx-3 mt-2.5" contentContainerClassName="gap-2.5 px-3">
+              {viewed.map((product) => (
+                <ViewedProduct key={product.slug} product={product} onPress={() => onProduct(product.slug)} />
+              ))}
+            </ScrollView>
+          </View>
         )}
       </Animated.View>
     );
@@ -272,6 +273,30 @@ export function Suggestions({
   );
 }
 
+/** A product viewed lately: its photo and price, enough to recognise it. */
+function ViewedProduct({ product, onPress }: { product: ListingCard; onPress: () => void }) {
+  const { i18n } = useTranslation();
+  const colors = useThemeColors();
+  const price = formatMad(product.price, isMarketLocale(i18n.language) ? i18n.language : "en");
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`${product.name}, ${price}`} onPress={onPress} className="w-[104px] active:opacity-70">
+      <View className="h-[104px] w-[104px] items-center justify-center overflow-hidden rounded-[12px]" style={{ backgroundColor: colors.stage }}>
+        {product.imagePath ? (
+          <Image source={{ uri: imageKitUrl(product.imagePath, { width: 104 }) }} style={{ width: 104, height: 104 }} contentFit="cover" accessible={false} />
+        ) : (
+          <SymbolView name={categoryIcon(product.icon)} size={32} weight="light" tintColor={colors.mark} />
+        )}
+      </View>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="mt-1.5 text-left font-sans text-[12px] text-foreground-muted">
+        {product.name}
+      </Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-heading">
+        {price}
+      </Text>
+    </Pressable>
+  );
+}
+
 function SuggestionRow({
   icon,
   leading,
@@ -293,11 +318,9 @@ function SuggestionRow({
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={hint ? `${label}, ${hint}` : label} onPress={onPress}>
       {({ pressed }) => (
-        <View className="min-h-[54px] flex-row items-center gap-3 rounded-2xl px-1.5 py-2" style={{ backgroundColor: pressed ? `${colors.heading}0D` : "transparent" }}>
+        <View className="min-h-[50px] flex-row items-center gap-2.5 rounded-xl py-1.5" style={{ backgroundColor: pressed ? `${colors.heading}0D` : "transparent" }}>
           {leading ?? (
-            <View className={`h-10 w-10 items-center justify-center rounded-[12px] ${GLASS_LITE}`}>
-              {icon && <SymbolView name={icon} size={16} tintColor={colors.mark} />}
-            </View>
+            <View className="w-10 items-center">{icon && <SymbolView name={icon} size={18} tintColor={colors.foregroundMuted} />}</View>
           )}
           <View className="flex-1">
             <Text numberOfLines={1} maxFontSizeMultiplier={1.3} className={`text-left text-[16px] text-heading ${strong ? "font-sans-semibold" : "font-sans-medium"}`}>
@@ -323,7 +346,7 @@ function SuggestionRow({
 
 function PanelTitle({ children }: { children: string }) {
   return (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[13px] uppercase text-foreground-muted">
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
       {children}
     </Text>
   );

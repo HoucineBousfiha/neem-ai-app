@@ -9,14 +9,26 @@ import { withRequestDatabase } from "@/db";
 import { preflight, withCors } from "./cors";
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
+import * as adminActivity from "./routes/admin/activity";
+import * as adminBrands from "./routes/admin/brands";
+import * as adminBrandsIdEdit from "./routes/admin/brands/[id]/edit";
 import * as adminCatalog from "./routes/admin/catalog";
 import * as adminCatalogIdAction from "./routes/admin/catalog/[id]/action";
 import * as adminCatalogIdEdit from "./routes/admin/catalog/[id]/edit";
 import * as adminCatalogIdMerge from "./routes/admin/catalog/[id]/merge";
+import * as adminCategories from "./routes/admin/categories";
+import * as adminCategoriesIdEdit from "./routes/admin/categories/[id]/edit";
+import * as adminCities from "./routes/admin/cities";
+import * as adminCitiesIdEdit from "./routes/admin/cities/[id]/edit";
 import * as adminCorrections from "./routes/admin/corrections";
 import * as adminCorrectionsIdResolve from "./routes/admin/corrections/[id]/resolve";
 import * as adminMe from "./routes/admin/me";
+import * as adminOffers from "./routes/admin/offers";
+import * as adminOffersIdAction from "./routes/admin/offers/[id]/action";
+import * as adminOffersIdEdit from "./routes/admin/offers/[id]/edit";
 import * as adminOrders from "./routes/admin/orders";
+import * as adminOrdersIdContact from "./routes/admin/orders/[id]/contact";
+import * as adminOrdersIdMove from "./routes/admin/orders/[id]/move";
 import * as adminOverview from "./routes/admin/overview";
 import * as adminProducts from "./routes/admin/products";
 import * as adminProductsIdReview from "./routes/admin/products/[id]/review";
@@ -24,8 +36,10 @@ import * as adminReturns from "./routes/admin/returns";
 import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
 import * as adminReviews from "./routes/admin/reviews";
 import * as adminReviewsIdAction from "./routes/admin/reviews/[id]/action";
+import * as adminSearch from "./routes/admin/search";
 import * as adminShops from "./routes/admin/shops";
 import * as adminShopsIdAction from "./routes/admin/shops/[id]/action";
+import * as adminShopsIdEdit from "./routes/admin/shops/[id]/edit";
 import * as adminShopsIdReview from "./routes/admin/shops/[id]/review";
 import * as adminUsers from "./routes/admin/users";
 import * as adminVerifications from "./routes/admin/verifications";
@@ -46,6 +60,7 @@ import * as faceModels from "./routes/face-models";
 import * as health from "./routes/health";
 import * as inngest from "./routes/inngest";
 import * as marketplaceCart from "./routes/marketplace/cart";
+import * as marketplaceCartSuggestions from "./routes/marketplace/cart/suggestions";
 import * as marketplaceHome from "./routes/marketplace/home";
 import * as marketplaceMeta from "./routes/marketplace/meta";
 import * as marketplaceOrders from "./routes/marketplace/orders";
@@ -54,7 +69,7 @@ import * as marketplaceOrdersTokenCancel from "./routes/marketplace/orders/[toke
 import * as marketplaceOrdersTokenReview from "./routes/marketplace/orders/[token]/review";
 import * as marketplaceOrdersTokenReturn from "./routes/marketplace/orders/[token]/return";
 import * as marketplaceOrdersTokenReturnDispute from "./routes/marketplace/orders/[token]/return/dispute";
-import * as marketplaceRecent from "./routes/marketplace/recent";
+import * as marketplaceHistory from "./routes/marketplace/history";
 import * as marketplaceSearch from "./routes/marketplace/search";
 import * as marketplaceSearchSuggest from "./routes/marketplace/search/suggest";
 import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
@@ -123,14 +138,26 @@ type Handler = (request: Request, params: Record<string, string>) => Response | 
 type RouteModule = Partial<Record<Method, Handler>>;
 
 export const routes: RouteTable<RouteModule> = [
+  ["admin/activity", adminActivity],
+  ["admin/brands", adminBrands],
+  ["admin/brands/:id/edit", adminBrandsIdEdit],
   ["admin/catalog", adminCatalog],
   ["admin/catalog/:id/action", adminCatalogIdAction],
   ["admin/catalog/:id/edit", adminCatalogIdEdit],
   ["admin/catalog/:id/merge", adminCatalogIdMerge],
+  ["admin/categories", adminCategories],
+  ["admin/categories/:id/edit", adminCategoriesIdEdit],
+  ["admin/cities", adminCities],
+  ["admin/cities/:id/edit", adminCitiesIdEdit],
   ["admin/corrections", adminCorrections],
   ["admin/corrections/:id/resolve", adminCorrectionsIdResolve],
   ["admin/me", adminMe],
+  ["admin/offers", adminOffers],
+  ["admin/offers/:id/action", adminOffersIdAction],
+  ["admin/offers/:id/edit", adminOffersIdEdit],
   ["admin/orders", adminOrders],
+  ["admin/orders/:id/contact", adminOrdersIdContact],
+  ["admin/orders/:id/move", adminOrdersIdMove],
   ["admin/overview", adminOverview],
   ["admin/products", adminProducts],
   ["admin/products/:id/review", adminProductsIdReview],
@@ -138,8 +165,10 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/returns/:id/resolve", adminReturnsIdResolve],
   ["admin/reviews", adminReviews],
   ["admin/reviews/:id/action", adminReviewsIdAction],
+  ["admin/search", adminSearch],
   ["admin/shops", adminShops],
   ["admin/shops/:id/action", adminShopsIdAction],
+  ["admin/shops/:id/edit", adminShopsIdEdit],
   ["admin/shops/:id/review", adminShopsIdReview],
   ["admin/users", adminUsers],
   ["admin/verifications", adminVerifications],
@@ -160,6 +189,7 @@ export const routes: RouteTable<RouteModule> = [
   ["health", health],
   ["inngest", inngest],
   ["marketplace/cart", marketplaceCart],
+  ["marketplace/cart/suggestions", marketplaceCartSuggestions],
   ["marketplace/home", marketplaceHome],
   ["marketplace/meta", marketplaceMeta],
   ["marketplace/orders", marketplaceOrders],
@@ -170,7 +200,7 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/orders/:token/return/dispute", marketplaceOrdersTokenReturnDispute],
   ["marketplace/products/:slug", marketplaceProductsSlug],
   ["marketplace/products/:slug/reviews", marketplaceProductsSlugReviews],
-  ["marketplace/recent", marketplaceRecent],
+  ["marketplace/history", marketplaceHistory],
   ["marketplace/search", marketplaceSearch],
   ["marketplace/search/suggest", marketplaceSearchSuggest],
   ["marketplace/shops/:slug", marketplaceShopsSlug],

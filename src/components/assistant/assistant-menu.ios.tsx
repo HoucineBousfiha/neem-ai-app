@@ -24,7 +24,7 @@ export function AssistantMenu(props: AssistantMenuProps) {
         label={
           <RNHostView matchContents>
             <View accessible accessibilityRole="button" accessibilityLabel={t("assistant.menu.label")}>
-              <GlassSurface radius={20} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
+              <GlassSurface radius={16} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
                 <SymbolView name="ellipsis" size={17} weight="semibold" tintColor={colors.heading} />
               </GlassSurface>
             </View>

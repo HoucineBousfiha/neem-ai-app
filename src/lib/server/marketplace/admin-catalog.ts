@@ -75,7 +75,7 @@ export async function adminCatalog(tab: AdminCatalogTab, q: string): Promise<{ p
       left join categories c on c.id = p.category_id
       where p.status = ${tab} ${search}
       order by p.updated_at desc
-      limit 60`),
+      limit 200`),
     db.execute<{ id: string; names: LocalizedText }>(sql`select id, names from categories where active order by sort_order, id`),
   ]);
   return {

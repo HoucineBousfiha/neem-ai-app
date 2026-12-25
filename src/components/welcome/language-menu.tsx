@@ -36,7 +36,7 @@ export function LanguageMenu() {
                 }}
               >
                 <Text
-                  className={`text-body-lg ${language.code === current.code ? "font-sans-semibold text-primary" : "font-sans text-foreground"}`}
+                  className={`text-left text-body-lg ${language.code === current.code ? "font-sans-semibold text-primary" : "font-sans text-foreground"}`}
                 >
                   {language.nativeName}
                 </Text>

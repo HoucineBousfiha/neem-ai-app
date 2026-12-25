@@ -192,7 +192,7 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
         </View>
 
         <Animated.View entering={rowEntering(DAYS.length)} className="mt-6">
-          <GlassSurface radius={22} className="flex-row items-center gap-3.5 px-5 py-4">
+          <GlassSurface radius={16} className="flex-row items-center gap-3.5 px-5 py-4">
             {/* Sage wash: the note reads as guidance, not as another day. */}
             <View pointerEvents="none" className="absolute inset-0 rounded-[22px] bg-accent/25 dark:bg-highlight/50" />
             <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={24} tintColor={colors.mark} />

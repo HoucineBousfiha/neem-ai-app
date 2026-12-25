@@ -271,7 +271,7 @@ function ProductChip({ label, product, name, tone }: { label: string; product: S
       style={
         forest
           ? {
-              experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)`,
+              backgroundColor: colors.brand,
               boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 0, color: colors.sheen, inset: true }],
             }
           : undefined

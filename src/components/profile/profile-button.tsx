@@ -18,7 +18,7 @@ export function ProfileButton() {
     >
       {({ pressed }) => (
         // Avatar set in a glass ring, like a jewel in its bezel.
-        <GlassSurface radius={22} style={{ padding: 3, transform: [{ scale: pressed ? 0.94 : 1 }] }}>
+        <GlassSurface radius={16} style={{ padding: 3, transform: [{ scale: pressed ? 0.94 : 1 }] }}>
           <UserAvatar size={36} />
         </GlassSurface>
       )}

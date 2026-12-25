@@ -86,7 +86,7 @@ export function ConcernRow({ item, index, icon = false }: { item: ProfileConcern
           >
             {name}
           </Text>
-          <Text maxFontSizeMultiplier={1.3} className="font-sans text-[12px] text-foreground-muted">
+          <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[12px] text-foreground-muted">
             {severity}
           </Text>
           <Text

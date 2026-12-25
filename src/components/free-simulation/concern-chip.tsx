@@ -42,7 +42,7 @@ export function ConcernChip({ label, selected, onPress }: { label: string; selec
             numberOfLines={1}
             adjustsFontSizeToFit
             maxFontSizeMultiplier={1.3}
-            className={`font-sans-medium text-[16px] ${selected ? "text-on-brand" : "text-heading"}`}
+            className={`text-left font-sans-medium text-[16px] ${selected ? "text-on-brand" : "text-heading"}`}
           >
             {label}
           </Text>

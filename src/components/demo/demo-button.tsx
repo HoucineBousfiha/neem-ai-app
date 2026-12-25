@@ -58,14 +58,14 @@ export function DemoButton({
             {beckon && <PulseRing color={colors.mark} />}
             <SymbolView name={{ ios: "play.circle.fill", android: "play_circle" }} size={ICON} tintColor={colors.mark} />
           </View>
-          <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-heading">
+          <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[14px] text-heading">
             {label}
           </Text>
           {beckon && (
             <Text
               maxFontSizeMultiplier={1.3}
               importantForAccessibility="no"
-              className="font-sans text-[13px] text-foreground-muted"
+              className="text-left font-sans text-[13px] text-foreground-muted"
               style={{ fontVariant: ["tabular-nums"] }}
             >
               {RUNNING_TIME}

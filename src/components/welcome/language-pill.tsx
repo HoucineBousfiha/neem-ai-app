@@ -22,7 +22,7 @@ export function LanguagePill({ label, lite = false }: { label: string; lite?: bo
         size={16}
         tintColor={colors.heading}
       />
-      <Text className="font-sans-medium text-[14px] text-heading">{label}</Text>
+      <Text className="text-left font-sans-medium text-[14px] text-heading">{label}</Text>
       <SymbolView
         name={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
         weight="semibold"

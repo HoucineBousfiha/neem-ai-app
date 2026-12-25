@@ -1,154 +1,65 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 
-import {
-  adminFetch,
-  adminPost,
-  type AdminShop,
-  type AdminShopsResponse,
-  type AdminShopTab,
-  type AdminVerification,
-  type AdminVerificationsResponse,
-  formatMad,
-  formatWhen,
-  type ShopActionName,
-} from "@/lib/admin-api";
+import { type AdminShop, type AdminShopsResponse, type AdminShopTab, formatDay, formatMad, formatWhen, type ShopActionName } from "@/lib/admin-api";
 import { formatMoroccanPhone } from "@/neem/shared/marketplace/phone";
 
-import { Button, Card, Empty, Fact, type Flash, FlashBanner, failureText, ListSkeleton, LoadFailed, PageHeader, Pill, ReasonForm, Tabs } from "./ui";
+import { useAdminChange, useAdminData, useView } from "./data";
+import { plural, SHOP_STATUS, textOf } from "./labels";
+import { Actions, Block, Button, type Column, Copy, DataTable, Facts, failureText, Field, inputClass, Panel, Pill, ReasonForm, SearchBox, Tabs, Toolbar } from "./ui";
 
-type Tab = AdminShopTab | "badges";
-
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: AdminShopTab; label: string }[] = [
+  { id: "all", label: "All" },
   { id: "pending", label: "To approve" },
-  { id: "badges", label: "Badge requests" },
   { id: "approved", label: "Live" },
   { id: "suspended", label: "Suspended" },
-  { id: "rejected", label: "Rejected" },
+  { id: "rejected", label: "Sent back" },
+  { id: "draft", label: "Not sent yet" },
 ];
-const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.id === value);
 
-type Load<T> = { status: "loading" } | { status: "ready"; items: T[] } | { status: "error" };
+const warningsOf = (shop: AdminShop) => shop.actions.filter((action) => action.kind === "warning").length;
+const ratingOf = (shop: AdminShop) => (shop.rating.count > 0 && shop.rating.avgX100 !== null ? (shop.rating.avgX100 / 100).toFixed(1) : null);
 
-/**
- * Shops (PLAN.md 7.2): shops sent for approval, Verified badge requests, and the live, suspended and
- * rejected shops with what an admin can do to each. The tab is kept in the address (?tab=).
- */
-export function ShopsAdmin() {
-  const { getToken } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const tabParam = params.get("tab");
-  const tab: Tab = isTab(tabParam) ? tabParam : "pending";
-  const [shops, setShops] = useState<Load<AdminShop>>({ status: "loading" });
-  const [badges, setBadges] = useState<Load<AdminVerification>>({ status: "loading" });
-  const [flash, setFlash] = useState<Flash>(null);
-  const say = (tone: "good" | "bad", text: string) => setFlash({ tone, text, id: Date.now() });
+const COLUMNS: Column<AdminShop>[] = [
+  { key: "name", label: "Shop", sort: (shop) => shop.name, render: (shop) => <span className="font-medium text-heading">{shop.name}</span> },
+  { key: "city", label: "City", sort: (shop) => shop.city ?? "", render: (shop) => shop.city ?? "—" },
+  { key: "owner", label: "Owner", render: (shop) => shop.owner?.name ?? shop.owner?.email ?? "—" },
+  { key: "offers", label: "Offers", end: true, sort: (shop) => shop.liveOffers, render: (shop) => shop.liveOffers },
+  { key: "orders", label: "Orders", end: true, sort: (shop) => shop.orders, render: (shop) => shop.orders },
+  { key: "rating", label: "Rating", end: true, sort: (shop) => Number(ratingOf(shop) ?? 0), render: (shop) => ratingOf(shop) ?? "—" },
+  { key: "sent", label: "Sent", sort: (shop) => shop.submittedAt ?? "", render: (shop) => (shop.submittedAt ? formatDay(shop.submittedAt) : "—"), className: "whitespace-nowrap" },
+  { key: "status", label: "Status", render: (shop) => <ShopPills shop={shop} /> },
+];
 
-  const fetchTab = useCallback(() => {
-    if (tab === "badges") {
-      adminFetch<AdminVerificationsResponse>("admin/verifications", getToken)
-        .then((data) => setBadges({ status: "ready", items: data.verifications }))
-        .catch(() => setBadges({ status: "error" }));
-    } else {
-      adminFetch<AdminShopsResponse>(`admin/shops?tab=${tab}`, getToken)
-        .then((data) => setShops({ status: "ready", items: data.shops }))
-        .catch(() => setShops({ status: "error" }));
-    }
-  }, [tab, getToken]);
-
-  useEffect(() => {
-    fetchTab();
-  }, [fetchTab]);
-
-  const reload = () => {
-    if (tab === "badges") setBadges({ status: "loading" });
-    else setShops({ status: "loading" });
-    fetchTab();
-  };
-
-  const changeTab = (next: Tab) => {
-    if (next === tab) return;
-    setFlash(null);
-    // The other list shows its outline until the new tab's answer arrives.
-    if (next === "badges") setBadges({ status: "loading" });
-    else setShops({ status: "loading" });
-    router.replace(next === "pending" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
-  };
-
-  /** Takes an item out of the list at once, sends the decision, and puts it back if it fails. */
-  const decide = <T extends { id: string }>(setList: React.Dispatch<React.SetStateAction<Load<T>>>, item: T, send: () => Promise<unknown>, done: string, what: string) => {
-    setList((current) => (current.status === "ready" ? { status: "ready", items: current.items.filter((other) => other.id !== item.id) } : current));
-    say("good", done);
-    send().catch((err: unknown) => {
-      setList((current) => (current.status === "ready" ? { status: "ready", items: [item, ...current.items] } : current));
-      say("bad", failureText(err, what));
-    });
-  };
-
-  const reviewShop = (shop: AdminShop, decision: "approved" | "rejected", note?: string) =>
-    decide(setShops, shop, () => adminPost(`admin/shops/${shop.id}/review`, getToken, { decision, note }), decision === "approved" ? `${shop.name} is approved and live.` : `${shop.name} was sent back with your note.`, `${shop.name}`);
-
-  const actOnShop = (shop: AdminShop, action: ShopActionName, reason: string) => {
-    const leaves = action === "suspend" || action === "reinstate";
-    const done = {
-      warn: `Warning recorded for ${shop.name}.`,
-      hide_listings: `${shop.name}'s listings are hidden.`,
-      restore_listings: `${shop.name}'s listings are visible again.`,
-      suspend: `${shop.name} is suspended.`,
-      reinstate: `${shop.name} is live again.`,
-    }[action];
-    if (leaves) return decide(setShops, shop, () => adminPost(`admin/shops/${shop.id}/action`, getToken, { action, reason }), done, shop.name);
-    // Stays in the tab: shown changed at once, put back if the save fails.
-    const changed: AdminShop = {
-      ...shop,
-      listingsHidden: action === "hide_listings" ? true : action === "restore_listings" ? false : shop.listingsHidden,
-      actions: [{ kind: action === "warn" ? "warning" : action === "hide_listings" ? "listings_hidden" : "listings_restored", reason, at: new Date().toISOString() }, ...shop.actions],
-    };
-    const swap = (next: AdminShop) => setShops((current) => (current.status === "ready" ? { status: "ready", items: current.items.map((item) => (item.id === shop.id ? next : item)) } : current));
-    swap(changed);
-    say("good", done);
-    adminPost(`admin/shops/${shop.id}/action`, getToken, { action, reason }).catch((err: unknown) => {
-      swap(shop);
-      say("bad", failureText(err, shop.name));
-    });
-  };
-
-  const reviewBadge = (request: AdminVerification, decision: "approved" | "rejected", note?: string) =>
-    decide(
-      setBadges,
-      request,
-      () => adminPost(`admin/verifications/${request.id}/review`, getToken, { decision, note }),
-      decision === "approved" ? `${request.shop.name} now has the Verified badge.` : `${request.shop.name}'s badge request was sent back.`,
-      `${request.shop.name}'s badge request`,
-    );
-
-  const state = tab === "badges" ? badges : shops;
-
+function ShopPills({ shop }: { shop: AdminShop }) {
+  const warnings = warningsOf(shop);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Shops" intro="Approve new shops, check Verified badge documents, and act on shops that break the rules." />
-      <Tabs tabs={TABS} current={tab} onChange={changeTab} />
-      <FlashBanner key={flash?.id} flash={flash} onDone={() => setFlash(null)} />
-      {state.status === "loading" ? (
-        <ListSkeleton />
-      ) : state.status === "error" ? (
-        <LoadFailed what={tab === "badges" ? "The badge requests" : "The shops"} onRetry={reload} />
-      ) : tab === "badges" ? (
-        badges.status === "ready" && badges.items.length === 0 ? (
-          <Empty text="No badge requests waiting." />
-        ) : (
-          <div className="flex flex-col gap-4">{badges.status === "ready" && badges.items.map((request) => <BadgeCard key={request.id} request={request} onDecide={reviewBadge} />)}</div>
-        )
-      ) : shops.status === "ready" && shops.items.length === 0 ? (
-        <Empty text={{ pending: "No shops waiting for approval.", approved: "No live shops yet.", suspended: "No suspended shops.", rejected: "No rejected shops." }[tab]} />
-      ) : (
-        <div className="flex flex-col gap-4">{shops.status === "ready" && shops.items.map((shop) => <ShopCard key={shop.id} shop={shop} onReview={reviewShop} onAct={actOnShop} />)}</div>
-      )}
+    <span className="flex flex-wrap gap-1">
+      <Pill tone={SHOP_STATUS[shop.status].tone}>{SHOP_STATUS[shop.status].label}</Pill>
+      {shop.verified && <Pill tone="good">Verified</Pill>}
+      {shop.listingsHidden && <Pill tone="bad">Listings hidden</Pill>}
+      {warnings > 0 && <Pill tone="bad">{plural(warnings, "warning")}</Pill>}
+    </span>
+  );
+}
+
+/** Shops (PLAN.md 7.2): approve them, correct their details, and act on the ones that break the rules. */
+export function ShopsAdmin() {
+  const view = useView();
+  const tab = TABS.find((option) => option.id === view.tab)?.id ?? "all";
+  const path = `admin/shops?${new URLSearchParams({ tab, ...(view.q ? { q: view.q } : {}) })}`;
+  const { data, error, reload } = useAdminData<AdminShopsResponse>(path);
+  const selected = data?.shops.find((shop) => shop.id === view.id) ?? null;
+  return (
+    <div className="flex flex-col gap-4">
+      <Toolbar>
+        <Tabs tabs={TABS} current={tab} onChange={(id) => view.set({ tab: id === "all" ? null : id, id: null })} />
+        <SearchBox placeholder="Shop name" />
+      </Toolbar>
+      <DataTable label="Shops" columns={COLUMNS} rows={data?.shops ?? null} loadFailed={error} onRetry={reload} selected={view.id} onOpen={(shop) => view.open(shop.id)} limit={200} empty={view.q ? `No shops match "${view.q}" here.` : tab === "pending" ? "No shops waiting for approval." : "No shops here."} />
+      {selected && <ShopPanel key={selected.id} shop={selected} path={path} keeps={tab === "all"} onClose={view.close} />}
     </div>
   );
 }
@@ -156,12 +67,10 @@ export function ShopsAdmin() {
 const ACTION_LABELS: Record<AdminShop["actions"][number]["kind"], string> = {
   warning: "Warning",
   listings_hidden: "Listings hidden",
-  listings_restored: "Listings restored",
+  listings_restored: "Listings shown again",
   suspended: "Suspended",
   reinstated: "Reinstated",
 };
-
-type Asking = { kind: "reject" } | { kind: "action"; action: ShopActionName } | null;
 
 const ASK: Record<ShopActionName, { label: string; placeholder: string; confirm: string; danger?: boolean }> = {
   warn: { label: "Why this warning? The shop's record keeps it.", placeholder: "e.g. Sold an opened product as new (order NM-…)", confirm: "Record warning", danger: true },
@@ -171,182 +80,164 @@ const ASK: Record<ShopActionName, { label: string; placeholder: string; confirm:
   reinstate: { label: "Why reinstate it?", placeholder: "e.g. Talked with the owner, issue fixed", confirm: "Reinstate" },
 };
 
-function ShopCard({
-  shop,
-  onReview,
-  onAct,
-}: {
-  shop: AdminShop;
-  onReview: (shop: AdminShop, decision: "approved" | "rejected", note?: string) => void;
-  onAct: (shop: AdminShop, action: ShopActionName, reason: string) => void;
-}) {
-  const [asking, setAsking] = useState<Asking>(null);
-  const bio = shop.bio.fr ?? shop.bio.en ?? shop.bio.ar;
-  const warnings = shop.actions.filter((action) => action.kind === "warning").length;
+const RESULT: Record<ShopActionName, { change: Partial<AdminShop>; kind: AdminShop["actions"][number]["kind"]; done: (name: string) => string }> = {
+  warn: { change: {}, kind: "warning", done: (name) => `Warning recorded for ${name}.` },
+  hide_listings: { change: { listingsHidden: true }, kind: "listings_hidden", done: (name) => `${name}'s listings are hidden.` },
+  restore_listings: { change: { listingsHidden: false }, kind: "listings_restored", done: (name) => `${name}'s listings are visible again.` },
+  suspend: { change: { status: "suspended" }, kind: "suspended", done: (name) => `${name} is suspended.` },
+  reinstate: { change: { status: "approved" }, kind: "reinstated", done: (name) => `${name} is live again.` },
+};
+
+function ShopPanel({ shop, path, keeps, onClose }: { shop: AdminShop; path: string; keeps: boolean; onClose: () => void }) {
+  const change = useAdminChange();
+  const [mode, setMode] = useState<"view" | "reject" | "edit" | ShopActionName>("view");
+  const bio = textOf(shop.bio);
+
+  /** Shows the change at once. A shop whose status changed leaves the tab, except in All. */
+  const save = (next: AdminShop, send: { path: string; body: unknown; done: string }) => {
+    const leaves = next.status !== shop.status && !keeps;
+    setMode("view");
+    if (leaves) onClose();
+    void change<AdminShopsResponse>({
+      ...send,
+      change: { path, to: (data) => ({ shops: leaves ? data.shops.filter((item) => item.id !== shop.id) : data.shops.map((item) => (item.id === shop.id ? next : item)) }) },
+      failed: (err) => failureText(err, shop.name),
+      refresh: ["admin/offers"],
+    });
+  };
+  const review = (decision: "approved" | "rejected", note?: string) =>
+    save({ ...shop, status: decision, reviewNote: note ?? null }, { path: `admin/shops/${shop.id}/review`, body: { decision, note }, done: decision === "approved" ? `${shop.name} is approved and live.` : `${shop.name} was sent back with your note.` });
+  const act = (action: ShopActionName, reason: string) => {
+    const result = RESULT[action];
+    save({ ...shop, ...result.change, actions: [{ kind: result.kind, reason, at: new Date().toISOString() }, ...shop.actions] }, { path: `admin/shops/${shop.id}/action`, body: { action, reason }, done: result.done(shop.name) });
+  };
+
   return (
-    <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-[22px] font-medium text-heading">{shop.name}</h2>
-            {shop.verified && <Pill tone="good">Verified</Pill>}
-            {shop.listingsHidden && <Pill tone="bad">Listings hidden</Pill>}
-            {warnings > 0 && <Pill tone="bad">{warnings === 1 ? "1 warning" : `${warnings} warnings`}</Pill>}
-          </div>
-          <p className="text-[13px] text-foreground-muted">
-            {shop.city ?? "No city"} · {shop.submittedAt ? `sent ${formatWhen(shop.submittedAt)}` : "not sent"}
-          </p>
-        </div>
-      </div>
-
-      {bio && <p className="max-w-[70ch] text-[14px] leading-relaxed text-foreground">{bio}</p>}
-
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Fact label="Owner">{shop.owner ? (shop.owner.name ?? shop.owner.email ?? "—") : "—"}{shop.owner?.name && shop.owner.email && <span className="block text-[12.5px] text-foreground-muted">{shop.owner.email}</span>}</Fact>
-        <Fact label="Phone">{shop.phone ? formatMoroccanPhone(shop.phone) : "—"}{shop.whatsapp && shop.whatsapp !== shop.phone && <span className="block text-[12.5px] text-foreground-muted">WhatsApp {formatMoroccanPhone(shop.whatsapp)}</span>}</Fact>
-        <Fact label="Instagram">{shop.instagram ? <a className="text-mark hover:underline" href={`https://instagram.com/${shop.instagram}`} target="_blank" rel="noreferrer">@{shop.instagram}</a> : "—"}</Fact>
-        <Fact label="Activity">{shop.liveOffers} live offers · {shop.orders} orders{shop.rating.count > 0 && shop.rating.avgX100 !== null && <span className="block text-[12.5px] text-foreground-muted">★ {(shop.rating.avgX100 / 100).toFixed(1)} ({shop.rating.count})</span>}</Fact>
-      </dl>
-
-      {shop.zones.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11.5px] font-semibold uppercase tracking-[1px] text-foreground-subtle">Delivers to</span>
-          <div className="flex flex-wrap gap-1.5">
-            {shop.zones.map((zone) => (
-              <span key={zone.cityId} className="rounded-full bg-surface-muted px-3 py-1 text-[12.5px] text-foreground">
-                {zone.city} · {zone.fee === 0 ? "free" : formatMad(zone.fee)}
-                {zone.freeOver ? `, free from ${formatMad(zone.freeOver)}` : ""}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {shop.status === "rejected" && shop.reviewNote && (
-        <p className="rounded-[14px] bg-surface-muted px-4 py-3 text-[13.5px] text-foreground">
-          <span className="font-semibold text-heading">Note sent: </span>
-          {shop.reviewNote}
+    <Panel
+      title={shop.name}
+      subtitle={[shop.city ?? "No city", shop.submittedAt ? `sent ${formatWhen(shop.submittedAt)}` : "never sent for approval"].join(" · ")}
+      onClose={onClose}
+      actions={
+        mode === "edit" ? (
+          <DetailsForm
+            shop={shop}
+            onCancel={() => setMode("view")}
+            onSave={(details) =>
+              save(
+                { ...shop, name: details.name.trim(), phone: details.phone, whatsapp: details.whatsapp || details.phone, instagram: details.instagram.replace(/^@/, "") || null },
+                { path: `admin/shops/${shop.id}/edit`, body: details, done: `${details.name.trim()}'s details are saved.` },
+              )
+            }
+          />
+        ) : mode === "reject" ? (
+          <ReasonForm label="What should the owner change? They see this note." placeholder="e.g. Add the cities you deliver to and a WhatsApp number buyers can reach." confirm="Send back" danger onConfirm={(note) => review("rejected", note)} onCancel={() => setMode("view")} />
+        ) : mode !== "view" ? (
+          <ReasonForm {...ASK[mode]} onConfirm={(reason) => act(mode, reason)} onCancel={() => setMode("view")} />
+        ) : (
+          <Actions>
+            {shop.status === "pending" && (
+              <>
+                <Button kind="primary" onClick={() => review("approved")}>
+                  Approve
+                </Button>
+                <Button onClick={() => setMode("reject")}>Send back</Button>
+              </>
+            )}
+            {shop.status === "suspended" && (
+              <Button kind="primary" onClick={() => setMode("reinstate")}>
+                Reinstate
+              </Button>
+            )}
+            <Button onClick={() => setMode("edit")}>Edit details</Button>
+            {shop.status === "approved" && <Button onClick={() => setMode(shop.listingsHidden ? "restore_listings" : "hide_listings")}>{shop.listingsHidden ? "Show listings" : "Hide listings"}</Button>}
+            {(shop.status === "approved" || shop.status === "suspended") && <Button onClick={() => setMode("warn")}>Record a warning</Button>}
+            {shop.status === "approved" && (
+              <Button kind="danger" onClick={() => setMode("suspend")}>
+                Suspend
+              </Button>
+            )}
+          </Actions>
+        )
+      }>
+      <ShopPills shop={shop} />
+      {shop.status === "rejected" && shop.reviewNote && <p className="text-[13.5px] text-foreground">Note sent to the owner: {shop.reviewNote}</p>}
+      {bio && (
+        <p dir="auto" className="text-[14px] leading-relaxed text-foreground">
+          {bio}
         </p>
       )}
-
+      <Facts
+        items={[
+          ["Owner", shop.owner ? [shop.owner.name, shop.owner.email].filter(Boolean).join(" · ") : null],
+          ["Phone", shop.phone && <Copy text={formatMoroccanPhone(shop.phone)} />],
+          ["WhatsApp", shop.whatsapp && <Copy text={formatMoroccanPhone(shop.whatsapp)} />],
+          [
+            "Instagram",
+            shop.instagram && (
+              <a className="text-mark hover:underline" href={`https://instagram.com/${shop.instagram}`} target="_blank" rel="noreferrer">
+                @{shop.instagram}
+              </a>
+            ),
+          ],
+          [
+            "On sale",
+            <Link key="offers" className="text-mark hover:underline" href={`/admin/offers?tab=all&q=${encodeURIComponent(shop.name)}`}>
+              {plural(shop.liveOffers, "live offer")}
+            </Link>,
+          ],
+          [
+            "Orders",
+            <Link key="orders" className="text-mark hover:underline" href={`/admin/orders?tab=all&q=${encodeURIComponent(shop.name)}`}>
+              {plural(shop.orders, "order")}
+            </Link>,
+          ],
+          ["Rating", ratingOf(shop) && `${ratingOf(shop)} out of 5, ${plural(shop.rating.count, "review")}`],
+        ]}
+      />
+      {shop.zones.length > 0 && (
+        <Block title="Delivers to">
+          <Facts items={shop.zones.map((zone) => [zone.city, `${zone.fee === 0 ? "Free" : formatMad(zone.fee)}${zone.freeOver ? `, free from ${formatMad(zone.freeOver)}` : ""}${zone.etaDays !== null ? `, ${plural(zone.etaDays, "day")}` : ""}`])} />
+        </Block>
+      )}
       {shop.actions.length > 0 && (
-        <details className="group">
-          <summary className="cursor-pointer text-[13.5px] font-semibold text-heading">Record ({shop.actions.length})</summary>
-          <ol className="mt-2 flex flex-col gap-1.5">
+        <Block title="Record">
+          <ol className="flex flex-col gap-2 text-[13.5px] text-foreground">
             {shop.actions.map((action, index) => (
-              <li key={index} className="text-[13.5px] text-foreground">
-                <span className="font-semibold">{ACTION_LABELS[action.kind]}</span> · {formatWhen(action.at)}: {action.reason}
+              <li key={index}>
+                <span className="font-medium text-heading">{ACTION_LABELS[action.kind]}</span> <span className="text-foreground-muted">{formatWhen(action.at)}</span>
+                <span className="block">{action.reason}</span>
               </li>
             ))}
           </ol>
-        </details>
+        </Block>
       )}
-
-      {asking ? (
-        asking.kind === "reject" ? (
-          <ReasonForm
-            label="What should the owner change? They see this note."
-            placeholder="e.g. Add the cities you deliver to and a WhatsApp number buyers can reach."
-            confirm="Send back"
-            danger
-            onConfirm={(note) => onReview(shop, "rejected", note)}
-            onCancel={() => setAsking(null)}
-          />
-        ) : (
-          <ReasonForm {...ASK[asking.action]} onConfirm={(reason) => onAct(shop, asking.action, reason)} onCancel={() => setAsking(null)} />
-        )
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {shop.status === "pending" && (
-            <>
-              <Button kind="primary" onClick={() => onReview(shop, "approved")}>
-                Approve
-              </Button>
-              <Button kind="danger" onClick={() => setAsking({ kind: "reject" })}>
-                Send back
-              </Button>
-            </>
-          )}
-          {shop.status === "approved" && (
-            <>
-              <Button onClick={() => setAsking({ kind: "action", action: "warn" })}>Record a warning</Button>
-              <Button onClick={() => setAsking({ kind: "action", action: shop.listingsHidden ? "restore_listings" : "hide_listings" })}>{shop.listingsHidden ? "Show listings" : "Hide listings"}</Button>
-              <Button kind="danger" onClick={() => setAsking({ kind: "action", action: "suspend" })}>
-                Suspend
-              </Button>
-            </>
-          )}
-          {shop.status === "suspended" && (
-            <>
-              <Button kind="primary" onClick={() => setAsking({ kind: "action", action: "reinstate" })}>
-                Reinstate
-              </Button>
-              <Button onClick={() => setAsking({ kind: "action", action: "warn" })}>Record a warning</Button>
-            </>
-          )}
-        </div>
-      )}
-    </Card>
+    </Panel>
   );
 }
 
-const DOCUMENT_LABELS: Record<AdminVerification["documents"][number]["kind"], string> = {
-  ice: "ICE",
-  rc: "Trade register (RC)",
-  auto_entrepreneur: "Auto-entrepreneur card",
-  id: "Owner's ID",
-};
-
-function BadgeCard({ request, onDecide }: { request: AdminVerification; onDecide: (request: AdminVerification, decision: "approved" | "rejected", note?: string) => void }) {
-  const [refusing, setRefusing] = useState(false);
+type Details = { name: string; phone: string; whatsapp: string; instagram: string };
+function DetailsForm({ shop, onSave, onCancel }: { shop: AdminShop; onSave: (details: Details) => void; onCancel: () => void }) {
+  const [details, setDetails] = useState<Details>({ name: shop.name, phone: shop.phone ? formatMoroccanPhone(shop.phone) : "", whatsapp: shop.whatsapp ? formatMoroccanPhone(shop.whatsapp) : "", instagram: shop.instagram ?? "" });
+  const input = (key: keyof Details, more: React.ComponentProps<"input"> = {}) => <input className={inputClass} value={details[key]} onChange={(event) => setDetails({ ...details, [key]: event.target.value })} {...more} />;
   return (
-    <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-[22px] font-medium text-heading">{request.shop.name}</h2>
-            {request.shop.status !== "approved" && <Pill>{request.shop.status === "pending" ? "Shop not approved yet" : request.shop.status}</Pill>}
-          </div>
-          <p className="text-[13px] text-foreground-muted">Sent {formatWhen(request.submittedAt)}</p>
-        </div>
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(details);
+      }}>
+      <Field label="Shop name">{input("name", { required: true, minLength: 2, maxLength: 60 })}</Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Phone">{input("phone", { required: true, type: "tel", maxLength: 20 })}</Field>
+        <Field label="WhatsApp">{input("whatsapp", { type: "tel", maxLength: 20, placeholder: "Same as the phone" })}</Field>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {request.documents.map((document) => (
-          <figure key={document.kind} className="flex flex-col gap-2">
-            {/* Private files behind short-lived signed links: opened as they are, not through the site's image loader. */}
-            <a href={document.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[16px] border border-line bg-surface-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={document.url} alt={DOCUMENT_LABELS[document.kind]} className="aspect-[3/2] w-full object-contain" referrerPolicy="no-referrer" />
-            </a>
-            <figcaption className="text-[13.5px] text-foreground">
-              <span className="font-semibold text-heading">{DOCUMENT_LABELS[document.kind]}</span>
-              {document.number && <span className="ms-2 font-mono text-[13px]">{document.number}</span>}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <p className="text-[12.5px] text-foreground-subtle">Check that the number on the document matches, that it is the shop&apos;s business, and that the ID&apos;s name matches the owner. Links expire after a few minutes: reload to open them again.</p>
-
-      {refusing ? (
-        <ReasonForm
-          label="What's wrong? The owner sees this note and can send again."
-          placeholder="e.g. The ICE number on the photo isn't readable. Send a sharper photo of the whole document."
-          confirm="Refuse"
-          danger
-          onConfirm={(note) => onDecide(request, "rejected", note)}
-          onCancel={() => setRefusing(false)}
-        />
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button kind="primary" onClick={() => onDecide(request, "approved")}>
-            Give the badge
-          </Button>
-          <Button kind="danger" onClick={() => setRefusing(true)}>
-            Refuse
-          </Button>
-        </div>
-      )}
-    </Card>
+      <Field label="Instagram">{input("instagram", { maxLength: 60, placeholder: "Optional" })}</Field>
+      <Actions>
+        <Button type="submit" kind="primary">
+          Save
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </Actions>
+    </form>
   );
 }

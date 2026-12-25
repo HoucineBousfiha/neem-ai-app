@@ -1,8 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { useThemeColors } from "@/theme/colors";
 
 export type ShopCardData = {
@@ -25,14 +24,14 @@ export function ShopCard({ shop, width, onPress }: { shop: ShopCardData; width: 
       disabled={!onPress}
       onPress={onPress}
       accessibilityLabel={`${shop.name}${shop.verified ? `, ${t("market.shop.verified")}` : ""}${shop.rating !== null ? `, ${shop.rating.toFixed(1)}` : ""}, ${t("market.shop.products", { count: shop.products })}, ${shop.city}`}
-      style={{ width }}
-      className={`flex-row items-center gap-2.5 rounded-[20px] px-2.5 py-2.5 ${GLASS_LITE}`}
+      style={{ width, backgroundColor: colors.marketCard, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}
+      className="flex-row items-center gap-2.5 rounded-[14px] p-3 active:opacity-70"
     >
       <View
         className="h-[44px] w-[44px] items-center justify-center rounded-full"
-        style={{ experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }}
+        style={{ backgroundColor: colors.brand }}
       >
-        <Text maxFontSizeMultiplier={1} className="font-display text-[15px] text-on-brand">
+        <Text maxFontSizeMultiplier={1} className="text-left font-sans-semibold text-[15px] text-on-brand">
           {shop.initials}
         </Text>
       </View>
@@ -41,7 +40,7 @@ export function ShopCard({ shop, width, onPress }: { shop: ShopCardData; width: 
           <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-semibold text-[14px] text-heading">
             {shop.name}
           </Text>
-          {shop.verified ? <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={13} tintColor={colors.brand} /> : null}
+          {shop.verified ? <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={13} tintColor={colors.mark} /> : null}
         </View>
         <View className="flex-row items-center gap-1">
           {shop.rating !== null ? <SymbolView name={{ ios: "star.fill", android: "star" }} size={11} tintColor={colors.plusHoney} /> : null}

@@ -27,6 +27,13 @@ const ORDER_NUMBER = /^NM-[2-9A-HJ-NP-Z]{6}$/;
 
 export const orderHref = (ref: string) => ({ pathname: "/orders/[ref]", params: { ref } }) as unknown as Href;
 
+/** The buyer's orders by where they stand, as the tabs of My orders and Profile's shortcuts. */
+export const BUYER_ORDER_TABS = ["all", "placed", "active", "delivered", "closed"] as const;
+export type BuyerOrderTab = (typeof BUYER_ORDER_TABS)[number];
+export const buyerTabOf = (status: OrderStatus): BuyerOrderTab =>
+  status === "placed" || status === "delivered" ? status : status === "confirmed" || status === "shipped" ? "active" : "closed";
+export const ordersHref = (tab: BuyerOrderTab) => ({ pathname: "/orders", params: { tab } }) as unknown as Href;
+
 const orderPath = (ref: string): `/api/${string}` => (ORDER_NUMBER.test(ref) ? `/api/orders/${ref}` : `/api/marketplace/orders/${ref}`);
 
 /** The tokens of the orders this device placed as a guest. */

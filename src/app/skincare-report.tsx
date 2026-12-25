@@ -139,7 +139,7 @@ export default function SkincareReport() {
                 <SymbolView name={{ ios: "doc.richtext", android: "picture_as_pdf" }} size={20} tintColor={colors.mark} />
               </View>
               <View className="flex-1">
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-display text-[24px] leading-[30px] text-heading">
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
                   {simulationId ? t("skincareReport.simulationTitle") : t("skincareReport.title")}
                 </Text>
                 <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[14px] leading-[19px] text-foreground-muted">
@@ -247,7 +247,6 @@ export default function SkincareReport() {
               <View className="px-5 pb-5 pt-3">
                 <PrimaryButton
                   label={t("skincareReport.generate")}
-                  icon={{ ios: "doc.richtext", android: "picture_as_pdf" }}
                   disabled={!content?.hasContent || generating}
                   onPress={() => void generate(async () => (content?.hasContent ? content : null))}
                 />
@@ -273,7 +272,7 @@ function SimulationRow({ name, brand, image, savedAt }: { name: string; brand: s
         {image && <Image source={{ uri: image, cacheKey: image.split("?")[0] }} style={{ width: 48, height: 48 }} contentFit="cover" cachePolicy="memory-disk" transition={200} />}
       </View>
       <View className="flex-1">
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-display text-[17px] leading-[22px] text-heading">
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
           {name}
         </Text>
         <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="mt-0.5 text-left font-sans text-[13px] text-foreground-muted">
@@ -313,7 +312,7 @@ function TypeOption({
             <SymbolView name={icon} size={20} tintColor={colors.mark} />
           </View>
           <View className="flex-1">
-            <Text maxFontSizeMultiplier={1.2} className="text-left font-display text-[18px] leading-[23px] text-heading">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
               {title}
             </Text>
             <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[14px] leading-[19px] text-foreground-muted">
@@ -325,7 +324,7 @@ function TypeOption({
             className="h-6 w-6 items-center justify-center rounded-full"
             style={
               selected
-                ? { experimental_backgroundImage: `linear-gradient(180deg, ${colors.ctaForest} 0%, ${colors.ctaForestDeep} 100%)` }
+                ? { backgroundColor: colors.brand }
                 : { borderWidth: 1.5, borderColor: colors.foregroundSubtle }
             }
           >

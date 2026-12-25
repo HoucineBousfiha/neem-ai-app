@@ -1,171 +1,119 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 
-import { type AdminReview, type AdminReviewsResponse, type AdminReviewTab, adminFetch, adminPost, formatWhen } from "@/lib/admin-api";
+import { type AdminReview, type AdminReviewsResponse, type AdminReviewTab, formatDay, formatWhen } from "@/lib/admin-api";
 
-import { Button, Card, Empty, type Flash, FlashBanner, failureText, ListSkeleton, LoadFailed, PageHeader, Pill, ReasonForm, Tabs } from "./ui";
+import { useAdminChange, useAdminData, useView } from "./data";
+import { LANGUAGES } from "./labels";
+import { Actions, Block, Button, type Column, DataTable, Facts, failureText, Panel, ReasonForm, SearchBox, Tabs, Toolbar } from "./ui";
 
 const TABS: { id: AdminReviewTab; label: string }[] = [
   { id: "visible", label: "Visible" },
   { id: "hidden", label: "Hidden" },
 ];
-const isTab = (value: string | null): value is AdminReviewTab => TABS.some((tab) => tab.id === value);
 
-const LANGUAGES: Record<string, string> = { en: "English", fr: "French", ar: "Arabic" };
-
-type Load = { status: "loading" } | { status: "ready"; items: AdminReview[] } | { status: "error" };
-
-/**
- * Reviews (PLAN.md 7.2): the latest reviews, and hiding one that breaks the rules (insults,
- * personal data, not about the product). A hidden review counts in no rating; it can be shown again.
- */
-export function ReviewsAdmin() {
-  const { getToken } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const tabParam = params.get("tab");
-  const tab: AdminReviewTab = isTab(tabParam) ? tabParam : "visible";
-  const withText = params.get("text") === "1";
-  const [reviews, setReviews] = useState<Load>({ status: "loading" });
-  const [flash, setFlash] = useState<Flash>(null);
-  const say = (tone: "good" | "bad", text: string) => setFlash({ tone, text, id: Date.now() });
-
-  const fetchReviews = useCallback(() => {
-    adminFetch<AdminReviewsResponse>(`admin/reviews?tab=${tab}${withText ? "&text=1" : ""}`, getToken)
-      .then((data) => setReviews({ status: "ready", items: data.reviews }))
-      .catch(() => setReviews({ status: "error" }));
-  }, [tab, withText, getToken]);
-
-  useEffect(() => {
-    fetchReviews();
-  }, [fetchReviews]);
-
-  const go = (nextTab: AdminReviewTab, nextText: boolean) => {
-    if (nextTab === tab && nextText === withText) return;
-    setFlash(null);
-    setReviews({ status: "loading" });
-    const search = new URLSearchParams();
-    if (nextTab !== "visible") search.set("tab", nextTab);
-    if (nextText) search.set("text", "1");
-    router.replace(search.size ? `${pathname}?${search}` : pathname, { scroll: false });
-  };
-
-  const reload = () => {
-    setReviews({ status: "loading" });
-    fetchReviews();
-  };
-
-  /** Moves the review out of the tab at once, sends the change, and puts it back if it fails. */
-  const act = (review: AdminReview, action: "hide" | "show", reason: string) => {
-    setReviews((current) => (current.status === "ready" ? { status: "ready", items: current.items.filter((item) => item.id !== review.id) } : current));
-    say("good", action === "hide" ? `${review.reviewer}'s review is hidden. Ratings no longer count it.` : `${review.reviewer}'s review is visible again.`);
-    adminPost(`admin/reviews/${review.id}/action`, getToken, { action, reason }).catch((err: unknown) => {
-      setReviews((current) => (current.status === "ready" ? { status: "ready", items: [review, ...current.items] } : current));
-      say("bad", failureText(err, `${review.reviewer}'s review`));
-    });
-  };
-
+function Stars({ value }: { value: number }) {
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Reviews" intro="The latest reviews from delivered orders. Hide one that insults, shares personal details, or isn't about the product." />
-      <div className="flex flex-wrap items-center gap-4">
-        <Tabs tabs={TABS} current={tab} onChange={(next) => go(next, withText)} />
-        <label className="flex cursor-pointer items-center gap-2 text-[14px] text-foreground">
-          <input type="checkbox" checked={withText} onChange={(event) => go(tab, event.target.checked)} className="size-4 accent-[var(--color-mark)]" />
-          With text only
-        </label>
-      </div>
-      <FlashBanner key={flash?.id} flash={flash} onDone={() => setFlash(null)} />
-      {reviews.status === "loading" ? (
-        <ListSkeleton />
-      ) : reviews.status === "error" ? (
-        <LoadFailed what="The reviews" onRetry={reload} />
-      ) : reviews.items.length === 0 ? (
-        <Empty text={tab === "hidden" ? "No hidden reviews." : "No reviews yet."} />
-      ) : (
-        <div className="flex flex-col gap-4">
-          {reviews.items.map((review) => (
-            <ReviewCard key={review.id} review={review} onAct={act} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Stars({ value, label }: { value: number; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-[13.5px] text-foreground" aria-label={`${label}: ${value} out of 5`}>
-      <span className="tracking-[1px] text-mark" aria-hidden>
-        {"★".repeat(value)}
-        <span className="text-line">{"★".repeat(5 - value)}</span>
-      </span>
-      <span className="text-foreground-muted">{label}</span>
+    <span className="whitespace-nowrap" role="img" aria-label={`${value} out of 5`}>
+      <span className="text-mark">{"★".repeat(value)}</span>
+      <span className="text-line">{"★".repeat(5 - value)}</span>
     </span>
   );
 }
 
-function ReviewCard({ review, onAct }: { review: AdminReview; onAct: (review: AdminReview, action: "hide" | "show", reason: string) => void }) {
-  const [asking, setAsking] = useState(false);
+const COLUMNS: Column<AdminReview>[] = [
+  {
+    key: "product",
+    label: "Product",
+    sort: (review) => review.product.name,
+    render: (review) => (
+      <>
+        <span className="font-medium text-heading">{review.product.name}</span>
+        <span className="block text-[12.5px] text-foreground-muted">{review.product.brand}</span>
+      </>
+    ),
+  },
+  { key: "rating", label: "Product rating", sort: (review) => review.productRating, render: (review) => <Stars value={review.productRating} /> },
+  { key: "shopRating", label: "Shop rating", sort: (review) => review.shopRating, render: (review) => <Stars value={review.shopRating} /> },
+  { key: "text", label: "Review", render: (review) => <span dir="auto" className="line-clamp-2 max-w-[46ch]">{review.text ?? "Stars only"}</span> },
+  { key: "shop", label: "Shop", sort: (review) => review.shop.name, render: (review) => review.shop.name },
+  { key: "date", label: "Date", sort: (review) => review.createdAt, render: (review) => formatDay(review.createdAt), className: "whitespace-nowrap" },
+];
+
+/** Reviews (PLAN.md 7.2): hide one that insults, shares personal details or isn't about the product. Ratings stop counting it. */
+export function ReviewsAdmin() {
+  const view = useView();
+  const tab = TABS.find((option) => option.id === view.tab)?.id ?? "visible";
+  const withText = view.get("text") === "1";
+  const path = `admin/reviews?${new URLSearchParams({ tab, ...(withText ? { text: "1" } : {}), ...(view.q ? { q: view.q } : {}) })}`;
+  const { data, error, reload } = useAdminData<AdminReviewsResponse>(path);
+  const selected = data?.reviews.find((review) => review.id === view.id) ?? null;
   return (
-    <Card>
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[16px] font-semibold text-heading">
-            {review.product.brand} {review.product.name}
-          </h2>
-          {review.status === "hidden" && <Pill tone="bad">Hidden</Pill>}
-        </div>
-        <p className="text-[13px] text-foreground-muted">
-          {review.reviewer} · {review.shop.name} · order <span className="font-mono">{review.orderNumber}</span> · {formatWhen(review.createdAt)}
-          {review.text && ` · in ${LANGUAGES[review.locale] ?? review.locale}`}
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
-        <Stars value={review.productRating} label="product" />
-        <Stars value={review.shopRating} label="shop" />
-      </div>
-      {review.text ? (
-        <p dir="auto" className="whitespace-pre-line text-[14.5px] leading-relaxed text-foreground">
-          {review.text}
-        </p>
-      ) : (
-        <p className="text-[13.5px] text-foreground-subtle">Stars only, no text.</p>
-      )}
-      {review.hiddenReason && (
-        <p className="rounded-[14px] bg-surface-muted px-4 py-3 text-[13.5px] text-foreground">
-          <span className="font-semibold text-heading">Hidden because: </span>
-          {review.hiddenReason}
-        </p>
-      )}
-      {asking ? (
-        review.status === "visible" ? (
-          <ReasonForm
-            label="Why hide it? Kept in the admin record; the buyer isn't told."
-            placeholder="e.g. Shares the delivery person's phone number"
-            confirm="Hide review"
-            danger
-            onConfirm={(reason) => onAct(review, "hide", reason)}
-            onCancel={() => setAsking(false)}
-          />
-        ) : (
-          <ReasonForm label="Why show it again?" placeholder="e.g. Hidden by mistake" confirm="Show again" onConfirm={(reason) => onAct(review, "show", reason)} onCancel={() => setAsking(false)} />
-        )
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {review.status === "visible" ? (
-            <Button kind="danger" onClick={() => setAsking(true)}>
-              Hide
-            </Button>
+    <div className="flex flex-col gap-4">
+      <Toolbar>
+        <Tabs tabs={TABS} current={tab} onChange={(id) => view.set({ tab: id === "visible" ? null : id, id: null })} />
+        <SearchBox placeholder="Product, shop, order or words" />
+        <label className="flex cursor-pointer items-center gap-2 text-[13.5px] text-foreground">
+          <input type="checkbox" checked={withText} onChange={(event) => view.set({ text: event.target.checked ? "1" : null, id: null })} className="size-4 accent-[var(--brand)]" />
+          With text only
+        </label>
+      </Toolbar>
+      <DataTable label="Reviews" columns={COLUMNS} rows={data?.reviews ?? null} loadFailed={error} onRetry={reload} selected={view.id} onOpen={(review) => view.open(review.id)} empty={view.q ? `No reviews match "${view.q}" here.` : tab === "hidden" ? "No hidden reviews." : "No reviews yet."} />
+      {selected && <ReviewPanel key={selected.id} review={selected} path={path} onClose={view.close} />}
+    </div>
+  );
+}
+
+function ReviewPanel({ review, path, onClose }: { review: AdminReview; path: string; onClose: () => void }) {
+  const change = useAdminChange();
+  const [asking, setAsking] = useState(false);
+  const act = (action: "hide" | "show", reason: string) => {
+    onClose();
+    void change<AdminReviewsResponse>({
+      path: `admin/reviews/${review.id}/action`,
+      body: { action, reason },
+      change: { path, to: (data) => ({ reviews: data.reviews.filter((item) => item.id !== review.id) }) },
+      done: action === "hide" ? `${review.reviewer}'s review is hidden. Ratings no longer count it.` : `${review.reviewer}'s review is visible again.`,
+      failed: (err) => failureText(err, `${review.reviewer}'s review`),
+    });
+  };
+  return (
+    <Panel
+      title={`${review.reviewer}'s review`}
+      subtitle={`${review.product.brand} ${review.product.name}`}
+      onClose={onClose}
+      actions={
+        asking ? (
+          review.status === "visible" ? (
+            <ReasonForm label="Why hide it? Kept in the admin record; the buyer isn't told." placeholder="e.g. Shares the delivery person's phone number" confirm="Hide review" danger onConfirm={(reason) => act("hide", reason)} onCancel={() => setAsking(false)} />
           ) : (
-            <Button onClick={() => setAsking(true)}>Show again</Button>
-          )}
-        </div>
-      )}
-    </Card>
+            <ReasonForm label="Why show it again?" placeholder="e.g. Hidden by mistake" confirm="Show again" onConfirm={(reason) => act("show", reason)} onCancel={() => setAsking(false)} />
+          )
+        ) : (
+          <Actions>
+            <Button kind={review.status === "visible" ? "danger" : "secondary"} onClick={() => setAsking(true)}>
+              {review.status === "visible" ? "Hide" : "Show again"}
+            </Button>
+          </Actions>
+        )
+      }>
+      {review.hiddenReason && <p className="text-[13.5px] text-danger">Hidden because: {review.hiddenReason}</p>}
+      <Block title={review.text ? `In ${LANGUAGES[review.locale] ?? review.locale}` : "Review"}>
+        <p dir="auto" className="whitespace-pre-line text-[14.5px] leading-relaxed text-foreground">
+          {review.text ?? "Stars only, no text."}
+        </p>
+      </Block>
+      <Facts
+        items={[
+          ["Product", <Stars key="product" value={review.productRating} />],
+          ["Shop", <Stars key="shop" value={review.shopRating} />],
+          ["Sold by", <Link key="seller" className="text-mark hover:underline" href={`/admin/shops?q=${encodeURIComponent(review.shop.name)}`}>{review.shop.name}</Link>],
+          ["Order", <Link key="order" className="text-mark hover:underline" href={`/admin/orders?tab=all&q=${review.orderNumber}`}>{review.orderNumber}</Link>],
+          ["Written", formatWhen(review.createdAt)],
+        ]}
+      />
+    </Panel>
   );
 }

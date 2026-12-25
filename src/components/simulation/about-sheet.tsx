@@ -74,7 +74,7 @@ export function AboutSheet({
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={1.2}
-            className="mt-4 text-center font-display text-[24px] leading-[30px] text-heading"
+            className="mt-4 text-center font-sans-semibold text-[20px] leading-[26px] text-heading"
           >
             {title ?? t("simulation.about")}
           </Text>
@@ -91,7 +91,7 @@ export function AboutSheet({
               {({ pressed }) => (
                 <>
                   <SymbolView name={{ ios: "flag", android: "flag" }} size={14} tintColor={colors.foregroundMuted} style={{ opacity: pressed ? 0.5 : 1 }} />
-                  <Text maxFontSizeMultiplier={1.3} className="font-sans-medium text-[14px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
+                  <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-medium text-[14px] text-foreground-muted" style={{ opacity: pressed ? 0.5 : 1 }}>
                     {t("simulation.reportProblem")}
                   </Text>
                 </>
@@ -123,7 +123,7 @@ function ProductRow({ product }: { product: { name: string | null; brand: string
         <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[11px] uppercase tracking-[0.6px] text-foreground-muted">
           {t("simulation.productLabel")}
         </Text>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="mt-0.5 text-left font-display text-[17px] leading-[22px] text-heading">
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="mt-0.5 text-left font-sans-semibold text-[17px] leading-[22px] text-heading">
           {title}
         </Text>
         {product.brand && product.name && (

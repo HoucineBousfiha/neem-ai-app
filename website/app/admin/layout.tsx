@@ -1,6 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 
+import { AdminApp } from "@/components/admin/admin-app";
 import { inter, playfair } from "@/lib/fonts";
 import { themeScript } from "@/lib/head-scripts";
 
@@ -48,7 +49,8 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
             // Admins sign in with an existing Neem account: no sign-up from here.
             elements: { footerAction: { display: "none" } },
           }}>
-          {children}
+          {/* The frame lives here, so moving between sections only changes what is inside it. */}
+          <AdminApp>{children}</AdminApp>
         </ClerkProvider>
       </body>
     </html>

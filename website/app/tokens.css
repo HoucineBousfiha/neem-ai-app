@@ -47,6 +47,7 @@
   --neem-plus-banner: #EEF4E7;
   --neem-market-card: #FFFFFF;
   --neem-market-card-edge: rgba(20, 84, 50, 0.07);
+  --neem-card-edge: rgba(20, 60, 38, 0.16);
   --neem-search-field: #FFFFFF;
   --neem-search-field-edge: rgba(20, 84, 50, 0.13);
   --neem-market-badge: #E0EFD8;
@@ -195,6 +196,7 @@
   --neem-plus-banner: #1B2820;
   --neem-market-card: #151E19;
   --neem-market-card-edge: rgba(255, 255, 255, 0.08);
+  --neem-card-edge: rgba(255, 255, 255, 0.16);
   --neem-search-field: #18231D;
   --neem-search-field-edge: rgba(143, 184, 152, 0.28);
   --neem-market-badge: #22402E;

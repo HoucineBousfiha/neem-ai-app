@@ -43,7 +43,7 @@ export function AuthButton({ label, icon, variant, onPress, loading = false, dis
               numberOfLines={1}
               adjustsFontSizeToFit
               maxFontSizeMultiplier={1.15}
-              className={`font-sans text-[16px] ${brand ? "text-on-photo" : "text-on-cta-light"}`}
+              className={`text-left font-sans text-[16px] ${brand ? "text-on-photo" : "text-on-cta-light"}`}
             >
               {label}
             </Text>

@@ -68,10 +68,10 @@ function ReviewList({ slug, first }: { slug: string; first: ProductReviews }) {
   }
   return (
     <>
-      <GlassSurface radius={24} className="mt-6 p-4">
+      <GlassSurface radius={16} className="mt-6 p-4">
         <RatingSummary reviews={first} />
       </GlassSurface>
-      <GlassSurface radius={24} className="mt-4 p-4">
+      <GlassSurface radius={16} className="mt-4 p-4">
         {reviews.map((review, index) => (
           <ReviewItem key={review.id} review={review} divider={index > 0} />
         ))}
@@ -85,7 +85,7 @@ function ReviewList({ slug, first }: { slug: string; first: ProductReviews }) {
         next && (
           <Pressable accessibilityRole="button" onPress={() => void loadMore()} className={`mt-4 h-11 items-center justify-center rounded-full ${GLASS_LITE}`}>
             {({ pressed }) => (
-              <Text maxFontSizeMultiplier={1.2} className="font-sans-medium text-[14px] text-heading" style={{ opacity: pressed ? 0.6 : 1 }}>
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading" style={{ opacity: pressed ? 0.6 : 1 }}>
                 {t("market.reviews.more")}
               </Text>
             )}
