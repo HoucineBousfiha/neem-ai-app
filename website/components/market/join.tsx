@@ -1,11 +1,13 @@
 "use client";
 
-import { useAuth, useClerk } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import { isInviteToken } from "@neem/marketplace";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { ensureAccount } from "@/lib/account";
 import { ApiError, asGuest, marketFetch, twice } from "@/lib/market/api";
+import { signInPath } from "@/lib/market/return-path";
 
 import { useMarket } from "./context";
 import { CARD, Message, PRIMARY, SECONDARY, ShopLogo, Skeleton } from "./parts";
@@ -17,7 +19,6 @@ type Closed = "used" | "expired" | "not_found";
 export function JoinPage({ token }: { token: string }) {
   const { t, web, href, notify } = useMarket();
   const { isSignedIn, getToken } = useAuth();
-  const clerk = useClerk();
   const valid = isInviteToken(token);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [closed, setClosed] = useState<Closed | null>(valid ? null : "not_found");
@@ -42,6 +43,7 @@ export function JoinPage({ token }: { token: string }) {
   const join = async () => {
     setJoining(true);
     try {
+      await ensureAccount(getToken);
       const { shopName } = await marketFetch<{ shopName: string }>(`shop-invites/${token}/accept`, getToken, { method: "POST" });
       setJoined(shopName);
     } catch (err) {
@@ -52,7 +54,7 @@ export function JoinPage({ token }: { token: string }) {
           id: "join",
           tone: "bad",
           title: web("joinFailed"),
-          body: code === "has_shop" ? web("joinHasShop") : code === "team_full" ? web("joinTeamFull") : err instanceof ApiError && err.status < 500 ? web("joinNoAccount") : err instanceof ApiError ? web("failed") : web("offline"),
+          body: code === "has_shop" ? web("joinHasShop") : code === "team_full" ? web("joinTeamFull") : err instanceof ApiError ? web("failed") : web("offline"),
         });
     }
     setJoining(false);
@@ -100,9 +102,15 @@ export function JoinPage({ token }: { token: string }) {
       </ul>
       <p className="mt-4 text-[14px] leading-relaxed text-foreground-muted">{web("joinBody")}</p>
       <div className="mt-6 flex flex-col gap-3">
-        <button type="button" disabled={joining} onClick={() => (isSignedIn ? void join() : clerk.openSignIn())} className={PRIMARY}>
-          {joining ? t("join.joining", { shop: invite.shop.name }) : isSignedIn ? t("join.join") : web("joinSignIn")}
-        </button>
+        {isSignedIn ? (
+          <button type="button" disabled={joining} onClick={() => void join()} className={PRIMARY}>
+            {joining ? t("join.joining", { shop: invite.shop.name }) : t("join.join")}
+          </button>
+        ) : (
+          <Link href={href(signInPath(href(`/join/${token}`)))} className={PRIMARY}>
+            {web("joinSignIn")}
+          </Link>
+        )}
         <a href={`neemaiapp://join/${token}`} className={`${SECONDARY} hidden pointer-coarse:inline-flex`}>
           {web("openApp")}
         </a>

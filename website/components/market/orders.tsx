@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { asGuest, marketFetch, twice } from "@/lib/market/api";
 import { guestOrders } from "@/lib/market/checkout-store";
+import { signInPath } from "@/lib/market/return-path";
 
 import { useMarket } from "./context";
 import { formatDay } from "./dates";
@@ -101,9 +102,9 @@ export function OrdersPage({ more }: { more?: React.ReactNode }) {
         {isLoaded && !isSignedIn && (
           <p className="mt-6 text-center text-[14.5px] leading-relaxed text-foreground-muted">
             {web("signInOrders")}{" "}
-            <button type="button" onClick={() => clerk.openSignIn()} className={`min-h-10 ${TEXT_LINK}`}>
+            <Link href={href(signInPath(href("/orders")))} className={`inline-block py-2 ${TEXT_LINK}`}>
               {web("signIn")}
-            </button>
+            </Link>
           </p>
         )}
       </div>

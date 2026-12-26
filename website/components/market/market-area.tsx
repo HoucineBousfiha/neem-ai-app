@@ -1,6 +1,4 @@
-import { ClerkProvider } from "@clerk/nextjs";
-import { arSA, frFR } from "@clerk/localizations";
-
+import { ClerkArea } from "@/components/clerk-area";
 import { listCategories, listCities } from "@/lib/data/marketplace";
 import type { Locale } from "@/lib/i18n";
 import { currentCity } from "@/lib/market/city";
@@ -17,25 +15,7 @@ import { MarketFooter } from "./market-footer";
 export async function MarketArea({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   const [strings, cities, categories, city] = await Promise.all([marketStrings(locale), listCities(locale), listCategories(locale), currentCity()]);
   return (
-    <ClerkProvider
-      localization={locale === "fr" ? frFR : locale === "ar" ? arSA : undefined}
-      appearance={{
-        variables: {
-          colorPrimary: "var(--brand)",
-          colorPrimaryForeground: "var(--on-brand)",
-          colorBackground: "var(--surface)",
-          colorForeground: "var(--heading)",
-          colorMutedForeground: "var(--foreground-muted)",
-          colorInput: "var(--surface-muted)",
-          colorInputForeground: "var(--foreground)",
-          colorNeutral: "var(--foreground)",
-          borderRadius: "14px",
-          fontFamily: "var(--font-sans)",
-        },
-        // Accounts are made in the app (age and terms are confirmed there); guests buy without one.
-        options: { logoImageUrl: "/icon.svg" },
-        elements: { footerAction: { display: "none" } },
-      }}>
+    <ClerkArea locale={locale}>
       <MarketProvider locale={locale} strings={strings} city={city} cities={cities} categories={categories}>
         <Frame>
           <MarketHeader />
@@ -45,6 +25,6 @@ export async function MarketArea({ locale, children }: { locale: Locale; childre
           <MarketFooter />
         </Frame>
       </MarketProvider>
-    </ClerkProvider>
+    </ClerkArea>
   );
 }
