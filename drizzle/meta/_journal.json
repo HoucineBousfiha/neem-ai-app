@@ -267,6 +267,13 @@
       "when": 1798256936856,
       "tag": "0037_blocked_phones",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798259259474,
+      "tag": "0038_live_events",
+      "breakpoints": true
     }
   ]
 }

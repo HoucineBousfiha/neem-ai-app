@@ -5,6 +5,7 @@ import { createContext, type ReactNode, use, useCallback, useEffect, useState } 
 import type { MeResponse } from "@/lib/server/routes/me";
 import i18n, { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
+import { aboutMe, useLive } from "@/lib/live";
 import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
 
 export type Account = MeResponse;
@@ -133,6 +134,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       current?.userId === userId && current.status === "ready" ? { ...current, account } : current,
     );
   }, [userId, fetchAccount]);
+
+  // Plus started or ended, the name changed on the website.
+  useLive((change) => {
+    if (aboutMe(change, "account", "admin")) void refresh().catch(() => {});
+  });
 
   const patch = useCallback(
     (changes: Partial<Account>) =>

@@ -7,6 +7,7 @@ import { CartIcon } from "@/components/icons";
 import { addToCart, useCartQuantity } from "@/lib/market/cart-store";
 
 import { useMarket } from "./context";
+import { Heart } from "./heart";
 import { CARD, ProductImage, RatingStar } from "./parts";
 import { ReadyLink } from "./product-link";
 import { Scroller } from "./scroller";
@@ -35,6 +36,7 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
           {discount > 0 && <span className="rounded-md bg-[var(--neem-alert-error)] px-1.5 py-0.5 text-[11.5px] font-semibold text-white">−{discount}%</span>}
           {product.simulatable && <span className="truncate rounded-md bg-highlight px-1.5 py-0.5 text-[11.5px] font-semibold text-heading">{t("card.aiSimulate")}</span>}
         </div>
+        <Heart product={product} className="absolute end-1.5 top-1.5 z-10 bg-surface/90 shadow-[0_1px_4px_rgb(0_0_0/0.12)]" />
       </div>
       <div className={`flex min-w-0 flex-1 flex-col px-3 pt-2.5 pb-3 ${wide ? WIDE.words : ""}`}>
         <h3 className={`line-clamp-2 min-h-[40px] text-[14.5px] leading-[20px] font-medium text-foreground ${wide ? WIDE.name : ""}`}>

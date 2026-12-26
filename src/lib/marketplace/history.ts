@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import i18n from "@/i18n";
 import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
+import { aboutMe, useLive } from "@/lib/live";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import type { ListingCard, ShopSummary } from "@/lib/server/marketplace/catalog";
-import type { HistoryKind, Visit } from "@/lib/server/marketplace/visits";
+import { type HistoryKind, mergeAnswer, type Seen, unsent } from "@/lib/server/marketplace/visits";
 import type { HistoryResponse } from "@/lib/server/routes/marketplace/history";
 
 // Browsing history (PLAN.md 7.2): the products and shops opened, newest first, kept on the device
@@ -17,11 +18,11 @@ const MAX_HISTORY = 100;
 const MAX_RECENT = 20;
 
 type Api = ReturnType<typeof useApi>;
-type Visits = Record<HistoryKind, readonly Visit[]>;
+type Visits = Record<HistoryKind, readonly Seen[]>;
 let visits: Visits = readPreferences().browsingHistory ?? { products: [], shops: [] };
 const listeners = new Set<() => void>();
 
-const same = (a: readonly Visit[], b: readonly Visit[]) => a.length === b.length && a.every((visit, i) => visit.slug === b[i].slug && visit.at === b[i].at);
+const same = (a: readonly Seen[], b: readonly Seen[]) => a.length === b.length && a.every((visit, i) => visit.slug === b[i].slug && visit.at === b[i].at && visit.unsent === b[i].unsent);
 
 function set(next: Visits) {
   if (same(next.products, visits.products) && same(next.shops, visits.shops)) return;
@@ -31,7 +32,7 @@ function set(next: Visits) {
 }
 
 const note = (kind: HistoryKind, slug: string) =>
-  set({ ...visits, [kind]: [{ slug, at: Date.now() }, ...visits[kind].filter((visit) => visit.slug !== slug)].slice(0, MAX_HISTORY) });
+  set({ ...visits, [kind]: [{ slug, at: Date.now(), unsent: true }, ...visits[kind].filter((visit) => visit.slug !== slug)].slice(0, MAX_HISTORY) });
 
 /** Notes a product page that was opened. */
 export const noteProductViewed = (slug: string) => note("products", slug);
@@ -102,13 +103,15 @@ export function useBrowsingHistory(city: string, signedIn: boolean): BrowsingHis
     if (!signedIn && empty) return;
     await clearing;
     const asked = clearings;
-    const response = await api(`/api/marketplace/history?city=${encodeURIComponent(city)}`, { method: "POST", json: visits });
+    // Signed in, only what the account doesn't know yet is sent: the rest may have been cleared on another device.
+    const sent = visits;
+    const response = await api(`/api/marketplace/history?city=${encodeURIComponent(city)}`, { method: "POST", json: signedIn ? unsent(sent) : sent });
     const body = (await response.json()) as HistoryResponse;
     if (asked !== clearings) return;
     lastAnswer = { key, cards: new Map(body.cards.map((card) => [card.slug, card])), shops: new Map(body.shopCards.map((shop) => [shop.slug, shop])) };
     setAnswer(lastAnswer);
     setFailed(false);
-    if (signedIn) set({ products: body.products, shops: body.shops });
+    if (signedIn) set({ products: mergeAnswer(body.products, visits.products, sent.products), shops: mergeAnswer(body.shops, visits.shops, sent.shops) });
     // `key` covers the city, the account and what was opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, api]);
@@ -123,6 +126,10 @@ export function useBrowsingHistory(city: string, signedIn: boolean): BrowsingHis
       cancelled = true;
     };
   }, [load]);
+
+  useLive((change) => {
+    if (aboutMe(change, "history")) void load().catch(() => {});
+  });
 
   const products = seen.products.flatMap(({ slug, at }) => {
     const card = answer?.cards.get(slug);

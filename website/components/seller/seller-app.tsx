@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
-import { AccountForms } from "@/components/account-forms";
+import { AccountForm } from "@/components/account/account-form";
 import { NeemMark, Wordmark } from "@/components/brand";
 import { ArrowRightIcon, BoxIcon, CartIcon, HomeIcon, StoreIcon } from "@/components/icons";
 import { PRIMARY, SECONDARY, ShopLogo, Skeleton } from "@/components/market/parts";
 import { SiteBar } from "@/components/market/top-bar";
 import { ensureAccount } from "@/lib/account";
 import type { Category, City } from "@/lib/data/marketplace";
+import { useLive, useLiveConnection } from "@/lib/live";
 import { type Locale, stripLocale } from "@/lib/i18n";
 import { apiFetch, type MyShop, type MyShopResponse, type ShopOrdersResponse } from "@/lib/seller/api";
 import type { SellerStrings } from "@/lib/seller/translate";
@@ -39,6 +40,7 @@ export function SellerApp({ children, ...base }: { locale: Locale; strings: Sell
 
 function Gate({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  useLiveConnection();
   const [access, setAccess] = useState<Access>({ status: "checking" });
   const api = useCallback<SellerApi>((path, init) => apiFetch(path, getToken, init), [getToken]);
 
@@ -98,6 +100,15 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
       .then(({ counts }) => setFresh(counts.new))
       .catch(() => {});
   }, [api, slug, fresh, setFresh]);
+
+  // Orders and the overview read them themselves. A shop gone (the owner removed this person) asks nothing.
+  useLive((change) => {
+    if (slug === undefined || pathname === "/seller" || pathname.startsWith("/seller/orders")) return;
+    if (change === null || (change.scope === "shop" && change.what === "orders"))
+      api<ShopOrdersResponse>("my-shop/orders?tab=new")
+        .then(({ counts }) => setFresh(counts.new))
+        .catch(() => {});
+  });
 
   if (!shop) return opening ? <ShopForm onClose={() => setOpening(false)} /> : <NoShop account={account} email={email} onOpen={() => setOpening(true)} />;
   if (pathname.endsWith("/products/add")) return children;
@@ -224,12 +235,15 @@ function Centered({ children }: { children: React.ReactNode }) {
 
 /** Sign in, or create an account to open a shop; both come back to the page that was asked for. */
 function SignInScreen() {
-  const { locale, href } = useSeller();
+  const { locale, href, auth } = useSeller();
   const here = href(stripLocale(usePathname()));
   return (
     <Centered>
       <Brand />
-      <AccountForms locale={locale} here={here} to={here} />
+      <div className="w-full max-w-[440px] rounded-2xl border border-line bg-surface p-5 text-start sm:p-8">
+        {/* Signed in, the gate above shows the shop by itself. */}
+        <AccountForm locale={locale} strings={auth} onDone={() => {}} returnTo={here} />
+      </div>
     </Centered>
   );
 }

@@ -9,23 +9,35 @@ import { homeSections, productDetail, shopDetail } from "@neem/lib/server/market
 import { productReviews } from "@neem/lib/server/marketplace/product-reviews";
 import { cachedReading, looksNatural, normalizeQuery, parseSearch, runSearch, type SearchResult, understandWords } from "@neem/lib/server/marketplace/search-read";
 import { asc, eq, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { cache } from "react";
+
+import { FRESH_COOKIE } from "../market/fresh-cookie";
 
 import { readDb, schema } from "./db";
 
 const KEEP_MS = 60_000;
 const MAX_KEPT = 300;
-const kept = new Map<string, { until: number; value: unknown }>();
+const kept = new Map<string, { at: number; value: unknown }>();
 
-/** The value read less than a minute ago, or a fresh one. Values only: a Worker can't share a pending read between requests. */
-async function keep<T>(key: string, read: () => Promise<T>): Promise<T> {
+/** The value read less than a minute ago (and after `since`), or a fresh one. Values only: a Worker can't share a pending read between requests. */
+async function keep<T>(key: string, read: () => Promise<T>, since = 0): Promise<T> {
   const found = kept.get(key);
-  if (found && found.until > Date.now()) return found.value as T;
+  const at = Date.now();
+  if (found && found.at > at - KEEP_MS && found.at >= since) return found.value as T;
   const value = await read();
   if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value!);
-  kept.set(key, { until: Date.now() + KEEP_MS, value });
+  kept.set(key, { at, value });
   return value;
 }
+
+/** The browser's clock may be a little off the server's. */
+const CLOCK_SLACK_MS = 5000;
+/** From when this visitor needs the catalog: the live server just told their page it changed. */
+const changedAt = cache(async () => {
+  const told = Number((await cookies()).get(FRESH_COOKIE)?.value);
+  return told > 0 ? Math.min(told + CLOCK_SLACK_MS, Date.now()) : 0;
+});
 
 type Meta = {
   cities: { id: string; names: LocalizedText }[];
@@ -59,11 +71,11 @@ export async function listCategories(locale: MarketLocale): Promise<Category[]> 
   return (await readMeta()).categories.map((category) => ({ ...category, names: undefined, name: pickLocalized(category.names, locale) }));
 }
 
-export const readHome = cache((cityId: string) => keep(`home:${cityId}`, () => homeSections(cityId)));
+export const readHome = cache(async (cityId: string) => keep(`home:${cityId}`, () => homeSections(cityId), await changedAt()));
 // Once per page even when nothing is kept: the page and its metadata both ask.
-export const readProduct = cache((slug: string, cityId: string) => keep(`product:${cityId}:${slug}`, () => productDetail(slug, cityId)));
-export const readShop = cache((slug: string) => keep(`shop:${slug}`, () => shopDetail(slug)));
-export const readReviews = cache((slug: string) => keep(`reviews:${slug}`, () => productReviews(slug, null)));
+export const readProduct = cache(async (slug: string, cityId: string) => keep(`product:${cityId}:${slug}`, () => productDetail(slug, cityId), await changedAt()));
+export const readShop = cache(async (slug: string) => keep(`shop:${slug}`, () => shopDetail(slug), await changedAt()));
+export const readReviews = cache(async (slug: string) => keep(`reviews:${slug}`, () => productReviews(slug, null), await changedAt()));
 
 export type WebSearch = SearchResult & {
   /** A sentence nobody searched yet: the page asks the API to read it (which keeps the reading), then shows it. */

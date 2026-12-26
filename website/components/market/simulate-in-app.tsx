@@ -13,7 +13,7 @@ export function SimulateInApp({ path }: { path: string }) {
       <h2 className="text-[16px] font-semibold text-heading">{web("simulateTitle")}</h2>
       <p className="mt-1 text-[14px] leading-relaxed text-foreground-muted">{web("simulateBody")}</p>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <a href={`neemaiapp://${path}`} className={`${SECONDARY} hidden pointer-coarse:inline-flex`}>
+        <a href={`neemaiapp://${path}`} className={`${SECONDARY} pointer-fine:hidden`}>
           {web("simulate")}
         </a>
         <Link href={href("/#download")} className={`flex min-h-11 items-center text-[14px] ${TEXT_LINK}`}>

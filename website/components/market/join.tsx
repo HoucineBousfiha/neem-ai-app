@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ensureAccount } from "@/lib/account";
 import { ApiError, asGuest, marketFetch, twice } from "@/lib/market/api";
-import { signInPath } from "@/lib/market/return-path";
 
 import { useMarket } from "./context";
 import { CARD, Message, PRIMARY, SECONDARY, ShopLogo, Skeleton } from "./parts";
@@ -17,7 +16,7 @@ type Closed = "used" | "expired" | "not_found";
 
 /** The link a shop's owner shares: who invites, what staff do, then join in the app or here. */
 export function JoinPage({ token }: { token: string }) {
-  const { t, web, href, notify } = useMarket();
+  const { t, web, href, notify, requireAccount } = useMarket();
   const { isSignedIn, getToken } = useAuth();
   const valid = isInviteToken(token);
   const [invite, setInvite] = useState<Invite | null>(null);
@@ -107,11 +106,11 @@ export function JoinPage({ token }: { token: string }) {
             {joining ? t("join.joining", { shop: invite.shop.name }) : t("join.join")}
           </button>
         ) : (
-          <Link href={href(signInPath(href(`/join/${token}`)))} className={PRIMARY}>
+          <button type="button" onClick={() => requireAccount({ kind: "join" }, () => void join())} className={PRIMARY}>
             {web("joinSignIn")}
-          </Link>
+          </button>
         )}
-        <a href={`neemaiapp://join/${token}`} className={`${SECONDARY} hidden pointer-coarse:inline-flex`}>
+        <a href={`neemaiapp://join/${token}`} className={`${SECONDARY} pointer-fine:hidden`}>
           {web("openApp")}
         </a>
       </div>

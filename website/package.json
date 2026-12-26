@@ -24,7 +24,8 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.86.3",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

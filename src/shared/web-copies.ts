@@ -19,11 +19,13 @@ export const WEB_COPIES = [
   "lib/reference-inventory.ts",
   "lib/routine-schedule.ts",
   "lib/server/marketplace/catalog.ts",
+  "lib/server/marketplace/visits.ts",
   "lib/server/marketplace/product-reviews.ts",
   "lib/server/marketplace/search-read.ts",
   "lib/simulation-plan.ts",
   "lib/skin-concerns.ts",
   "lib/skin-profile.ts",
+  "lib/user-name.ts",
   "shared/marketplace/cart.ts",
   "shared/marketplace/cart-view.ts",
   "shared/marketplace/catalog-edit.ts",
@@ -47,6 +49,8 @@ export const WEB_COPIES = [
   "shared/marketplace/shop-form.ts",
   "shared/marketplace/search-words.ts",
   "shared/marketplace/slug.ts",
+  "shared/live/client.ts",
+  "shared/live/protocol.ts",
   "shared/zip.ts",
 ] as const;
 
@@ -58,9 +62,14 @@ export const WEB_COPIES = [
 export const WEB_STRINGS_DIR = "website/lib/i18n/app";
 export const WEB_STRING_LOCALES = ["en", "fr", "ar"] as const;
 
+/** The app's words for a signed-in person's own pages on the website (Profile, Notifications, Settings, My skin). */
+const PERSONAL = ["notifications", "inbox", "profile", "editProfile", "changePassword", "privacyCenter", "menu", "history", "schedule", "routinePage", "simulation", "productCategories", "weekdays"] as const;
+
 /** The website's copy of one language's `market`, `skinConcerns` and `alerts` strings. */
-export function renderWebStrings(locale: string, strings: { market: unknown; skinConcerns: unknown; alerts: unknown }) {
-  return `// Copied from src/i18n/locales/${locale}.ts (market, skinConcerns, alerts) by \`npm run web:sync\` in the app. Do not edit: change the app's strings.\nconst market = ${JSON.stringify(strings.market, null, 2)};\n\nexport const skinConcerns = ${JSON.stringify(strings.skinConcerns, null, 2)};\n\nexport const alerts = ${JSON.stringify(strings.alerts, null, 2)};\n\nexport default market;\n`;
+export function renderWebStrings(locale: string, strings: Record<"market" | "skinConcerns" | "alerts" | "emailAuth" | "authErrors" | "auth" | (typeof PERSONAL)[number], unknown>) {
+  const part = (name: string, value: unknown) => `const ${name} = ${JSON.stringify(value, null, 2)};\n`;
+  const account = { ...(strings.auth as object), ...(strings.emailAuth as object), errors: strings.authErrors };
+  return `// Copied from src/i18n/locales/${locale}.ts (market, skinConcerns, alerts, and the sign-in screens' as account, a person's own pages as personal) by \`npm run web:sync\` in the app. Do not edit: change the app's strings.\n${part("market", strings.market)}\nexport ${part("skinConcerns", strings.skinConcerns)}\nexport ${part("alerts", strings.alerts)}\nexport ${part("account", account)}\nexport ${part("personal", Object.fromEntries(PERSONAL.map((name) => [name, strings[name]])))}\nexport default market;\n`;
 }
 
 /** The copy of src/<path>: the same code under a do-not-edit line, with the website's alias. */

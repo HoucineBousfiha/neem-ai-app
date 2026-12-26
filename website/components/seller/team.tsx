@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { DialogFrame } from "@/components/market/dialog";
 import { FIELD, PRIMARY, SECONDARY, Skeleton } from "@/components/market/parts";
+import { useLive } from "@/lib/live";
 import { ApiError, type CreateInviteResponse, type Team as TeamData } from "@/lib/seller/api";
 import { INVITE_DAYS, inviteLink } from "@/neem/shared/marketplace/team";
 
@@ -27,12 +28,15 @@ export function Team() {
     () =>
       api<TeamData>("my-shop/team")
         .then((team) => setState({ status: "ready", team }))
-        .catch(() => setState({ status: "error" })),
+        .catch(() => setState((now) => (now.status === "ready" ? now : { status: "error" }))),
     [api],
   );
   useEffect(() => {
     load();
   }, [load]);
+  useLive((change) => {
+    if (change === null || (change.scope === "shop" && change.what === "team")) void load();
+  });
 
   if (state.status === "error")
     return (

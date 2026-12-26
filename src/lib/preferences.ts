@@ -35,7 +35,7 @@ type Preferences = {
   /** The signed-in account's favorite products (slugs), kept so the hearts show at once on launch. */
   favorites?: { owner: string; slugs: string[] };
   /** Products and shops opened on this device, newest first (src/lib/marketplace/history.ts). */
-  browsingHistory?: { products: { slug: string; at: number }[]; shops: { slug: string; at: number }[] };
+  browsingHistory?: { products: { slug: string; at: number; unsent?: true }[]; shops: { slug: string; at: number; unsent?: true }[] };
   /** Explore: the searches this device sent last, newest first. */
   recentSearches?: string[];
 };

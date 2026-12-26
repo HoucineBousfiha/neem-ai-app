@@ -3,6 +3,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 
 import { useApi } from "@/lib/api";
+import { aboutMe, useLive } from "@/lib/live";
 import { sameData } from "@/lib/same-data";
 import type { InboxNotificationDto } from "@/lib/server/notifications";
 
@@ -108,6 +109,10 @@ function useInboxReload() {
  */
 export function useInboxRefresh() {
   const reload = useInboxReload();
+  // Read or cleared on the website, or a new one.
+  useLive((change) => {
+    if (aboutMe(change, "inbox")) void reload();
+  });
   useEffect(() => {
     void reload();
     const appState = AppState.addEventListener("change", (next) => next === "active" && void reload());

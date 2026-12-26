@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
 import { ApiError, useApi } from "@/lib/api";
+import { aboutShop, useLive } from "@/lib/live";
 import type { MyListing } from "@/lib/server/marketplace/my-products";
 import type { CatalogMatchesResponse } from "@/lib/server/routes/my-shop/catalog";
 import type { CreateProductResponse, MyProductsResponse } from "@/lib/server/routes/my-shop/products";
@@ -98,6 +99,10 @@ export function useMyProducts() {
   }, [api, userId]);
 
   const reload = useCallback(() => (userId ? load(api, userId) : Promise.resolve()), [api, userId]);
+  // An order took stock, the price was changed on the website, Neem reviewed a product.
+  useLive((change) => {
+    if (aboutShop(change, "products", "shop")) void (inflight ? inflight.then(reload) : reload());
+  });
   const signedIn = !!userId && state.userId === userId;
   return { products: signedIn ? state.products : ({ status: "loading" } as const), reload };
 }

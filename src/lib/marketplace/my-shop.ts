@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/react-native";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { ApiError, useApi } from "@/lib/api";
+import { aboutMe, aboutShop, useLive } from "@/lib/live";
 import type { MyShop } from "@/lib/server/marketplace/my-shop";
 import type { MyShopResponse } from "@/lib/server/routes/my-shop";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
@@ -71,6 +72,10 @@ export function useMyShop() {
   }, [api, userId]);
 
   const reload = useCallback(() => (userId ? load(api, userId) : Promise.resolve()), [api, userId]);
+  // Edited on the website, reviewed by Neem, or joined and left. A read on its way may be from before.
+  useLive((change) => {
+    if (aboutMe(change, "shop") || aboutShop(change, "shop", "team")) void (inflight ? inflight.then(reload) : reload());
+  });
   const signedIn = !!userId && state.userId === userId;
   return { shop: signedIn ? state.shop : ({ status: "loading" } as const), sending: state.sending, reload };
 }

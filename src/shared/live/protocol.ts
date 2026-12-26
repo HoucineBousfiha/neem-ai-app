@@ -1,0 +1,41 @@
+// The live system's words (PLAN.md 7.10), shared by the live server, the app and the website. A
+// message only says what changed; screens then read it from the API, which checks who may see it.
+//
+// The database writes topics, "<room>|<what>" (drizzle/0038_live_events.sql):
+//   user:<id>|cart, shop:<id>|orders, admin|shops, order:<hash>|order   told to those it belongs to
+//   product:<slug>|offers, storefront:<slug>|shop                      told to whoever watches the page
+
+export type LiveScope = "me" | "shop" | "admin" | "order" | "product" | "storefront";
+/** `id`: the page's slug, for a product or a shop's public page. */
+export type LiveChange = { scope: LiveScope; what: string; id: string | null };
+
+/** What anyone may follow: a product's or a shop's public page, and a guest's order by its private token. */
+export type WatchKind = "product" | "storefront" | "order";
+export type WatchKey = `${WatchKind}:${string}`;
+
+/** One page follows a handful; a long cart or a list of guest orders, some more. */
+export const MAX_WATCHED = 120;
+/** A signed-in connection proves itself again at least this often, or it becomes a guest's. */
+export const RENEW_EVERY_MS = 10 * 60_000;
+export const PROOF_LASTS_MS = 15 * 60_000;
+
+const KINDS: Record<string, LiveScope> = { user: "me", shop: "shop", order: "order", product: "product", storefront: "storefront" };
+
+/** A topic as the database wrote it: the room it is told to, and the message. Null when it makes no sense. */
+export function readTopic(topic: string): { room: string; change: LiveChange } | null {
+  const bar = topic.lastIndexOf("|");
+  if (bar <= 0 || bar === topic.length - 1) return null;
+  const [room, what] = [topic.slice(0, bar), topic.slice(bar + 1)];
+  if (room === "admin") return { room, change: { scope: "admin", what, id: null } };
+  const colon = room.indexOf(":");
+  const scope = colon > 0 && colon < room.length - 1 ? KINDS[room.slice(0, colon)] : undefined;
+  if (!scope) return null;
+  const isPublic = scope === "product" || scope === "storefront";
+  return { room, change: { scope, what, id: isPublic ? room.slice(colon + 1) : null } };
+}
+
+const WATCHABLE = /^(product|storefront):[a-z0-9][a-z0-9-]{0,119}$|^order:[A-Za-z0-9_-]{43}$/;
+
+/** The keys a client may follow, of those it sent. */
+export const watchable = (keys: unknown): WatchKey[] =>
+  Array.isArray(keys) ? [...new Set(keys.filter((key): key is WatchKey => typeof key === "string" && WATCHABLE.test(key)))].slice(0, MAX_WATCHED) : [];

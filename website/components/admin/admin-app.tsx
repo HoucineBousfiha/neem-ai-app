@@ -8,7 +8,10 @@ import { useCallback, useEffect, useState } from "react";
 import { NeemMark } from "@/components/brand";
 import { adminFetch, type AdminMe, type AdminOverview } from "@/lib/admin-api";
 
+import { useLiveConnection } from "@/lib/live";
+
 import { clearToast, forgetAdminData, refreshAdminData, useAdminBusy, useAdminData, useToast } from "./data";
+import { useLiveAdmin } from "./live";
 import { GlobalSearch } from "./global-search";
 import { Icon, type IconName } from "./icons";
 import { Button } from "./ui";
@@ -66,7 +69,9 @@ type Access = { status: "checking" } | { status: "admin" } | { status: "denied" 
  */
 export function AdminApp({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  useLiveConnection();
   const [access, setAccess] = useState<Access>({ status: "checking" });
+  useLiveAdmin(access.status === "admin");
 
   const check = useCallback(
     () =>

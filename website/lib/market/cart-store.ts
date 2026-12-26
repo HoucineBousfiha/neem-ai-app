@@ -2,9 +2,10 @@
 
 import { addToCart as addLine, type CartLine, type CartView, type LocalCart, localCart, mergeCarts, setQuantity } from "@neem/marketplace";
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { ensureAccount } from "../account";
+import { useLive, useWatch } from "../live";
 import { asGuest, marketFetch } from "./api";
 import { onStored, readStored, writeStored } from "./storage";
 
@@ -22,7 +23,7 @@ const NOTHING_PRICED: Pricing = { view: null, key: null, failed: null };
 let stored: Stored | null = null;
 let pricing = NOTHING_PRICED;
 let save: ((lines: CartLine[]) => void) | null = null;
-let priceNow: (() => void) | null = null;
+let pull: (() => Promise<void>) | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -59,6 +60,9 @@ const NO_LINES: CartLine[] = [];
 export const useCartLines = () => useSyncExternalStore(subscribe, () => read().lines, () => NO_LINES);
 export const useCartCount = () => useCartLines().reduce((total, line) => total + line.quantity, 0);
 export const useCartQuantity = (offerVariantId: string | undefined) => useCartLines().find((line) => line.offerVariantId === offerVariantId)?.quantity ?? 0;
+
+/** The account's cart changed on another device: this one shows it, unless it has a newer change to save. */
+export const refreshCart = () => pull?.();
 
 /** Keeps the browser's cart and the signed-in account's in step (once, in the marketplace layout). */
 export function useCartSync() {
@@ -105,11 +109,24 @@ export function useCartSync() {
         clearTimeout(timer);
         timer = setTimeout(() => put(lines), 600);
       };
+      pull = async () => {
+        await queue;
+        const shown = read();
+        // A change owed from an earlier lost save goes first.
+        if (shown.dirty) return save?.(shown.lines);
+        try {
+          const { lines } = await marketFetch<{ lines: CartLine[] }>("cart", getToken);
+          if (!stopped && read().lines === shown.lines && JSON.stringify(lines) !== JSON.stringify(shown.lines)) update({ lines }, { local: true });
+        } catch {
+          // The next change, or coming back to the page, asks again.
+        }
+      };
     })();
     return () => {
       stopped = true;
       clearTimeout(timer);
       save = null;
+      pull = null;
     };
   }, [isSignedIn, userId, getToken]);
 }
@@ -129,6 +146,12 @@ export type PricedCart = { status: "empty" } | { status: "loading" } | { status:
 export function usePricedCart(city: string): PricedCart {
   const lines = useCartLines();
   const shown = useSyncExternalStore(subscribe, () => pricing, () => NOTHING_PRICED);
+  const priceNow = useRef<() => void>(undefined);
+  useWatch(useMemo(() => (shown.view?.shops ?? []).flatMap((group) => [`storefront:${group.shop.slug}` as const, ...group.lines.map((line) => `product:${line.product.slug}` as const)]), [shown.view]));
+  // A price, the stock or a delivery fee moved, or anything may have.
+  useLive((change) => {
+    if (change === null || change.scope === "product" || change.scope === "storefront") priceNow.current?.();
+  });
   const contents = `${keyOf(city, lines)}|${lines.map((line) => line.quantity).join(",")}`;
 
   useEffect(() => {
@@ -147,7 +170,7 @@ export function usePricedCart(city: string): PricedCart {
         if (latest) setPricing({ failed: key });
       }
     };
-    priceNow = () => void run();
+    priceNow.current = () => void run();
     // A few quick taps ask once.
     const timer = setTimeout(run, 150);
     return () => {
@@ -164,7 +187,7 @@ export function usePricedCart(city: string): PricedCart {
         status: "error",
         retry: () => {
           setPricing({ failed: null });
-          priceNow?.();
+          priceNow.current?.();
         },
       };
     }

@@ -14,7 +14,20 @@ export async function marketMetadata(locale: Locale, path: string): Promise<Meta
  * The visitor's own pages: never listed, and never sent as the referrer, since an order's or an
  * invitation's address is its key.
  */
-export async function privateMetadata(locale: Locale, page: "cart" | "checkout" | "orders" | "join" | "signIn" | "dataTitle"): Promise<Metadata> {
+const PRIVATE = {
+  cart: "cart.title",
+  checkout: "checkout.title",
+  join: "join.title",
+  profile: "profile.title",
+  favorites: "favorites.title",
+  history: "history.title",
+  notifications: "home.notifications",
+  settings: "settings.title",
+  simulate: "simulate.title",
+  routine: "profile.routine",
+} as const;
+
+export async function privateMetadata(locale: Locale, page: keyof typeof PRIVATE | "orders" | "signIn" | "dataTitle"): Promise<Metadata> {
   const { t, web } = translators(await marketStrings(locale));
-  return { title: page === "orders" || page === "signIn" || page === "dataTitle" ? web(page) : t(`${page}.title`), robots: { index: false, follow: false }, referrer: "no-referrer" };
+  return { title: page === "orders" || page === "signIn" || page === "dataTitle" ? web(page) : t(PRIVATE[page]), robots: { index: false, follow: false }, referrer: "no-referrer" };
 }

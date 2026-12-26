@@ -57,6 +57,18 @@ export const HeartIcon = (p: IconProps) => (
     <path d="M9.5 11.5h5M12 9v5" />
   </Icon>
 );
+/** What someone keeps: a plain heart, `filled` once kept. */
+export const LoveIcon = ({ filled = false, ...p }: IconProps & { filled?: boolean }) => (
+  <Icon {...p}>
+    <path fill={filled ? "currentColor" : "none"} d="M12 20.2S3.8 15.4 3.8 9.4A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.2 2.8c0 6-8.2 10.8-8.2 10.8z" />
+  </Icon>
+);
+export const GearIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="3.1" />
+    <path d="m19.4 13.6 1.5 1.2-1.9 3.3-1.9-.7a7.4 7.4 0 0 1-2.1 1.2l-.3 2h-3.8l-.3-2a7.4 7.4 0 0 1-2.1-1.2l-1.9.7-1.9-3.3 1.5-1.2a7.6 7.6 0 0 1 0-2.4L4.7 10l1.9-3.3 1.9.7a7.4 7.4 0 0 1 2.1-1.2l.3-2h3.8l.3 2a7.4 7.4 0 0 1 2.1 1.2l1.9-.7L20.9 10l-1.5 1.2a7.6 7.6 0 0 1 0 2.4z" />
+  </Icon>
+);
 export const CameraIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 8h3l2-3h6l2 3h3v11H4z" />

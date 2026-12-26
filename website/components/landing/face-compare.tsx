@@ -18,7 +18,7 @@ const FACE_SIZES = "(min-width: 1024px) 360px, 80vw";
  * `className` sets its position and size (e.g. "absolute inset-0"). With `demo`, the line sweeps
  * across once to show it can be dragged (skipped once the user touches it, and with Reduce Motion).
  */
-export function SplitCompare({ className = "relative", demo = false }: { className?: string; demo?: boolean }) {
+export function SplitCompare({ className = "relative", demo = false, faces }: { className?: string; demo?: boolean; /** Another pair than the welcome faces, each filling its box. */ faces?: { before: React.ReactNode; after: React.ReactNode; label: string } }) {
   const ref = useRef<HTMLDivElement>(null);
   const [split, setSplit] = useState(50);
   const dragging = useRef(false);
@@ -60,9 +60,9 @@ export function SplitCompare({ className = "relative", demo = false }: { classNa
       onPointerMove={(e) => dragging.current && moveTo(e.clientX)}
       onPointerUp={() => (dragging.current = false)}
       onPointerCancel={() => (dragging.current = false)}>
-      <Image src={images.faceDay90} alt={t.compare.day90Alt} fill sizes={FACE_SIZES} className="object-cover" preload />
+      {faces?.after ?? <Image src={images.faceDay90} alt={t.compare.day90Alt} fill sizes={FACE_SIZES} className="object-cover" preload />}
       <div className="absolute inset-0" style={{ clipPath: rtl ? `inset(0 0 0 ${100 - split}%)` : `inset(0 ${100 - split}% 0 0)` }}>
-        <Image src={images.faceDay0} alt={t.compare.day0Alt} fill sizes={FACE_SIZES} className="object-cover" preload />
+        {faces?.before ?? <Image src={images.faceDay0} alt={t.compare.day0Alt} fill sizes={FACE_SIZES} className="object-cover" preload />}
       </div>
       {/* The split line and its glass handle. */}
       <div className="absolute inset-y-0 w-px bg-white/80 shadow-[0_0_12px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: `${split}%` }}>
@@ -81,7 +81,7 @@ export function SplitCompare({ className = "relative", demo = false }: { classNa
           touched.current = true;
           setSplit(Number(e.target.value));
         }}
-        aria-label={t.compare.label}
+        aria-label={faces?.label ?? t.compare.label}
         // Keyboard and screen readers only: pointer drags are handled by the container.
         className="pointer-events-none absolute inset-0 opacity-0"
       />

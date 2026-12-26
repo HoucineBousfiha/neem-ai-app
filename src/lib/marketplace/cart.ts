@@ -3,7 +3,9 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { useApi } from "@/lib/api";
 import { successHaptic } from "@/lib/haptics";
+import { aboutMe, useLive, useWatch } from "@/lib/live";
 import { readPreferences, writePreferences } from "@/lib/preferences";
+import { sameData } from "@/lib/same-data";
 import type { CartResponse } from "@/lib/server/routes/cart";
 import type { ListingCard } from "@/lib/server/marketplace/catalog";
 import {
@@ -34,6 +36,8 @@ let stored: Stored = readPreferences().cart ?? { lines: [], owner: null, dirty: 
 const listeners = new Set<() => void>();
 // Set while a signed-in account's cart is in step with the device: saves each change to it.
 let save: ((lines: CartLine[]) => void) | null = null;
+// The account's cart changed on another device: this one shows it, unless it has a newer change to save.
+let pull: (() => Promise<void>) | null = null;
 
 function update(patch: Partial<Stored>, { local = false } = {}) {
   stored = { ...stored, ...patch };
@@ -139,14 +143,31 @@ export function useCartSync(userId: string | null, signedOut: boolean) {
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => put(lines), SAVE_DELAY_MS);
       };
+      pull = async () => {
+        await queue;
+        const shown = stored.lines;
+        // A change owed from an earlier lost save goes first.
+        if (stored.dirty) return save?.(shown);
+        try {
+          const { lines } = (await (await api("/api/cart")).json()) as CartResponse;
+          if (!cancelled && stored.lines === shown && !sameData(lines, shown)) update({ lines }, { local: true });
+        } catch {
+          // Offline: the next change, or coming back to the app, asks again.
+        }
+      };
     })();
 
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
       save = null;
+      pull = null;
     };
   }, [userId, api]);
+
+  useLive((change) => {
+    if (aboutMe(change, "cart")) void pull?.();
+  });
 }
 
 const PRICE_DELAY_MS = 150;
@@ -204,6 +225,14 @@ export function useCartPricing() {
       clearTimeout(timer);
     };
   }, [api, city, contents]);
+
+  // A price, the stock or a delivery fee moved, or anything may have.
+  const view = useSyncExternalStore(subscribePricing, () => pricing.view);
+  useWatch(useMemo(() => (view?.shops ?? []).flatMap((group) => [`storefront:${group.shop.slug}` as const, ...group.lines.map((line) => `product:${line.product.slug}` as const)]), [view]));
+  useLive((change) => {
+    const about = change === null || (view?.shops.some((group) => (change.scope === "storefront" ? group.shop.slug === change.id : change.scope === "product" && group.lines.some((line) => line.product.slug === change.id))) ?? false);
+    if (about) void priceNow?.().catch(() => {});
+  });
 }
 
 export type PricedCart =

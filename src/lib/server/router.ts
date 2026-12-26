@@ -9,6 +9,7 @@ import { withRequestDatabase } from "@/db";
 import { recordAiCost } from "./ai-costs";
 import { preflight, withCors } from "./cors";
 import { error } from "./http";
+import { nudgeLive } from "./live";
 import { matchRoute, type RouteTable } from "./route-match";
 import * as adminActivity from "./routes/admin/activity";
 import * as adminBrands from "./routes/admin/brands";
@@ -328,6 +329,9 @@ const FEW_QUERIES = new Set<Handler>([
   adminOverview.GET,
 ]);
 
+/** They read, though they are sent with POST (a list too long for an address): nothing to tell after them. */
+const READS = new Set<Handler>([marketplaceCart.POST, marketplaceCartSuggestions.POST, marketplaceOrders.POST]);
+
 /**
  * Serves `/api/<path>`: 404 for an unknown path, 405 (with Allow) for a method the route doesn't
  * have. Browsers on the website (neemai.app) get CORS headers and their preflights answered.
@@ -337,7 +341,7 @@ export async function dispatch(request: Request) {
   return withCors(request, await route(request));
 }
 
-function route(request: Request) {
+async function route(request: Request) {
   const path = new URL(request.url).pathname.replace(/^\/api(\/|$)/, "");
   const match = matchRoute(routes, path);
   if (!match) return error("not_found", 404);
@@ -346,6 +350,8 @@ function route(request: Request) {
     const allow = METHODS.filter((method) => match.module[method]).join(", ");
     return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: allow } });
   }
-  if (FEW_QUERIES.has(handler)) return handler(request, match.params);
-  return withRequestDatabase(() => handler(request, match.params));
+  const response = await (FEW_QUERIES.has(handler) ? handler(request, match.params) : withRequestDatabase(() => handler(request, match.params)));
+  // Whatever it changed shows on the other screens (PLAN.md 7.10). Background jobs too: they run as POSTs from Inngest.
+  if (request.method !== "GET" && response.ok && !READS.has(handler)) nudgeLive();
+  return response;
 }

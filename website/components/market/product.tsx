@@ -16,6 +16,8 @@ import { translators } from "@/lib/market/t";
 import { site } from "@/lib/site";
 
 import { Section } from "./home";
+import { LivePage } from "./live";
+import { NoteVisit } from "./note-visit";
 import { PAGE } from "./parts";
 import { ProductRail } from "./product-card";
 import { ProductView } from "./product-view";
@@ -47,6 +49,8 @@ export async function ProductPage({ locale, slug }: { locale: Locale; slug: stri
   const category = pickLocalized(product.category.names, locale);
   return (
     <div className={`${PAGE} pb-20 md:pb-0`}>
+      <NoteVisit kind="products" slug={product.slug} />
+      <LivePage keys={[`product:${product.slug}`, ...product.offers.map((offer) => `storefront:${offer.shop.slug}` as const)]} />
       <JsonLd data={productData(product, reviews, locale)} />
       <JsonLd
         data={{

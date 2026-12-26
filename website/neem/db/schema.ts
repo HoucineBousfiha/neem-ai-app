@@ -1,6 +1,7 @@
 // Copied from src/db/schema.ts by `npm run web:sync` in the app. Do not edit: change the app's file.
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
   type AnyPgColumn,
   bigint,
   customType,
@@ -1418,6 +1419,22 @@ export const rateLimits = pgTable(
     count: integer("count").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.key, table.windowStart] }), index("rate_limits_window_idx").on(table.windowStart)],
+);
+
+/**
+ * What just changed, for the live server (PLAN.md 7.10): written by triggers (migration 0038) in the
+ * same transaction as the change, taken and deleted by `realtime/`, which tells whoever may know.
+ * A topic is "<room>|<what>" (src/shared/live.ts) and never holds data. Rows nobody takes are swept
+ * by the trigger itself.
+ */
+export const liveEvents = pgTable(
+  "live_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    topic: text("topic").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("live_events_created_idx").on(table.createdAt)],
 );
 
 export type City = typeof cities.$inferSelect;

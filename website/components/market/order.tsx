@@ -3,11 +3,11 @@
 import { useAuth } from "@clerk/nextjs";
 import { formatMad, formatMoroccanPhone, type OrderDetail, type OrderStatus, pickLocalized, SHOP_ANSWER_MS, telUrl, whatsappUrl } from "@neem/marketplace";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ChatIcon, PhoneIcon } from "@/components/icons";
+import { useLive, useWatch } from "@/lib/live";
 import { ApiError, asGuest, marketFetch, twice } from "@/lib/market/api";
-import { signInPath } from "@/lib/market/return-path";
 
 import { useMarket } from "./context";
 import { formatDay } from "./dates";
@@ -28,7 +28,7 @@ export type Send = (change: (order: OrderDetail) => OrderDetail, request: { path
 
 /** One order: a guest's private link (its token), or a signed-in buyer's by its number. */
 export function OrderPage({ reference }: { reference: string }) {
-  const { t, web, href } = useMarket();
+  const { t, web, href, requireAccount } = useMarket();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const member = NUMBER.test(reference);
   const known = member || TOKEN.test(reference);
@@ -52,25 +52,35 @@ export function OrderPage({ reference }: { reference: string }) {
     if (ready) void load();
   }, [ready, load]);
 
+  // The shop moved it on, or it changed on the phone. A change being saved here reads it again itself.
+  const saving = useRef(0);
+  useWatch(!member && known ? [`order:${reference}`] : []);
+  useLive((change) => {
+    if (!ready || saving.current > 0) return;
+    if (change === null || change.scope === "order" || (member && change.scope === "me" && change.what === "orders")) void load();
+  });
+
   // Shows the change at once, saves it, then reads the order as it is; a failure puts it back (rule 6).
   const send: Send = (change, request, failed) => {
     if (!order) return;
     setOrder(change(order));
+    saving.current++;
     void twice(() => marketFetch(`${path}/${request.path}`, member ? getToken : asGuest, { method: request.method, json: request.json }))
       .then(load)
       .catch((err: unknown) => {
         setOrder(order);
         failed(err);
         if (err instanceof ApiError && err.status === 409) void load();
-      });
+      })
+      .finally(() => saving.current--);
   };
 
   if (member && isLoaded && !isSignedIn)
     return (
       <Message title={web("orders")} body={web("signInOrders")}>
-        <Link href={href(signInPath(href(`/orders/${reference}`)))} className={PRIMARY}>
+        <button type="button" onClick={() => requireAccount({ kind: "orders" })} className={PRIMARY}>
           {web("signIn")}
-        </Link>
+        </button>
       </Message>
     );
   if (order) return <OrderView order={order} send={send} guest={!member} />;
