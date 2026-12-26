@@ -6,9 +6,10 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { hashOrderToken } from "@/lib/server/public-access";
-import type { CartLine, CheckoutResult, PlacedOrder } from "@/shared/marketplace";
+import { type CartLine, type CheckoutResult, type PlacedOrder, tooManyWaiting } from "@/shared/marketplace";
 
 import { priceCart } from "./cart";
+import { orderingState } from "./order-safety";
 
 export type CheckoutInput = {
   requestId: string;
@@ -48,6 +49,11 @@ async function guestToken(requestId: string, shopId: string) {
 }
 
 class StockTaken extends Error {}
+class Refused extends Error {
+  constructor(readonly status: "too_many_waiting" | "phone_blocked") {
+    super(status);
+  }
+}
 
 type ShopRow = { id: string; slug: string; name: string; phone: string | null; whatsapp: string | null };
 
@@ -73,6 +79,11 @@ export async function placeCheckout(input: CheckoutInput, buyer: Buyer): Promise
 
   try {
     const placed = await db.transaction(async (tx) => {
+      // One checkout at a time per number and buyer, so a burst can't slip past the limit.
+      const ordering = await orderingState(tx, { phone: input.phone, userId, guestId, requestId: input.requestId });
+      if (ordering.blocked) throw new Refused("phone_blocked");
+      if (tooManyWaiting(ordering.waiting, Boolean(userId))) throw new Refused("too_many_waiting");
+
       // Reserve every line, or nothing: a line whose stock went meanwhile stops the whole checkout.
       for (const line of input.lines) {
         const { rows } = await tx.execute(sql`
@@ -136,6 +147,7 @@ export async function placeCheckout(input: CheckoutInput, buyer: Buyer): Promise
     });
     return { status: "placed", ...placed, grandTotal: cart.grandTotal, phone: input.phone };
   } catch (err) {
+    if (err instanceof Refused) return { status: err.status };
     if (err instanceof StockTaken) return { status: "cart_changed", cart: await priceCart(input.lines, input.cityId) };
     // Two taps of the same request at once: the second lost the race on request_id.
     if ((err as { cause?: { code?: string } }).cause?.code === "23505" || (err as { code?: string }).code === "23505") {

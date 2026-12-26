@@ -1389,6 +1389,23 @@ export const adminActions = pgTable(
 );
 
 /**
+ * Numbers an admin stopped from ordering (PLAN.md 7.6, guest-order safety). A row stays once
+ * unblocked, so the activity log can still name it; one block at a time per number.
+ */
+export const blockedPhones = pgTable(
+  "blocked_phones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    phone: text("phone").notNull(), // E.164
+    reason: text("reason").notNull(),
+    blockedBy: text("blocked_by").notNull(),
+    createdAt: createdAt(),
+    unblockedAt: timestamp("unblocked_at", { withTimezone: true }),
+  },
+  (table) => [uniqueIndex("blocked_phones_phone_idx").on(table.phone).where(sql`unblocked_at is null`)],
+);
+
+/**
  * Fixed-window counters for routes anyone can call (guest checkout, cart pricing): one row per
  * route, caller and window. Swept by the nightly cleanup. The caller is a hash (never a raw IP).
  */

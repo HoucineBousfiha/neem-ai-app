@@ -237,6 +237,7 @@ export async function adminActivity(): Promise<AdminActivity[]> {
         when 'offer' then (select p.name || ' · ' || s.name from offers o join catalog_products p on p.id = o.product_id join shops s on s.id = o.shop_id where o.id::text = a.subject_id)
         when 'order' then (select number from orders where id::text = a.subject_id)
         when 'return_request' then (select o.number from return_requests r join orders o on o.id = r.order_id where r.id::text = a.subject_id)
+        when 'blocked_phone' then (select phone from blocked_phones where id::text = a.subject_id)
         when 'review' then (select p.name from reviews r join catalog_products p on p.id = r.product_id where r.id::text = a.subject_id)
         when 'brand' then (select name from brands where id::text = a.subject_id)
         when 'category' then (select names->>'en' from categories where id = a.subject_id)

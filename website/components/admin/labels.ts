@@ -82,6 +82,8 @@ const CHANGES: Record<string, string> = {
   "scan_report.keep": "Kept a reported analysis",
   "scan_report.stop": "Stopped sharing a scanned product",
   "scan_report.fixed": "Marked a reported product as fixed",
+  "phone.block": "Blocked a phone number",
+  "phone.unblock": "Unblocked a phone number",
   "review.hide": "Hid a review",
   "review.show": "Showed a review again",
   "return.resolve_buyer": "Decided a dispute for the buyer",

@@ -34,6 +34,9 @@ export type Placement =
   | { status: "placed"; result: PlacedCheckout }
   /** Something in the cart changed (stock, delivery): back to the cart, which shows what. */
   | { status: "cart_changed" }
+  /** Too many orders already wait for a shop's call, or an admin blocked this number: trying again changes nothing. */
+  | { status: "too_many_waiting" }
+  | { status: "phone_blocked" }
   | { status: "failed"; offline: boolean };
 
 type Entry = { placement: Placement; details: CheckoutDetails; api: ReturnType<typeof useApi> };
@@ -73,8 +76,9 @@ async function send(requestId: string) {
       set(requestId, { status: "placed", result });
       return;
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409 && (err.details as { status?: string }).status === "cart_changed") {
-        set(requestId, { status: "cart_changed" });
+      const refused = err instanceof ApiError && err.status === 409 ? (err.details as { status?: string }).status : null;
+      if (refused === "cart_changed" || refused === "too_many_waiting" || refused === "phone_blocked") {
+        set(requestId, { status: refused });
         return;
       }
       // A refusal (bad field, rate limit) won't change on a retry; a lost answer might.

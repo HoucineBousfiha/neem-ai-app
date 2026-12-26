@@ -31,6 +31,9 @@ import * as adminOrders from "./routes/admin/orders";
 import * as adminOrdersIdContact from "./routes/admin/orders/[id]/contact";
 import * as adminOrdersIdMove from "./routes/admin/orders/[id]/move";
 import * as adminOverview from "./routes/admin/overview";
+import * as adminPhones from "./routes/admin/phones";
+import * as adminPhonesBlock from "./routes/admin/phones/block";
+import * as adminPhonesUnblock from "./routes/admin/phones/unblock";
 import * as adminProducts from "./routes/admin/products";
 import * as adminProductsIdReview from "./routes/admin/products/[id]/review";
 import * as adminReturns from "./routes/admin/returns";
@@ -167,6 +170,9 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/orders/:id/contact", adminOrdersIdContact],
   ["admin/orders/:id/move", adminOrdersIdMove],
   ["admin/overview", adminOverview],
+  ["admin/phones", adminPhones],
+  ["admin/phones/block", adminPhonesBlock],
+  ["admin/phones/unblock", adminPhonesUnblock],
   ["admin/products", adminProducts],
   ["admin/products/:id/review", adminProductsIdReview],
   ["admin/returns", adminReturns],

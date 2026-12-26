@@ -44,6 +44,7 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
       { label: "Shops", href: "/admin/shops", icon: "store", queue: "shops" },
       { label: "Badge requests", href: "/admin/badges", icon: "shield", queue: "verifications" },
       { label: "Users", href: "/admin/users", icon: "users" },
+      { label: "Phone numbers", href: "/admin/phones", icon: "phone" },
       { label: "Reviews", href: "/admin/reviews", icon: "chat" },
     ],
   },

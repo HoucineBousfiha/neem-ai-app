@@ -59,6 +59,7 @@ export type OrderDetail = OrderSummary & {
   phone: string;
   city: LocalizedText;
   address: string;
+  /** "buyer", "timeout" or "shop" (never the shop's own reason). */
   cancelReason: string | null;
   shop: OrderSummary["shop"] & { phone: string | null; whatsapp: string | null };
   items: OrderItem[];
@@ -92,5 +93,9 @@ export type CheckoutResult =
   | { status: "placed"; checkoutId: string; orders: PlacedOrder[]; grandTotal: number; phone: string }
   /** The cart can't be ordered as it is (stock, prices, delivery): the app shows it again. */
   | { status: "cart_changed"; cart: CartView }
+  /** This buyer or number already has as many orders waiting for a shop's call as allowed. */
+  | { status: "too_many_waiting" }
+  /** An admin stopped this number from ordering. */
+  | { status: "phone_blocked" }
   /** This request id was already used by someone else. */
   | { status: "conflict" };

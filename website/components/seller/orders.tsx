@@ -443,6 +443,12 @@ function OrderDetail({ number, onClose, onChanged }: { number: string; onClose: 
               {formatMoroccanPhone(order.phone)}
             </span>
           </div>
+          {order.callFirst && (order.status === "placed" || order.status === "confirmed") && (
+            <div className="rounded-lg bg-[color:var(--neem-attention)]/15 px-4 py-3 text-[14px] leading-relaxed text-foreground">
+              <p className="font-semibold text-heading">{t("market.sellerOrders.callFirstTitle")}</p>
+              <p>{t("market.sellerOrders.callFirstBody")}</p>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2.5">
             <a href={telUrl(order.phone)} className="border border-line bg-surface rounded-full px-4 py-2 text-[14px] font-semibold text-heading transition-colors hover:bg-surface-muted">
               {t("market.sellerOrders.call")}

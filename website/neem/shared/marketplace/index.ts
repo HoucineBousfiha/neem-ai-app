@@ -9,6 +9,7 @@ export * from "./product-draft.ts";
 export * from "./seller-orders.ts";
 export * from "./localized.ts";
 export * from "./money.ts";
+export * from "./order-safety.ts";
 export * from "./order-status.ts";
 export * from "./order-view.ts";
 export * from "./phone.ts";

@@ -297,7 +297,7 @@ Agreed in the alignment interview of 2026-12-22. Sources: `docs/Neem_Marketplace
 **Buyers**
 - **No sign-in on launch:** first launch is language picker → marketplace Home as a guest.
 - **What needs an account:** Simulate and Favorites (later also following a shop). Everything else works for guests, including the cart and checkout.
-- **Guest checkout:** name, phone, city and address, with no OTP and no anti-fraud limits at launch. Guests follow their order through a private link (order token). Signing up later claims past orders made with the same phone number.
+- **Guest checkout:** name, phone, city and address, with no OTP. A number can only have a few orders waiting for a shop's call, and an admin can block one (7.6, guest-order safety). Guests follow their order through a private link (order token). Signing up later claims past orders made with the same phone number.
 - **Checkout:** one checkout for the whole cart, split into **one order per shop**, each with its own delivery fee and status.
 - **Payment:** cash on delivery, in practice. Neem never holds money. The shop calls the buyer to confirm.
 - **Delivery:** each shop chooses the cities it ships to and a fee for each (optionally free above X MAD). Checkout says the shop will contact the buyer to confirm details. More delivery providers come later.
@@ -505,7 +505,7 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 **Later** (not scheduled)
 - [ ] In-app buyer ↔ shop chat
 - [ ] More delivery providers (couriers, tracking), and online card payment
-- [ ] Guest-order safety (limits per phone, blocked numbers, a "fake / unreachable" signal) if abuse appears
+- [ ] Guest-order safety (limits per phone, blocked numbers, a "fake / unreachable" signal). Built (Dec 2026, rules in `src/shared/marketplace/order-safety.ts`, tested; `src/lib/server/marketplace/order-safety.ts`): a number or buyer can have 3 checkouts waiting for a shop's call as a guest, 6 with an account (checked one at a time in the checkout's transaction, so a burst can't pass); shops can turn an order down as "Looks like a fake order"; an order whose number ended badly at least twice in 180 days, and more often than it was delivered, tells the shop to call first (no counts, no other shop named; the 48-hour limit never counts); only an admin blocks a number, with a reason, and can undo it (`/admin/phones`, `blocked_phones`, in the activity log). Buyers get a clear message in the app and on the web, never the shop's own reason. Checked on the database with made-up buyers, and every screen with sample data in Light, Dark and the three languages. Left: the admin page signed in
 - [ ] Following shops and other personal actions
 - [ ] Seller analytics, bulk upload, promotions
 - [ ] Seller email digests, WhatsApp/SMS status messages for guests
@@ -523,7 +523,7 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 
 ### 7.8 Open risks (marketplace)
 1. **Supply cold start:** a marketplace with few shops feels empty. Onboard pilot shops before opening to buyers.
-2. **Fake cash-on-delivery orders:** guests order without verification and stock is reserved. Watch the rate of rejected and unreachable orders. The safety net is in "Later".
+2. **Fake cash-on-delivery orders:** guests order without verification and stock is reserved. Watch the rate of rejected and unreachable orders. The safety net (7.6, guest-order safety): a limit on waiting orders per number, a "call first" warning to shops, and numbers blocked by an admin.
 3. **Enforcing returns without holding money:** Neem can only warn, hide listings or suspend. Buyers may expect more.
 4. **Counterfeits and grey imports:** shared product data is admin-owned, but the offers aren't checked item by item. Reports and takedowns go through admin enforcement.
 5. **EAS Hosting free plan:** all writes from the app and the web share its limits. Public reads go to Neon directly; watch usage as the web grows (fit the code to the limits, per the owner's choice).

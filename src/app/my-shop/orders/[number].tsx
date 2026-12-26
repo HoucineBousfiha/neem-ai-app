@@ -233,6 +233,19 @@ function BuyerCard({ order, locale }: { order: ShopOrderDetail; locale: MarketLo
       <Text selectable maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[15px] text-foreground-muted" style={{ writingDirection: "ltr" }}>
         {formatMoroccanPhone(order.phone)}
       </Text>
+      {order.callFirst && (order.status === "placed" || order.status === "confirmed") && (
+        <View className="mt-3.5 flex-row items-start gap-2.5 rounded-xl p-3" style={{ backgroundColor: `${colors.alertWarning}1F` }}>
+          <SymbolView name={{ ios: "exclamationmark.triangle.fill", android: "warning" }} size={15} tintColor={colors.alertWarning} style={{ marginTop: 2 }} />
+          <View className="flex-1">
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] leading-[20px] text-heading">
+              {t("market.sellerOrders.callFirstTitle")}
+            </Text>
+            <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[14px] leading-[20px] text-foreground">
+              {t("market.sellerOrders.callFirstBody")}
+            </Text>
+          </View>
+        </View>
+      )}
       <View className="mt-3.5 flex-row gap-2.5">
         <ContactPill label={t("market.sellerOrders.call")} icon={{ ios: "phone.fill", android: "call" }} onPress={() => void Linking.openURL(telUrl(order.phone))} />
         <ContactPill
