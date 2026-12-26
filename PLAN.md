@@ -506,7 +506,7 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 - [ ] In-app buyer ↔ shop chat
 - [ ] More delivery providers (couriers, tracking), and online card payment
 - [ ] Guest-order safety (limits per phone, blocked numbers, a "fake / unreachable" signal). Built (Dec 2026, rules in `src/shared/marketplace/order-safety.ts`, tested; `src/lib/server/marketplace/order-safety.ts`): a number or buyer can have 3 checkouts waiting for a shop's call as a guest, 6 with an account (checked one at a time in the checkout's transaction, so a burst can't pass); shops can turn an order down as "Looks like a fake order"; an order whose number ended badly at least twice in 180 days, and more often than it was delivered, tells the shop to call first (no counts, no other shop named; the 48-hour limit never counts); only an admin blocks a number, with a reason, and can undo it (`/admin/phones`, `blocked_phones`, in the activity log). Buyers get a clear message in the app and on the web, never the shop's own reason. Checked on the database with made-up buyers, and every screen with sample data in Light, Dark and the three languages. Left: the admin page signed in
-- [ ] Following shops and other personal actions
+- [ ] Following shops. Built (Dec 2026): a Follow button on a shop's page and a Shops tab in Favorites (the shops followed, then what they put on sale in the last 30 days), in the app and on the web, kept in step live (`followed_shops`, `/api/follows`). No follower counts, no push. Left: checked signed in on both
 - [ ] Seller analytics, bulk upload, promotions
 - [ ] Seller email digests, WhatsApp/SMS status messages for guests
 

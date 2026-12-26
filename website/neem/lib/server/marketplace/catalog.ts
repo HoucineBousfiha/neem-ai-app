@@ -72,16 +72,17 @@ export const cardColumns = (id: SQL) => sql`
 
 /**
  * Cards for published products with a buyable offer. `where` and `order` are SQL over `p` (the
- * product), `best` (its cheapest offer) and `counts` (its shop count).
+ * product), `best` (its cheapest offer) and `counts` (its shop count). `from` keeps the offers of some
+ * shops only (SQL over `o`, the offer): the card then shows one of theirs.
  */
-export async function listingCards({ cityId, where, order, limit }: { cityId: string | null; where?: SQL; order: SQL; limit: number }): Promise<ListingCard[]> {
+export async function listingCards({ cityId, from, where, order, limit }: { cityId: string | null; from?: SQL; where?: SQL; order: SQL; limit: number }): Promise<ListingCard[]> {
   const { rows } = await db.execute<CardRow>(sql`
     with best as (
-      select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified
+      select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified, o.created_at as offered_at
       from offers o
       join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
       join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
-      where o.status = 'live'
+      where o.status = 'live' ${from ? sql`and ${from}` : sql``}
       order by o.product_id, ov.price asc
     ), counts as (
       select o.product_id, count(distinct o.shop_id)::int as shop_count

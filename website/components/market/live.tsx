@@ -15,6 +15,7 @@ import { refreshGuestOrders } from "./account/use-orders";
 /** The account's data each change is about, by its API address. */
 const ABOUT: Record<string, string[]> = {
   favorites: ["favorites"],
+  follows: ["follows"],
   inbox: ["notifications"],
   simulations: ["simulations"],
   routines: ["routines"],

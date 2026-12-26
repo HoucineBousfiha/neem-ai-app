@@ -64,6 +64,8 @@ import * as dataCopy from "./routes/data-copy";
 import * as events from "./routes/events";
 import * as favorites from "./routes/favorites";
 import * as favoritesSlug from "./routes/favorites/[slug]";
+import * as follows from "./routes/follows";
+import * as followsSlug from "./routes/follows/[slug]";
 import * as faceModels from "./routes/face-models";
 import * as health from "./routes/health";
 import * as inngest from "./routes/inngest";
@@ -203,6 +205,8 @@ export const routes: RouteTable<RouteModule> = [
   ["events", events],
   ["favorites", favorites],
   ["favorites/:slug", favoritesSlug],
+  ["follows", follows],
+  ["follows/:slug", followsSlug],
   ["face-models", faceModels],
   ["health", health],
   ["inngest", inngest],
@@ -310,6 +314,7 @@ const FEW_QUERIES = new Set<Handler>([
   cart.PUT,
   faceModels.GET,
   favorites.GET,
+  follows.GET,
   me.GET,
   meSimulationAllowance.GET,
   notifications.GET,

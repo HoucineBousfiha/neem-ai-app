@@ -1355,6 +1355,21 @@ export const viewedShops = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.shopId] }), index("viewed_shops_user_idx").on(table.userId, table.viewedAt)],
 );
 
+/** Shops a buyer follows (PLAN.md 7.6): their new products show in the buyer's Favorites. */
+export const followedShops = pgTable(
+  "followed_shops",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.shopId] }), index("followed_shops_shop_idx").on(table.shopId)],
+);
+
 /** Natural-language searches already read by the AI: the filters it found, reused for everyone. */
 export const searchQueries = pgTable("search_queries", {
   normalized: text("normalized").primaryKey(),

@@ -5,7 +5,7 @@ import { saveFavorite } from "@/lib/market/favorites-store";
 
 import { useKept, useMarket } from "./context";
 
-type Kept = { slug: string; name: string; imagePath: string | null; icon: string | null };
+type Kept = { slug: string; name: string; imagePath: string | null; icon: string | null; simulatable: boolean };
 
 /** Keeps a product in the account's favorites, or lets it go, at once. A guest signs in first, then it is kept. */
 export function Heart({ product, large = false, className = "" }: { product: Kept; large?: boolean; className?: string }) {

@@ -4,6 +4,7 @@ import type { ListingCard } from "@neem/lib/server/marketplace/catalog";
 import Link from "next/link";
 
 import { ArrowRightIcon } from "@/components/icons";
+import { StoreBadges } from "@/components/landing/parts";
 import { useResource } from "@/lib/market/resource";
 
 import { LoadFailed, Nothing } from "../account/states";
@@ -28,14 +29,10 @@ export function SimulatePage({ products }: { products: ListingCard[] }) {
         <div>
           <h1 className={TITLE}>{t("simulate.subtitle")}</h1>
           <p className="mt-3 max-w-[480px] text-[15.5px] leading-relaxed text-pretty text-foreground-muted">{web("simStartBody")}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a href="neemaiapp://simulate" className={`${PRIMARY} pointer-fine:hidden`}>
-              {web("simStart")}
-            </a>
-            <Link href={href("/#download")} className={`${PRIMARY} pointer-coarse:hidden`}>
-              {web("simGet")}
-            </Link>
-          </div>
+          <a href="neemaiapp://simulate" className={`${PRIMARY} mt-6 pointer-fine:hidden`}>
+            {web("simStart")}
+          </a>
+          <StoreBadges soon className="mt-6 pointer-coarse:mt-4" />
           <p className="mt-5 max-w-[480px] text-[13px] leading-relaxed text-foreground-muted">{t("simulate.disclaimer")}</p>
         </div>
       </section>

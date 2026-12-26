@@ -81,7 +81,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
     <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1.36fr)_minmax(380px,1fr)] lg:gap-8">
       <div className="relative min-w-0">
         <Gallery images={product.images} name={product.name} icon={product.category.icon} />
-        <Heart product={{ slug: product.slug, name: product.name, imagePath: product.images[0]?.path ?? null, icon: product.category.icon }} large className="absolute end-0 top-0 z-10 border border-line bg-surface sm:end-3 sm:top-3" />
+        <Heart product={{ slug: product.slug, name: product.name, imagePath: product.images[0]?.path ?? null, icon: product.category.icon, simulatable: product.simulatable }} large className="absolute end-0 top-0 z-10 border border-line bg-surface sm:end-3 sm:top-3" />
       </div>
 
       <div className="md:col-start-2 md:row-span-2">
