@@ -23,3 +23,4 @@ export * from "./catalog-edit.ts";
 export * from "./corrections.ts";
 export * from "./recommend.ts";
 export * from "./sales.ts";
+export * from "./bulk.ts";

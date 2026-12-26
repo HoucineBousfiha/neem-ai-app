@@ -93,6 +93,8 @@ import * as meFreeSimulation from "./routes/me/free-simulation";
 import * as mePassword from "./routes/me/password";
 import * as meSimulationAllowance from "./routes/me/simulation-allowance";
 import * as myShop from "./routes/my-shop";
+import * as myShopBulk from "./routes/my-shop/bulk";
+import * as myShopBulkMatch from "./routes/my-shop/bulk/match";
 import * as myShopCatalog from "./routes/my-shop/catalog";
 import * as myShopOrders from "./routes/my-shop/orders";
 import * as myShopOrdersNumber from "./routes/my-shop/orders/[number]";
@@ -236,6 +238,8 @@ export const routes: RouteTable<RouteModule> = [
   ["me/simulation-allowance", meSimulationAllowance],
   ["notifications", notifications],
   ["my-shop", myShop],
+  ["my-shop/bulk", myShopBulk],
+  ["my-shop/bulk/match", myShopBulkMatch],
   ["my-shop/catalog", myShopCatalog],
   ["my-shop/orders", myShopOrders],
   ["my-shop/orders/:number", myShopOrdersNumber],
@@ -318,6 +322,7 @@ const FEW_QUERIES = new Set<Handler>([
   favorites.GET,
   follows.GET,
   myShopSales.GET,
+  myShopBulkMatch.POST,
   me.GET,
   meSimulationAllowance.GET,
   notifications.GET,
@@ -338,7 +343,7 @@ const FEW_QUERIES = new Set<Handler>([
 ]);
 
 /** They read, though they are sent with POST (a list too long for an address): nothing to tell after them. */
-const READS = new Set<Handler>([marketplaceCart.POST, marketplaceCartSuggestions.POST, marketplaceOrders.POST]);
+const READS = new Set<Handler>([marketplaceCart.POST, marketplaceCartSuggestions.POST, marketplaceOrders.POST, myShopBulkMatch.POST]);
 
 /**
  * Serves `/api/<path>`: 404 for an unknown path, 405 (with Allow) for a method the route doesn't

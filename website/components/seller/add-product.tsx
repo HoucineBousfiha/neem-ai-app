@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ArrowRightIcon, CameraIcon, CloseIcon, PlusIcon, SearchIcon } from "@/components/icons";
@@ -42,7 +42,9 @@ export function AddProduct() {
   const { href } = useSeller();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>({ kind: "find" });
-  const [query, setQuery] = useState("");
+  // From a list brought in at once, the row's name.
+  const asked = useSearchParams().get("name");
+  const [query, setQuery] = useState(asked?.slice(0, 80) ?? "");
   const close = () => router.push(href("/seller/products"));
   const find = () => setMode({ kind: "find" });
   if (mode.kind === "offer") return <OfferStep slug={mode.slug} onBack={find} onClose={close} />;
