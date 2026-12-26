@@ -204,14 +204,15 @@ const fr: Translation = {
     disclaimer: "Informations générales sur les soins, pas un avis médical.",
     fromNeem: "Neem",
     fromYou: "Vous",
-    welcome: "Bonjour {{name}}, je suis Neem. Je connais déjà votre profil de peau, vos produits, vos routines et vos simulations. Comment puis-je vous aider aujourd’hui ?",
-    welcomeNoName: "Bonjour, je suis Neem. Je connais déjà votre profil de peau, vos produits, vos routines et vos simulations. Comment puis-je vous aider aujourd’hui ?",
+    welcome: "Bonjour {{name}}, je suis Neem. Je connais déjà votre profil de peau, vos produits, vos routines, vos simulations et vos commandes. Comment puis-je vous aider aujourd’hui ?",
+    welcomeNoName: "Bonjour, je suis Neem. Je connais déjà votre profil de peau, vos produits, vos routines, vos simulations et vos commandes. Comment puis-je vous aider aujourd’hui ?",
     suggestions: {
+      shop: "Trouve un produit pour ma peau",
       today: "Que dois-je faire aujourd’hui ?",
       routine: "Résume ma routine",
-      product: "Que contient mon dernier produit scanné ?",
       simulation: "Explique ma dernière simulation",
       simulate: "Simule un produit que j’ai scanné",
+      order: "Où en est ma commande ?",
       report: "Crée mon rapport de soin",
     },
     failed: {
@@ -257,6 +258,7 @@ const fr: Translation = {
     card: {
       simulation: "Simulation",
       product: "Produit scanné",
+      order: "Commande {{number}}",
       open: "Ouvrir",
       ready: "Prête",
       preparing: "En préparation",

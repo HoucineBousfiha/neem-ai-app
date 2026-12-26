@@ -111,7 +111,7 @@ export function BlogPostPage({ locale, post }: { locale: Locale; post: Post }) {
       <Navbar />
       <main>
         <header className="relative mx-auto max-w-[1180px] px-6 pt-32 sm:pt-40">
-          <nav aria-label="Breadcrumb">
+          <nav aria-label={t.breadcrumb}>
             <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-foreground-muted">
               <li>
                 <Link href={link("/blog")} className="transition-colors hover:text-heading">

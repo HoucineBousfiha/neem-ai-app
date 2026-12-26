@@ -263,6 +263,23 @@ export const routes: RouteTable<RouteModule> = [
 ];
 
 /**
+ * Shopping reads (and pricing a cart) that make a handful of queries: each goes over HTTP, one round
+ * trip, instead of opening a connection first, which takes longer than the queries themselves. Only
+ * for routes that stay well under the ~16 network calls a request may make (see src/db/index.ts).
+ */
+const FEW_QUERIES = new Set<Handler>([
+  marketplaceCart.POST,
+  marketplaceCartSuggestions.POST,
+  marketplaceHome.GET,
+  marketplaceMeta.GET,
+  marketplaceProductsSlug.GET,
+  marketplaceProductsSlugReviews.GET,
+  marketplaceSearch.GET,
+  marketplaceSearchSuggest.GET,
+  marketplaceShopsSlug.GET,
+]);
+
+/**
  * Serves `/api/<path>`: 404 for an unknown path, 405 (with Allow) for a method the route doesn't
  * have. Browsers on the website (neemai.app) get CORS headers and their preflights answered.
  */
@@ -280,5 +297,6 @@ function route(request: Request) {
     const allow = METHODS.filter((method) => match.module[method]).join(", ");
     return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: allow } });
   }
+  if (FEW_QUERIES.has(handler)) return handler(request, match.params);
   return withRequestDatabase(() => handler(request, match.params));
 }

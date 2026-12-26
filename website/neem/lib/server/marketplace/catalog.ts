@@ -34,11 +34,10 @@ export type ListingCard = {
 };
 
 const CITY = /^[a-z][a-z-]{1,39}$/;
-/** The `city` query parameter, when it looks like a city id; anything else means no city filter. */
-export const cityParam = (request: Request) => {
-  const value = new URL(request.url).searchParams.get("city");
-  return value && CITY.test(value) ? value : null;
-};
+/** A city id sent by the app, when it looks like one; anything else means no city filter. */
+export const cityOf = (value: unknown) => (typeof value === "string" && CITY.test(value) ? value : null);
+/** The `city` query parameter, as `cityOf`. */
+export const cityParam = (request: Request) => cityOf(new URL(request.url).searchParams.get("city"));
 
 /** Shops whose offers can show: approved, listings not hidden by an admin, delivering to the city. */
 export const sellingShop = (cityId: string | null) => sql`

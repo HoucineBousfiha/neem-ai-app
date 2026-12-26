@@ -1,18 +1,23 @@
+import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, Text, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
 import { TextLink } from "@/components/auth/form-bits";
 import { GLASS_LITE } from "@/components/glass/glass-surface";
+import { ProductThumb as ListingThumb } from "@/components/market/listing-parts";
+import { CARD_GAP, ProductCard as ListingCard } from "@/components/market/product-card";
 import { ProductThumb } from "@/components/routine/product-thumb";
 import { categoryName } from "@/components/routine/routine-text";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { openAiReport } from "@/lib/ai-report";
 import type { AssistantActionDto, AssistantProductCard, AssistantSimulationCard, ChatMessage } from "@/lib/assistant";
+import { orderHref } from "@/lib/marketplace/orders";
 import { isUuid } from "@/lib/routine-schedule";
+import type { OrderSummary } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
 import { ActionCard } from "./action-card";
@@ -20,6 +25,10 @@ import { LeafBadge } from "./leaf-badge";
 import { ReportCard } from "./report-card";
 
 const THUMB = 48;
+/** A product for sale in the row of them: a second one shows beside it, so the row reads as one that slides. */
+const LISTING_WIDTH = 156;
+/** The conversation's side margin (src/app/assistant.tsx): the row of products runs through it to the screen's edge. */
+const SCREEN_MARGIN = 20;
 
 export type MessageHandlers = {
   onRetry: (message: ChatMessage) => void;
@@ -36,7 +45,7 @@ export type MessageHandlers = {
 /**
  * One message. The user's sit at the end in a forest bubble; Neem's sit at the start on a solid
  * card (long text never sits on glass), with the cards it brought: an action to confirm, a
- * simulation to open, a product it read, or a button to scan one.
+ * simulation to open, a product it read, products for sale, an order, or a button to scan one.
  */
 export function MessageRow({ message, handlers }: { message: ChatMessage; handlers: MessageHandlers }) {
   const { t } = useTranslation();
@@ -113,6 +122,7 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
       {/* The cards follow once the reply is written out. */}
       {message.attachments.length > 0 && !message.typing && (
         <Animated.View entering={FadeIn.duration(260)} className="w-full gap-2.5" style={{ paddingStart: AVATAR + 8 }}>
+          <ListingRow attachments={message.attachments} />
           {message.attachments.map((attachment) => {
             switch (attachment.type) {
               case "action":
@@ -136,6 +146,11 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
                 );
               case "product":
                 return <ProductCard key={attachment.product.scanId} product={attachment.product} />;
+              case "listing":
+                // Together, in the row above.
+                return null;
+              case "order":
+                return <OrderCard key={attachment.order.number} order={attachment.order} />;
               case "scan_product":
                 return <ScanCard key="scan" onScan={handlers.onScan} />;
               case "report":
@@ -299,6 +314,53 @@ function SimulationCard({ simulation, onOpen }: { simulation: AssistantSimulatio
             </Text>
             <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans text-[13px] text-foreground-muted">
               {state}
+            </Text>
+          </View>
+          <Chevron />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** The products for sale a reply brought, side by side: the shop's own cards, with the heart and the cart. */
+function ListingRow({ attachments }: { attachments: ChatMessage["attachments"] }) {
+  const listings = attachments.flatMap((a) => (a.type === "listing" ? [a.listing] : []));
+  if (listings.length === 0) return null;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      directionalLockEnabled
+      alwaysBounceVertical={false}
+      keyboardShouldPersistTaps="handled"
+      style={{ marginEnd: -SCREEN_MARGIN }}
+      contentContainerStyle={{ gap: CARD_GAP, paddingEnd: SCREEN_MARGIN }}
+    >
+      {listings.map((listing) => (
+        <ListingCard key={listing.slug} product={listing} width={LISTING_WIDTH} />
+      ))}
+    </ScrollView>
+  );
+}
+
+/** An order the reply is about, with its status now: a tap opens it. */
+function OrderCard({ order }: { order: OrderSummary }) {
+  const { t } = useTranslation();
+  const status = t(`market.orders.status.${order.status}`);
+  const eyebrow = t("assistant.card.order", { number: order.number });
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${eyebrow}, ${order.shop.name}, ${status}`} onPress={() => router.push(orderHref(order.ref))}>
+      {({ pressed }) => (
+        <View className={`flex-row items-center gap-3 rounded-[20px] p-3 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.75 : 1 }}>
+          <ListingThumb imagePath={order.imagePath} icon={order.icon} size={THUMB} />
+          <View className="flex-1">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-sans-semibold text-[16px] leading-[21px] text-heading">
+              {order.shop.name}
+            </Text>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} className="text-left font-sans text-[13px] text-foreground-muted">
+              {status}
             </Text>
           </View>
           <Chevron />

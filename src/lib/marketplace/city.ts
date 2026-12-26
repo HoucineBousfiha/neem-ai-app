@@ -17,6 +17,9 @@ export function setMarketCity(city: string) {
   listeners.forEach((listener) => listener());
 }
 
+/** The delivery city's id right now, for code outside a screen. */
+export const marketCity = () => current;
+
 /** The delivery city's id (a cities.id), updated when the buyer picks another. */
 export function useMarketCity() {
   return useSyncExternalStore(subscribe, () => current);

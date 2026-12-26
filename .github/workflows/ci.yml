@@ -1,0 +1,60 @@
+# Checks every pull request, and main after each merge: the app (types, lint, tests) and the website
+# (types, lint, compiled for production). It needs no secrets: nothing here reaches the database or an AI.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request stops the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  app:
+    name: App (types, lint, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # `expo start` writes this file (it isn't in git); the type check needs it.
+      - run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - run: npm test
+
+  website:
+    name: Website (types, lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    env:
+      # Well-formed but not a real account: Clerk only needs the shape of a key to build.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2kuY2xlcmsuYWNjb3VudHMuZGV2JA==
+      NEXT_PUBLIC_NEEM_API_URL: http://localhost:8081
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # Compiles every page without prerendering: a few pages read the database, which CI can't reach.
+      # It comes before the type check, which reads the route types it writes.
+      - run: npx next build --experimental-build-mode compile
+      - run: npx tsc --noEmit

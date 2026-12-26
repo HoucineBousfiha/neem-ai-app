@@ -74,7 +74,7 @@ export function BlogTopicPage({ locale, category }: { locale: Locale; category: 
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/30" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-canvas" />
           <div className="relative mx-auto max-w-[1180px] px-6 pt-36 pb-12 sm:pt-44 sm:pb-16">
-            <nav aria-label="Breadcrumb">
+            <nav aria-label={t.breadcrumb}>
               <ol className="flex items-center gap-1.5 text-[13px] text-foreground-muted">
                 <li>
                   <Link href={link("/blog")} className="transition-colors hover:text-heading">

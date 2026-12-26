@@ -1,4 +1,6 @@
-// Shared by the app and the server: types only, no imports (the server's tests run in plain Node).
+// Shared by the app and the server: types only (the server's tests run in plain Node).
+import type { ListingCard } from "@/lib/server/marketplace/catalog";
+import type { OrderSummary } from "@/shared/marketplace";
 
 /** What the Neem Assistant can offer to do. Each runs only once the user confirms it on its card. */
 export type AssistantActionKind = "start_simulation" | "pause_routine" | "resume_routine" | "complete_task";
@@ -23,6 +25,9 @@ export type AssistantAttachment =
   | { type: "simulation"; simulationId: string }
   | { type: "product"; scanId: string }
   | { type: "scan_product" }
+  /** A product for sale, found for the city the buyer had picked then. */
+  | { type: "listing"; slug: string; cityId: string | null }
+  | { type: "order"; number: string }
   | ({ type: "report" } & AssistantReportCard);
 
 export type AssistantActionDto = {
@@ -60,6 +65,8 @@ export type AssistantAttachmentDto =
   | { type: "simulation"; simulation: AssistantSimulationCard }
   | { type: "product"; product: AssistantProductCard }
   | { type: "scan_product" }
+  | { type: "listing"; listing: ListingCard }
+  | { type: "order"; order: OrderSummary }
   | ({ type: "report" } & AssistantReportCard);
 
 export type AssistantMessageDto = {

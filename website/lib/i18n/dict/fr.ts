@@ -348,6 +348,7 @@ export const fr: Dict = {
   },
   blog: {
     title: "Le Journal Neem",
+    breadcrumb: "Vous êtes ici",
     description:
       "Des guides de soin fondés sur les preuves : ingrédients, routines, préoccupations de peau, protection solaire et la façon dont l’IA change le choix des produits.",
     metaTitle: "Blog soin de la peau : ingrédients, routines et guides sur l’IA",

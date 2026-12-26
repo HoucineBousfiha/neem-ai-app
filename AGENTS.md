@@ -22,7 +22,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge). A native `Badge` shows even with `hidden` when it has children: give an empty one no children.
 - Tab screens leave `useTabBarSpace()` at their end (inside native tab screens the bottom safe area already includes the bar) and wrap their main scroll view in `TabScrollMarker`.
 - **Profile and Settings are separate.** Profile holds the person's things (orders, favorites, browsing history, routine, simulations, their shop). `src/app/settings.tsx` holds appearance, language, notifications, account and legal.
-- **Neem Plus** (the assistant) opens from "Ask Neem" tiles and rows, never from a floating button.
+- **Neem Plus** (the assistant) opens from "Ask Neem" tiles and rows, never from a floating button. It names only products its search returned, shown with the shop's own `ProductCard`.
 - **Search** is one page, opened from any search bar: the bar moves up into place (`SearchField`, `src/components/market/search-overlay.tsx`). Don't add a second search screen.
 - **Buying is short:** a card's cart button opens the quick-add sheet (`src/app/quick-add.tsx`: size and quantity) without leaving the page, then Cart, then one checkout page. Payment is cash on delivery only. The cart shows similar products (`src/lib/server/marketplace/recommend.ts`).
 - **The product page** is full-width blocks set apart by the canvas. Past the photos, its bar shows the blocks as tabs that follow the scroll (`SectionTabs`, `src/components/market/section-tabs.tsx`); a new block gets a tab. The bottom bar (price, shop, Add to cart) always stays. Photos open full screen (`PhotoGallery`). In Arabic a sideways pager's offsets run from the left edge: convert them as that file does.
@@ -65,7 +65,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint and typecheck before declaring any task done. GitHub runs them too, with the tests and the website's (`.github/workflows/ci.yml`, no secrets).
 
 **Never run the app yourself** — no `expo start`, `expo run:ios`, `expo run:android`, or `eas build --local`. The user always runs the dev server in their own terminal. If you need something confirmed in the running app, ask the user to check rather than starting your own instance.
 
