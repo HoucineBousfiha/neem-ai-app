@@ -33,7 +33,7 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
       <div className={`relative aspect-square ${wide ? WIDE.photo : ""}`}>
         <ProductImage path={product.imagePath} icon={product.icon} sizes="(min-width: 1240px) 250px, (min-width: 640px) 30vw, 50vw" preload={preload} />
         <div className="absolute inset-x-2 bottom-2 flex gap-1">
-          {discount > 0 && <span className="rounded-md bg-[var(--neem-alert-error)] px-1.5 py-0.5 text-[11.5px] font-semibold text-white">−{discount}%</span>}
+          {discount > 0 && <span dir="ltr" className="rounded-md bg-[var(--neem-alert-error)] px-1.5 py-0.5 text-[11.5px] font-semibold text-white">−{discount}%</span>}
           {product.simulatable && <span className="truncate rounded-md bg-highlight px-1.5 py-0.5 text-[11.5px] font-semibold text-heading">{t("card.aiSimulate")}</span>}
         </div>
         <Heart product={product} className="absolute end-1.5 top-1.5 z-10 bg-surface/90 shadow-[0_1px_4px_rgb(0_0_0/0.12)]" />
@@ -73,12 +73,12 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
 }
 
 /** A row of cards that scrolls sideways, on the page's margin. */
-export function ProductRail({ products, preload = false }: { products: ListingCard[]; preload?: boolean }) {
+export function ProductRail({ products, preload = false, hideShop }: { products: ListingCard[]; preload?: boolean; hideShop?: boolean }) {
   return (
     <Scroller className="-mx-4 snap-x scroll-px-4 gap-2.5 px-4 sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-0">
       {products.map((product, index) => (
         <div key={product.slug} className="w-[160px] shrink-0 snap-start sm:w-[200px]">
-          <ProductCard product={product} preload={preload && index < 5} />
+          <ProductCard product={product} preload={preload && index < 5} hideShop={hideShop} />
         </div>
       ))}
     </Scroller>

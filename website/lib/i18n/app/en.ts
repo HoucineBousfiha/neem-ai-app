@@ -160,6 +160,7 @@ const market = {
     "returns": "Returns",
     "returnsBody": "You can ask for a return within {{days}} days of delivery. Neem’s return policy applies to every shop.",
     "products": "Products",
+    "otherProducts": "Other products",
     "noProducts": "This shop has nothing on sale right now.",
     "notFoundTitle": "This shop isn’t available",
     "notFoundBody": "It may have closed or paused its shop.",

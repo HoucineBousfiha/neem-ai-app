@@ -5,7 +5,7 @@ import { readPreferences, writePreferences } from "@/lib/preferences";
 import type { SearchFacets, SearchSort, SearchSuggestions, Understood } from "@/lib/server/marketplace/search";
 import type { MarketplaceSearchResponse } from "@/lib/server/routes/marketplace/search";
 
-import { type CatalogState, useCatalog } from "./catalog";
+import { type CatalogState, useCatalog, useFreshOnReturn } from "./catalog";
 
 export type { SearchFacets, SearchSort, SearchSuggestions, Understood };
 export type SearchResults = MarketplaceSearchResponse;
@@ -195,7 +195,9 @@ export function useSearchResults(explore: ExploreState, city: string): { state: 
   }, [explore.text]);
   const typed = explore.submitted || explore.text === "" ? explore.text : paused;
 
-  const { state: current, refresh } = useCatalog<SearchResults>(searchPath(explore, typed, city));
+  const path = searchPath(explore, typed, city);
+  useFreshOnReturn(path);
+  const { state: current, refresh } = useCatalog<SearchResults>(path);
   const ready = current.status === "ready" ? current.data : null;
   useEffect(() => {
     if (!ready) return;

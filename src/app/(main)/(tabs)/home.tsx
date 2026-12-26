@@ -28,7 +28,7 @@ import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScrollMarker } from "@/components/tabs/tab-scroll-marker";
 import { TextTabs } from "@/components/text-tabs";
 import { useAccount } from "@/lib/account";
-import { shopHref, shopCardData, useCatalog, useHomeFeed } from "@/lib/marketplace/catalog";
+import { shopHref, shopCardData, useCatalog, useFreshOnReturn, useHomeFeed } from "@/lib/marketplace/catalog";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { openExplore, type SearchResults } from "@/lib/marketplace/explore";
 import { useMyShop } from "@/lib/marketplace/my-shop";
@@ -78,7 +78,9 @@ export default function Home() {
   const city = useMarketCity();
   const { state: feed, refresh: refreshFeed } = useHomeFeed(city);
   const [tab, setTab] = useState<GridTab>("all");
-  const grid = useCatalog<SearchResults>(`/api/marketplace/search?ai=0&city=${encodeURIComponent(city)}${GRID_QUERY[tab]}`);
+  const gridPath = `/api/marketplace/search?ai=0&city=${encodeURIComponent(city)}${GRID_QUERY[tab]}` as const;
+  useFreshOnReturn(gridPath);
+  const grid = useCatalog<SearchResults>(gridPath);
   const recent = useRecentCards(city, isSignedIn === true);
 
   const refreshMeta = useRefreshMarketplaceMeta();

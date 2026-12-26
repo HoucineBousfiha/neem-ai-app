@@ -1,9 +1,9 @@
 import { useAuth } from "@clerk/expo";
 import { type Href, router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { StepFlow } from "@/components/flow/step-flow";
 import { GlassSurface } from "@/components/glass/glass-surface";
@@ -121,7 +121,7 @@ export default function NewPromotion() {
         <>
           <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
             {PROMO_PERCENTS.map((value) => (
-              <FilterChip key={value} label={`${value}%`} active={off === value} onPress={() => setPercent(String(value))} />
+              <FilterChip key={value} label={locale === "fr" ? `${value}\u00A0%` : `${value}%`} active={off === value} onPress={() => setPercent(String(value))} />
             ))}
           </View>
           <Text maxFontSizeMultiplier={1.2} className="mb-1.5 mt-5 text-left font-sans-medium text-[14px] text-heading">
@@ -156,11 +156,12 @@ export default function NewPromotion() {
       ) : (
         <>
           <Heading first>{t("market.promotions.starts")}</Heading>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-2 px-4">
-            {Array.from({ length: START_DAYS }, (_, day) => addDays(today, day)).map((day, i) => (
-              <FilterChip key={day} label={i === 0 ? t("market.promotions.today") : i === 1 ? t("market.promotions.tomorrow") : promoDay(day, locale, true)} active={day === from} onPress={() => setFrom(day)} />
-            ))}
-          </ScrollView>
+          <DayRow
+            days={Array.from({ length: START_DAYS }, (_, day) => addDays(today, day))}
+            chosen={from}
+            label={(day, i) => (i === 0 ? t("market.promotions.today") : i === 1 ? t("market.promotions.tomorrow") : promoDay(day, locale, true))}
+            onChoose={setFrom}
+          />
           <Heading>{t("market.promotions.lasts")}</Heading>
           <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
             {PROMO_LENGTHS.map((days) => (
@@ -168,11 +169,12 @@ export default function NewPromotion() {
             ))}
           </View>
           <Heading>{t("market.promotions.lastDay")}</Heading>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-2 px-4">
-            {Array.from({ length: 30 }, (_, day) => addDays(from, day)).map((day) => (
-              <FilterChip key={day} label={promoDay(day, locale, true)} active={day === to} onPress={() => setLength(promotionLength({ from, to: day }))} />
-            ))}
-          </ScrollView>
+          <DayRow
+            days={Array.from({ length: 30 }, (_, day) => addDays(from, day))}
+            chosen={to}
+            label={(day) => promoDay(day, locale, true)}
+            onChoose={(day) => setLength(promotionLength({ from, to: day }))}
+          />
           <Heading>{t("market.promotions.summary")}</Heading>
           <GlassSurface radius={16} className="p-4">
             <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
@@ -188,6 +190,34 @@ export default function NewPromotion() {
         </>
       )}
     </StepFlow>
+  );
+}
+
+/** Days to choose from, sideways. The chosen one is always in view, also when it was set from elsewhere (how long it lasts). */
+function DayRow({ days, chosen, label, onChoose }: { days: string[]; chosen: string; label: (day: string, index: number) => string; onChoose: (day: string) => void }) {
+  const row = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
+  const [places, setPlaces] = useState<Record<string, { x: number; width: number }>>({});
+  const place = places[chosen];
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!place) return;
+    row.current?.scrollTo({ x: Math.max(0, place.x - (width - place.width) / 2), animated: shown.current });
+    shown.current = true;
+  }, [place, width]);
+  return (
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-2 px-4">
+      {days.map((day, i) => (
+        <View
+          key={day}
+          onLayout={({ nativeEvent: { layout } }) =>
+            setPlaces((now) => (now[day]?.x === layout.x && now[day].width === layout.width ? now : { ...now, [day]: { x: layout.x, width: layout.width } }))
+          }
+        >
+          <FilterChip label={label(day, i)} active={day === chosen} onPress={() => onChoose(day)} />
+        </View>
+      ))}
+    </ScrollView>
   );
 }
 

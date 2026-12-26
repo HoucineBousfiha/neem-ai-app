@@ -112,7 +112,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
                 {line.compareAtPrice && (
                   <>
                     <s className="text-[15px] text-foreground-muted">{formatMad(line.compareAtPrice, locale)}</s>
-                    <span className="rounded-md bg-[var(--neem-alert-error)] px-1.5 py-0.5 text-[12px] font-semibold text-white">−{discount}%</span>
+                    <span dir="ltr" className="rounded-md bg-[var(--neem-alert-error)] px-1.5 py-0.5 text-[12px] font-semibold text-white">−{discount}%</span>
                   </>
                 )}
               </p>

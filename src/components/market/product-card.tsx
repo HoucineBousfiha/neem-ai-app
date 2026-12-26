@@ -158,7 +158,7 @@ export function ProductCard({
 }
 
 /** A row of cards that runs edge to edge, its first card on the page's margin (`gutter`). */
-export function ProductRail({ products, cardWidth, gutter }: { products: ListingCard[]; cardWidth: number; gutter: number }) {
+export function ProductRail({ products, cardWidth, gutter, hideShop }: { products: ListingCard[]; cardWidth: number; gutter: number; hideShop?: boolean }) {
   return (
     <ScrollView
       horizontal
@@ -169,7 +169,7 @@ export function ProductRail({ products, cardWidth, gutter }: { products: Listing
       contentContainerStyle={{ gap: CARD_GAP, paddingHorizontal: gutter, paddingTop: 8 }}
     >
       {products.map((product) => (
-        <ProductCard key={product.slug} product={product} width={cardWidth} />
+        <ProductCard key={product.slug} product={product} width={cardWidth} hideShop={hideShop} />
       ))}
     </ScrollView>
   );

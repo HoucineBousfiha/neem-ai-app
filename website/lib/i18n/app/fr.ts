@@ -160,6 +160,7 @@ const market = {
     "returns": "Retours",
     "returnsBody": "Vous pouvez demander un retour dans les {{days}} jours suivant la livraison. La politique de retour de Neem s’applique à toutes les boutiques.",
     "products": "Produits",
+    "otherProducts": "Autres produits",
     "noProducts": "Cette boutique n’a rien en vente pour le moment.",
     "notFoundTitle": "Cette boutique n’est pas disponible",
     "notFoundBody": "Elle a peut-être fermé ou mis sa boutique en pause.",

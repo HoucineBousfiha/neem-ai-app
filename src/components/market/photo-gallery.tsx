@@ -44,7 +44,15 @@ export function PhotoGallery({ product, width, height, topInset, pull }: { produ
     <View style={{ height }}>
       <PullStretch pull={pull} height={height} style={{ backgroundColor: colors.stage }}>
         {images.length > 0 ? (
-          <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(event) => setPage(pageOf(event, width, images.length))}>
+          <ScrollView
+            ref={pager}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            // In Arabic, iOS sometimes opens a reused pager on the last photo: it is put on the page the counter says.
+            onContentSizeChange={() => pager.current?.scrollTo({ x: offsetOf(page, width, images.length), animated: false })}
+            onMomentumScrollEnd={(event) => setPage(pageOf(event, width, images.length))}
+          >
             {images.map((image, index) => (
               <Pressable
                 key={image.path}
