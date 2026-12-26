@@ -1,9 +1,11 @@
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, StyleSheet, Text, View } from "react-native";
+import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatOrderDate } from "@/lib/marketplace/orders";
 import type { ProductReview, ProductReviews } from "@/lib/marketplace/reviews";
+import { openReport, useReportedReview } from "@/lib/report";
 import { formatRating, isMarketLocale, starsOf } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
@@ -46,14 +48,36 @@ export function RatingSummary({ reviews }: { reviews: ProductReviews }) {
   );
 }
 
-/** One review: stars, who and when, their words, and what they bought where (a verified purchase). */
+/**
+ * One review: stars, who and when, their words, and what they bought where (a verified purchase).
+ * Anyone can report it; one this person reported stays folded, and opens again if they ask.
+ */
 export function ReviewItem({ review, divider }: { review: ProductReview; divider: boolean }) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
+  const reported = useReportedReview(review.id);
+  const [opened, setOpened] = useState(false);
+  const line = divider && <View className="my-4" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />;
+  if (reported && !opened)
+    return (
+      <View>
+        {line}
+        <View className="flex-row items-center justify-between gap-3">
+          <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[14px] text-foreground-muted">
+            {t("report.reviewReported")}
+          </Text>
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setOpened(true)}>
+            <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[14px] text-mark">
+              {t("report.showReview")}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
   return (
     <View>
-      {divider && <View className="my-4" style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.searchFieldEdge }} />}
+      {line}
       <View className="flex-row items-center justify-between gap-3">
         <Stars value={review.rating} size={13} label={t("market.reviews.starsOf", { count: review.rating })} />
         <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] text-foreground-muted">
@@ -91,6 +115,22 @@ export function ReviewItem({ review, divider }: { review: ProductReview; divider
           {t("market.reviews.meta", { variant: `\u2066${review.variant}\u2069`, shop: review.shop })}
         </Text>
       </View>
+      {!reported && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("report.titles.review")}
+          hitSlop={8}
+          className="mt-1 h-8 self-start justify-center"
+          onPress={() => openReport({ kind: "review", subject: review.id, label: review.author, content: review.text })}
+        >
+          <View className="flex-row items-center gap-1.5">
+            <SymbolView name={{ ios: "flag", android: "flag" }} size={12} tintColor={colors.foregroundMuted} />
+            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-foreground-muted">
+              {t("report.reviewLink")}
+            </Text>
+          </View>
+        </Pressable>
+      )}
     </View>
   );
 }

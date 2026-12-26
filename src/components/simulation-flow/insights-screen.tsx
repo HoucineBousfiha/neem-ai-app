@@ -11,7 +11,7 @@ import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-he
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
-import { openAiReport } from "@/lib/ai-report";
+import { openReport } from "@/lib/report";
 import { ApiError, useApi } from "@/lib/api";
 import type { Evidence } from "@/lib/product-analysis";
 import { useSimulation } from "@/lib/simulation-client";
@@ -165,7 +165,7 @@ export function InsightsScreen() {
               {simulation && (
                 <ReportLink
                   label={t("insights.reportProblem")}
-                  onPress={() => openAiReport({ about: "relevance", id: simulation.product.scanId, label: simulation.product.name ?? simulation.product.brand })}
+                  onPress={() => openReport({ kind: "relevance", subject: simulation.product.scanId, label: simulation.product.name ?? simulation.product.brand })}
                 />
               )}
             </>

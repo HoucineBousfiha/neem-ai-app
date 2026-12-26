@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/en.ts (market, skinConcerns, alerts, and the sign-in screens' as account, a person's own pages as personal) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/en.ts (market, skinConcerns, alerts, report, and the sign-in screens' as account, a person's own pages as personal) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "Ask Neem",
@@ -1163,6 +1163,85 @@ export const alerts = {
   "productExists": "This product is already on Neem",
   "productExistsBody": "Sell it from its own page instead.",
   "orderCancelled": "Order cancelled"
+};
+
+export const report = {
+  "title": "Report a problem",
+  "subtitle": "Tell us what went wrong. Your report goes straight to the Neem team.",
+  "back": "Back",
+  "send": "Send report",
+  "topic": "What is it about?",
+  "topics": {
+    "account": "Account",
+    "orders": "Orders & delivery",
+    "scan": "Scanning",
+    "simulation": "Simulation",
+    "routine": "Routine & reminders",
+    "billing": "Payment & Plus",
+    "other": "Something else"
+  },
+  "whatHappened": "What happened?",
+  "placeholder": "What were you doing, and what went wrong?",
+  "addScreenshot": "Add a screenshot",
+  "screenshotAdded": "Screenshot added",
+  "removeScreenshot": "Remove screenshot",
+  "privacyNote": "Only the Neem team reads your report. We include your account if you are signed in, your device and app version, and, when one was recorded, a masked recording of the last screens (text and images hidden) so we can find the problem.",
+  "privacyNoteWeb": "Only the Neem team reads your report. If you are signed in, we include your account so we can help.",
+  "emailInstead": "Email us instead",
+  "sentTitle": "Thank you",
+  "sentBody": "Your report was sent. We read every one.",
+  "simulationDay": "Day {{day}}",
+  "whatsWrong": "What’s wrong?",
+  "titles": {
+    "product": "Report this product",
+    "shop": "Report this shop",
+    "review": "Report this review",
+    "simulation": "Report this simulation",
+    "summary": "Report this summary",
+    "profile": "Report this skin profile",
+    "analysis": "Report this product analysis",
+    "relevance": "Report this result",
+    "assistant": "Report this reply"
+  },
+  "contentSubtitle": "Tell us what’s wrong. Your report goes to the Neem team with this content, so we can check it.",
+  "about": {
+    "product": "Product",
+    "shop": "Shop",
+    "review": "Review",
+    "simulation": "AI simulation",
+    "summary": "AI timeline summary",
+    "profile": "AI skin profile",
+    "analysis": "AI product analysis",
+    "relevance": "AI relevance result",
+    "assistant": "Neem Assistant reply"
+  },
+  "issues": {
+    "counterfeit": "Fake or counterfeit",
+    "unsafe": "Unsafe or banned",
+    "misleading": "Misleading claims or photos",
+    "details": "Wrong details or price",
+    "scam": "Scam or fraud",
+    "behavior": "Bad service or behavior",
+    "spam": "Spam or advertising",
+    "personal": "Shares personal information",
+    "untrue": "Not a real experience",
+    "face": "Doesn’t look like the same person",
+    "change": "The change looks wrong",
+    "quality": "Image quality",
+    "product": "Wrong product details",
+    "inaccurate": "Inaccurate or misleading",
+    "harmful": "Unsafe or harmful advice",
+    "offensive": "Offensive or inappropriate",
+    "other": "Something else"
+  },
+  "anythingToAdd": "Anything to add? (optional)",
+  "contentPlaceholder": "What did you see, and what did you expect?",
+  "notTold": "We don’t tell the shop or the person who wrote it who reported it.",
+  "reviewLink": "Report",
+  "reviewReported": "You reported this review.",
+  "showReview": "Show it",
+  "failedTitle": "Your report wasn’t sent",
+  "failedBody": "Check your connection and try again."
 };
 
 export const account = {

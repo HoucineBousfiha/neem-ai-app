@@ -7,6 +7,7 @@
 import {
   addConsoleInstrumentationHandler,
   captureException,
+  captureFeedback,
   createStackParser,
   createTransport,
   dedupeIntegration,
@@ -16,6 +17,7 @@ import {
   linkedErrorsIntegration,
   logger,
   nodeStackLineParser,
+  Scope,
   ServerRuntimeClient,
   setCurrentClient,
   startInactiveSpan,
@@ -93,6 +95,16 @@ init();
 export async function reportServerError(error: unknown, context: { area: string; userId?: string; extra?: Record<string, unknown> }) {
   if (!client) return;
   captureException(error, { tags: { area: context.area }, user: context.userId ? { id: context.userId } : undefined, extra: context.extra });
+  await flush(2000);
+}
+
+/** Something a person reported on the website (PLAN.md 7.11), as Sentry user feedback. The app sends its own. */
+export async function sendFeedback({ message, source, userId, tags }: { message: string; source: string; userId: string | null; tags: Record<string, string> }) {
+  if (!client) return;
+  const scope = new Scope();
+  scope.setClient(client);
+  if (userId) scope.setUser({ id: userId });
+  captureFeedback({ message, source, tags }, {}, scope);
   await flush(2000);
 }
 

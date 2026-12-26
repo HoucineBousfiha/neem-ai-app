@@ -46,6 +46,8 @@ export const RATE_LIMITS = {
   checkout: { name: "checkout", limit: 10, windowSeconds: 3600 },
   cartPricing: { name: "cart", limit: 240, windowSeconds: 3600 },
   orderLookup: { name: "order", limit: 120, windowSeconds: 3600 },
+  // Reporting something (PLAN.md 7.11).
+  report: { name: "report", limit: 20, windowSeconds: 3600 },
   dataCopy: { name: "data-copy", limit: 30, windowSeconds: 3600 },
   inviteLookup: { name: "invite", limit: 60, windowSeconds: 3600 },
   // Browsing (Home, product pages, search): a busy visitor opens a few hundred pages an hour.

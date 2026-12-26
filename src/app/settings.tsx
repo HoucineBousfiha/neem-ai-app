@@ -66,7 +66,7 @@ export default function Settings() {
       <ListGroup title={t("market.settings.help")}>
         <ListRow label={t("menu.helpSupport")} onPress={() => openLegalPage("support")} />
         <ListRow label={t("market.profile.demo")} onPress={() => router.push("/demo")} />
-        {member && <ListRow label={t("menu.reportProblem")} onPress={() => router.push("/report-problem")} />}
+        <ListRow label={t("menu.reportProblem")} onPress={() => router.push("/report-problem")} />
         {reviewUrl && <ListRow label={t("menu.rate")} onPress={rateApp} />}
         <ListRow label={t("menu.share")} onPress={() => void shareApp(t("menu.shareMessage"))} />
       </ListGroup>

@@ -250,7 +250,7 @@ Tick an item `[x]` as soon as that feature is implemented and verified (lint + t
 
 **Observability** (not in the original spec)
 - [x] Sentry user feedback from Report a problem (topic tag, screenshot, replay when one was recorded)
-- [x] Report AI content (App Store / Google Play): "Report a problem with this simulation" in the simulation's About sheet (with the day on screen), a "Report a problem with this…" link under every other AI output (timeline summary, skin profile, product analysis, relevance) and "Report this reply" under each stored Neem Assistant reply, through `src/lib/ai-report.ts` to Report a problem. Each subject has its own reasons, always with "Offensive or inappropriate"; a reason is enough (the note is optional). Sentry user feedback tagged `area:ai_content`, `ai.report`, `ai.issue` and the id (`simulation.id`, `profile.id`, `scan.id`, `assistant.message_id`); an assistant reply's text is attached; the email fallback carries the id too. `simulation.id:<id>` finds every report on a simulation
+- [x] Report AI content (App Store / Google Play): "Report a problem with this simulation" in the simulation's About sheet (with the day on screen), a "Report a problem with this…" link under every other AI output (timeline summary, skin profile, product analysis, relevance) and "Report this reply" under each stored Neem Assistant reply, through Report a problem. Each subject has its own reasons, always with "Offensive or inappropriate"; a reason is enough (the note is optional). Sentry user feedback, an assistant reply's text attached; the email fallback carries the id too. *Part of 7.11 since Dec 2026: same form, tags `report.*`, `report.subject:<id>` finds every report on a simulation*
 - [x] Billing trail: purchase and restore outcomes (app) and Plus refreshes / RevenueCat webhooks (server) as Sentry logs; billing errors as issues, tagged `area:billing`
 - [x] Quieter development logs: push registration is skipped on the iOS Simulator (no APNs there); RevenueCat isn't configured twice after a JavaScript reload (`Purchases.isConfigured`)
 - [x] AI cost monitoring: every OpenAI call as a `gen_ai` span with model, task (`day0`, `timeline_frame`, `assistant`, structured tasks), tokens and cost in USD (`aiCost`, unit-tested)
@@ -589,6 +589,22 @@ The website gives a signed-in person what the app gives them: the same places, t
 
 **L6. Going live**
 - [ ] A host for the live server (owner's choice and account), its secret and address in the API, app and website; its own database branch per environment (two live servers on one database would share the notes)
+
+### 7.11 Report anything (Dec 2026)
+The App Store (guideline 1.2, content made by users) and Google Play (user content, AI content) ask that people can report what they see in the app, and that Neem acts on it. AI results could already be reported, to Sentry only; the marketplace couldn't.
+
+**Decisions**
+- **One system:** every report, from the app or the website, goes to Sentry (with the device and, in the app, the screenshot) and is kept in Neem's database (`content_reports`), which the admin dashboard reads. Reading them back from Sentry instead would depend on its keys and on how long it keeps feedback.
+- **No account needed** to report a product, a shop or a review. AI results belong to an account, so they need it. The shop, or the person who wrote the review, is never told who reported it.
+- **What is reported is copied at that moment** by the server (never taken from the phone): a review edited or a simulation deleted later can still be judged.
+- **One tab, one decision:** Reports groups every report about the same thing; deciding closes them all. From there an admin hides the review, hides the product or suspends the shop. "Scan reports" is part of it: a scanned product is still held back until it is checked.
+
+- [x] The rules shared by the app, the website and the API (`src/shared/marketplace/reports.ts`), the table and its live trigger, `POST /api/reports`
+- [ ] App: Report on products, shops and reviews; AI results and Report a problem use the same form; a review someone reported folds away for them. Built (Dec 2026), checked in English and Light on the simulator. Left: Dark, Arabic, and one report sent from a phone
+- [ ] Website: the same on products, shops, reviews and simulations, and Report a problem in the footer and the settings. Built (Dec 2026), checked without an account in three languages. Left: the owner's check, signed in (a simulation, the settings)
+- [ ] Admin: the Reports tab (waiting and decided), with the count in the menu and on the overview. Built (Dec 2026), checked with sample data. Left: the owner's check, signed in
+- [x] Copy of my data and account deletion cover reports
+- [ ] Stop someone from writing reviews (guideline 1.2 also asks for a way to block abusive people; today an admin can hide a review and suspend a shop, not a buyer)
 
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.

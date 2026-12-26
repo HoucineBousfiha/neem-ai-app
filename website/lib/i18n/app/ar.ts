@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/ar.ts (market, skinConcerns, alerts, and the sign-in screens' as account, a person's own pages as personal) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/ar.ts (market, skinConcerns, alerts, report, and the sign-in screens' as account, a person's own pages as personal) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "اسأل نيم",
@@ -1163,6 +1163,85 @@ export const alerts = {
   "productExists": "هذا المنتج موجود على Neem",
   "productExistsBody": "يمكنك بيعه من صفحته الخاصة.",
   "orderCancelled": "أُلغي الطلب"
+};
+
+export const report = {
+  "title": "الإبلاغ عن مشكلة",
+  "subtitle": "أخبرنا بما حدث. يصل بلاغك مباشرة إلى فريق Neem.",
+  "back": "رجوع",
+  "send": "إرسال البلاغ",
+  "topic": "بماذا يتعلق الأمر؟",
+  "topics": {
+    "account": "الحساب",
+    "orders": "الطلبات والتوصيل",
+    "scan": "المسح الضوئي",
+    "simulation": "المحاكاة",
+    "routine": "الروتين والتذكيرات",
+    "billing": "الدفع وPlus",
+    "other": "شيء آخر"
+  },
+  "whatHappened": "ماذا حدث؟",
+  "placeholder": "ماذا كنت تفعل، وما الذي كنت تتوقع حدوثه؟",
+  "addScreenshot": "إضافة لقطة شاشة",
+  "screenshotAdded": "تمت إضافة لقطة الشاشة",
+  "removeScreenshot": "إزالة لقطة الشاشة",
+  "privacyNote": "فريق Neem وحده يقرأ بلاغك. نرفق حسابك إن كنت مسجّل الدخول، وجهازك وإصدار التطبيق، وتسجيلًا مموّهًا لآخر الشاشات إن وُجد (النصوص والصور مخفية) لنجد المشكلة.",
+  "privacyNoteWeb": "فريق Neem وحده يقرأ بلاغك. إن كنت مسجّل الدخول، نرفق حسابك لنتمكن من مساعدتك.",
+  "emailInstead": "راسلنا عبر البريد الإلكتروني بدلًا من ذلك",
+  "sentTitle": "شكرًا لك",
+  "sentBody": "تم إرسال بلاغك. نقرأ كل البلاغات.",
+  "simulationDay": "اليوم {{day}}",
+  "whatsWrong": "ما المشكلة؟",
+  "titles": {
+    "product": "الإبلاغ عن هذا المنتج",
+    "shop": "الإبلاغ عن هذا المتجر",
+    "review": "الإبلاغ عن هذا التقييم",
+    "simulation": "الإبلاغ عن هذه المحاكاة",
+    "summary": "الإبلاغ عن هذا الملخص",
+    "profile": "الإبلاغ عن ملف البشرة هذا",
+    "analysis": "الإبلاغ عن تحليل المنتج هذا",
+    "relevance": "الإبلاغ عن هذه النتيجة",
+    "assistant": "الإبلاغ عن هذا الرد"
+  },
+  "contentSubtitle": "أخبرنا بما هو خاطئ. يصل بلاغك إلى فريق Neem مع هذا المحتوى، لنتمكن من مراجعته.",
+  "about": {
+    "product": "منتج",
+    "shop": "متجر",
+    "review": "تقييم",
+    "simulation": "محاكاة بالذكاء الاصطناعي",
+    "summary": "ملخص الخط الزمني بالذكاء الاصطناعي",
+    "profile": "ملف البشرة بالذكاء الاصطناعي",
+    "analysis": "تحليل المنتج بالذكاء الاصطناعي",
+    "relevance": "نتيجة الملاءمة بالذكاء الاصطناعي",
+    "assistant": "رد مساعد نيم"
+  },
+  "issues": {
+    "counterfeit": "مزيّف أو مقلّد",
+    "unsafe": "خطير أو ممنوع",
+    "misleading": "ادعاءات أو صور مضلّلة",
+    "details": "معلومات أو سعر خاطئ",
+    "scam": "احتيال أو نصب",
+    "behavior": "خدمة أو معاملة سيئة",
+    "spam": "رسائل مزعجة أو إعلان",
+    "personal": "يكشف معلومات شخصية",
+    "untrue": "تجربة غير حقيقية",
+    "face": "لا يبدو الشخص نفسه",
+    "change": "التغيير يبدو خاطئًا",
+    "quality": "جودة الصورة",
+    "product": "معلومات المنتج خاطئة",
+    "inaccurate": "غير دقيق أو مضلّل",
+    "harmful": "نصيحة غير آمنة أو ضارة",
+    "offensive": "مسيء أو غير لائق",
+    "other": "شيء آخر"
+  },
+  "anythingToAdd": "هل تريد إضافة شيء؟ (اختياري)",
+  "contentPlaceholder": "ماذا رأيت، وماذا كنت تتوقع؟",
+  "notTold": "لا نخبر المتجر ولا صاحب التقييم بمن أرسل البلاغ.",
+  "reviewLink": "إبلاغ",
+  "reviewReported": "أبلغت عن هذا التقييم.",
+  "showReview": "إظهاره",
+  "failedTitle": "لم يتم إرسال بلاغك",
+  "failedBody": "تحقق من اتصالك وحاول مرة أخرى."
 };
 
 export const account = {

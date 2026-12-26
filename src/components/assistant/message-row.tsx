@@ -13,7 +13,7 @@ import { ProductThumb } from "@/components/routine/product-thumb";
 import { categoryName } from "@/components/routine/routine-text";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { openAiReport } from "@/lib/ai-report";
+import { openReport } from "@/lib/report";
 import type { AssistantActionDto, AssistantProductCard, AssistantSimulationCard, ChatMessage } from "@/lib/assistant";
 import { orderHref } from "@/lib/marketplace/orders";
 import { isUuid } from "@/lib/routine-schedule";
@@ -105,7 +105,7 @@ export function MessageRow({ message, handlers }: { message: ChatMessage; handle
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("assistant.reportReply")}
-          onPress={() => openAiReport({ about: "assistant", id: message.id, content: message.content })}
+          onPress={() => openReport({ kind: "assistant", subject: message.id, content: message.content })}
           hitSlop={8}
           style={{ marginStart: AVATAR + 8, marginTop: -4 }}
         >

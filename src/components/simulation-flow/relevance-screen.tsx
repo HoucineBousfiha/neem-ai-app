@@ -10,7 +10,7 @@ import { LeafBackdrop } from "@/components/free-simulation/leaf-backdrop";
 import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-header";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { openAiReport } from "@/lib/ai-report";
+import { openReport } from "@/lib/report";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { currentLanguage } from "@/i18n";
@@ -269,7 +269,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
               {scan && (
                 <ReportLink
                   label={t("relevance.reportProblem")}
-                  onPress={() => openAiReport({ about: "relevance", id: scan.id, label: scan.product.name ?? scan.product.brand })}
+                  onPress={() => openReport({ kind: "relevance", subject: scan.id, label: scan.product.name ?? scan.product.brand })}
                 />
               )}
             </>

@@ -241,6 +241,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="favorites" />
                 {/* From Profile's gear: language, look, city, help. Guests have it too. */}
                 <Stack.Screen name="settings" />
+                {/* From Settings, and from whatever can be reported (PLAN.md 7.11). Guests too. */}
+                <Stack.Screen name="report-problem" />
                 <Stack.Screen name="browsing-history" />
                 <Stack.Screen name="orders/index" />
                 <Stack.Screen name="orders/[ref]" />
@@ -324,8 +326,6 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 {/* From Edit profile, for email accounts: change the password (or set a new one with an email code). */}
                 <Stack.Screen name="change-password" />
                 <Stack.Screen name="privacy-center" />
-                {/* From the menu: a problem report sent to Sentry as user feedback. */}
-                <Stack.Screen name="report-problem" />
                 {/* From the menu or History: the Skincare Report, a bottom sheet over the screen it opened from
                     (the screen draws its own backdrop and slide, like the app's other sheets). */}
                 <Stack.Screen

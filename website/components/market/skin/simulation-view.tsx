@@ -14,6 +14,7 @@ import { LoadFailed, Nothing } from "../account/states";
 import { useMarket } from "../context";
 import { formatDay } from "../dates";
 import { CARD, PRIMARY, SECONDARY, Skeleton, TITLE } from "../parts";
+import { ReportButton } from "../report";
 import { frameUrl, mainConcerns, productBrand, productTitle, type Simulation } from "./simulation";
 
 const DAYS = [30, 60, 90] as const;
@@ -139,6 +140,7 @@ function View({ simulation }: { simulation: Simulation }) {
           </a>
         </div>
         <p className={`${CARD} mt-7 max-w-[520px] px-4 py-3 text-[13px] leading-relaxed text-foreground-muted`}>{p("simulation.disclaimer")}</p>
+        <ReportButton target={{ kind: "simulation", subject: simulation.id, day, label: title }} className="mt-2" />
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ import { CityDialog } from "./city-dialog";
 import { LiveAccount } from "./live";
 import { type QuickAddProduct, QuickAdd } from "./quick-add";
 import { type Notice, Notices } from "./notices";
+import { ReportDialog, type ReportTarget } from "./report";
 import { SignInDialog, type SignInReason } from "./sign-in-dialog";
 
 type Value = ReturnType<typeof translators> & {
@@ -33,6 +34,8 @@ type Value = ReturnType<typeof translators> & {
   setCity: (id: string) => void;
   chooseCity: () => void;
   quickAdd: (product: QuickAddProduct) => void;
+  /** Opens the report form about what the person sees, or about Neem itself. */
+  report: (target: ReportTarget) => void;
   /** Tells how an action went (rule 7). The same id replaces the earlier notice. */
   notify: (notice: Omit<Notice, "id"> & { id?: string }) => void;
   /** Runs what needs an account: now when signed in, else right after signing in, in the pop-up. */
@@ -57,6 +60,7 @@ export function MarketProvider({ locale, strings, city, cities, categories, chil
   const router = useRouter();
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState<QuickAddProduct | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [notices, setNotices] = useState<Notice[]>([]);
   // The new city shows at once; the prices for it follow from the server.
   const [picked, setPicked] = useState<string | null>(null);
@@ -135,6 +139,7 @@ export function MarketProvider({ locale, strings, city, cities, categories, chil
       setCity,
       chooseCity: () => setPicking(true),
       quickAdd: setAdding,
+      report: setReporting,
       notify,
       requireAccount,
       auth: strings.auth,
@@ -147,6 +152,7 @@ export function MarketProvider({ locale, strings, city, cities, categories, chil
       <LiveAccount />
       <CityDialog open={picking} onClose={() => setPicking(false)} />
       <QuickAdd product={adding} onClose={() => setAdding(null)} />
+      <ReportDialog target={reporting} onClose={() => setReporting(null)} />
       <Suspense>
         <SignInDialog open={asking !== null && !isSignedIn} reason={asking ?? { kind: "account" }} locale={locale} strings={strings.auth} onClose={stopAsking} onDone={() => setGreet(true)} />
       </Suspense>

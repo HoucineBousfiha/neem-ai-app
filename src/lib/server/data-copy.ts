@@ -98,6 +98,7 @@ export async function readDataCopy(userId: string): Promise<DataCopy | null> {
         'productScans', ${list(sql`select id, extraction as "reading", relevance, case when front_image_path like ${mine} then 'photos/scan-' || id || '.jpg' end as "photo",
             case when label_image_path like ${mine} then 'photos/scan-' || id || '-label.jpg' end as "labelPhoto", created_at as "createdAt" from product_scans where user_id = ${id} order by created_at`)},
         'productReports', ${list(sql`select issue, note, status, created_at as "createdAt" from product_scan_reports where user_id = ${id} order by created_at`)},
+        'reports', ${list(sql`select kind as "about", seen->>'title' as "name", issue, note, status, created_at as "createdAt" from content_reports where user_id = ${id} order by created_at`)},
         'simulations', ${list(sql`select s.id, s.status, s.product_snapshot as "product", s.relevance, s.summaries, s.locale as "language", s.saved_at as "savedAt", s.completed_at as "completedAt", s.created_at as "createdAt",
             s.skin_profile_id as "skinProfile", case when s.day_zero_image_path like ${mine} then 'photos/simulation-' || s.id || '-day-0.jpg' end as "day0Photo",
             (select coalesce(json_agg(json_build_object('day', sf.day, 'status', sf.status, 'photo', case when sf.image_path is not null then 'photos/simulation-' || s.id || '-day-' || sf.day || '.jpg' end) order by sf.day), '[]'::json) from simulation_frames sf where sf.simulation_id = s.id) as "days"

@@ -50,6 +50,11 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - **What the account has** is read with `useResource(path)` and changed with `changeResource` (`website/lib/market/resource.ts`), so every part of a page shares one copy and live updates reach it.
 - Code shared with the app is copied by `npm run web:sync`: edit it in `src/`, never in `website/neem/`.
 
+### Reporting (PLAN.md 7.11)
+
+- **Whatever people see from someone else or from AI can be reported where it's shown**, in the app and on the website: a new kind of content needs its kind and reasons in `src/shared/marketplace/reports.ts` ("offensive" always among them), its reading in `src/lib/server/content-reports.ts`, its words under `report.*`, and an entry (`openReport` in `src/lib/report.ts`, `ReportButton` in `website/components/market/report.tsx`).
+- A report goes to Sentry and to `content_reports`, which the admin's Reports tab reads. Marketplace content needs no account to report; who reported is never told.
+
 ### Live updates (`realtime/`, PLAN.md 7.10)
 
 - A change on the phone, the website, a shop or the admin dashboard shows on every open screen within a second or two. A message only says **what changed**; the screen then reads it from the API.

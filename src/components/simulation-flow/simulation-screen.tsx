@@ -22,7 +22,7 @@ import { GlassSurface } from "@/components/glass/glass-surface";
 import { CompareViewer, type FaceGeometry, type FaceLayout } from "@/components/simulation/compare-viewer";
 import { DaySlider, SNAP_SPRING } from "@/components/simulation/day-slider";
 import { AboutSheet } from "@/components/simulation/about-sheet";
-import { openAiReport } from "@/lib/ai-report";
+import { openReport } from "@/lib/report";
 import { usePlus } from "@/lib/purchases";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -328,7 +328,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
             simulation
               ? () => {
                   setAboutOpen(false);
-                  openAiReport({ about: "simulation", id: simulation.id, day, label: simulation.product.name ?? simulation.product.brand });
+                  openReport({ kind: "simulation", subject: simulation.id, day, label: simulation.product.name ?? simulation.product.brand });
                 }
               : undefined
           }
