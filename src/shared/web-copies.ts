@@ -45,6 +45,7 @@ export const WEB_COPIES = [
   "shared/marketplace/team.ts",
   "shared/marketplace/shop-form.ts",
   "shared/marketplace/slug.ts",
+  "shared/zip.ts",
 ] as const;
 
 /**

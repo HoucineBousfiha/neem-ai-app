@@ -461,9 +461,13 @@ const en = {
     editProfile: "Name and photo",
     editProfileHint: "Change or remove them",
     dataCopy: "Request a copy of your data",
-    dataCopyHint: "By email, from your mail app",
-    dataCopySubject: "Neem: request for a copy of my data",
-    dataCopyBody: "Hello, I would like a copy of the personal data Neem keeps about my account.",
+    dataCopyHint: "We email you a private link",
+    dataCopySent: "Your copy is on its way",
+    dataCopySentBody: "A private link is going to {{email}}. It works for 3 days.",
+    dataCopyFailed: "The link was not sent",
+    dataCopyTooMany: "You already asked 3 times today",
+    dataCopyTooManyBody: "Check your inbox and spam folder, or try again tomorrow.",
+    dataCopyNoEmail: "Your account has no email address, so there is nowhere to send the link.",
     documents: "Documents",
     deleteHint: "Deletes your account, skin profiles, scans, simulations, routines and photos for good.",
   },
@@ -1154,6 +1158,14 @@ const en = {
     crashBody: "Neem ran into a problem and had to stop. We’ve been told about it. Try again to restart the app.",
   },
   // Neem Plus billing emails (sent by the server through Resend, in the account's app language).
+  dataCopyEmail: {
+    subject: "Your copy of your Neem data",
+    body: "You asked for a copy of the data Neem keeps about you. Open the private link to download it as one file, with your photos.",
+    button: "Get my data",
+    expires: "The link works for {{days}} days. Anyone who has it can open it, so please don’t share it.",
+    notYou: "Didn’t ask for this? Ignore this email: nothing is shared unless the link is opened.",
+    footer: "You’re receiving this email because a copy of your data was asked for in the Neem app.",
+  },
   billingEmail: {
     subjects: {
       started: "Welcome to Neem Plus",

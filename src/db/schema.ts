@@ -721,6 +721,25 @@ export const aiReads = pgTable(
 );
 
 /**
+ * "Request a copy of my data": a private link sent by email (data-copy.ts). Only the token's hash
+ * is stored; nothing is prepared or kept, the data is read when the link is opened.
+ */
+export const dataCopies = pgTable(
+  "data_copies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    locale: text("locale").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("data_copies_user_idx").on(table.userId, table.createdAt)],
+);
+
+/**
  * Settings that change without a deploy: switches that pause the paid AI features and the daily
  * limits (see app-config-values.ts for the keys and their defaults). One row per key; a missing
  * row or an invalid value keeps the default. Edited with `npm run config`.

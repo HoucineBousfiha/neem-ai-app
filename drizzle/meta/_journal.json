@@ -253,6 +253,13 @@
       "when": 1798254739094,
       "tag": "0035_product_scan_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798255341369,
+      "tag": "0036_data_copies",
+      "breakpoints": true
     }
   ]
 }

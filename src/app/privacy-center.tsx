@@ -1,4 +1,3 @@
-import { useUser } from "@clerk/expo";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
@@ -10,7 +9,7 @@ import { Subpage } from "@/components/menu/subpage";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { openLegalPage } from "@/lib/legal";
 import { useNotificationPermission } from "@/lib/notifications/push";
-import { requestDataCopy } from "@/lib/support";
+import { useDataCopy } from "@/lib/use-data-copy";
 import { useDeleteAccount } from "@/lib/use-delete-account";
 import { useThemeColors } from "@/theme/colors";
 
@@ -21,7 +20,7 @@ import { useThemeColors } from "@/theme/colors";
 export default function PrivacyCenter() {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const { user } = useUser();
+  const requestCopy = useDataCopy();
   const notifications = useNotificationPermission();
   const { confirm, deleting } = useDeleteAccount();
 
@@ -63,7 +62,7 @@ export default function PrivacyCenter() {
           icon={{ ios: "square.and.arrow.down", android: "download" }}
           label={t("privacyCenter.dataCopy")}
           hint={t("privacyCenter.dataCopyHint")}
-          onPress={() => void requestDataCopy(user?.id, t("privacyCenter.dataCopySubject"), t("privacyCenter.dataCopyBody"))}
+          onPress={requestCopy}
         />
       </ListGroup>
 

@@ -56,6 +56,7 @@ import * as assistantMessages from "./routes/assistant/messages";
 import * as billingSync from "./routes/billing/sync";
 import * as cart from "./routes/cart";
 import * as checkout from "./routes/checkout";
+import * as dataCopy from "./routes/data-copy";
 import * as events from "./routes/events";
 import * as favorites from "./routes/favorites";
 import * as favoritesSlug from "./routes/favorites/[slug]";
@@ -79,6 +80,7 @@ import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as marketplaceProductsSlugReviews from "./routes/marketplace/products/[slug]/reviews";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
+import * as meDataCopy from "./routes/me/data-copy";
 import * as meDisclaimer from "./routes/me/disclaimer";
 import * as meFaceModel from "./routes/me/face-model";
 import * as meFreeSimulation from "./routes/me/free-simulation";
@@ -190,6 +192,7 @@ export const routes: RouteTable<RouteModule> = [
   ["billing/sync", billingSync],
   ["cart", cart],
   ["checkout", checkout],
+  ["data-copy", dataCopy],
   ["events", events],
   ["favorites", favorites],
   ["favorites/:slug", favoritesSlug],
@@ -213,6 +216,7 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/search/suggest", marketplaceSearchSuggest],
   ["marketplace/shops/:slug", marketplaceShopsSlug],
   ["me", me],
+  ["me/data-copy", meDataCopy],
   ["me/disclaimer", meDisclaimer],
   ["me/face-model", meFaceModel],
   ["me/free-simulation", meFreeSimulation],
