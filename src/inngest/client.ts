@@ -166,6 +166,11 @@ export const returnMoved = eventType("marketplace/return.moved", {
   schema: staticSchema<{ number: string; status: ReturnStatus }>(),
 });
 
+/** A buyer or a shop wrote in a chat: tell the other side, unless they read it at once. */
+export const messageSent = eventType("marketplace/chat.message", {
+  schema: staticSchema<{ id: string }>(),
+});
+
 export const simulationRequested = eventType("simulation/requested", {
   schema: staticSchema<{ userId: string; simulationId: string; run: string }>(),
 });

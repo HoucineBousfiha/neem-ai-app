@@ -13,6 +13,7 @@ import { SwipeToDelete } from "@/components/notifications/swipe-to-delete";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { useAccount } from "@/lib/account";
+import { chatHref } from "@/lib/marketplace/chats";
 import { offerHref } from "@/lib/marketplace/my-products";
 import { orderHref } from "@/lib/marketplace/orders";
 import { shopOrderHref } from "@/lib/marketplace/shop-orders";
@@ -40,6 +41,9 @@ function textOf(t: TFunction, language: string, n: InboxNotificationDto) {
   }
   if (n.data.kind === "shop_order_closed") {
     return { title: t(`notifications.shopOrderClosedTitle.${n.data.update}`, { number: n.data.orderNumber }), body: t(`notifications.shopOrderClosedBody.${n.data.update}`) };
+  }
+  if (n.data.kind === "chat") {
+    return { title: t("notifications.chatTitle"), body: t("notifications.chatBody", { name: n.data.name ?? t("notifications.chatBuyer") }) };
   }
   if (n.data.kind === "shop_status") {
     return { title: t(`notifications.shopStatusTitle.${n.data.status}`), body: t(`notifications.shopStatusBody.${n.data.status}`) };
@@ -130,6 +134,8 @@ const iconOf = (n: InboxNotificationDto): SymbolViewProps["name"] =>
     ? n.data.status === "approved"
       ? { ios: "checkmark.seal", android: "verified" }
       : { ios: "doc.badge.ellipsis", android: "description" }
+    : n.data.kind === "chat"
+    ? { ios: "bubble.left.and.bubble.right", android: "forum" }
     : n.data.kind === "shop_order"
     ? { ios: "bag", android: "shopping_bag" }
     : n.data.kind === "simulation_ready"
@@ -179,6 +185,10 @@ export default function NotificationsScreen() {
     }
     if (n.data.kind === "shop_order" || n.data.kind === "shop_order_closed") {
       router.push(shopOrderHref(n.data.orderNumber));
+      return;
+    }
+    if (n.data.kind === "chat") {
+      router.push(chatHref(n.data.side, n.data.chat));
       return;
     }
     if (n.data.kind === "order_update") {

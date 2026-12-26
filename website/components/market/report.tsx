@@ -10,7 +10,7 @@ import { noteReportedReview } from "@/lib/market/reports-store";
 import { accountFetch } from "@/lib/market/resource";
 
 import { useMarket } from "./context";
-import { Dialog } from "./dialog";
+import { DialogFrame } from "./dialog";
 import { CARD, FIELD, PRIMARY } from "./parts";
 
 export type ReportTarget = {
@@ -31,8 +31,15 @@ const EMPTY = { issue: null as ReportIssue | null, note: "" };
  * words if they want. Sent behind, with the same id each time so a retry is never a second report.
  * Closed by mistake, what was typed is there when it opens again about the same thing.
  */
-export function ReportDialog({ target, onClose }: { target: ReportTarget | null; onClose: () => void }) {
+export function ReportDialog(props: { target: ReportTarget | null; onClose: () => void }) {
   const { t, notify, locale } = useMarket();
+  return <ReportForm {...props} t={t} notify={notify} locale={locale} closeLabel={t("quickAdd.close")} />;
+}
+
+type Page = Pick<ReturnType<typeof useMarket>, "t" | "notify" | "locale"> & { closeLabel: string };
+
+/** The same form outside the marketplace's pages (a shop's messages), with the words that page has. */
+export function ReportForm({ target, onClose, t, notify, locale, closeLabel }: { target: ReportTarget | null; onClose: () => void } & Page) {
   const { isSignedIn } = useAuth();
   const key = target ? `${target.kind}:${target.subject ?? ""}` : null;
   const [draft, setDraft] = useState({ key, ...EMPTY });
@@ -61,7 +68,8 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget | null;
 
   const choice = (on: boolean) => `flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-4 py-2.5 text-[15px] ${on ? "border-mark bg-highlight font-medium text-heading" : "border-line bg-surface text-foreground hover:border-mark"}`;
   return (
-    <Dialog
+    <DialogFrame
+      closeLabel={closeLabel}
       open={target !== null}
       onClose={onClose}
       title={t(general ? "report.title" : `report.titles.${target.kind}`)}
@@ -123,7 +131,7 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget | null;
           </p>
         </form>
       )}
-    </Dialog>
+    </DialogFrame>
   );
 }
 

@@ -36,6 +36,7 @@ import { addToCart as addOfferToCart } from "@/lib/marketplace/cart";
 import { canSell, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
 import { flyToCart } from "@/lib/marketplace/cart-flight";
 import { useMarketCity } from "@/lib/marketplace/city";
+import { useMessageShop } from "@/lib/marketplace/message-shop";
 import { openExplore } from "@/lib/marketplace/explore";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { promoDay } from "@/lib/marketplace/promotions";
@@ -200,6 +201,7 @@ function ProductView({
   // The shop Add to cart goes to: the buyer's pick, else the first (cheapest) that can sell this size here.
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = product.offers.find((offer) => offer.shop.slug === picked && buyable(offer)) ?? sellers[0] ?? null;
+  const messageShop = useMessageShop(chosen?.shop);
   const chosenPrice = chosen?.variants.find((variant) => variant.variantId === variantId);
   const discount =
     chosenPrice?.compareAtPrice && chosenPrice.compareAtPrice > chosenPrice.price
@@ -513,12 +515,27 @@ function ProductView({
               </Pressable>
             )}
             {chosen && (
-              <Pressable accessibilityRole="button" onPress={() => router.push(shopHref(chosen.shop.slug))} className="-mb-2 mt-2 h-11 flex-row items-center justify-center gap-1 active:opacity-60">
-                <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-medium text-[14px] text-mark">
-                  {t("market.product.visitShop", { shop: chosen.shop.name })}
-                </Text>
-                <Chevron color={colors.mark} />
-              </Pressable>
+              <View className="mt-3 flex-row gap-2.5">
+                {messageShop && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("market.chat.messageShop", { shop: chosen.shop.name })}
+                    onPress={() => messageShop({ kind: "product", slug: product.slug, name: `${product.brand.name} ${product.name}`, imagePath: product.images[0]?.path ?? null, icon: product.category.icon })}
+                    className={`h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full px-3 active:opacity-60 ${GLASS_LITE}`}
+                  >
+                    <SymbolView name={{ ios: "bubble.left.fill", android: "chat_bubble" }} size={14} tintColor={colors.mark} />
+                    <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-medium text-[14px] text-heading">
+                      {t("market.chat.askShop")}
+                    </Text>
+                  </Pressable>
+                )}
+                <Pressable accessibilityRole="button" onPress={() => router.push(shopHref(chosen.shop.slug))} className={`h-11 flex-1 flex-row items-center justify-center gap-1 rounded-full px-3 active:opacity-60 ${GLASS_LITE}`}>
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-medium text-[14px] text-heading">
+                    {t("market.product.visitShop", { shop: chosen.shop.name })}
+                  </Text>
+                  <Chevron color={colors.mark} />
+                </Pressable>
+              </View>
             )}
           </Block>
         )}

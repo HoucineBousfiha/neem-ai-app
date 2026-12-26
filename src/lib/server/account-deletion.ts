@@ -1,5 +1,5 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
-import { eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 
 import { batchDb, db } from "@/db";
 import {
@@ -18,6 +18,7 @@ import {
   reminderDeliveries,
   routineCompletions,
   routines,
+  shopMessages,
   simulations,
   skinProfiles,
   users,
@@ -54,7 +55,7 @@ export async function deleteUserRows(userId: string) {
     // Reports stay for the admin without the person or their words; their own content goes with them.
     batchDb
       .update(contentReports)
-      .set({ userId: null, note: null, seen: sql`case when ${inArray(contentReports.kind, ["product", "shop", "review"])} then ${contentReports.seen} else '{}'::jsonb end` })
+      .set({ userId: null, note: null, seen: sql`case when ${inArray(contentReports.kind, ["product", "shop", "review", "message", "chat"])} then ${contentReports.seen} else '{}'::jsonb end` })
       .where(eq(contentReports.userId, userId)),
     // A reported product stays held back until it's checked: the report loses the person and their words.
     batchDb.update(productScanReports).set({ userId: null, scanId: null, note: null }).where(eq(productScanReports.userId, userId)),
@@ -63,6 +64,11 @@ export async function deleteUserRows(userId: string) {
     batchDb.delete(entitlements).where(eq(entitlements.userId, userId)),
     batchDb.delete(aiReads).where(eq(aiReads.userId, userId)),
     batchDb.delete(referenceInventories).where(userInventories(userId)),
+    // What they answered for a shop stays in its chats, without the photos and documents, which go with their folder.
+    batchDb
+      .update(shopMessages)
+      .set({ extra: sql`${shopMessages.extra} || '{"file": null}'::jsonb` })
+      .where(and(eq(shopMessages.senderId, userId), sql`${shopMessages.extra} ? 'file'`)),
     batchDb.delete(users).where(eq(users.id, userId)),
     unlinkUserEvents(userId),
   ]);

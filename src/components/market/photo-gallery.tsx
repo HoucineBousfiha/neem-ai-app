@@ -87,7 +87,7 @@ export function PhotoGallery({ product, width, height, topInset, pull }: { produ
           </Text>
         </View>
       ) : null}
-      {viewing && <PhotoViewer images={images} start={page} onClose={close} />}
+      {viewing && <PhotoViewer photos={images.map((image) => imageKitUrl(image.path, { width: width * 2 }))} start={page} onClose={close} />}
     </View>
   );
 }
@@ -102,7 +102,7 @@ function Counter({ page, count }: { page: number; count: number }) {
 }
 
 /** The photos over the whole screen: swipe between them, pinch or double tap to zoom in on that spot. */
-function PhotoViewer({ images, start, onClose }: { images: ProductDetail["images"]; start: number; onClose: (page: number) => void }) {
+export function PhotoViewer({ photos, start, onClose }: { photos: readonly string[]; start: number; onClose: (page: number) => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -124,15 +124,15 @@ function PhotoViewer({ images, start, onClose }: { images: ProductDetail["images
           onContentSizeChange={() => {
             if (placed.current) return;
             placed.current = true;
-            pager.current?.scrollTo({ x: offsetOf(start, width, images.length), animated: false });
+            pager.current?.scrollTo({ x: offsetOf(start, width, photos.length), animated: false });
           }}
-          onMomentumScrollEnd={(event) => setPage(pageOf(event, width, images.length))}
+          onMomentumScrollEnd={(event) => setPage(pageOf(event, width, photos.length))}
         >
-          {images.map((image, index) => (
+          {photos.map((photo, index) => (
             <ZoomablePhoto
-              key={image.path}
-              uri={imageKitUrl(image.path, { width: width * 2 })}
-              label={t("market.product.gallery", { index: index + 1, count: images.length })}
+              key={photo}
+              uri={photo}
+              label={t("market.product.gallery", { index: index + 1, count: photos.length })}
               width={width}
               height={height}
               active={index === page}
@@ -142,9 +142,9 @@ function PhotoViewer({ images, start, onClose }: { images: ProductDetail["images
         </ScrollView>
         <View pointerEvents="box-none" className="absolute end-0 start-0 top-0 flex-row items-center justify-between px-4" style={{ paddingTop: insets.top + 8 }}>
           <GlassIconButton icon={{ ios: "xmark", android: "close" }} label={t("market.product.closePhotos")} size={44} onPress={() => onClose(page)} />
-          {images.length > 1 && (
+          {photos.length > 1 && (
             <View pointerEvents="none" className="rounded-full px-3 py-1.5" style={{ backgroundColor: colors.marketCard }}>
-              <Counter page={page} count={images.length} />
+              <Counter page={page} count={photos.length} />
             </View>
           )}
           {/* Keeps the counter in the middle. */}

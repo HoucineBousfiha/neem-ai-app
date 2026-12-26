@@ -19,7 +19,7 @@ import { ShopLogo, Thumb } from "./parts";
 export type SignInReason =
   | { kind: "account" | "skin" | "orders" | "join" }
   | { kind: "favorite"; product: { name: string; imagePath: string | null; icon: string | null; simulatable: boolean } }
-  | { kind: "follow"; shop: { name: string; logoPath: string | null } };
+  | { kind: "follow" | "message"; shop: { name: string; logoPath: string | null } };
 
 type Props = { open: boolean; reason: SignInReason; locale: Locale; strings: AuthStrings; onClose: () => void; onDone: () => void };
 
@@ -51,6 +51,8 @@ function useWhy(reason: SignInReason, { web }: AuthStrings): [string, string] {
       return reason.product.simulatable ? [web.favoriteSkinWhy, web.favoriteSkinWhyBody] : [web.favoriteWhy, web.favoriteWhyBody];
     case "follow":
       return [web.followWhy.replace("{{shop}}", isolate(reason.shop.name)), web.followWhyBody.replace("{{badge}}", isolate(t("card.aiSimulate")))];
+    case "message":
+      return [web.messageWhy.replace("{{shop}}", isolate(reason.shop.name)), web.messageWhyBody];
     case "skin":
       return [web.skinWhy, web.skinWhyBody];
     case "orders":
@@ -169,7 +171,7 @@ function Scene({ reason, strings: { web }, step, title, body }: { reason: SignIn
 
 /** The very thing that was tapped. */
 function Asked({ reason }: { reason: SignInReason }) {
-  if (reason.kind === "follow")
+  if (reason.kind === "follow" || reason.kind === "message")
     return (
       <span className="mb-3 block w-fit rounded-full ring-2 ring-white">
         <ShopLogo name={reason.shop.name} path={reason.shop.logoPath} size={52} />

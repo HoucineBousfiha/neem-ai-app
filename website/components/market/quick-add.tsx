@@ -1,10 +1,10 @@
 "use client";
 
 import { formatMad, MAX_QUANTITY_PER_LINE } from "@neem/marketplace";
-import { firstSize, sellersOf } from "@neem/lib/marketplace/offer-choice";
+import { canSell, firstSize, sellersOf } from "@neem/lib/marketplace/offer-choice";
 import type { ListingCard, ProductDetail } from "@neem/lib/server/marketplace/catalog";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { asGuest, marketFetch } from "@/lib/market/api";
 import { addToCart, setCartQuantity, useCartQuantity } from "@/lib/market/cart-store";
@@ -15,7 +15,7 @@ import { PRIMARY, Skeleton, TEXT_LINK, Thumb } from "./parts";
 import { Quantity } from "./quantity";
 import { SizeChips } from "./size-chips";
 
-export type QuickAddProduct = Pick<ListingCard, "slug" | "name" | "brand" | "imagePath" | "icon" | "offerVariantId">;
+export type QuickAddProduct = Pick<ListingCard, "slug" | "name" | "brand" | "imagePath" | "icon"> & { offerVariantId?: string; /** From a chat: this shop's own price and sizes, when it delivers here. */ from?: string };
 
 /** Size and quantity without leaving the page, as the app's quick add sheet. */
 export function QuickAdd({ product, onClose }: { product: QuickAddProduct | null; onClose: () => void }) {
@@ -29,7 +29,11 @@ export function QuickAdd({ product, onClose }: { product: QuickAddProduct | null
 
 function Choose({ product, onClose }: { product: QuickAddProduct; onClose: () => void }) {
   const { t, city, href, locale } = useMarket();
-  const [detail, setDetail] = useState<ProductDetail | null>(null);
+  const [found, setDetail] = useState<ProductDetail | null>(null);
+  const detail = useMemo(() => {
+    const own = product.from ? found?.offers.filter((offer) => offer.shop.slug === product.from) : undefined;
+    return found && own?.some((offer) => offer.variants.some((variant) => canSell(offer, variant.variantId))) ? { ...found, offers: own } : found;
+  }, [found, product.from]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);

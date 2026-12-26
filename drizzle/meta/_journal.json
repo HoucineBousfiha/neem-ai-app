@@ -302,6 +302,20 @@
       "when": 1798312360674,
       "tag": "0042_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798314364122,
+      "tag": "0043_shop_chats",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798315331576,
+      "tag": "0044_chat_cards",
+      "breakpoints": true
     }
   ]
 }

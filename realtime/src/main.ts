@@ -31,6 +31,15 @@ const server = createLiveServer({
     const [row] = await sql`select (select shop_id from shop_members where user_id = ${userId}) as shop, exists(select 1 from admins where user_id = ${userId}) as admin`;
     return { shopId: (row?.shop as string | null) ?? null, admin: row?.admin === true };
   },
+  chats: async (userId, { side, keys }) =>
+    (side === "buyer"
+      ? await sql`
+          select s.slug as key, ${userId}::text as buyer, s.id as shop from shops s left join shop_chats c on c.shop_id = s.id and c.user_id = ${userId}
+          where s.slug = any(${keys}) and (s.status = 'approved' or c.id is not null) and c.buyer_blocked_at is null and c.shop_blocked_at is null
+            and not exists (select 1 from shop_members m where m.shop_id = s.id and m.user_id = ${userId})`
+      : await sql`
+          select c.id as key, c.user_id as buyer, c.shop_id as shop from shop_chats c join shop_members m on m.shop_id = c.shop_id and m.user_id = ${userId}
+          where c.id = any(${keys}::uuid[]) and c.buyer_blocked_at is null and c.shop_blocked_at is null`) as { key: string; buyer: string; shop: string }[],
   take: async () => (await sql`delete from live_events where id in (select id from live_events order by id limit 5000 for update skip locked) returning topic`).map((row) => row.topic as string),
 });
 

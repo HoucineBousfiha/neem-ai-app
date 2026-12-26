@@ -19,7 +19,7 @@ import { buyerUpdateOf, type OrderActor, type OrderStatus, returnUpdatesOf, type
 type Device = typeof pushDevices.$inferSelect;
 
 /** One push per (person, message) to each of their devices; forgets devices FCM no longer knows. */
-async function pushTo(targets: { userId: string; message: (device: Device) => FcmMessage }[]) {
+export async function pushTo(targets: { userId: string; message: (device: Device) => FcmMessage }[]) {
   if (!fcmConfigured || targets.length === 0) return 0;
   const devices = await db
     .select()

@@ -38,3 +38,14 @@ export function isOrderUpdateData(data: unknown): data is OrderUpdateData {
   const value = data as Partial<OrderUpdateData> | null;
   return value?.type === "order-update" && typeof value.orderNumber === "string" && value.orderNumber.length > 0;
 }
+
+/** Android notification channel for messages between buyers and shops. */
+export const CHAT_CHANNEL = "chats";
+
+/** A new message: which chat to open, as the buyer (`chat` is the shop's slug) or as the shop (the chat's id). */
+export type ChatData = { type: "chat"; side: "buyer" | "shop"; chat: string };
+
+export function isChatData(data: unknown): data is ChatData {
+  const value = data as Partial<ChatData> | null;
+  return value?.type === "chat" && (value.side === "buyer" || value.side === "shop") && typeof value.chat === "string" && value.chat.length > 0;
+}

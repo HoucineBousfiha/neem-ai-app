@@ -12,6 +12,7 @@ import { ApiError, asGuest, marketFetch, twice } from "@/lib/market/api";
 import { useMarket } from "./context";
 import { formatDay } from "./dates";
 import { Dialog } from "./dialog";
+import { MessageShop } from "./message-shop";
 import { OrderSteps } from "./order-steps";
 import { isClosed, ReturnPill, StatusPill } from "./order-status";
 import { CARD, Message, PRIMARY, SECONDARY, ShopLogo, Skeleton, Stars, TEXT_LINK, Thumb, TITLE } from "./parts";
@@ -164,7 +165,7 @@ function OrderView({ order, send, guest }: { order: OrderDetail; send: Send; gue
       <p className="mt-1 text-[14px] text-foreground-muted">{t("orders.placedOn", { date: formatDay(order.placedAt, locale) })}</p>
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
         <div className="min-w-0 space-y-4">
-          <Status order={order} />
+          <Status order={order} guest={guest} />
 
           {order.shopRating === null
             ? order.canReview && (
@@ -328,7 +329,7 @@ function Question({ open, title, body, no, yes, onNo, onYes }: { open: boolean; 
 }
 
 /** Where the order is, in words, the steps it went through, and the shop to ask. */
-function Status({ order }: { order: OrderDetail }) {
+function Status({ order, guest }: { order: OrderDetail; guest: boolean }) {
   const { t, locale, href } = useMarket();
   const { status, times, shop } = order;
   const closed = isClosed(status);
@@ -355,13 +356,14 @@ function Status({ order }: { order: OrderDetail }) {
           <ShopLogo name={shop.name} path={shop.logoPath} size={40} />
           <span className="truncate">{shop.name}</span>
         </Link>
+        {!guest && <MessageShop shop={shop} about={{ kind: "order", number: order.number }} className="max-sm:flex-1 max-sm:px-3" />}
         {shop.phone && (
-          <a href={telUrl(shop.phone)} aria-label={t("shopPage.callShop", { shop: shop.name })} className={`${SECONDARY} max-sm:flex-1`}>
+          <a href={telUrl(shop.phone)} aria-label={t("shopPage.callShop", { shop: shop.name })} className={`${SECONDARY} max-sm:flex-1 max-sm:px-3`}>
             <PhoneIcon size={17} /> {t("shopPage.call")}
           </a>
         )}
         {shop.whatsapp && (
-          <a href={whatsappUrl(shop.whatsapp, t("placed.whatsappText", { number: order.number }))} target="_blank" rel="noopener noreferrer" aria-label={t("shopPage.whatsappShop", { shop: shop.name })} className={`${SECONDARY} max-sm:flex-1`}>
+          <a href={whatsappUrl(shop.whatsapp, t("placed.whatsappText", { number: order.number }))} target="_blank" rel="noopener noreferrer" aria-label={t("shopPage.whatsappShop", { shop: shop.name })} className={`${SECONDARY} max-sm:flex-1 max-sm:px-3`}>
             <ChatIcon size={17} /> {t("shopPage.whatsapp")}
           </a>
         )}

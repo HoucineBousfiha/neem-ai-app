@@ -205,16 +205,19 @@ export function useSkinProfile(id: string | undefined) {
 
 type UploadAuth = { token: string; expire: number; signature: string; publicKey: string; folder: string };
 
+/** A product photo's place: the server checks it before reading the photo. */
+export const uploadProductPhoto = (api: Api, photo: ProductPhoto) => uploadPrivateFile(api, photo.uri, "product.jpg");
+
 /**
- * Uploads a product photo straight to ImageKit with server-signed auth, as a private file in the
- * user's folder. Returns the ImageKit file id, which the server checks before reading the photo.
+ * Uploads a file straight to ImageKit with server-signed auth, as a private file in the user's folder
+ * (`chat`: the one for what is sent in chats). Returns the ImageKit file id, which the server checks.
  */
-export async function uploadProductPhoto(api: Api, photo: ProductPhoto) {
-  const auth = (await (await api("/api/uploads/auth")).json()) as UploadAuth;
+export async function uploadPrivateFile(api: Api, uri: string, name: string, chat = false) {
+  const auth = (await (await api(chat ? "/api/uploads/auth?for=chat" : "/api/uploads/auth")).json()) as UploadAuth;
   const form = new FormData();
   // Expo's fetch takes files as Blobs; expo-file-system's File is one (RN's { uri } parts are refused).
-  form.append("file", new File(photo.uri), "product.jpg");
-  form.append("fileName", "product.jpg");
+  form.append("file", new File(uri), name);
+  form.append("fileName", name);
   form.append("publicKey", auth.publicKey);
   form.append("signature", auth.signature);
   form.append("expire", String(auth.expire));

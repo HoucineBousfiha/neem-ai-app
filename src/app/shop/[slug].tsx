@@ -26,6 +26,7 @@ import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { shopInitials, type ShopDetail, useShop } from "@/lib/marketplace/catalog";
 import { noteShopViewed } from "@/lib/marketplace/history";
+import { useMessageShop } from "@/lib/marketplace/message-shop";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, splitDeals, telUrl, whatsappUrl } from "@/shared/marketplace";
@@ -141,12 +142,21 @@ function ShopView({
   const shown = category ? shop.products.filter((card) => card.categoryId === category) : others;
   // Where Call / WhatsApp end in the scroll content: past that (under the top bar) they come back in
   // the sticky bar at the bottom, so the shop stays one tap away while the visitor browses.
-  const hasContact = Boolean(shop.phone || shop.whatsapp);
+  const message = useMessageShop(shop);
+  const hasContact = Boolean(message || shop.phone || shop.whatsapp);
   const [headerY, setHeaderY] = useState<number>();
   const [contactEnd, setContactEnd] = useState<number>();
   const contactReveal = headerY !== undefined && contactEnd !== undefined ? headerY + contactEnd - insets.top - COLLAPSING_BAR_HEIGHT : undefined;
   const contacts = (
     <>
+      {message ? (
+        <ContactButton
+          icon={{ ios: "bubble.left.fill", android: "chat_bubble" }}
+          label={t("market.chat.message")}
+          a11y={t("market.chat.messageShop", { shop: shop.name })}
+          onPress={() => message()}
+        />
+      ) : null}
       {shop.phone ? (
         <ContactButton
           icon={{ ios: "phone.fill", android: "call" }}
@@ -439,15 +449,15 @@ function FilterChip({ label, active, onPress }: { label: string; active: boolean
   );
 }
 
-/** Call or WhatsApp: a secondary glass capsule (the shop page has no primary action). */
+/** Message, Call or WhatsApp: a secondary glass capsule (the shop page has no primary action). */
 function ContactButton({ icon, label, a11y, onPress }: { icon: SymbolViewProps["name"]; label: string; a11y: string; onPress: () => void }) {
   const colors = useThemeColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} className="flex-1">
       {({ pressed }) => (
-        <View className={`h-12 flex-row items-center justify-center gap-2 rounded-full ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
+        <View className={`h-12 flex-row items-center justify-center gap-1.5 rounded-full px-2 ${GLASS_LITE}`} style={{ opacity: pressed ? 0.7 : 1 }}>
           <SymbolView name={icon} size={15} weight="semibold" tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[15px] text-heading">
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-semibold text-[15px] text-heading">
             {label}
           </Text>
         </View>

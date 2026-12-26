@@ -117,7 +117,8 @@ export async function readDataCopy(userId: string): Promise<DataCopy | null> {
       union all select 'photos/scan-' || id || '-label.jpg', label_image_path from product_scans where user_id = ${id} and label_image_path like ${mine}
       union all select 'photos/simulation-' || id || '-day-0.jpg', day_zero_image_path from simulations where user_id = ${id} and day_zero_image_path like ${mine}
       union all select 'photos/simulation-' || s.id || '-day-' || f.day || '.jpg', f.image_path from simulation_frames f join simulations s on s.id = f.simulation_id where s.user_id = ${id} and f.image_path is not null
-      union all select 'photos/return-' || r.id || '-' || p.n || '.jpg', p.path from return_requests r join orders o on o.id = r.order_id cross join lateral jsonb_array_elements_text(r.photos) with ordinality as p(path, n) where o.user_id = ${id}`),
+      union all select 'photos/return-' || r.id || '-' || p.n || '.jpg', p.path from return_requests r join orders o on o.id = r.order_id cross join lateral jsonb_array_elements_text(r.photos) with ordinality as p(path, n) where o.user_id = ${id}
+      union all select 'photos/message-' || m.id || '.jpg', m.extra->'file'->>'path' from shop_messages m join shop_chats c on c.id = m.chat_id where c.user_id = ${id} and m.sent_from = 'buyer' and m.kind = 'photo' and m.extra->'file'->>'path' is not null`),
   ]);
   // The shopping half is its own query: one statement may hold only so many values.
   const shopping = await db.execute<{ data: string }>(sql`
@@ -140,6 +141,10 @@ export async function readDataCopy(userId: string): Promise<DataCopy | null> {
           case when m.role = 'owner' then json_build_object('about', s.bio, 'phone', s.phone, 'whatsapp', s.whatsapp, 'instagram', s.instagram, 'city', s.city_id, 'returnPolicyAcceptedAt', s.return_policy_accepted_at,
             'badgeRequests', (select coalesce(json_agg(json_build_object('documents', (select json_agg(d->>'kind') from jsonb_array_elements(sv.documents) d), 'status', sv.status, 'at', sv.created_at)), '[]'::json) from shop_verifications sv where sv.shop_id = s.id)) end as "details"
         from shop_members m join shops s on s.id = m.shop_id where m.user_id = ${id}`)},
+      'messagesWithShops', ${list(sql`select s.name as "shop", c.created_at as "since", c.buyer_blocked_at as "blockedByYouAt",
+          (select coalesce(json_agg(json_build_object('from', case m.sent_from when 'buyer' then 'you' else 'shop' end, 'text', case when m.removed_at is null then m.text end, 'brings', nullif(m.kind, 'text'), 'details', case when m.removed_at is null then m.extra #- '{file,path}' end, 'photo', case when m.kind = 'photo' and m.sent_from = 'buyer' then 'photos/message-' || m.id || '.jpg' end, 'at', m.created_at) order by m.created_at), '[]'::json) from shop_messages m where m.chat_id = c.id) as "messages"
+        from shop_chats c join shops s on s.id = c.shop_id where c.user_id = ${id} order by c.created_at`)},
+      'answersForYourShop', ${list(sql`select m.text, m.created_at as "at" from shop_messages m where m.sender_id = ${id} and m.sent_from = 'shop' order by m.created_at`)},
       'suggestedCorrections', ${list(sql`select p.name as "product", pc.changes, pc.note, pc.status, pc.created_at as "createdAt" from product_corrections pc join catalog_products p on p.id = pc.product_id where pc.user_id = ${id} order by pc.created_at`)},
       'notifications', ${list(sql`select data - 'memberName' as "about", read_at as "readAt", created_at as "sentAt" from notifications where user_id = ${id} order by created_at`)},
       'devices', ${list(sql`select platform, locale as "language", time_zone as "timeZone", created_at as "addedAt", updated_at as "updatedAt" from push_devices where user_id = ${id}`)},

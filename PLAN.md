@@ -314,7 +314,7 @@ Agreed in the alignment interview of 2026-12-22. Sources: `docs/Neem_Marketplace
   3. A refused return can be escalated to a **dispute**, which an admin decides.
   4. If the buyer wins, the shop must refund or replace. Admins enforce this with a warning, then hiding the shop's listings, then suspending the shop. All of it is recorded on the shop.
 - **Reviews:** only for **delivered orders**. The buyer rates the product and the shop and is labelled "verified purchase" automatically. A shop's rating is the average of its reviews.
-- **Shop–buyer contact:** phone and WhatsApp links on both sides. In-app chat comes later.
+- **Shop–buyer contact:** phone and WhatsApp links on both sides. In-app chat: 7.12.
 
 **Simulation in the marketplace**
 - **From a listing:** Simulate on a card or product page reuses the buyer's saved face and confirmed skin profile and skips scan and analysis, because the catalog product supplies the product data. It goes straight to relevance → preparing. Only the first time does it ask for a face and a description.
@@ -503,7 +503,7 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 - [ ] Never invents ingredients, concentrations, claims or usage. Every uncertain field is flagged until the seller confirms it. Built (Dec 2026, `src/shared/marketplace/product-draft.ts`, tested): benefits, concerns, directions and sizes are dropped unless they quote words read on the pack, ingredients need a photo of the list, a strength the pack doesn't print drops the text; the description and concerns are always confirmed, the rest when unsure. Left: real readings
 
 **Later** (not scheduled)
-- [ ] In-app buyer ↔ shop chat
+- [ ] In-app buyer ↔ shop chat: see 7.12
 - [ ] More delivery providers (couriers, tracking), and online card payment
 - [ ] Guest-order safety (limits per phone, blocked numbers, a "fake / unreachable" signal). Built (Dec 2026, rules in `src/shared/marketplace/order-safety.ts`, tested; `src/lib/server/marketplace/order-safety.ts`): a number or buyer can have 3 checkouts waiting for a shop's call as a guest, 6 with an account (checked one at a time in the checkout's transaction, so a burst can't pass); shops can turn an order down as "Looks like a fake order"; an order whose number ended badly at least twice in 180 days, and more often than it was delivered, tells the shop to call first (no counts, no other shop named; the 48-hour limit never counts); only an admin blocks a number, with a reason, and can undo it (`/admin/phones`, `blocked_phones`, in the activity log). Buyers get a clear message in the app and on the web, never the shop's own reason. Checked on the database with made-up buyers, and every screen with sample data in Light, Dark and the three languages. Left: the admin page signed in
 - [ ] Following shops. Built (Dec 2026): a Follow button on a shop's page and a Shops tab in Favorites (the shops followed, then what they put on sale in the last 30 days), in the app and on the web, kept in step live (`followed_shops`, `/api/follows`). No follower counts, no push. Left: checked signed in on both
@@ -606,6 +606,28 @@ The App Store (guideline 1.2, content made by users) and Google Play (user conte
 - [ ] Admin: the Reports tab (waiting and decided), with the count in the menu and on the overview. Built (Dec 2026), checked with sample data. Left: the owner's check, signed in
 - [x] Copy of my data and account deletion cover reports
 - [ ] Stop someone from writing reviews (guideline 1.2 also asks for a way to block abusive people). Built (Dec 2026, `src/lib/server/marketplace/review-blocks.ts`, `review_blocks`): an admin blocks the writer from a review or from a report about it, with a reason, and can hide all their reviews at once; shop ratings follow. The block covers their account and the order's phone number, so a guest order doesn't get around it. They can still order; their order page says they can't write reviews and offers to tell Neem it's a mistake. Admins can undo it (hidden reviews stay hidden until shown again); both are in the activity log. Checked on the database with made-up buyers, and on the website with sample data. Left: the owner's check in the admin signed in, and a look in the app
+
+### 7.12 Chat between buyers and shops (Dec 2026)
+A conversation is a place where a purchase can happen, not only words: either side brings things into it as cards that stay live, and the shop can answer the usual questions in one tap.
+
+**Decisions**
+- **Both sides have a "+" panel.** The shop: any product it sells (a card with today's price and stock), an invitation to see a product on one's own skin, the buyer's order, a photo, the camera, a PDF. The buyer: a product, an order, "Help me choose" (concerns and a budget), a photo, the camera, a PDF. A buyer adds to the cart from a card without leaving the chat.
+- **Ready answers are true and never sent by themselves.** Neem spots the usual questions (available? delivery? returns? where is my order?) in French, Arabic, Darija and English, and offers the shop the answer from its own stock, delivery zones and orders. No AI writes in the chat.
+- **Questions, answers and cards show in each reader's own language**; written messages stay as written.
+- **No private prices.** A price in a chat is the shop's price for everyone, so checkout stays as it is.
+- **A simulation stays private.** The shop can invite, but never sees a face, a result, or whether the person tried it.
+- **Little is shown of the buyer:** first name and an initial, and only their orders from that shop. The whole shop team shares its messages.
+- **Online, typing and seen** show only between two people who already have a conversation. "Usually replies within…" comes from at least 5 real answers in 30 days, else nothing is said.
+- **An account is needed** to write (the pop-up says why, then goes on to the chat). Guests keep Call and WhatsApp.
+- **Safety:** either side can block the other; limits on how fast one can write; a message or the whole conversation can be reported (7.11), and an admin reads only what was reported.
+- **Files are private** (ImageKit, signed links), photos made smaller first, PDF up to 10 MB, nothing else.
+
+- [x] Data and API (migrations 0043, 0044; `src/shared/marketplace/chat.ts`, `src/lib/server/marketplace/chats.ts`): messages, cards, ready answers, files, seen, block, limits; in Copy of my data and account deletion. Checked on the database with made-up people
+- [x] Live server: online and typing (`realtime/`), tested
+- [ ] App: Messages in Profile and in My shop, the conversation, Message on shop, product and order pages. Built (Dec 2026), looked at with sample data in Light, Dark and Arabic. Left: two real people writing to each other, a photo and a PDF sent from a phone, the options menu, Android
+- [ ] Website: Messages in the account and the seller area (list and conversation side by side on a computer, drop a file to send it), the same cards; "See it on my skin" leads to the app. Built (Dec 2026), looked at with sample data in three languages, Light and Dark, phone and computer. Left: the owner's check, signed in on both sides
+- [ ] A notification for a new message when the person isn't looking. Built. Left: seen on a phone, with Inngest running
+- [ ] Reports of a message or a conversation in the admin. Built. Left: the owner's check, signed in
 
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.

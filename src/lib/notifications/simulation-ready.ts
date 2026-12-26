@@ -4,9 +4,12 @@ import type { TFunction } from "i18next";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
+import { chatHref } from "@/lib/marketplace/chats";
 import { orderHref } from "@/lib/marketplace/orders";
 import { shopOrderHref } from "@/lib/marketplace/shop-orders";
 import {
+  CHAT_CHANNEL,
+  isChatData,
   isOrderUpdateData,
   isShopOrderData,
   isSimulationReadyData,
@@ -18,8 +21,8 @@ import {
 import { isReminderData } from "./reminders";
 
 /**
- * Android: the channels "your simulation is ready", a shop's orders and a buyer's order updates
- * arrive on (Settings lists them apart from reminders).
+ * Android: the channels "your simulation is ready", a shop's orders, a buyer's order updates and
+ * messages arrive on (Settings lists them apart from reminders).
  */
 export async function configureSimulationReadyChannel(t: TFunction) {
   if (Platform.OS !== "android") return;
@@ -38,6 +41,11 @@ export async function configureSimulationReadyChannel(t: TFunction) {
     description: t("notifications.orderUpdateChannelDescription"),
     importance: Notifications.AndroidImportance.HIGH,
   });
+  await Notifications.setNotificationChannelAsync(CHAT_CHANNEL, {
+    name: t("notifications.chatChannelName"),
+    description: t("notifications.chatChannelDescription"),
+    importance: Notifications.AndroidImportance.HIGH,
+  });
 }
 
 /**
@@ -53,6 +61,15 @@ export async function presentSimulationReady(data: Record<string, unknown>) {
       identifier: `${data.type}:${data.orderNumber}`,
       content: { title, body, data: { type: data.type, orderNumber: data.orderNumber }, sound: "default" },
       trigger: { channelId: data.type === "shop-order" ? SHOP_ORDER_CHANNEL : ORDER_UPDATE_CHANNEL },
+    });
+    return true;
+  }
+  if (isChatData(data) && typeof title === "string" && typeof body === "string") {
+    await Notifications.scheduleNotificationAsync({
+      // One notice per chat: the latest message.
+      identifier: `chat:${data.side}:${data.chat}`,
+      content: { title, body, data: { type: data.type, side: data.side, chat: data.chat }, sound: "default" },
+      trigger: { channelId: CHAT_CHANNEL },
     });
     return true;
   }
@@ -115,6 +132,13 @@ export function useNotificationTaps(enabled: boolean, freeSimulation: boolean) {
         handled.current.add(key);
         Notifications.clearLastNotificationResponse();
         router.push(orderHref(data.orderNumber));
+        return;
+      }
+      if (isChatData(data)) {
+        handled.current.add(key);
+        Notifications.clearLastNotificationResponse();
+        // The chat may be the one on screen: its messages are there already.
+        router.navigate(chatHref(data.side, data.chat));
         return;
       }
       if (!isSimulationReadyData(data)) return;

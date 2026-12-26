@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage } from "node:http";
 
 import { Server, type Socket } from "socket.io";
 
-import { PROOF_LASTS_MS, readTopic, watchable } from "../../src/shared/live/protocol.ts";
+import { type ChatNews, type ChatView, PROOF_LASTS_MS, readChatView, readTopic, watchable } from "../../src/shared/live/protocol.ts";
 import { placesChangedFor, type Places, privateRooms, watchRoom } from "./rooms.ts";
 
 // The live server (PLAN.md 7.10). The API nudges it after a change; it takes the notes the database
@@ -19,19 +19,26 @@ export type LiveServerOptions = {
   verify: (token: string) => Promise<string | null>;
   /** The account's shop, and whether it is one of Neem's admins. */
   places: (userId: string) => Promise<Places>;
+  /** The two sides of each chat this account may see (`buyer`, `shop` ids), but for blocked ones. A buyer's exists before its first message. */
+  chats: (userId: string, view: ChatView) => Promise<ChatPlace[]>;
   /** Takes the topics noted since the last time. */
   take: () => Promise<string[]>;
   /** Looks for notes whose nudge never came, while someone is connected. 0: never. */
   sweepMs?: number;
   proofLastsMs?: number;
+  goneAfterMs?: number;
   log?: (message: string, err?: unknown) => void;
 };
 
-type Data = { userId: string | null; until: number; turn: number; spent: number; since: number; watching: string[] };
+export type ChatPlace = { key: string; buyer: string; shop: string };
+
+type Data = { chats: { wanted: ChatView | null;  side: ChatView["side"]; places: ChatPlace[]; open: ChatPlace | null; turn: number }; userId: string | null; until: number; turn: number; spent: number; since: number; watching: string[] };
 
 /** Messages a client may send in ten seconds; more is a fault or an attack. */
 const MAX_MESSAGES = 60;
 const MESSAGE_WINDOW_MS = 10_000;
+/** Gone only after a moment: a phone changing networks is back at once. */
+const GONE_AFTER_MS = 4000;
 /** Answers are quick: a nudge right after another waits for the first and runs once more. */
 const MAX_CONNECTIONS = 20_000;
 
@@ -40,7 +47,7 @@ const sameSecret = (given: string, wanted: string) => {
   return a.length === b.length && timingSafeEqual(a, b);
 };
 
-export function createLiveServer({ secret, origins, verify, places, take, sweepMs = 60_000, proofLastsMs = PROOF_LASTS_MS, log = () => {} }: LiveServerOptions) {
+export function createLiveServer({ secret, origins, verify, places, chats, take, sweepMs = 60_000, proofLastsMs = PROOF_LASTS_MS, goneAfterMs = GONE_AFTER_MS, log = () => {} }: LiveServerOptions) {
   if (secret.length < 16) throw new Error("REALTIME_SECRET must be at least 16 characters");
 
   const http = createServer((request, response) => {
@@ -106,8 +113,76 @@ export function createLiveServer({ secret, origins, verify, places, take, sweepM
   type Connection = Socket<never, Record<string, (...args: unknown[]) => void>, Record<string, never>, Data>;
 
   const leavePrivate = (socket: Connection) => {
-    for (const room of socket.rooms) if (/^(user|shop):|^admin$/.test(room)) void socket.leave(room);
+    for (const room of socket.rooms) if (/^(user|shop|near|pair):|^admin$/.test(room)) void socket.leave(room);
+    Object.assign(socket.data.chats, { places: [], open: null, turn: socket.data.chats.turn + 1 });
   };
+
+  // ── Chats: who is there, and who is typing ──
+  /** The other side of a chat, as the room it is in while Neem is open. */
+  const otherSide = (side: ChatView["side"], place: ChatPlace) => (side === "buyer" ? `shop:${place.shop}` : `user:${place.buyer}`);
+  /** Whoever has this chat open, on one side. */
+  const pairRoom = ({ buyer, shop }: ChatPlace, side: ChatView["side"]) => `pair:${buyer}:${shop}:${side}`;
+  const isHere = (room: string) => (io.sockets.adapter.rooms.get(room)?.size ?? 0) > 0;
+  const tellChat = (socket: Connection, news: ChatNews) => void (socket as unknown as { emit: (event: string, news: ChatNews) => void }).emit("chat", news);
+
+  /** What a client shows of its chats; asked again once it is known who it is, or its shop changes. */
+  async function showChats(socket: Connection, view: ChatView | null) {
+    socket.data.chats.wanted = view;
+    const userId = socket.data.userId;
+    const turn = ++socket.data.chats.turn;
+    let found: ChatPlace[] = [];
+    try {
+      if (view && userId) found = await chats(userId, view);
+    } catch (err) {
+      log("reading an account's chats failed", err);
+    }
+    if (turn !== socket.data.chats.turn || !socket.connected || socket.data.userId !== userId) return;
+    for (const room of socket.rooms) if (/^(near|pair):/.test(room)) void socket.leave(room);
+    if (!view) return void Object.assign(socket.data.chats, { places: [], open: null });
+    const open = found.find((place) => place.key === view.open) ?? null;
+    Object.assign(socket.data.chats, { side: view.side, places: found, open });
+    void socket.join([...found.map((place) => `near:${otherSide(view.side, place)}`), ...(open ? [pairRoom(open, view.side)] : [])]);
+    for (const place of found) tellChat(socket, { side: view.side, key: place.key, online: isHere(otherSide(view.side, place)) });
+  }
+
+  /** Someone arrived, or left for good: whoever shows a chat with them sees it. */
+  const leaving = new Map<string, ReturnType<typeof setTimeout>>();
+  const tellPresence = (room: string, online: boolean) => {
+    for (const id of io.sockets.adapter.rooms.get(`near:${room}`) ?? []) {
+      const socket = io.sockets.sockets.get(id) as Connection | undefined;
+      if (!socket) continue;
+      const { side, places: shown } = socket.data.chats;
+      for (const place of shown) if (otherSide(side, place) === room) tellChat(socket, { side, key: place.key, online });
+    }
+  };
+  const isPerson = (room: string) => /^(user|shop):/.test(room);
+  io.sockets.adapter.on("create-room", (room: string) => {
+    if (!isPerson(room)) return;
+    const timer = leaving.get(room);
+    clearTimeout(timer);
+    // Back before anyone was told: nothing changed.
+    if (!leaving.delete(room)) queueMicrotask(() => tellPresence(room, true));
+  });
+  io.sockets.adapter.on("delete-room", (room: string) => {
+    if (!isPerson(room)) return;
+    leaving.set(
+      room,
+      setTimeout(() => {
+        leaving.delete(room);
+        tellPresence(room, false);
+      }, goneAfterMs),
+    );
+  });
+
+  function typing(socket: Connection, on: unknown) {
+    const { side, open } = socket.data.chats;
+    if (!open || !socket.data.userId) return;
+    const other = side === "buyer" ? "shop" : "buyer";
+    for (const id of io.sockets.adapter.rooms.get(pairRoom(open, other)) ?? []) {
+      const theirs = io.sockets.sockets.get(id) as Connection | undefined;
+      if (theirs?.data.chats.open) tellChat(theirs, { side: other, key: theirs.data.chats.open.key, typing: on === true });
+    }
+  }
 
   async function identify(socket: Connection, token: unknown) {
     const turn = ++socket.data.turn;
@@ -142,6 +217,7 @@ export function createLiveServer({ secret, origins, verify, places, take, sweepM
     const wanted = new Set(privateRooms(userId, found));
     for (const room of socket.rooms) if (/^(user|shop):|^admin$/.test(room) && !wanted.has(room)) void socket.leave(room);
     await socket.join([...wanted]);
+    if (socket.data.chats.wanted) await showChats(socket, socket.data.chats.wanted);
   }
 
   function follow(socket: Connection, keys: unknown) {
@@ -153,7 +229,7 @@ export function createLiveServer({ secret, origins, verify, places, take, sweepM
 
   io.on("connection", (raw) => {
     const socket = raw as unknown as Connection;
-    Object.assign(socket.data, { userId: null, until: 0, turn: 0, spent: 0, since: Date.now(), watching: [] } satisfies Data);
+    Object.assign(socket.data, { userId: null, until: 0, turn: 0, spent: 0, since: Date.now(), watching: [], chats: { wanted: null, side: "buyer", places: [], open: null, turn: 0 } } satisfies Data);
     socket.use((_event, next) => {
       const now = Date.now();
       if (now - socket.data.since > MESSAGE_WINDOW_MS) Object.assign(socket.data, { since: now, spent: 0 });
@@ -163,6 +239,8 @@ export function createLiveServer({ secret, origins, verify, places, take, sweepM
     const listen = socket as unknown as { on: (event: string, run: (value: unknown) => void) => void };
     listen.on("auth", (token) => void identify(socket, token));
     listen.on("watch", (keys) => follow(socket, keys));
+    listen.on("chats", (view) => void showChats(socket, readChatView(view)));
+    listen.on("typing", (on) => typing(socket, on));
     const { token, watch } = (socket.handshake.auth ?? {}) as { token?: unknown; watch?: unknown };
     follow(socket, watch);
     if (token) void identify(socket, token);
@@ -193,6 +271,7 @@ export function createLiveServer({ secret, origins, verify, places, take, sweepM
     collect,
     close: async () => {
       clearInterval(expiry);
+      for (const timer of leaving.values()) clearTimeout(timer);
       if (sweep) clearInterval(sweep);
       await io.close();
     },

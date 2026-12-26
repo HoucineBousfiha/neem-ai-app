@@ -6,7 +6,7 @@ import { after, before, describe, it } from "node:test";
 import { io, type Socket } from "socket.io-client";
 
 import { createLiveClient } from "../../src/shared/live/client.ts";
-import type { LiveChange } from "../../src/shared/live/protocol.ts";
+import type { ChatNews, LiveChange } from "../../src/shared/live/protocol.ts";
 import type { Places } from "./rooms.ts";
 import { createLiveServer } from "./server.ts";
 
@@ -17,6 +17,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Made-up accounts: a token is "token:<id>".
 const places: Record<string, Places> = { buyer: { shopId: null, admin: false }, seller: { shopId: "s1", admin: false }, boss: { shopId: null, admin: true } };
+/** The chat between "buyer" and the shop "argan" (s1). */
+const CHAT = "0b0e6f5e-1111-4222-8333-944445555666";
 let notes: string[] = [];
 let taken = 0;
 let url = "";
@@ -27,6 +29,9 @@ const make = (extra: object = {}) =>
     origins: ["http://localhost:3000"],
     verify: async (token) => (token.startsWith("token:") ? token.slice(6) : null),
     places: async (id) => places[id] ?? { shopId: null, admin: false },
+    chats: async (id, { side, keys }) =>
+      keys.flatMap((key) => (side === "buyer" ? (key === "argan" ? [{ key, buyer: id, shop: "s1" }] : []) : key === CHAT && places[id]?.shopId === "s1" ? [{ key, buyer: "buyer", shop: "s1" }] : [])),
+    goneAfterMs: 120,
     take: async () => {
       taken++;
       const all = notes;
@@ -166,6 +171,85 @@ describe("the live server", () => {
     assert.deepEqual(heard, []);
     socket.disconnect();
     await short.close();
+  });
+});
+
+describe("chats", () => {
+  const chatting = async (token: string, view: object) => {
+    const person = await join({ token });
+    const news: string[] = [];
+    person.socket.on("chat", (one: ChatNews) => news.push(`${one.side} ${one.key === CHAT ? "chat" : one.key} ${one.typing === undefined ? (one.online ? "online" : "away") : one.typing ? "typing" : "stopped"}`));
+    person.socket.emit("chats", view);
+    await wait(40);
+    return { ...person, news: () => news.splice(0) };
+  };
+  const asBuyer = { side: "buyer", keys: ["argan"], open: "argan" };
+  const asShop = { side: "shop", keys: [CHAT], open: CHAT };
+
+  it("shows who is there, but not a quick cut", async () => {
+    for (const socket of open.splice(0)) socket.disconnect();
+    await wait(200);
+    const buyer = await chatting("token:buyer", asBuyer);
+    assert.deepEqual(buyer.news(), ["buyer argan away"]);
+    const seller = await chatting("token:seller", asShop);
+    assert.deepEqual([buyer.news(), seller.news()], [["buyer argan online"], ["shop chat online"]]);
+    seller.socket.disconnect();
+    await wait(40);
+    const again = await chatting("token:seller", asShop);
+    await wait(150);
+    assert.deepEqual(buyer.news(), []);
+    again.socket.disconnect();
+    await wait(200);
+    assert.deepEqual(buyer.news(), ["buyer argan away"]);
+    buyer.socket.disconnect();
+  });
+
+  it("says who is typing to the other side of that chat only", async () => {
+    const [buyer, seller, other, thief] = await Promise.all([chatting("token:buyer", asBuyer), chatting("token:seller", asShop), chatting("token:other", asBuyer), chatting("token:other", asShop)]);
+    for (const one of [buyer, seller, other, thief]) one.news();
+    buyer.socket.emit("typing", true);
+    await wait(40);
+    assert.deepEqual([buyer.news(), seller.news(), other.news(), thief.news()], [[], ["shop chat typing"], [], []]);
+    seller.socket.emit("typing", true);
+    seller.socket.emit("typing", false);
+    thief.socket.emit("typing", true);
+    await wait(40);
+    assert.deepEqual([buyer.news(), other.news()], [["buyer argan typing", "buyer argan stopped"], []]);
+    // The chat is closed: nothing more is said.
+    buyer.socket.emit("chats", null);
+    await wait(40);
+    seller.socket.emit("typing", true);
+    await wait(40);
+    assert.deepEqual(buyer.news(), []);
+    buyer.socket.emit("chats", { side: "buyer", keys: ["not a shop'"], open: 3 });
+    for (const one of [buyer, seller, other, thief]) one.socket.disconnect();
+    await wait(200);
+  });
+
+  it("the client tells what it shows as soon as it is known, and again after signing in", async () => {
+    const client = createLiveClient(url);
+    const news: ChatNews[] = [];
+    client.listenChats((one) => one && news.push(one));
+    const list = client.showChats({ side: "buyer", keys: ["argan"], open: null });
+    client.start();
+    await wait(100);
+    const seller = await chatting("token:seller", asShop);
+    assert.deepEqual(news, []);
+    client.signedIn("buyer", async () => "token:buyer");
+    await wait(150);
+    assert.deepEqual(news.splice(0), [{ side: "buyer", key: "argan", online: true }]);
+    const chat = client.showChats({ side: "buyer", keys: ["argan"], open: "argan" });
+    await wait(50);
+    seller.news();
+    client.typing(true);
+    client.typing(true);
+    client.typing(false);
+    await wait(50);
+    assert.deepEqual(seller.news(), ["shop chat typing", "shop chat stopped"]);
+    chat();
+    list();
+    client.stop();
+    seller.socket.disconnect();
   });
 });
 

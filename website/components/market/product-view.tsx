@@ -15,6 +15,7 @@ import { useMarket } from "./context";
 import { Heart } from "./heart";
 import { useFollowScroll } from "./follow-scroll";
 import { Gallery } from "./gallery";
+import { MessageShop } from "./message-shop";
 import { CARD, PRIMARY, RatingStar, ShopLogo, TEXT_LINK } from "./parts";
 import { Quantity } from "./quantity";
 import { ReportButton } from "./report";
@@ -137,6 +138,14 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
               </button>
             </div>
             <div className="mt-5 hidden md:block">{buy}</div>
+            {seller && (
+              <MessageShop
+                shop={{ slug: seller.shop.slug, name: seller.shop.name, logoPath: seller.shop.logoPath }}
+                about={{ kind: "product", slug: product.slug, name: `${product.brand.name} ${product.name}`, imagePath: product.images[0]?.path ?? null, icon: product.category.icon }}
+                label="askShop"
+                className="mt-3 w-full"
+              />
+            )}
             <TrustStrip t={t} className="mt-4 gap-x-4 text-[12.5px]" />
           </section>
           {product.simulatable && <SimulateInApp path={`product/${product.slug}`} />}

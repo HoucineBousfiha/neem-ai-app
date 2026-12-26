@@ -11,7 +11,7 @@ import type { MarketStrings, SellerStrings } from "./translate";
 const web = {
   en: {
     area: "Seller",
-    nav: { overview: "Overview", orders: "Orders", products: "Products", promotions: "Promotions", sales: "Sales", shop: "My shop" },
+    nav: { overview: "Overview", orders: "Orders", messages: "Messages", products: "Products", promotions: "Promotions", sales: "Sales", shop: "My shop" },
     sectionsLabel: "Seller sections",
     noShopTitle: "You don’t have a shop yet",
     noShopBody: "Open your shop here in a few minutes, or join a team with the link its owner sent you.",
@@ -23,6 +23,7 @@ const web = {
     seeAll: "See all orders",
     allCaughtUp: "Nothing waits for you. New orders show here as soon as a buyer orders.",
     ordersIntro: "Confirm each order after calling the buyer, then ship and deliver it.",
+    messagesIntro: "Answer buyers, and show them anything from your shop.",
     pickOrder: "Pick an order to see the buyer, the items and the next step.",
     close: "Close",
     cancel: "Cancel",
@@ -141,7 +142,7 @@ const web = {
   },
   fr: {
     area: "Vendeur",
-    nav: { overview: "Accueil", orders: "Commandes", products: "Produits", promotions: "Promotions", sales: "Ventes", shop: "Ma boutique" },
+    nav: { overview: "Accueil", orders: "Commandes", messages: "Messages", products: "Produits", promotions: "Promotions", sales: "Ventes", shop: "Ma boutique" },
     sectionsLabel: "Rubriques vendeur",
     noShopTitle: "Vous n’avez pas encore de boutique",
     noShopBody: "Ouvrez votre boutique ici en quelques minutes, ou rejoignez une équipe avec le lien envoyé par son propriétaire.",
@@ -153,6 +154,7 @@ const web = {
     seeAll: "Voir toutes les commandes",
     allCaughtUp: "Rien ne vous attend. Les nouvelles commandes s’affichent ici dès qu’un acheteur commande.",
     ordersIntro: "Confirmez chaque commande après avoir appelé l’acheteur, puis expédiez-la et livrez-la.",
+    messagesIntro: "Répondez aux acheteurs et montrez-leur tout ce que vend votre boutique.",
     pickOrder: "Choisissez une commande pour voir l’acheteur, les articles et l’étape suivante.",
     close: "Fermer",
     cancel: "Annuler",
@@ -271,7 +273,7 @@ const web = {
   },
   ar: {
     area: "البائع",
-    nav: { overview: "نظرة عامة", orders: "الطلبات", products: "المنتجات", promotions: "التخفيضات", sales: "المبيعات", shop: "متجري" },
+    nav: { overview: "نظرة عامة", orders: "الطلبات", messages: "الرسائل", products: "المنتجات", promotions: "التخفيضات", sales: "المبيعات", shop: "متجري" },
     sectionsLabel: "أقسام البائع",
     noShopTitle: "ليس لديك متجر بعد",
     noShopBody: "افتح متجرك هنا في بضع دقائق، أو انضم إلى فريق عبر الرابط الذي أرسله مالك المتجر.",
@@ -283,6 +285,7 @@ const web = {
     seeAll: "عرض كل الطلبات",
     allCaughtUp: "لا شيء ينتظرك. تظهر الطلبات الجديدة هنا فور أن يطلب مشترٍ.",
     ordersIntro: "أكّد كل طلب بعد الاتصال بالمشتري، ثم اشحنه وسلّمه.",
+    messagesIntro: "أجب المشترين واعرض عليهم أي شيء من متجرك.",
     pickOrder: "اختر طلباً لترى المشتري والمنتجات والخطوة التالية.",
     close: "إغلاق",
     cancel: "إلغاء",
