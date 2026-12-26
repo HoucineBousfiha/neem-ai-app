@@ -4,7 +4,7 @@
 
 import { authStrings, type AuthStrings } from "@/lib/auth-strings";
 import type { Locale } from "@/lib/i18n";
-import marketEn, { alerts as alertsEn, personal as personalEn, skinConcerns as concernsEn } from "@/lib/i18n/app/en";
+import marketEn, { alerts as alertsEn, personal as personalEn, report as reportEn, skinConcerns as concernsEn } from "@/lib/i18n/app/en";
 
 const web = {
   en: {
@@ -430,22 +430,22 @@ const web = {
 const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews", "profile", "favorites", "follows", "history", "settings", "simulate"] as const;
 /** The seller's few words a buyer meets: their own shop on their profile. */
 const SHOP_WORDS = ["open", "openHint", "title", "statusPending", "statusApproved", "statusRejected", "statusSuspended"] as const;
-const ALERTS = ["favoriteSaved", "favoriteRemoved", "favoriteFailed", "shopFollowed", "shopFollowedBody", "shopUnfollowed", "followFailed", "undo", "view", "offlineBody"] as const;
+const ALERTS = ["favoriteSaved", "favoriteRemoved", "favoriteFailed", "shopFollowed", "shopFollowedBody", "shopUnfollowed", "followFailed", "undo", "view", "offlineBody", "retry"] as const;
 
 export type MarketWebStrings = Record<keyof (typeof web)["en"], string>;
-type AppParts = Pick<typeof marketEn, (typeof BUYER_PARTS)[number]> & { myShop: Pick<(typeof marketEn)["myShop"], (typeof SHOP_WORDS)[number]>; alerts: Pick<typeof alertsEn, (typeof ALERTS)[number]> };
+type AppParts = Pick<typeof marketEn, (typeof BUYER_PARTS)[number]> & { myShop: Pick<(typeof marketEn)["myShop"], (typeof SHOP_WORDS)[number]>; alerts: Pick<typeof alertsEn, (typeof ALERTS)[number]>; report: typeof reportEn };
 export type MarketPageStrings = { market: AppParts; concerns: Record<string, string>; web: MarketWebStrings; auth: AuthStrings };
 /** What a signed-in person's own pages say, as the app does. */
 export type PersonalStrings = typeof personalEn;
 
 const appStrings = async (locale: Locale) =>
-  locale === "fr" ? await import("@/lib/i18n/app/fr") : locale === "ar" ? await import("@/lib/i18n/app/ar") : { default: marketEn, skinConcerns: concernsEn, alerts: alertsEn, personal: personalEn };
+  locale === "fr" ? await import("@/lib/i18n/app/fr") : locale === "ar" ? await import("@/lib/i18n/app/ar") : { default: marketEn, skinConcerns: concernsEn, alerts: alertsEn, report: reportEn, personal: personalEn };
 const pick = (from: Record<string, unknown>, names: readonly string[]) => Object.fromEntries(names.map((name) => [name, from[name]]));
 
 export async function marketStrings(locale: Locale): Promise<MarketPageStrings> {
-  const { default: market, skinConcerns, alerts } = await appStrings(locale);
+  const { default: market, skinConcerns, alerts, report } = await appStrings(locale);
   return {
-    market: { ...pick(market, BUYER_PARTS), myShop: pick(market.myShop, SHOP_WORDS), alerts: pick(alerts, ALERTS) } as AppParts,
+    market: { ...pick(market, BUYER_PARTS), myShop: pick(market.myShop, SHOP_WORDS), alerts: pick(alerts, ALERTS), report } as AppParts,
     concerns: skinConcerns,
     web: web[locale],
     auth: await authStrings(locale),

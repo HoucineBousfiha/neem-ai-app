@@ -4,15 +4,17 @@ import type { ProductReviews } from "@neem/lib/server/marketplace/product-review
 import { useState } from "react";
 
 import { asGuest, marketFetch } from "@/lib/market/api";
+import { useReportedReview } from "@/lib/market/reports-store";
 import { isolate } from "@/lib/market/t";
 
 import { useMarket } from "./context";
 import { formatDay } from "./dates";
-import { CARD, SECONDARY, Skeleton, Stars } from "./parts";
+import { CARD, SECONDARY, Skeleton, Stars, TEXT_LINK } from "./parts";
+import { ReportButton } from "./report";
 
 /** What buyers who received the product say: the rating, how the stars spread, then each review. */
 export function Reviews({ slug, first }: { slug: string; first: ProductReviews }) {
-  const { t, web, locale, notify } = useMarket();
+  const { t, web, notify } = useMarket();
   const [more, setMore] = useState<ProductReviews["reviews"]>([]);
   const [next, setNext] = useState(first.next);
   const [loading, setLoading] = useState(false);
@@ -58,23 +60,7 @@ export function Reviews({ slug, first }: { slug: string; first: ProductReviews }
           </div>
           <ul className="mt-5 divide-y divide-line border-t border-line">
             {[...first.reviews, ...more].map((review) => (
-              <li key={review.id} className="py-4">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <Stars value={review.rating} label={t("reviews.starsOf", { count: review.rating })} />
-                  <span className="text-[14px] font-semibold text-heading" dir="auto">
-                    {review.author}
-                  </span>
-                  <span className="text-[13px] text-foreground-muted">{formatDay(review.createdAt, locale)}</span>
-                </div>
-                {review.text && (
-                  <p dir="auto" lang={review.locale} className="mt-2 text-[14.5px] leading-relaxed whitespace-pre-line text-foreground">
-                    {review.text}
-                  </p>
-                )}
-                <p className="mt-1.5 text-[12.5px] text-foreground-muted">
-                  {t("reviews.verified")} · {t("reviews.meta", { variant: isolate(review.variant), shop: isolate(review.shop) })}
-                </p>
-              </li>
+              <Review key={review.id} review={review} />
             ))}
             {loading && (
               <li className="space-y-2 py-4">
@@ -91,5 +77,43 @@ export function Reviews({ slug, first }: { slug: string; first: ProductReviews }
         </>
       )}
     </section>
+  );
+}
+
+/** One review. Anyone can report it; one this person reported stays folded, and opens again if they ask. */
+function Review({ review }: { review: ProductReviews["reviews"][number] }) {
+  const { t, locale } = useMarket();
+  const reported = useReportedReview(review.id);
+  const [opened, setOpened] = useState(false);
+  if (reported && !opened)
+    return (
+      <li className="flex items-center justify-between gap-4 py-3 text-[14px] text-foreground-muted">
+        {t("report.reviewReported")}
+        <button type="button" onClick={() => setOpened(true)} className={`min-h-11 shrink-0 ${TEXT_LINK}`}>
+          {t("report.showReview")}
+        </button>
+      </li>
+    );
+  return (
+    <li className="py-4">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <Stars value={review.rating} label={t("reviews.starsOf", { count: review.rating })} />
+        <span className="text-[14px] font-semibold text-heading" dir="auto">
+          {review.author}
+        </span>
+        <span className="text-[13px] text-foreground-muted">{formatDay(review.createdAt, locale)}</span>
+      </div>
+      {review.text && (
+        <p dir="auto" lang={review.locale} className="mt-2 text-[14.5px] leading-relaxed whitespace-pre-line text-foreground">
+          {review.text}
+        </p>
+      )}
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4">
+        <p className="text-[12.5px] text-foreground-muted">
+          {t("reviews.verified")} · {t("reviews.meta", { variant: isolate(review.variant), shop: isolate(review.shop) })}
+        </p>
+        {!reported && <ReportButton target={{ kind: "review", subject: review.id, label: review.author, content: review.text }} label={t("report.reviewLink")} />}
+      </div>
+    </li>
   );
 }

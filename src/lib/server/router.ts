@@ -37,13 +37,13 @@ import * as adminPhonesBlock from "./routes/admin/phones/block";
 import * as adminPhonesUnblock from "./routes/admin/phones/unblock";
 import * as adminProducts from "./routes/admin/products";
 import * as adminProductsIdReview from "./routes/admin/products/[id]/review";
+import * as adminReports from "./routes/admin/reports";
+import * as adminReportsIdDecide from "./routes/admin/reports/[id]/decide";
 import * as adminReturns from "./routes/admin/returns";
 import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
 import * as adminReviews from "./routes/admin/reviews";
 import * as adminReviewsIdAction from "./routes/admin/reviews/[id]/action";
 import * as adminSearch from "./routes/admin/search";
-import * as adminScanReports from "./routes/admin/scan-reports";
-import * as adminScanReportsIdResolve from "./routes/admin/scan-reports/[id]/resolve";
 import * as adminShops from "./routes/admin/shops";
 import * as adminShopsIdAction from "./routes/admin/shops/[id]/action";
 import * as adminShopsIdEdit from "./routes/admin/shops/[id]/edit";
@@ -93,6 +93,8 @@ import * as meFreeSimulation from "./routes/me/free-simulation";
 import * as mePassword from "./routes/me/password";
 import * as meSimulationAllowance from "./routes/me/simulation-allowance";
 import * as myShop from "./routes/my-shop";
+import * as myShopBulk from "./routes/my-shop/bulk";
+import * as myShopBulkMatch from "./routes/my-shop/bulk/match";
 import * as myShopCatalog from "./routes/my-shop/catalog";
 import * as myShopOrders from "./routes/my-shop/orders";
 import * as myShopOrdersNumber from "./routes/my-shop/orders/[number]";
@@ -126,6 +128,7 @@ import * as productScansIdReport from "./routes/product-scans/[id]/report";
 import * as productScansListing from "./routes/product-scans/listing";
 import * as pushDevices from "./routes/push-devices";
 import * as report from "./routes/report";
+import * as reports from "./routes/reports";
 import * as routines from "./routes/routines";
 import * as routinesId from "./routes/routines/[id]";
 import * as routinesIdTasks from "./routes/routines/[id]/tasks";
@@ -179,13 +182,13 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/phones/unblock", adminPhonesUnblock],
   ["admin/products", adminProducts],
   ["admin/products/:id/review", adminProductsIdReview],
+  ["admin/reports", adminReports],
+  ["admin/reports/:id/decide", adminReportsIdDecide],
   ["admin/returns", adminReturns],
   ["admin/returns/:id/resolve", adminReturnsIdResolve],
   ["admin/reviews", adminReviews],
   ["admin/reviews/:id/action", adminReviewsIdAction],
   ["admin/search", adminSearch],
-  ["admin/scan-reports", adminScanReports],
-  ["admin/scan-reports/:id/resolve", adminScanReportsIdResolve],
   ["admin/shops", adminShops],
   ["admin/shops/:id/action", adminShopsIdAction],
   ["admin/shops/:id/edit", adminShopsIdEdit],
@@ -236,6 +239,8 @@ export const routes: RouteTable<RouteModule> = [
   ["me/simulation-allowance", meSimulationAllowance],
   ["notifications", notifications],
   ["my-shop", myShop],
+  ["my-shop/bulk", myShopBulk],
+  ["my-shop/bulk/match", myShopBulkMatch],
   ["my-shop/catalog", myShopCatalog],
   ["my-shop/orders", myShopOrders],
   ["my-shop/orders/:number", myShopOrdersNumber],
@@ -268,6 +273,7 @@ export const routes: RouteTable<RouteModule> = [
   ["product-scans/listing", productScansListing],
   ["push-devices", pushDevices],
   ["report", report],
+  ["reports", reports],
   ["routines", routines],
   ["routines/:id", routinesId],
   ["routines/:id/tasks", routinesIdTasks],
@@ -318,6 +324,7 @@ const FEW_QUERIES = new Set<Handler>([
   favorites.GET,
   follows.GET,
   myShopSales.GET,
+  myShopBulkMatch.POST,
   me.GET,
   meSimulationAllowance.GET,
   notifications.GET,
@@ -338,7 +345,7 @@ const FEW_QUERIES = new Set<Handler>([
 ]);
 
 /** They read, though they are sent with POST (a list too long for an address): nothing to tell after them. */
-const READS = new Set<Handler>([marketplaceCart.POST, marketplaceCartSuggestions.POST, marketplaceOrders.POST]);
+const READS = new Set<Handler>([marketplaceCart.POST, marketplaceCartSuggestions.POST, marketplaceOrders.POST, myShopBulkMatch.POST]);
 
 /**
  * Serves `/api/<path>`: 404 for an unknown path, 405 (with Allow) for a method the route doesn't

@@ -73,7 +73,7 @@ export function Amount({ ids, value, onChange, placeholder, unit }: { ids: Field
  * One step of a longer form, over the whole page (no sidebar): where one is, the step, and what's
  * next always in view. Enter goes on.
  */
-export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNext, next, quiet = false, error, children }: {
+export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNext, next, quiet = false, wide = false, error, note, children }: {
   step: number;
   total: number;
   title: string;
@@ -85,10 +85,15 @@ export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNex
   next?: string;
   /** `next` is a way out rather than the step's main action. */
   quiet?: boolean;
+  /** For a list with several columns. */
+  wide?: boolean;
   error?: string | false;
+  /** Said above the actions when there is no error. */
+  note?: string | false;
   children: React.ReactNode;
 }) {
   const { t, w } = useSeller();
+  const width = wide ? "max-w-[1080px]" : "max-w-[720px]";
   return (
     <form
       noValidate
@@ -98,7 +103,7 @@ export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNex
       }}
       className="flex min-h-dvh flex-col bg-canvas">
       <header className="sticky top-0 z-20 border-b border-line bg-canvas">
-        <div className="mx-auto flex h-16 w-full max-w-[720px] items-center gap-4 px-4 sm:px-6">
+        <div className={`mx-auto flex h-16 w-full ${width} items-center gap-4 px-4 sm:px-6`}>
           <span className="text-[14px] font-medium whitespace-nowrap text-foreground-muted">{t("web.step", { step, total })}</span>
           <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
             <span className="block h-full rounded-full bg-mark transition-[width] duration-300" style={{ width: `${(step / total) * 100}%` }} />
@@ -108,19 +113,20 @@ export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNex
           </button>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-[720px] flex-1 px-4 pt-7 pb-10 sm:px-6">
+      <div className={`mx-auto w-full ${width} flex-1 px-4 pt-7 pb-10 sm:px-6`}>
         <h1 className="text-[26px] leading-tight font-semibold text-heading sm:text-[30px]">{title}</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-foreground-muted">{subtitle}</p>
         <div className="mt-6">{children}</div>
       </div>
       {(onNext || onBack) && (
         <footer className="sticky bottom-0 z-20 border-t border-line bg-surface">
-          <div className="mx-auto w-full max-w-[720px] px-4 py-3 sm:px-6">
+          <div className={`mx-auto w-full ${width} px-4 py-3 sm:px-6`}>
             {error && (
               <div className="mb-2 text-center">
                 <FieldError>{error}</FieldError>
               </div>
             )}
+            {note && !error && <p className="mb-2 text-center text-[13.5px] text-foreground-muted">{note}</p>}
             <div className="flex items-center justify-between gap-3">
               {onBack ? (
                 <button type="button" onClick={onBack} className={SECONDARY}>

@@ -350,5 +350,11 @@ const CATEGORY_PATHS: Record<string, React.ReactNode> = {
 };
 const LEAF_PATH = <path d="M5 19C4 10 9 4.500 20 4c0 11-5.500 16-13.500 14.500M5 21c1-4.500 4-8 8.500-10.500" />;
 
+export const FlagIcon = (p: Omit<IconProps, "name">) => (
+  <Icon {...p}>
+    <path d="M5 21V4M5 4.500c4-2 7.500 2 13.500.3l-2.300 4.500 2.300 4.500c-6 1.700-9.500-2.300-13.500-.3" />
+  </Icon>
+);
+
 /** A category's icon by the name it carries, a leaf for one not known here. */
 export const CategoryIcon = ({ name, ...p }: Omit<IconProps, "name"> & { name: string | null }) => <Icon {...p}>{(name ? CATEGORY_PATHS[name] : null) ?? LEAF_PATH}</Icon>;

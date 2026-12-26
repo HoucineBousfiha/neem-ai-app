@@ -21,7 +21,13 @@ type Section = { label: string; href: string; icon: IconName; queue?: Queue };
 
 // The dashboard's places (PLAN.md 7.6 and 7.9), by what they hold. A number says what waits.
 const GROUPS: { label: string | null; sections: Section[] }[] = [
-  { label: null, sections: [{ label: "Overview", href: "/admin", icon: "home" }] },
+  {
+    label: null,
+    sections: [
+      { label: "Overview", href: "/admin", icon: "home" },
+      { label: "Reports", href: "/admin/reports", icon: "flag", queue: "reports" },
+    ],
+  },
   {
     label: "Sales",
     sections: [
@@ -35,7 +41,6 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
       { label: "Catalog", href: "/admin/catalog", icon: "box" },
       { label: "To review", href: "/admin/products", icon: "check", queue: "products" },
       { label: "Corrections", href: "/admin/corrections", icon: "pencil", queue: "corrections" },
-      { label: "Scan reports", href: "/admin/scan-reports", icon: "flag", queue: "scanReports" },
       { label: "Prices and stock", href: "/admin/offers", icon: "tag" },
       { label: "Brands", href: "/admin/brands", icon: "star" },
       { label: "Categories", href: "/admin/categories", icon: "grid" },

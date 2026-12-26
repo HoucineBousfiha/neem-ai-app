@@ -111,7 +111,7 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
   });
 
   if (!shop) return opening ? <ShopForm onClose={() => setOpening(false)} /> : <NoShop account={account} email={email} onOpen={() => setOpening(true)} />;
-  if (pathname.endsWith("/products/add")) return children;
+  if (pathname.endsWith("/products/add") || pathname.endsWith("/products/import")) return children;
 
   const sections = [
     { path: "/seller", label: w.nav.overview, Icon: HomeIcon, count: 0 },

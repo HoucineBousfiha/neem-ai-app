@@ -12,7 +12,7 @@ import { STEP_PADDING_X, StepHeader } from "@/components/free-simulation/step-he
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { ProgressRing } from "@/components/schedule/progress-ring";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { openAiReport } from "@/lib/ai-report";
+import { openReport } from "@/lib/report";
 import { useApi } from "@/lib/api";
 import { type ProductPhoto, useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import {
@@ -317,7 +317,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
             {scan && (
               <ReportLink
                 label={t("productAnalysis.reportProblem")}
-                onPress={() => openAiReport({ about: "product", id: scan.id, label: scan.product.name ?? scan.product.brand })}
+                onPress={() => openReport({ kind: "analysis", subject: scan.id, label: scan.product.name ?? scan.product.brand })}
               />
             )}
           </View>

@@ -7,11 +7,13 @@ import { useLocale } from "@/components/locale";
 import { stripLocale } from "@/lib/i18n";
 import { legal } from "@/lib/site";
 
+import { useMarket } from "./context";
 import { PAGE } from "./parts";
 
 /** The shop's footer: a few lines, so a page ends soon after its content. Only what helps an order while ordering. Language and appearance are in the bar above the header. */
 export function MarketFooter() {
   const { t, href } = useLocale();
+  const { t: shop, report } = useMarket();
   const ordering = stripLocale(usePathname()).startsWith("/checkout");
   const links = [
     { path: "/support", label: t.footer.support },
@@ -31,6 +33,11 @@ export function MarketFooter() {
               </Link>
             </li>
           ))}
+          <li>
+            <button type="button" onClick={() => report({ kind: "general", subject: null })} className="flex min-h-10 items-center text-start text-[14px] text-foreground-muted hover:text-heading">
+              {shop("report.title")}
+            </button>
+          </li>
         </ul>
         <p className="mt-4 text-[12.5px] leading-relaxed text-foreground-muted">
           © 2026 {legal.entityName}. {t.footer.rights} {t.footer.notMedical}

@@ -27,6 +27,7 @@ import { TrustStrip } from "@/components/market/trust-strip";
 import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
+import { ReportLink } from "@/components/simulation-flow/parts";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic, successHaptic } from "@/lib/haptics";
@@ -40,6 +41,7 @@ import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { noteProductViewed } from "@/lib/marketplace/history";
 import { productReviewsHref, useProductReviews } from "@/lib/marketplace/reviews";
+import { openReport } from "@/lib/report";
 import { useStartSimulation } from "@/lib/start-simulation";
 import { isSkinConcern } from "@/lib/skin-concerns";
 import { formatMad, formatRating, isMarketLocale, type MarketLocale, pickLocalized, starsOf } from "@/shared/marketplace";
@@ -595,6 +597,7 @@ function ProductView({
             </View>
           </View>
         )}
+        <ReportLink label={t("report.titles.product")} onPress={() => openReport({ kind: "product", subject: product.slug, label: product.name })} />
       </Animated.ScrollView>
       {/* The refresh badge, over the photo that stretches with the pull. */}
       {children}

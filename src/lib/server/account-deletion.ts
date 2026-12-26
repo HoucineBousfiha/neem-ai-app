@@ -1,5 +1,5 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
-import { eq, inArray, like } from "drizzle-orm";
+import { eq, inArray, like, sql } from "drizzle-orm";
 
 import { batchDb, db } from "@/db";
 import {
@@ -7,6 +7,7 @@ import {
   assistantActions,
   assistantConversations,
   assistantMessages,
+  contentReports,
   entitlements,
   notifications,
   personalizedFaces,
@@ -50,6 +51,11 @@ export async function deleteUserRows(userId: string) {
     batchDb.delete(pushDevices).where(eq(pushDevices.userId, userId)),
     batchDb.delete(simulations).where(eq(simulations.userId, userId)),
     batchDb.delete(personalizedFaces).where(eq(personalizedFaces.userId, userId)),
+    // Reports stay for the admin without the person or their words; their own content goes with them.
+    batchDb
+      .update(contentReports)
+      .set({ userId: null, note: null, seen: sql`case when ${inArray(contentReports.kind, ["product", "shop", "review"])} then ${contentReports.seen} else '{}'::jsonb end` })
+      .where(eq(contentReports.userId, userId)),
     // A reported product stays held back until it's checked: the report loses the person and their words.
     batchDb.update(productScanReports).set({ userId: null, scanId: null, note: null }).where(eq(productScanReports.userId, userId)),
     batchDb.delete(productScans).where(eq(productScans.userId, userId)),

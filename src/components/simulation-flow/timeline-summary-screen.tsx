@@ -14,7 +14,7 @@ import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { FaceThumb } from "@/components/simulation/face-thumb";
 import { Skeleton, SkeletonGroup, SkeletonText } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { openAiReport } from "@/lib/ai-report";
+import { openReport } from "@/lib/report";
 import { productHref } from "@/lib/marketplace/catalog";
 import { usePlus } from "@/lib/purchases";
 import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
@@ -256,7 +256,7 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
         {simulation && (
           <ReportLink
             label={t("timelineSummary.reportProblem")}
-            onPress={() => openAiReport({ about: "summary", id: simulation.id, label: simulation.product.name ?? simulation.product.brand })}
+            onPress={() => openReport({ kind: "summary", subject: simulation.id, label: simulation.product.name ?? simulation.product.brand })}
           />
         )}
 

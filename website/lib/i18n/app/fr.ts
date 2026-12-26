@@ -1,4 +1,4 @@
-// Copied from src/i18n/locales/fr.ts (market, skinConcerns, alerts, and the sign-in screens' as account, a person's own pages as personal) by `npm run web:sync` in the app. Do not edit: change the app's strings.
+// Copied from src/i18n/locales/fr.ts (market, skinConcerns, alerts, report, and the sign-in screens' as account, a person's own pages as personal) by `npm run web:sync` in the app. Do not edit: change the app's strings.
 const market = {
   "home": {
     "askTile": "Demander à Neem",
@@ -1163,6 +1163,85 @@ export const alerts = {
   "productExists": "Ce produit est déjà sur Neem",
   "productExistsBody": "Vendez-le plutôt depuis sa propre page.",
   "orderCancelled": "Commande annulée"
+};
+
+export const report = {
+  "title": "Signaler un problème",
+  "subtitle": "Dites-nous ce qui n’a pas marché. Votre signalement arrive directement à l’équipe Neem.",
+  "back": "Retour",
+  "send": "Envoyer",
+  "topic": "De quoi s’agit-il ?",
+  "topics": {
+    "account": "Compte",
+    "orders": "Commandes et livraison",
+    "scan": "Scan",
+    "simulation": "Simulation",
+    "routine": "Routine et rappels",
+    "billing": "Paiement et Plus",
+    "other": "Autre chose"
+  },
+  "whatHappened": "Que s’est-il passé ?",
+  "placeholder": "Que faisiez-vous à ce moment-là ?",
+  "addScreenshot": "Ajouter une capture d’écran",
+  "screenshotAdded": "Capture d’écran ajoutée",
+  "removeScreenshot": "Retirer la capture d’écran",
+  "privacyNote": "Seule l’équipe Neem lit votre signalement. Nous joignons votre compte si vous êtes connecté, votre appareil et la version de l’app, ainsi que, s’il existe, un enregistrement masqué des derniers écrans (textes et images cachés) pour trouver le problème.",
+  "privacyNoteWeb": "Seule l’équipe Neem lit votre signalement. Si vous êtes connecté, nous joignons votre compte pour pouvoir vous aider.",
+  "emailInstead": "Nous écrire par e-mail",
+  "sentTitle": "Merci",
+  "sentBody": "Votre signalement a bien été envoyé. Nous les lisons tous.",
+  "simulationDay": "Jour {{day}}",
+  "whatsWrong": "Quel est le problème ?",
+  "titles": {
+    "product": "Signaler ce produit",
+    "shop": "Signaler cette boutique",
+    "review": "Signaler cet avis",
+    "simulation": "Signaler cette simulation",
+    "summary": "Signaler ce résumé",
+    "profile": "Signaler ce profil de peau",
+    "analysis": "Signaler cette analyse du produit",
+    "relevance": "Signaler ce résultat",
+    "assistant": "Signaler cette réponse"
+  },
+  "contentSubtitle": "Dites-nous ce qui ne va pas. Votre signalement arrive à l’équipe Neem avec ce contenu, pour que nous puissions le vérifier.",
+  "about": {
+    "product": "Produit",
+    "shop": "Boutique",
+    "review": "Avis",
+    "simulation": "Simulation par IA",
+    "summary": "Résumé de la chronologie par IA",
+    "profile": "Profil de peau par IA",
+    "analysis": "Analyse du produit par IA",
+    "relevance": "Résultat de pertinence par IA",
+    "assistant": "Réponse de l’assistant Neem"
+  },
+  "issues": {
+    "counterfeit": "Faux ou contrefaçon",
+    "unsafe": "Dangereux ou interdit",
+    "misleading": "Promesses ou photos trompeuses",
+    "details": "Infos ou prix erronés",
+    "scam": "Arnaque ou fraude",
+    "behavior": "Mauvais service ou comportement",
+    "spam": "Spam ou publicité",
+    "personal": "Contient des infos personnelles",
+    "untrue": "Expérience inventée",
+    "face": "Ce n’est pas la même personne",
+    "change": "Le changement semble faux",
+    "quality": "Qualité de l’image",
+    "product": "Infos produit erronées",
+    "inaccurate": "Inexact ou trompeur",
+    "harmful": "Conseil dangereux ou nuisible",
+    "offensive": "Choquant ou inapproprié",
+    "other": "Autre chose"
+  },
+  "anythingToAdd": "Autre chose à ajouter ? (facultatif)",
+  "contentPlaceholder": "Dites-nous ce que vous avez vu",
+  "notTold": "Nous ne disons ni à la boutique ni à l’auteur qui a fait le signalement.",
+  "reviewLink": "Signaler",
+  "reviewReported": "Vous avez signalé cet avis.",
+  "showReview": "L’afficher",
+  "failedTitle": "Votre signalement n’est pas parti",
+  "failedBody": "Vérifiez votre connexion et réessayez."
 };
 
 export const account = {

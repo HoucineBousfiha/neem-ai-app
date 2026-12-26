@@ -65,9 +65,14 @@ export function SellerProducts() {
     <div>
       <PageHeader title={t("market.listing.myProducts")} intro={w.productsIntro}>
         {listings?.length !== 0 && (
-          <Link href={href("/seller/products/add")} className={PRIMARY}>
-            {t("market.listing.add")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={href("/seller/products/import")} className={SECONDARY}>
+              {w.bulk.entry}
+            </Link>
+            <Link href={href("/seller/products/add")} className={PRIMARY}>
+              {t("market.listing.add")}
+            </Link>
+          </div>
         )}
       </PageHeader>
       {shop && shop.status !== "approved" && shop.status !== "suspended" && <p className="mt-5 rounded-xl bg-highlight px-4 py-3 text-[14.5px] text-heading">{t("market.listing.shopPendingNote")}</p>}
@@ -84,9 +89,14 @@ export function SellerProducts() {
         <div className={`${CARD} mt-6 px-6 py-12 text-center`}>
           <h2 className="text-[20px] font-semibold text-heading">{t("market.listing.emptyTitle")}</h2>
           <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-relaxed text-foreground-muted">{t("market.listing.emptyBody")}</p>
-          <Link href={href("/seller/products/add")} className={`${PRIMARY} mt-5`}>
-            {t("market.listing.add")}
-          </Link>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <Link href={href("/seller/products/import")} className={SECONDARY}>
+              {w.bulk.entry}
+            </Link>
+            <Link href={href("/seller/products/add")} className={PRIMARY}>
+              {t("market.listing.add")}
+            </Link>
+          </div>
         </div>
       ) : (
         <>

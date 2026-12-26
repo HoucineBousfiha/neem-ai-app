@@ -163,11 +163,13 @@ All in `lib/site.ts`; no bracketed placeholder remains on the pages.
 - **Voice input.** Speech recognition is a device/OS service; when it isn't on-device, audio goes to Apple or Google under their terms, not
   to Neem. The policy says so. Check the App Store and Play labels: Neem itself collects no audio (only the resulting text, already
   covered as assistant messages and skin descriptions), but confirm how the stores want OS-provided speech recognition declared.
-- **Reporting AI content** (App Store and Google Play expect an in-app way to report generative AI output): every AI output has a
-  report entry where it's shown: simulation (About sheet), timeline summary, skin profile, product analysis, relevance, and each
-  Neem Assistant reply. Reports go to Sentry user feedback tagged `ai.report`, `ai.issue` and the content's id; "Offensive or
-  inappropriate" is always a choice. A reported assistant reply's text is attached (disclosed in the policy). There is no content
-  shared between users, so blocking users doesn't apply. Make sure someone reviews these reports promptly.
+- **Reporting content** (App Store guideline 1.2 and Google Play ask for it on people's and AI's content): products, shops, reviews
+  and every AI output have a report entry where they're shown, in the app and on the website (PLAN.md 7.11); "Offensive or
+  inappropriate" is always a choice. Reports go to Sentry user feedback (tags `report.*`) and to Neem's own database, read in the admin
+  dashboard, with a copy of what was reported. Marketplace content can be reported without an account. **The policy must say so**
+  (today it only mentions AI replies sent to Sentry), and the terms should state that abusive content and shops are removed. Reviews
+  are now shared between people, so blocking an abusive person applies: an admin can hide a review or suspend a shop, not yet stop a
+  buyer from reviewing. Make sure someone reviews these reports promptly (Apple expects about 24 hours).
 - The privacy policy discloses the **Sentry session replay**. Make sure App Store privacy labels and the Google Play Data safety form match ("Diagnostics", "User content: photos", "Identifiers: user ID", no tracking). The Skincare Report adds no collected data type (the PDF is made and kept on the device, and only shared by the user), so it doesn't change these.
 
 ## 4. Keeping the documents accurate

@@ -1,6 +1,8 @@
 // Calls from the admin area to the Expo API (EAS Hosting), the single backend for writes (PLAN.md
 // 7.3). The Clerk session token goes with each call; the API checks the admins table every time.
 
+import type { ReportDecision, ReportIssue, ReportKind } from "@neem/marketplace";
+
 export const API_URL = process.env.NEXT_PUBLIC_NEEM_API_URL ?? "https://neemai.expo.app";
 
 export type GetToken = () => Promise<string | null>;
@@ -36,7 +38,7 @@ export async function adminFetch<T>(path: string, getToken: GetToken, init: Requ
 // import server code).
 export type AdminMe = { admin: boolean };
 export type AdminOverview = {
-  queues: { shops: number; verifications: number; products: number; corrections: number; scanReports: number; disputes: number };
+  queues: { shops: number; verifications: number; products: number; corrections: number; reports: number; disputes: number };
   totals: {
     openOrders: number;
     ordersLast7Days: number;
@@ -231,17 +233,29 @@ export type AdminCorrection = {
 };
 export type AdminCorrectionsResponse = { corrections: AdminCorrection[] };
 
-// Reported product analyses (routes/admin/scan-reports*).
-export type AdminScanReport = {
+// Everything people report (routes/admin/reports*).
+export type AdminReportTab = "open" | "decided";
+export type AdminReport = {
   id: string;
-  kind: "scan" | "listing";
-  product: { id: string; name: string; brand: string | null; category: string | null; slug: string | null; image: string | null };
-  issue: "product" | "inaccurate" | "offensive" | "other";
-  note: string | null;
-  sentAt: string;
-  reading: { brand: string | null; name: string | null; category: string | null; ingredients: string[]; claims: string[]; actives: string[] };
+  kind: ReportKind;
+  seen: {
+    title?: string | null;
+    by?: string | null;
+    text?: string | null;
+    image: string | null;
+    rating?: number;
+    day?: number;
+    reading?: { brand: string | null; name: string | null; category: string | null; ingredients: string[]; claims: string[]; actives: string[] };
+  };
+  now: string | null;
+  subject: { id: string | null; slug: string | null };
+  scan: { kind: "scan" | "listing"; product: { id: string; name: string; slug: string | null } } | null;
+  issues: ReportIssue[];
+  lastAt: string;
+  reports: { id: string; issue: ReportIssue; note: string | null; at: string; from: { name: string | null; email: string | null } | null; platform: string; appVersion: string | null; locale: string; sentryRef: string | null }[];
+  decided: { decision: ReportDecision; note: string | null; by: string | null; at: string } | null;
 };
-export type AdminScanReportsResponse = { reports: AdminScanReport[] };
+export type AdminReportsResponse = { reports: AdminReport[] };
 
 // Buyers' numbers and their order record (routes/admin/phones*).
 export type AdminPhoneTab = "care" | "blocked" | "all";

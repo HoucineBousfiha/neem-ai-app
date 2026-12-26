@@ -1,87 +1,31 @@
 // Server-only: "Report a problem with this analysis" on a product other people can get too (PLAN.md,
 // risk 9). A shared scanned product is held back at once: other people's scans and routines go by
 // their own reading until an admin has checked it. A marketplace product stays as it is (Neem
-// reviewed its facts, and one report must not take a shop's product out): it waits for the admin.
+// reviewed its facts, and one report must not take a shop's product out): it waits for the admin, in
+// the Reports tab with everything else people report (content-reports.ts).
 
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import type { ProductScan } from "@/db/schema";
-import type { ProductExtraction, ProductReportIssue } from "@/lib/product-analysis";
+import type { ProductReportIssue } from "@/lib/product-analysis";
 import { logAdminAction } from "@/lib/server/admin";
-import { publicImageUrl } from "@/lib/server/imagekit";
 
-/** Records the report, once per person and scan (sending again replaces the message while it waits, never the product it is about). False: nothing shared to check. */
+/** Records the report, once per person and scan (sending again replaces the message while it waits, never the product it is about). Its id, or null: nothing shared to check, or decided already. */
 export async function reportScan(scan: ProductScan, report: { issue: ProductReportIssue; note: string | null }) {
-  if (!scan.productId && !scan.catalogProductId) return false;
-  await db.execute(sql`
+  if (!scan.productId && !scan.catalogProductId) return null;
+  const { rows } = await db.execute<{ id: string }>(sql`
     with report as (
       insert into product_scan_reports (user_id, scan_id, product_id, catalog_product_id, issue, note, reading)
       values (${scan.userId}, ${scan.id}::uuid, ${scan.productId}::uuid, ${scan.catalogProductId}::uuid, ${report.issue}, ${report.note}, ${JSON.stringify(scan.extraction)}::jsonb)
       on conflict (user_id, scan_id) do update set issue = excluded.issue, note = excluded.note
         where product_scan_reports.status = 'open'
-      returning product_id
+      returning id, product_id
+    ), held as (
+      update products set sharing = 'flagged' where id in (select product_id from report) and sharing = 'on'
     )
-    update products set sharing = 'flagged' where id in (select product_id from report) and sharing = 'on'`);
-  return true;
-}
-
-export type AdminScanReport = {
-  id: string;
-  /** scan: a scanned product shared between people. listing: a marketplace product. */
-  kind: "scan" | "listing";
-  product: { id: string; name: string; brand: string | null; category: string | null; slug: string | null; image: string | null };
-  issue: ProductReportIssue;
-  note: string | null;
-  sentAt: string;
-  /** What the person saw. */
-  reading: Pick<ProductExtraction, "brand" | "name" | "category" | "ingredients" | "claims"> & { actives: string[] };
-};
-
-/** The reports waiting, oldest first. */
-export async function adminScanReports(): Promise<AdminScanReport[]> {
-  const { rows } = await db.execute<{
-    id: string;
-    issue: ProductReportIssue;
-    note: string | null;
-    created_at: string;
-    reading: ProductExtraction;
-    product_id: string | null;
-    scan_name: string | null;
-    scan_brand: string | null;
-    scan_category: string | null;
-    listing_id: string | null;
-    listing_name: string | null;
-    listing_brand: string | null;
-    listing_category: string | null;
-    slug: string | null;
-    images: { path: string }[] | null;
-  }>(sql`
-    select r.id, r.issue, r.note, r.created_at, r.reading,
-      s.id as product_id, s.name as scan_name, s.brand as scan_brand, s.category as scan_category,
-      p.id as listing_id, p.name as listing_name, b.name as listing_brand, c.names->>'en' as listing_category, p.slug, p.images
-    from product_scan_reports r
-    left join products s on s.id = r.product_id
-    left join catalog_products p on p.id = r.catalog_product_id
-    left join brands b on b.id = p.brand_id
-    left join categories c on c.id = p.category_id
-    where r.status = 'open'
-    order by r.created_at asc
-    limit 100`);
-  return rows.map((row) => {
-    const { brand, name, category, ingredients, claims, actives } = row.reading;
-    return {
-      id: row.id,
-      kind: row.listing_id ? "listing" : "scan",
-      product: row.listing_id
-        ? { id: row.listing_id, name: row.listing_name!, brand: row.listing_brand, category: row.listing_category, slug: row.slug, image: row.images?.[0] ? publicImageUrl(row.images[0].path, "w-200,h-200,c-at_max,q-80") : null }
-        : { id: row.product_id!, name: row.scan_name!, brand: row.scan_brand, category: row.scan_category, slug: null, image: null },
-      issue: row.issue,
-      note: row.note,
-      sentAt: new Date(row.created_at).toISOString(),
-      reading: { brand, name, category, ingredients, claims, actives: actives.map((active) => [active.name, active.strength].filter(Boolean).join(" ")) },
-    };
-  });
+    select id from report`);
+  return rows[0]?.id ?? null;
 }
 
 /** keep: the analysis is right. stop: a scanned product is no longer shared. fixed: a marketplace product was corrected. */

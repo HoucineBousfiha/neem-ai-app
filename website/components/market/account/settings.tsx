@@ -246,7 +246,7 @@ function Password({ member }: { member: Member }) {
 
 /** A copy of everything, and leaving for good. */
 function Data({ member }: { member: Member }) {
-  const { web, href, locale, notify } = useMarket();
+  const { web, href, locale, notify, report } = useMarket();
   const p = usePersonal();
   const { signOut } = useClerk();
   const me = useResource<{ isPro: boolean }>("me");
@@ -305,9 +305,14 @@ function Data({ member }: { member: Member }) {
         <button type="button" onClick={() => void signOut({ redirectUrl: href("/market") })} className={`min-h-11 px-1 text-[15px] ${TEXT_LINK}`}>
           {web("signOut")}
         </button>
-        <Link href={href("/privacy")} className="flex min-h-11 items-center px-1 text-[14px] text-foreground-muted hover:text-heading">
-          {p("menu.privacyPolicy")}
-        </Link>
+        <div className="flex flex-wrap gap-x-6">
+          <button type="button" onClick={() => report({ kind: "general", subject: null })} className="min-h-11 px-1 text-[14px] text-foreground-muted hover:text-heading">
+            {p("menu.reportProblem")}
+          </button>
+          <Link href={href("/privacy")} className="flex min-h-11 items-center px-1 text-[14px] text-foreground-muted hover:text-heading">
+            {p("menu.privacyPolicy")}
+          </Link>
+        </div>
       </div>
       <Dialog
         open={asking}

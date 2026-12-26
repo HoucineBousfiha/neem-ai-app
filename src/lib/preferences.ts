@@ -36,6 +36,8 @@ type Preferences = {
   favorites?: { owner: string; slugs: string[] };
   /** Products and shops opened on this device, newest first (src/lib/marketplace/history.ts). */
   browsingHistory?: { products: { slug: string; at: number; unsent?: true }[]; shops: { slug: string; at: number; unsent?: true }[] };
+  /** Reviews this person reported: shown folded (src/lib/report.ts). */
+  reportedReviews?: string[];
   /** Explore: the searches this device sent last, newest first. */
   recentSearches?: string[];
 };

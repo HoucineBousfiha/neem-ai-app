@@ -19,6 +19,7 @@ import { FollowButton } from "./follow-button";
 import { LivePage } from "./live";
 import { NoteVisit } from "./note-visit";
 import { CARD, PAGE, RatingStar, SECONDARY, ShopLogo } from "./parts";
+import { ReportButton } from "./report";
 import { ShopCities } from "./shop-cities";
 import { ShopProducts } from "./shop-products";
 
@@ -141,6 +142,7 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
         </div>
       </section>
       <ShopProducts products={shop.products} categories={categories.filter((category) => shop.products.some((product) => product.categoryId === category.id))} />
+      <ReportButton target={{ kind: "shop", subject: shop.slug, label: shop.name }} className="mt-6" />
     </div>
   );
 }

@@ -31,6 +31,7 @@ import type { SimulationPlan } from "../lib/simulation-plan.ts";
 import type { ProfileConcern } from "../lib/skin-profile.ts";
 import type { LocalizedText } from "../shared/marketplace/localized.ts";
 import type { BuyerUpdate, ShopUpdate } from "../shared/marketplace/order-status.ts";
+import type { ReportDecision, ReportIssue, ReportKind } from "../shared/marketplace/reports.ts";
 
 export const gender = pgEnum("gender", ["female", "male"]);
 
@@ -362,6 +363,61 @@ export const productScanReports = pgTable(
   },
   (table) => [unique("product_scan_reports_user_scan_unique").on(table.userId, table.scanId), index("product_scan_reports_status_idx").on(table.status, table.createdAt)],
 );
+
+/**
+ * Everything people report (PLAN.md 7.11), kept next to the feedback Sentry gets: marketplace pages,
+ * reviews, AI results, and problems with Neem itself (`general`). `seen` is what was reported, copied
+ * by the server at that moment. `scanReportId`: a reading other people get too, held back until it is
+ * decided. When the account is deleted the report stays, without the person, their words or their content.
+ */
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    // Made by the sender, so a retry is the same report.
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    // A visitor without an account, by their device's random id (never shown).
+    guestId: text("guest_id"),
+    kind: text("kind").$type<ReportKind>().notNull(),
+    // The id of what was reported; null for `general`. No foreign key: it may be deleted since.
+    subjectId: uuid("subject_id"),
+    issue: text("issue").$type<ReportIssue>().notNull(),
+    note: text("note"),
+    seen: jsonb("seen").$type<ReportedContent>().notNull(),
+    scanReportId: uuid("scan_report_id").references(() => productScanReports.id, { onDelete: "set null" }),
+    locale: text("locale").notNull(),
+    platform: text("platform").$type<"ios" | "android" | "web">().notNull(),
+    appVersion: text("app_version"),
+    // Its `report.id` tag in Sentry (the latest one sent about the same thing).
+    sentryRef: uuid("sentry_ref"),
+    status: text("status").$type<"open" | "upheld" | "dismissed">().notNull().default("open"),
+    decision: text("decision").$type<ReportDecision>(),
+    decisionNote: text("decision_note"),
+    decidedBy: text("decided_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (table) => [
+    // One waiting report per person and thing: sending again replaces it.
+    uniqueIndex("content_reports_user_open_unique").on(table.kind, table.subjectId, table.userId).where(sql`${table.status} = 'open'`),
+    uniqueIndex("content_reports_guest_open_unique").on(table.kind, table.subjectId, table.guestId).where(sql`${table.status} = 'open'`),
+    index("content_reports_status_idx").on(table.status, table.createdAt),
+    index("content_reports_subject_idx").on(table.kind, table.subjectId),
+  ],
+);
+
+/** What was reported, as the person saw it. */
+export type ReportedContent = {
+  title?: string | null;
+  /** The brand, or who wrote the review. */
+  by?: string | null;
+  text?: string | null;
+  /** An ImageKit path: public for a product, private for a simulation. */
+  image?: string | null;
+  rating?: number;
+  day?: number;
+  reading?: Pick<ProductExtraction, "brand" | "name" | "category" | "ingredients" | "claims"> & { actives: string[] };
+};
 
 /**
  * queued: created, waiting for the pipeline. planning: building the plan and summaries.

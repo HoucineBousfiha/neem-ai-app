@@ -13,7 +13,7 @@ const ABOUT: Record<string, string[]> = {
   shops: ["admin/shops", "admin/verifications"],
   reviews: ["admin/reviews"],
   users: ["admin/users"],
-  reports: ["admin/scan-reports", "admin/corrections"],
+  reports: ["admin/reports", "admin/corrections"],
   phones: ["admin/phones"],
   settings: ["admin/brands", "admin/categories", "admin/cities"],
   activity: ["admin/activity"],

@@ -20,7 +20,7 @@ import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
-import { openAiReport } from "@/lib/ai-report";
+import { openReport } from "@/lib/report";
 import { useApi } from "@/lib/api";
 import { useFaceModels } from "@/lib/face-models";
 import { profileInputKey, useFreeSimulationDraft } from "@/lib/free-simulation-draft";
@@ -243,7 +243,7 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
           {/* The concerns and the face are made by AI: they can be reported from here. */}
           {profile && (
             <View className="-mb-2 -mt-1">
-              <ReportLink label={t("skinProfile.reportProblem")} onPress={() => openAiReport({ about: "profile", id: profile.id })} />
+              <ReportLink label={t("skinProfile.reportProblem")} onPress={() => openReport({ kind: "profile", subject: profile.id })} />
             </View>
           )}
         </View>

@@ -3,11 +3,12 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { requireAdmin } from "@/lib/server/admin";
 import { aiDay, getAppConfig } from "@/lib/server/app-config";
+import { OPEN_REPORTS } from "@/lib/server/content-reports";
 import { noStore } from "@/lib/server/http";
 
 export type AdminOverviewResponse = {
   /** What waits for an admin. */
-  queues: { shops: number; verifications: number; products: number; corrections: number; scanReports: number; disputes: number };
+  queues: { shops: number; verifications: number; products: number; corrections: number; reports: number; disputes: number };
   /** How the marketplace is doing. Money in centimes. */
   totals: {
     openOrders: number;
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
           'verifications', (select count(*) from shop_verifications where status = 'pending'),
           'products', (select count(*) from catalog_products where status = 'pending_review'),
           'corrections', (select count(*) from product_corrections where status = 'open'),
-          'scanReports', (select count(*) from product_scan_reports where status = 'open'),
+          'reports', ${OPEN_REPORTS},
           'disputes', (select count(*) from return_requests where status = 'disputed')
         ) as queues,
         json_build_object(

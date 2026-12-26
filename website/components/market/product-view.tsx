@@ -16,6 +16,7 @@ import { useFollowScroll } from "./follow-scroll";
 import { Gallery } from "./gallery";
 import { CARD, PRIMARY, RatingStar, ShopLogo, TEXT_LINK } from "./parts";
 import { Quantity } from "./quantity";
+import { ReportButton } from "./report";
 import { Reviews } from "./reviews";
 import { SectionTabs } from "./section-tabs";
 import { SimulateInApp } from "./simulate-in-app";
@@ -258,6 +259,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
         </section>
 
         <Reviews slug={product.slug} first={reviews} />
+        <ReportButton target={{ kind: "product", subject: product.slug, label: product.name }} />
       </div>
 
       {/* On a phone, the price and the button stay in reach. */}

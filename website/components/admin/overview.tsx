@@ -14,7 +14,7 @@ const QUEUES: { key: keyof AdminOverview["queues"]; label: string; href: string 
   { key: "verifications", label: "Badge requests", href: "/admin/badges" },
   { key: "products", label: "Products to review", href: "/admin/products" },
   { key: "corrections", label: "Corrections", href: "/admin/corrections" },
-  { key: "scanReports", label: "Scan reports", href: "/admin/scan-reports" },
+  { key: "reports", label: "Reports", href: "/admin/reports" },
   { key: "disputes", label: "Disputes", href: "/admin/disputes" },
 ];
 
