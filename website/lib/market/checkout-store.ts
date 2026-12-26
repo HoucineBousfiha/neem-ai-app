@@ -3,6 +3,7 @@
 import type { CartLine, CheckoutResult } from "@neem/marketplace";
 import { useSyncExternalStore } from "react";
 
+import { ensureAccount } from "../account";
 import { ApiError, type GetToken, marketFetch } from "./api";
 import { removeOrdered } from "./cart-store";
 import { type Contact, type GuestOrder, readStored, writeStored } from "./storage";
@@ -59,6 +60,7 @@ export async function sendOrder(getToken: GetToken) {
   for (const delay of [0, 1500]) {
     await new Promise((resolve) => setTimeout(resolve, delay));
     try {
+      await ensureAccount(getToken);
       const result = await marketFetch<PlacedCheckout>("checkout", getToken, {
         method: "POST",
         json: {

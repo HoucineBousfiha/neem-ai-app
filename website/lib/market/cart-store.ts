@@ -4,6 +4,7 @@ import { addToCart as addLine, type CartLine, type CartView, type LocalCart, loc
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { ensureAccount } from "../account";
 import { asGuest, marketFetch } from "./api";
 import { onStored, readStored, writeStored } from "./storage";
 
@@ -86,6 +87,7 @@ export function useCartSync() {
     void (async () => {
       let account: CartLine[];
       try {
+        await ensureAccount(getToken);
         account = (await marketFetch<{ lines: CartLine[] }>("cart", getToken)).lines;
       } catch {
         return;

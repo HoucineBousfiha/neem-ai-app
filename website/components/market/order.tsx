@@ -1,12 +1,13 @@
 "use client";
 
-import { useAuth, useClerk } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import { formatMad, formatMoroccanPhone, type OrderDetail, type OrderStatus, pickLocalized, SHOP_ANSWER_MS, telUrl, whatsappUrl } from "@neem/marketplace";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { ChatIcon, PhoneIcon } from "@/components/icons";
 import { ApiError, asGuest, marketFetch, twice } from "@/lib/market/api";
+import { signInPath } from "@/lib/market/return-path";
 
 import { useMarket } from "./context";
 import { formatDay } from "./dates";
@@ -29,7 +30,6 @@ export type Send = (change: (order: OrderDetail) => OrderDetail, request: { path
 export function OrderPage({ reference }: { reference: string }) {
   const { t, web, href } = useMarket();
   const { isLoaded, isSignedIn, getToken } = useAuth();
-  const clerk = useClerk();
   const member = NUMBER.test(reference);
   const known = member || TOKEN.test(reference);
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -68,9 +68,9 @@ export function OrderPage({ reference }: { reference: string }) {
   if (member && isLoaded && !isSignedIn)
     return (
       <Message title={web("orders")} body={web("signInOrders")}>
-        <button type="button" onClick={() => clerk.openSignIn()} className={PRIMARY}>
+        <Link href={href(signInPath(href(`/orders/${reference}`)))} className={PRIMARY}>
           {web("signIn")}
-        </button>
+        </Link>
       </Message>
     );
   if (order) return <OrderView order={order} send={send} guest={!member} />;
