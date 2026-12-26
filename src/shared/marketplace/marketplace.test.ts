@@ -12,6 +12,7 @@ import {
   checkNewProductForm,
   checkOfferForm,
   listingState,
+  unfoundListing,
   madText,
   type NewProductForm,
   parseInci,
@@ -490,6 +491,17 @@ describe("seller listing", () => {
     assert.deepEqual(parseInci("Aqua,, Glycerin\nNiacinamide."), ["Aqua", "Glycerin", "Niacinamide"]);
     assert.equal(proposedSimulation("serums"), "proposed_yes");
     assert.equal(proposedSimulation("tools"), "proposed_no");
+  });
+
+  it("tells a seller about their own product that buyers can't find", () => {
+    const mine = [
+      { name: "Glow Serum", brand: "Atlas", state: "live" as const },
+      { name: "Crème Éclat", brand: "Atlas", state: "in_review" as const },
+    ];
+    assert.equal(unfoundListing(mine, "creme  atlas"), mine[1]);
+    assert.equal(unfoundListing(mine, "glow serum"), null);
+    assert.equal(unfoundListing(mine, "c"), null);
+    assert.equal(unfoundListing(mine, "  "), null);
   });
 
   it("names a listing's state, the most pressing first", () => {

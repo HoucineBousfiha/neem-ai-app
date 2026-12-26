@@ -41,6 +41,7 @@ const PENDING_ACCOUNT: MeResponse = {
   freeCredits: 0,
   freeSimulation: false,
   faceModelId: null,
+  cityId: null,
   freeSimulationCompletedAt: null,
   disclaimerAcceptedAt: null,
   isPro: false,

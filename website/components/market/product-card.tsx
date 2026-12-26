@@ -3,7 +3,7 @@
 import { formatMad } from "@neem/marketplace";
 import type { ListingCard } from "@neem/lib/server/marketplace/catalog";
 
-import { CartIcon } from "@/components/icons";
+import { CartIcon, MapPinIcon } from "@/components/icons";
 import { addToCart, useCartQuantity } from "@/lib/market/cart-store";
 
 import { useMarket } from "./context";
@@ -19,7 +19,7 @@ const WIDE = { card: "xl:flex-row", photo: "xl:w-[42%] xl:shrink-0", words: "xl:
  * beside it. Several sizes, or already in the cart: the cart opens quick add instead. `wide`: the
  * photo stands beside the words on a wide window, for a list of one or two.
  */
-export function ProductCard({ product, hideShop = false, preload = false, wide }: { product: ListingCard; hideShop?: boolean; preload?: boolean; wide?: boolean }) {
+export function ProductCard({ product, hideShop = false, preload = false, wide, deliversTo }: { product: ListingCard; hideShop?: boolean; preload?: boolean; wide?: boolean; /** Not delivered to the buyer's city: where it goes, in place of the cart. */ deliversTo?: string }) {
   const { t, web, locale, href, quickAdd, notify } = useMarket();
   const inCart = useCartQuantity(product.offerVariantId);
   const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
@@ -46,7 +46,12 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
         </h3>
         <p dir="auto" className="mt-0.5 truncate text-[12.5px] text-foreground-muted rtl:text-right">{hideShop ? product.brand : `${product.brand} · ${product.shop.name}`}</p>
         <p className="mt-1 flex h-4 items-center gap-1 text-[12.5px] text-foreground-muted">
-          {product.ratingAvg !== null ? (
+          {deliversTo ? (
+            <span className="flex min-w-0 items-center gap-1 font-medium text-mark">
+              <MapPinIcon size={13} className="shrink-0" />
+              <span className="truncate">{deliversTo}</span>
+            </span>
+          ) : product.ratingAvg !== null ? (
             <>
               <RatingStar size={12} />
               <span className="font-semibold text-foreground">{(product.ratingAvg / 100).toFixed(1)}</span>({product.ratingCount})
@@ -60,14 +65,16 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
           <p className={`text-[16px] leading-tight font-semibold whitespace-nowrap text-heading max-[359px]:text-[14px] ${wide ? WIDE.price : ""}`}>{formatMad(product.price, locale)}</p>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={add}
-        title={inCart > 0 ? undefined : t("card.addToCart")}
-        aria-label={inCart > 0 ? t("quickAdd.change", { count: inCart }) : `${t("card.addToCart")}: ${product.name}`}
-        className={`absolute end-2 bottom-2 flex size-10 after:absolute after:-inset-1.5 max-[359px]:end-1.5 max-[359px]:size-8 items-center justify-center rounded-full border-[1.5px] border-brand text-[15px] font-semibold active:brightness-90 ${inCart > 0 ? "bg-brand text-on-brand hover:brightness-125" : "bg-surface text-mark hover:bg-brand hover:text-on-brand"}`}>
-        {inCart > 0 ? inCart : <CartIcon size={18} />}
-      </button>
+      {!deliversTo && (
+        <button
+          type="button"
+          onClick={add}
+          title={inCart > 0 ? undefined : t("card.addToCart")}
+          aria-label={inCart > 0 ? t("quickAdd.change", { count: inCart }) : `${t("card.addToCart")}: ${product.name}`}
+          className={`absolute end-2 bottom-2 flex size-10 after:absolute after:-inset-1.5 max-[359px]:end-1.5 max-[359px]:size-8 items-center justify-center rounded-full border-[1.5px] border-brand text-[15px] font-semibold active:brightness-90 ${inCart > 0 ? "bg-brand text-on-brand hover:brightness-125" : "bg-surface text-mark hover:bg-brand hover:text-on-brand"}`}>
+          {inCart > 0 ? inCart : <CartIcon size={18} />}
+        </button>
+      )}
     </article>
   );
 }

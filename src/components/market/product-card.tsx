@@ -13,6 +13,7 @@ import { formatMad, isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
 import { categoryIcon } from "./category-icon";
+import { LocationPin } from "./location-pin";
 
 /** Space between two cards of a grid or a rail. */
 export const CARD_GAP = 10;
@@ -31,11 +32,14 @@ export function ProductCard({
   product,
   width,
   hideShop = false,
+  deliversTo,
 }: {
   product: ListingCard;
   width: number;
   /** On the shop's own page, where every card would repeat its name. */
   hideShop?: boolean;
+  /** Not delivered to the buyer's city: where it goes ("Delivers to Tangier"), in place of the cart. */
+  deliversTo?: string;
 }) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
@@ -90,7 +94,14 @@ export function ProductCard({
           </Text>
           {/* Buyers' ratings. The row keeps its height without one, so cards side by side line up. */}
           <View className="mt-1 h-[16px] flex-row items-center gap-1">
-            {product.ratingAvg !== null ? (
+            {deliversTo ? (
+              <>
+                <LocationPin size={12} color={colors.mark} />
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="shrink text-left font-sans-medium text-[12px] text-mark">
+                  {deliversTo}
+                </Text>
+              </>
+            ) : product.ratingAvg !== null ? (
               <>
                 <SymbolView name={{ ios: "star.fill", android: "star" }} size={11} tintColor={colors.plusHoney} />
                 <Text maxFontSizeMultiplier={1.1} className="text-left font-sans-semibold text-[12px] text-foreground">
@@ -137,22 +148,24 @@ export function ProductCard({
         />
       </Pressable>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={inCart > 0 ? t("market.quickAdd.change", { count: inCart }) : t("market.card.addToCart")}
-        hitSlop={8}
-        onPress={() => addFromCard(product, inCart)}
-        className="absolute bottom-2.5 end-2 h-[36px] w-[36px] items-center justify-center rounded-full active:opacity-60"
-        style={{ borderWidth: 1.5, borderColor: colors.brand, backgroundColor: inCart > 0 ? colors.brand : "transparent" }}
-      >
-        {inCart > 0 ? (
-          <Text maxFontSizeMultiplier={1} className="text-center font-sans-semibold text-[15px] text-on-brand">
-            {inCart}
-          </Text>
-        ) : (
-          <SymbolView name={{ ios: "cart.badge.plus", android: "add_shopping_cart" }} size={17} weight="semibold" tintColor={colors.mark} />
-        )}
-      </Pressable>
+      {!deliversTo && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={inCart > 0 ? t("market.quickAdd.change", { count: inCart }) : t("market.card.addToCart")}
+          hitSlop={8}
+          onPress={() => addFromCard(product, inCart)}
+          className="absolute bottom-2.5 end-2 h-[36px] w-[36px] items-center justify-center rounded-full active:opacity-60"
+          style={{ borderWidth: 1.5, borderColor: colors.brand, backgroundColor: inCart > 0 ? colors.brand : "transparent" }}
+        >
+          {inCart > 0 ? (
+            <Text maxFontSizeMultiplier={1} className="text-center font-sans-semibold text-[15px] text-on-brand">
+              {inCart}
+            </Text>
+          ) : (
+            <SymbolView name={{ ios: "cart.badge.plus", android: "add_shopping_cart" }} size={17} weight="semibold" tintColor={colors.mark} />
+          )}
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -176,12 +189,12 @@ export function ProductRail({ products, cardWidth, gutter, hideShop }: { product
 }
 
 /** Two columns of cards. `width` is the room the grid has. */
-export function ProductGrid({ products, width, hideShop }: { products: ListingCard[]; width: number; hideShop?: boolean }) {
+export function ProductGrid<Card extends ListingCard>({ products, width, hideShop, deliversTo }: { products: Card[]; width: number; hideShop?: boolean; deliversTo?: (product: Card) => string }) {
   const card = gridCardWidth(width);
   return (
     <View className="flex-row flex-wrap" style={{ gap: CARD_GAP }}>
       {products.map((product) => (
-        <ProductCard key={product.slug} product={product} width={card} hideShop={hideShop} />
+        <ProductCard key={product.slug} product={product} width={card} hideShop={hideShop} deliversTo={deliversTo?.(product)} />
       ))}
     </View>
   );

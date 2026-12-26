@@ -91,13 +91,13 @@ export const readSearch = cache(async (query: string, cityId: string | null): Pr
   const normalized = normalizeQuery(input.q);
   if (!input.understand || normalized === "") return { ...(await runSearch(input, normalized, null)), unread: false };
   let plain = looksNatural(normalized) ? null : await runSearch(input, normalized, null);
-  if (plain && plain.total > 0) return { ...plain, unread: false };
+  if (plain && plain.total + plain.elsewhere.length > 0) return { ...plain, unread: false };
   const kept = await cachedReading(normalized);
   const words = kept === undefined ? await understandWords(normalized) : null;
   const understood = kept ?? (words?.complete ? words.understood : null);
   if (understood) return { ...(await runSearch(input, normalized, understood)), unread: false };
   plain ??= await runSearch(input, normalized, null);
-  const partly = plain.total === 0 && words ? await runSearch(input, normalized, words.understood) : null;
+  const partly = plain.total + plain.elsewhere.length === 0 && words ? await runSearch(input, normalized, words.understood) : null;
   return { ...(partly ?? plain), unread: kept === undefined };
 });
 

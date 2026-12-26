@@ -89,7 +89,7 @@ export async function readDataCopy(userId: string): Promise<DataCopy | null> {
         'exportedAt', now(),
         'account', (select row_to_json(r) from (
           select u.id, u.email, u.first_name as "firstName", u.last_name as "lastName", u.image_url as "photo", u.locale as "language",
-            f.slug as "faceModel", u.free_credits as "freeCredits", u.disclaimer_accepted_at as "disclaimerAcceptedAt", u.created_at as "createdAt",
+            f.slug as "faceModel", u.city_id as "city", u.free_credits as "freeCredits", u.disclaimer_accepted_at as "disclaimerAcceptedAt", u.created_at as "createdAt",
             (select claimed_at from free_credit_claims where user_id = u.id limit 1) as "freeSimulationGivenAt"
           from users u left join face_models f on f.id = u.face_model_id where u.id = ${id}) r),
         'neemPlus', ${list(sql`select is_pro as "active", product_id as "plan", period, expires_at as "expiresAt", store, updated_at as "updatedAt" from entitlements where user_id = ${id}`)},

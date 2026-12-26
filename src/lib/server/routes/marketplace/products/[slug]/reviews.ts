@@ -1,4 +1,4 @@
-import { error } from "@/lib/server/http";
+import { error, publicBriefly } from "@/lib/server/http";
 import { productReviews, type ProductReviews } from "@/lib/server/marketplace/reviews";
 import { RATE_LIMITS, withRateLimit } from "@/lib/server/public-access";
 
@@ -14,6 +14,6 @@ export async function GET(request: Request, params: Record<string, string>) {
     const reviews = await productReviews(slug, new URL(request.url).searchParams.get("before"));
     if (!reviews) return error("not_found", 404);
     const body: ProductReviewsResponse = reviews;
-    return Response.json(body, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
+    return Response.json(body, { headers: publicBriefly });
   });
 }

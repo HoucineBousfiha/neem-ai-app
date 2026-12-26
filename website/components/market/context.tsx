@@ -7,6 +7,7 @@ import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, u
 import type { AuthStrings } from "@/lib/auth-strings";
 import type { Category, City } from "@/lib/data/marketplace";
 import { type Locale, localeHref } from "@/lib/i18n";
+import { useAccountCity } from "@/lib/market/account-city";
 import { useCartSync } from "@/lib/market/cart-store";
 import { useFavorites } from "@/lib/market/favorites-store";
 import { forgetHistory } from "@/lib/market/history-store";
@@ -116,14 +117,21 @@ export function MarketProvider({ locale, strings, city, cities, categories, chil
     setGreet(false);
     notify({ id: "account", tone: "good", title: strings.auth.web.welcome.replace("{{name}}", name ? `\u2068${name}\u2069` : "Neem"), body: strings.auth.web.welcomeBody });
   }, [greet, user, name, notify, strings]);
-  const setCity = useCallback(
+  const showCity = useCallback(
     (id: string) => {
       keepCity(id);
       setPicked(id);
-      setPicking(false);
       startTransition(() => router.refresh());
     },
     [router],
+  );
+  const pickCity = useAccountCity(current, showCity);
+  const setCity = useCallback(
+    (id: string) => {
+      setPicking(false);
+      pickCity(id);
+    },
+    [pickCity],
   );
 
   const value = useMemo<Value>(

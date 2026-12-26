@@ -37,4 +37,10 @@ export const aiPaused = () => error("ai_paused", 503);
 export const readBlocked = (code: "read_limit" | "ai_paused", nextAt: string | null) =>
   code === "ai_paused" ? aiPaused() : error("read_limit", 429, { nextAt });
 
+/**
+ * Public catalog pages: many buyers opening the same one share an answer for a moment. Short, because
+ * a change must show on every device within seconds; screens told of one ask past it (`fresh`).
+ */
+export const publicBriefly = { "Cache-Control": "public, max-age=10" };
+
 export const noStore = { "Cache-Control": "no-store" };

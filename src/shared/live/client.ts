@@ -11,7 +11,7 @@ type GetToken = () => Promise<string | null>;
 
 /** A few notes of one action arrive together: told once. */
 const GATHER_MS = 80;
-/** Everyone on a product's page hears of it at the same moment: they don't all ask at once. */
+/** Everyone on a product's page, or on a list, hears of it at the same moment: they don't all ask at once. */
 const SPREAD_MS = 700;
 
 const keyOf = (change: LiveChange) => `${change.scope}:${change.id ?? ""}|${change.what}`;
@@ -53,7 +53,7 @@ export function createLiveClient(url: string, connect: typeof io = io) {
     const key = keyOf(change);
     if (gathered.has(key)) return;
     gathered.set(key, change);
-    const crowd = change.scope === "product" || change.scope === "storefront";
+    const crowd = change.scope === "product" || change.scope === "storefront" || change.scope === "catalog";
     later(GATHER_MS + (crowd ? Math.random() * SPREAD_MS : 0), () => {
       gathered.delete(key);
       tell(change);

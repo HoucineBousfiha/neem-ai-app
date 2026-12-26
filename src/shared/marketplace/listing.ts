@@ -240,3 +240,16 @@ export function listingState(input: {
   if (!input.shopApproved) return "shop_pending";
   return input.available > 0 ? "live" : "sold_out";
 }
+
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+
+/** A shop's own product matching a search that buyers can't find now, so its seller is told why (PLAN.md 7.13). */
+export function unfoundListing<T extends { name: string; brand: string; state: ListingState }>(listings: readonly T[], search: string): T | null {
+  const words = plain(search).split(/\s+/).filter(Boolean);
+  if (words.join("").length < 2) return null;
+  return listings.find((item) => item.state !== "live" && words.every((word) => plain(`${item.brand} ${item.name}`).includes(word))) ?? null;
+}

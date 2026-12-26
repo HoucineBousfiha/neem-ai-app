@@ -7,7 +7,7 @@ import type { ListingCard, ShopSummary } from "@/lib/server/marketplace/catalog"
 import type { MarketplaceHomeResponse } from "@/lib/server/routes/marketplace/home";
 import type { MarketplaceProductResponse } from "@/lib/server/routes/marketplace/products/[slug]";
 import type { MarketplaceShopResponse } from "@/lib/server/routes/marketplace/shops/[slug]";
-import type { LiveChange, WatchKey } from "@/shared/live/protocol";
+import { CATALOG, type LiveChange, type WatchKey } from "@/shared/live/protocol";
 import { type MarketLocale, pickLocalized } from "@/shared/marketplace";
 
 export type { ListingCard, ShopSummary };
@@ -25,6 +25,9 @@ function keep(path: string, value: unknown) {
   cache.set(path, value);
   readAt.set(path, Date.now());
 }
+/** Public pages are shared for a few seconds on their way here: one told of a change asks past that copy. Phones asking at the same moment still share theirs. */
+const pastCaches = (path: `/api/${string}`): `/api/${string}` =>
+  /^\/api\/marketplace\/(home|products|shops)\b/.test(path) ? `${path}${path.includes("?") ? "&" : "?"}fresh=${Math.floor(Date.now() / 1000)}` : path;
 // Pages read again from outside (refreshCatalog): their open screens take the fresh copy.
 const cacheListeners = new Set<(path: string) => void>();
 
@@ -39,7 +42,7 @@ export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: read
       .filter((path) => cache.has(path))
       .map(async (path) => {
         try {
-          const response = await api(path, { headers: { "Cache-Control": "no-cache" } });
+          const response = await api(pastCaches(path), { headers: { "Cache-Control": "no-cache" } });
           keep(path, await response.json());
           cacheListeners.forEach((listener) => listener(path));
         } catch (err) {
@@ -57,7 +60,8 @@ const MAX_LIST_WATCHED = 40;
 function listKeys(data: unknown): WatchKey[] {
   const { cards, deals, popular, newest } = (data ?? {}) as Partial<Record<"cards" | "deals" | "popular" | "newest", ListingCard[]>>;
   const slugs = [cards, deals, popular, newest].flatMap((list) => list?.map((card) => card.slug) ?? []);
-  return [...new Set(slugs)].slice(0, MAX_LIST_WATCHED).map((slug) => `product:${slug}` as const);
+  // The catalog too: a product it doesn't hold yet may belong in it.
+  return [CATALOG, ...[...new Set(slugs)].slice(0, MAX_LIST_WATCHED).map((slug) => `product:${slug}` as const)];
 }
 
 /** The public pages an open screen shows (a list of products, a product and the shops selling it, a shop, a guest's order): what the live server tells it about. */
@@ -144,8 +148,8 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
   const [attempt, setAttempt] = useState(0);
 
   const load = useCallback(
-    async (target: `/api/${string}`) => {
-      const response = await api(target);
+    async (target: `/api/${string}`, fresh = false) => {
+      const response = await api(fresh ? pastCaches(target) : target);
       const value = (await response.json()) as T;
       keep(target, value);
       return value;
@@ -187,7 +191,7 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
   /** Pull to refresh: resolves once the fresh copy shows. */
   const refresh = useCallback(async () => {
     if (!path) return;
-    const value = await load(path);
+    const value = await load(path, true);
     setData({ path, value });
     setFailure(null);
   }, [path, load]);

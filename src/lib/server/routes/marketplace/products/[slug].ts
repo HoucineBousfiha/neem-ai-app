@@ -1,5 +1,5 @@
 import { cityParam, productDetail, type ProductDetail } from "@/lib/server/marketplace/catalog";
-import { error } from "@/lib/server/http";
+import { error, publicBriefly } from "@/lib/server/http";
 import { RATE_LIMITS, withRateLimit } from "@/lib/server/public-access";
 
 export type MarketplaceProductResponse = ProductDetail;
@@ -14,6 +14,6 @@ export async function GET(request: Request, params: Record<string, string>) {
     const product = await productDetail(slug, cityParam(request));
     if (!product) return error("not_found", 404);
     const body: MarketplaceProductResponse = product;
-    return Response.json(body, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
+    return Response.json(body, { headers: publicBriefly });
   });
 }

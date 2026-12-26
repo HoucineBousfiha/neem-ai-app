@@ -51,6 +51,7 @@ export const accountColumns = {
   freeCreditStatus: users.freeCreditStatus,
   freeCredits: users.freeCredits,
   faceModelId: users.faceModelId,
+  cityId: users.cityId,
   freeSimulationCompletedAt: users.freeSimulationCompletedAt,
   disclaimerAcceptedAt: users.disclaimerAcceptedAt,
   deletedAt: users.deletedAt,

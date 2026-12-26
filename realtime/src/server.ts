@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage } from "node:http";
 
 import { Server, type Socket } from "socket.io";
 
-import { type ChatNews, type ChatView, PROOF_LASTS_MS, readChatView, readTopic, watchable } from "../../src/shared/live/protocol.ts";
+import { CATALOG, type ChatNews, type ChatView, type LiveChange, PROOF_LASTS_MS, readChatView, readTopic, watchable } from "../../src/shared/live/protocol.ts";
 import { placesChangedFor, type Places, privateRooms, watchRoom } from "./rooms.ts";
 
 // The live server (PLAN.md 7.10). The API nudges it after a change; it takes the notes the database
@@ -27,6 +27,8 @@ export type LiveServerOptions = {
   sweepMs?: number;
   proofLastsMs?: number;
   goneAfterMs?: number;
+  /** The catalog reaches every open list: told at most this often, the last change always. */
+  catalogEveryMs?: number;
   log?: (message: string, err?: unknown) => void;
 };
 
@@ -39,6 +41,7 @@ const MAX_MESSAGES = 60;
 const MESSAGE_WINDOW_MS = 10_000;
 /** Gone only after a moment: a phone changing networks is back at once. */
 const GONE_AFTER_MS = 4000;
+const CATALOG_EVERY_MS = 2000;
 /** Answers are quick: a nudge right after another waits for the first and runs once more. */
 const MAX_CONNECTIONS = 20_000;
 
@@ -47,7 +50,7 @@ const sameSecret = (given: string, wanted: string) => {
   return a.length === b.length && timingSafeEqual(a, b);
 };
 
-export function createLiveServer({ secret, origins, verify, places, chats, take, sweepMs = 60_000, proofLastsMs = PROOF_LASTS_MS, goneAfterMs = GONE_AFTER_MS, log = () => {} }: LiveServerOptions) {
+export function createLiveServer({ secret, origins, verify, places, chats, take, sweepMs = 60_000, proofLastsMs = PROOF_LASTS_MS, goneAfterMs = GONE_AFTER_MS, catalogEveryMs = CATALOG_EVERY_MS, log = () => {} }: LiveServerOptions) {
   if (secret.length < 16) throw new Error("REALTIME_SECRET must be at least 16 characters");
 
   const http = createServer((request, response) => {
@@ -100,10 +103,27 @@ export function createLiveServer({ secret, origins, verify, places, chats, take,
     }
   }
 
+  let catalogAt = 0;
+  let catalogTimer: ReturnType<typeof setTimeout> | undefined;
+  function tellCatalog(change: LiveChange) {
+    catalogTimer ??= setTimeout(
+      () => {
+        catalogTimer = undefined;
+        catalogAt = Date.now();
+        io.to(CATALOG).emit("changed", change);
+      },
+      Math.max(0, catalogAt + catalogEveryMs - Date.now()),
+    );
+  }
+
   function tell(topics: readonly string[]) {
     for (const topic of new Set(topics)) {
       const read = readTopic(topic);
       if (!read) continue;
+      if (read.room === CATALOG) {
+        tellCatalog(read.change);
+        continue;
+      }
       io.to(read.room).emit("changed", read.change);
       const moved = placesChangedFor(topic);
       if (moved) for (const id of io.sockets.adapter.rooms.get(`user:${moved}`) ?? []) void placeAgain(io.sockets.sockets.get(id) as Connection | undefined);
@@ -271,6 +291,7 @@ export function createLiveServer({ secret, origins, verify, places, chats, take,
     collect,
     close: async () => {
       clearInterval(expiry);
+      clearTimeout(catalogTimer);
       for (const timer of leaving.values()) clearTimeout(timer);
       if (sweep) clearInterval(sweep);
       await io.close();

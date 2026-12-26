@@ -128,7 +128,7 @@ export async function searchCatalog(request: Request, input: SearchInput): Promi
   if (read?.understood) return runSearch(input, normalized, read.understood);
   const plain = await runSearch(input, normalized, null);
   // Words that found nothing ("سيروم", "crème pour les boutons") may still name what to filter by.
-  if (plain.total > 0 || !input.understand || normalized === "") return plain;
+  if (plain.total + plain.elsewhere.length > 0 || !input.understand || normalized === "") return plain;
   read ??= await understandQuery(request, normalized);
   const understood = read.understood ?? read.partly;
   return understood ? runSearch(input, normalized, understood) : plain;

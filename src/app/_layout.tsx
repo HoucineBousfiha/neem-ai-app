@@ -36,6 +36,7 @@ import { useCartPricing, useCartSync } from "@/lib/marketplace/cart";
 import { recordTouch } from "@/lib/marketplace/cart-flight";
 import { useFavoritesSync } from "@/lib/marketplace/favorites";
 import { readPreferences } from "@/lib/preferences";
+import { useCitySync } from "@/lib/marketplace/city";
 import { usePendingAccountAction } from "@/lib/require-account";
 import { markStarted, useStarted } from "@/lib/started";
 import { useNotificationTaps } from "@/lib/notifications/simulation-ready";
@@ -188,6 +189,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   const appOpen = !!isSignedIn && accountReady;
   // An action that sent a guest to sign in (Simulate, Neem Plus) goes on once the account is ready.
   usePendingAccountAction();
+  // One city for the account, here and on the website.
+  useCitySync();
   // The cart joins the account once it's ready, and is saved to it as it changes.
   // What changes on the website, in shops and at Neem shows here as it happens (PLAN.md 7.10).
   useLiveConnection();

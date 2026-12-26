@@ -147,7 +147,7 @@ function Box({ initial }: { initial: string }) {
                 <span className="block truncate font-medium" dir="auto">
                   {product.name}
                 </span>
-                <span className="block truncate text-[12.5px] text-foreground-muted">{product.brand}</span>
+                <span className="block truncate text-[12.5px] text-foreground-muted">{product.elsewhere ? `${product.brand} · ${t("explore.elsewhereHint")}` : product.brand}</span>
               </span>
             </Link>
           ))}

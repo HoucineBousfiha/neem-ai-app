@@ -4,12 +4,14 @@ import type { Metadata } from "next";
 import { listCategories, readSearch } from "@/lib/data/marketplace";
 import type { Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/i18n/metadata";
+import { listKeys } from "@/lib/market/list-keys";
 import { currentCity } from "@/lib/market/city";
 import { FEW } from "@/lib/market/filters";
 import { marketStrings } from "@/lib/market/strings";
 import { translators } from "@/lib/market/t";
 
 import { ExploreView } from "./explore-view";
+import { LivePage } from "./live";
 import { PAGE } from "./parts";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -40,9 +42,10 @@ export async function ExplorePage({ locale, searchParams }: { locale: Locale; se
   if (wanted && !categories.some((entry) => entry.id === wanted)) notFound();
   // A short list is followed by other products for the same city, so the visit goes on.
   const others = result.total <= FEW ? (await readSearch("ai=0", city)).cards : [];
-  const had = new Set(result.cards.map((card) => card.slug));
+  const had = new Set([...result.cards, ...result.elsewhere].map((card) => card.slug));
   return (
     <div className={PAGE}>
+      <LivePage keys={listKeys([...result.cards, ...result.elsewhere])} />
       <ExploreView query={params.toString()} result={result} others={others.filter((card) => !had.has(card.slug)).slice(0, 12)} />
     </div>
   );
