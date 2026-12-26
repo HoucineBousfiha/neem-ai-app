@@ -106,6 +106,8 @@ import * as myShopProducts from "./routes/my-shop/products";
 import * as myShopProductsDraft from "./routes/my-shop/products/draft";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
 import * as myShopProductsSlugCorrection from "./routes/my-shop/products/[slug]/correction";
+import * as myShopPromotions from "./routes/my-shop/promotions";
+import * as myShopPromotionsIdStop from "./routes/my-shop/promotions/[id]/stop";
 import * as myShopSales from "./routes/my-shop/sales";
 import * as myShopTeam from "./routes/my-shop/team";
 import * as myShopTeamInvitesId from "./routes/my-shop/team/invites/[id]";
@@ -253,6 +255,8 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/products/draft", myShopProductsDraft],
   ["my-shop/products/:slug", myShopProductsSlug],
   ["my-shop/products/:slug/correction", myShopProductsSlugCorrection],
+  ["my-shop/promotions", myShopPromotions],
+  ["my-shop/promotions/:id/stop", myShopPromotionsIdStop],
   ["my-shop/sales", myShopSales],
   ["my-shop/team", myShopTeam],
   ["my-shop/team/invites/:id", myShopTeamInvitesId],
@@ -326,6 +330,7 @@ const FEW_QUERIES = new Set<Handler>([
   favorites.GET,
   follows.GET,
   myShopSales.GET,
+  myShopPromotions.GET,
   myShopBulkMatch.POST,
   me.GET,
   meSimulationAllowance.GET,

@@ -5,7 +5,7 @@
 import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import { brands, catalogProducts, categories, cities, offers, offerVariants, productVariants, shopDeliveryZones, shops, type ProductImage } from "@/db/schema";
+import { brands, catalogProducts, categories, cities, offers, offerVariantsNow, productVariants, shopDeliveryZones, shops, type ProductImage } from "@/db/schema";
 import { quoteDelivery, type DeliveryQuote, type LocalizedText } from "@/shared/marketplace";
 
 /** A listing as a card shows it: the product and its best (cheapest in-stock) offer. */
@@ -80,7 +80,7 @@ export async function listingCards({ cityId, from, where, order, limit }: { city
       select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified, o.created_at as offered_at
       from offers o
       join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
-      join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+      join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
       where o.status = 'live' ${from ? sql`and ${from}` : sql``}
       order by o.product_id, ov.price asc
     ), counts as (
@@ -240,7 +240,7 @@ export type ProductOffer = {
   };
   note: LocalizedText;
   /** Price and stock per variant of the product (only the variants this shop sells). */
-  variants: { variantId: string; /** What a cart line points at. */ offerVariantId: string; price: number; compareAtPrice: number | null; inStock: boolean }[];
+  variants: { variantId: string; /** What a cart line points at. */ offerVariantId: string; price: number; compareAtPrice: number | null; /** The last day of its promotion ("2027-01-03"). */ promoUntil: string | null; inStock: boolean }[];
   /** Delivery to the buyer's city, for one unit of the cheapest variant; null without a city. */
   delivery: DeliveryQuote | null;
 };
@@ -298,11 +298,11 @@ export async function productDetail(slug: string, cityId: string | null): Promis
           city: sql<LocalizedText | null>`(select names from cities where cities.id = ${shops.cityId})`,
         },
         zone: { cityId: shopDeliveryZones.cityId, fee: shopDeliveryZones.fee, freeOver: shopDeliveryZones.freeOver, etaDays: shopDeliveryZones.etaDays },
-        variant: { offerVariantId: offerVariants.id, variantId: offerVariants.variantId, price: offerVariants.price, compareAtPrice: offerVariants.compareAtPrice, stock: offerVariants.stock, reserved: offerVariants.reserved },
+        variant: { offerVariantId: offerVariantsNow.id, variantId: offerVariantsNow.variantId, price: offerVariantsNow.price, compareAtPrice: offerVariantsNow.compareAtPrice, stock: offerVariantsNow.stock, reserved: offerVariantsNow.reserved, promoUntil: offerVariantsNow.promoUntil },
       })
       .from(offers)
       .innerJoin(shops, and(eq(shops.id, offers.shopId), eq(shops.status, "approved"), sql`${shops.listingsHiddenAt} is null`))
-      .innerJoin(offerVariants, and(eq(offerVariants.offerId, offers.id), eq(offerVariants.active, true)))
+      .innerJoin(offerVariantsNow, and(eq(offerVariantsNow.offerId, offers.id), eq(offerVariantsNow.active, true)))
       .leftJoin(shopDeliveryZones, and(eq(shopDeliveryZones.shopId, shops.id), eq(shopDeliveryZones.cityId, cityId ?? "")))
       .where(and(eq(offers.productId, id), eq(offers.status, "live"))),
     listingCards({ cityId, where: sql`p.category_id = ${product.category.id} and p.id <> ${id}`, order: sql`counts.shop_count desc, p.created_at desc`, limit: 8 }),
@@ -317,8 +317,8 @@ export async function productDetail(slug: string, cityId: string | null): Promis
       offer = { shop: { ...shop, verified: verifiedAt !== null }, note: row.note, variants: [], delivery: null };
       byOffer.set(row.offerId, offer);
     }
-    const { offerVariantId, variantId, price, compareAtPrice, stock, reserved } = row.variant;
-    offer.variants.push({ variantId, offerVariantId, price, compareAtPrice: compareAtPrice !== null && compareAtPrice > price ? compareAtPrice : null, inStock: stock > reserved });
+    const { offerVariantId, variantId, price, compareAtPrice, promoUntil, stock, reserved } = row.variant;
+    offer.variants.push({ variantId, offerVariantId, price, compareAtPrice: compareAtPrice !== null && compareAtPrice > price ? compareAtPrice : null, promoUntil, inStock: stock > reserved });
   }
   const lowest = (offer: ProductOffer) => Math.min(...offer.variants.map((variant) => variant.price));
   const list = [...byOffer.values()];
@@ -408,7 +408,7 @@ export async function shopDetail(slug: string): Promise<ShopDetail | null> {
           with mine as (
             select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price
             from offers o
-            join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+            join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
             where o.shop_id = ${shop.id} and o.status = 'live'
             order by o.product_id, ov.price asc
           )

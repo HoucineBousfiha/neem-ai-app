@@ -14,6 +14,7 @@ import { CorrectionForm } from "./correction-form";
 import { useLeave } from "./fields";
 import { DraftWait, OfferFields, ProductLine, useOffer, useOfferDraft } from "./offer-form";
 import { ListingStatePill, LoadFailed, PageHeader, Thumb } from "./parts";
+import { promoLine } from "./promotions-data";
 import { type Listing, useSeller, useShopData } from "./seller-context";
 
 const FILTERS = ["all", "live", "sold_out", "paused", "in_review", "attention"] as const;
@@ -66,6 +67,9 @@ export function SellerProducts() {
       <PageHeader title={t("market.listing.myProducts")} intro={w.productsIntro}>
         {listings?.length !== 0 && (
           <div className="flex flex-wrap items-center gap-3">
+            <Link href={href("/seller/products/promotions")} className={SECONDARY}>
+              {t("market.promotions.title")}
+            </Link>
             <Link href={href("/seller/products/import")} className={SECONDARY}>
               {w.bulk.entry}
             </Link>
@@ -184,13 +188,14 @@ function Row({ listing, onOpen }: { listing: Listing; onOpen: (slug: string) => 
               // The whole row opens it.
               <button type="button" onClick={() => onOpen(listing.slug)} className="text-start after:absolute after:inset-0">
                 <span className="sr-only">{w.edit}: </span>
-                {listing.name}
+                <bdi>{listing.name}</bdi>
               </button>
             )}
           </p>
           <p className="mt-1 text-[14px] text-foreground-muted tabular-nums xl:hidden">
             <span className="whitespace-nowrap">{price}</span> · <span className="whitespace-nowrap">{t("market.listing.inStock", { count: listing.available })}</span>
           </p>
+          {listing.promotion && <p className="mt-0.5 text-[13.5px] font-medium text-mark">{promoLine(listing.promotion, t, locale)}</p>}
         </div>
       </div>
       <p className="hidden text-[14.5px] font-medium text-heading tabular-nums xl:block">{price}</p>
@@ -258,7 +263,7 @@ function OfferDialog({ slug, onClose }: { slug: string; onClose: () => void }) {
 }
 
 function OfferEditor({ draft, sent, onCorrect, onClose }: { draft: OfferDraft; sent: boolean; onCorrect: () => void; onClose: () => void }) {
-  const { t, w } = useSeller();
+  const { t, w, locale } = useSeller();
   const { saveOffer } = useShopData();
   const form = useOffer(draft);
   const [tried, setTried] = useState(false);
@@ -291,6 +296,7 @@ function OfferEditor({ draft, sent, onCorrect, onClose }: { draft: OfferDraft; s
           }}
           className="space-y-5">
           <ProductLine product={draft.product} />
+          {draft.offer?.promotion && <p className="rounded-xl bg-highlight px-4 py-3 text-[14px] leading-relaxed text-heading">{t("market.promotions.inOffer", { promo: promoLine(draft.offer.promotion, t, locale) })}</p>}
           <OfferFields form={form} show={tried} />
           {draft.product.status === "published" && (
             <div className="px-1">

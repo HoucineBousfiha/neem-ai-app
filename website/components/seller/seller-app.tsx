@@ -20,7 +20,7 @@ import type { SellerStrings } from "@/lib/seller/translate";
 import { type SellerApi, SellerProvider, ShopData, useSeller, useShopData } from "./seller-context";
 import { ShopForm } from "./shop-form";
 
-export type SellerSection = "overview" | "orders" | "products" | "sales" | "shop";
+export type SellerSection = "overview" | "orders" | "products" | "promotions" | "sales" | "shop";
 
 type Access = { status: "checking" } | { status: "ready"; shop: MyShop | null } | { status: "error" };
 
@@ -111,7 +111,7 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
   });
 
   if (!shop) return opening ? <ShopForm onClose={() => setOpening(false)} /> : <NoShop account={account} email={email} onOpen={() => setOpening(true)} />;
-  if (pathname.endsWith("/products/add") || pathname.endsWith("/products/import")) return children;
+  if (pathname.endsWith("/products/add") || pathname.endsWith("/products/import") || pathname.endsWith("/promotions/new")) return children;
 
   const sections = [
     { path: "/seller", label: w.nav.overview, Icon: HomeIcon, count: 0 },

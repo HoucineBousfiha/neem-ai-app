@@ -86,7 +86,7 @@ export default function OfferPage() {
             icon={state.draft.product.icon}
             trailing={listing && !listing.sync ? <View className="self-start"><ListingStatePill state={listing.state} /></View> : undefined}
           />
-          <OfferEditor form={form} showErrors={tried} />
+          <OfferEditor form={form} showErrors={tried} promotion={state.draft.offer?.promotion ?? null} />
           {state.draft.product.status === "published" && (
             <CorrectionRow slug={state.draft.product.slug} sent={correctionSent || state.draft.correctionOpen} />
           )}

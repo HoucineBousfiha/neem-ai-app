@@ -18,10 +18,10 @@ const text = (value: unknown, min: number, max: number) => {
 };
 
 /**
- * Places the cart: `{ requestId, lines, city, contact: { name, phone }, address, note?, locale }`.
+ * Places the cart: `{ requestId, lines, total?, city, contact: { name, phone }, address, note?, locale }`.
  * Open to guests (identified by the device's guest id) and to signed-in buyers. Retrying the same
  * requestId returns the same orders. 409 with the cart priced again when it can't be ordered as it
- * is (a line sold out, a shop no longer delivering), and 409 without orders when too many already
+ * is (a line sold out, a shop no longer delivering, a total above the `total` the buyer was shown), and 409 without orders when too many already
  * wait for a shop's call or an admin blocked the number.
  */
 export async function POST(request: Request) {
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
     const phone = typeof contact?.phone === "string" ? normalizeMoroccanPhone(contact.phone) : null;
     const address = text(body?.address, 5, 300);
     const note = body?.note === undefined || body?.note === null || body?.note === "" ? null : text(body.note, 1, 300);
+    const expectedTotal = Number.isSafeInteger(body?.total) ? (body!.total as number) : null;
     const locale = typeof body?.locale === "string" && LOCALES.includes(body.locale) ? body.locale : "en";
     if (!lines || lines.length === 0 || !requestId || !cityId) return error("invalid_checkout", 400);
     if (!contactName) return error("invalid_name", 400);
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
     if (body?.note && !note) return error("invalid_note", 400);
 
     const result: CheckoutResponse = await placeCheckout(
-      { requestId, lines, cityId, contactName, phone, address, note, locale },
+      { requestId, lines, expectedTotal, cityId, contactName, phone, address, note, locale },
       userId ? { userId } : { guestId: guestId! },
     );
     if (result.status === "placed") {

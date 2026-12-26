@@ -97,7 +97,7 @@ export default function AddProduct() {
       ) : (
         <>
           <ProductSummary name={draftState.draft.product.name} brand={draftState.draft.product.brand} imagePath={draftState.draft.product.imagePath} icon={draftState.draft.product.icon} />
-          <OfferEditor form={form} showErrors={tried} />
+          <OfferEditor form={form} showErrors={tried} promotion={draft?.offer?.promotion ?? null} />
         </>
       )}
     </StepFlow>

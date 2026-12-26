@@ -56,6 +56,7 @@ const CHANGES: Record<string, string> = {
   "offer.hide": "Hid an offer",
   "offer.show": "Showed an offer again",
   "offer.edit": "Changed prices or stock",
+  "offer.promotion_off": "Took an offer out of its promotion",
   "brand.edit": "Edited a brand",
   "category.edit": "Edited a category",
   "city.edit": "Edited a city",

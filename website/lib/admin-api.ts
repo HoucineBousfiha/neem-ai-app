@@ -1,6 +1,7 @@
 // Calls from the admin area to the Expo API (EAS Hosting), the single backend for writes (PLAN.md
 // 7.3). The Clerk session token goes with each call; the API checks the admins table every time.
 
+import type { ListingPromotion } from "@/neem/shared/marketplace/promotions";
 import type { ReportDecision, ReportIssue, ReportKind } from "@neem/marketplace";
 
 export const API_URL = process.env.NEXT_PUBLIC_NEEM_API_URL ?? "https://neemai.expo.app";
@@ -284,6 +285,8 @@ export type AdminOffer = {
   product: { slug: string; name: string; brand: string; image: string | null; status: string };
   shop: { slug: string; name: string; status: string };
   variants: { id: string; label: string; price: number; compareAtPrice: number | null; stock: number; reserved: number; active: boolean }[];
+  /** The promotion it is in, or the next one; `variants` are without it. */
+  promotion: ListingPromotion | null;
   updatedAt: string;
 };
 export type AdminOffersResponse = { offers: AdminOffer[] };

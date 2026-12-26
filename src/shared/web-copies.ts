@@ -46,6 +46,7 @@ export const WEB_COPIES = [
   "shared/marketplace/order-view.ts",
   "shared/marketplace/recommend.ts",
   "shared/marketplace/phone.ts",
+  "shared/marketplace/promotions.ts",
   "shared/marketplace/reports.ts",
   "shared/marketplace/returns.ts",
   "shared/marketplace/verification.ts",

@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { TruckIcon, VerifiedIcon } from "@/components/icons";
 import { addToCart, setCartQuantity, useCartQuantity } from "@/lib/market/cart-store";
+import { wholeDay } from "@/lib/whole-day";
 
 import { useMarket } from "./context";
 import { Heart } from "./heart";
@@ -116,6 +117,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
                 )}
               </p>
             )}
+            {line?.promoUntil && <p className="mt-0.5 text-[14px] font-medium text-foreground-muted">{t("product.priceUntil", { day: wholeDay(line.promoUntil, locale) })}</p>}
             {seller && (
               <p className="mt-1 text-[14px] text-foreground-muted">
                 {sellers.length > 1 && seller === sellers[0] ? t("product.compareShops", { count: sellers.length }) : null}

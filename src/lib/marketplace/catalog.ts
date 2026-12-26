@@ -60,6 +60,7 @@ const LIVE_LISTS: [path: RegExp, scope: LiveChange["scope"], what: string][] = [
   [/^\/api\/favorites/, "me", "favorites"],
   [/^\/api\/follows/, "me", "follows"],
   [/^\/api\/my-shop\/(orders|sales)/, "shop", "orders"],
+  [/^\/api\/my-shop\/promotions/, "shop", "products"],
 ];
 /** Not read again after a cut: a search shows what it found when it was asked. */
 const SEARCHES = /^\/api\/marketplace\/search/;

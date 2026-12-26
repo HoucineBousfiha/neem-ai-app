@@ -11,6 +11,7 @@ import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skelet
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { dismissListing, type Listing, offerHref, retryListing, useMyProducts } from "@/lib/marketplace/my-products";
+import { promoLine } from "@/lib/marketplace/promotions";
 import { formatMad, isMarketLocale, type MarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
@@ -129,6 +130,11 @@ function ListingRow({ listing }: { listing: Listing }) {
         <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-sans text-[13px] text-foreground-muted">
           {detail}
         </Text>
+        {listing.promotion && (
+          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-sans-medium text-[13px] text-mark">
+            {promoLine(listing.promotion, locale)}
+          </Text>
+        )}
         <View className="mt-1.5 flex-row items-center gap-2">
           {sync?.status === "sending" ? (
             <>

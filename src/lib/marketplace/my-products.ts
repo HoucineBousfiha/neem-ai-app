@@ -151,6 +151,7 @@ export function sendOffer(
     available,
     sizes: form.variants.length,
     reviewNote: null,
+    promotion: store.products.status === "ready" ? (store.products.listings.find((item) => item.slug === slug)?.promotion ?? null) : null,
     sync: { status: "sending" },
   };
   updateListings((listings) => [listing, ...listings.filter((item) => item.slug !== slug)]);
@@ -218,6 +219,7 @@ export function sendNewProduct(api: Api, input: { draft: NewProductDraft; brandL
       available,
       sizes: draft.variants.length,
       reviewNote: null,
+      promotion: null,
       sync: { status: "sending" },
     },
     ...listings,
@@ -311,6 +313,7 @@ export function useOfferDraft(slug: string | undefined) {
               status: form.status,
               note: { ...(draft.offer?.note ?? {}), [locale]: form.note },
               variants: form.variants.map((line) => ({ ...line, reserved: reserved.get(line.variantId) ?? 0, active: true })),
+              promotion: draft.offer?.promotion ?? null,
             },
           };
         }

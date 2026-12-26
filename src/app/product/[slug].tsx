@@ -38,6 +38,7 @@ import { flyToCart } from "@/lib/marketplace/cart-flight";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { openExplore } from "@/lib/marketplace/explore";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
+import { promoDay } from "@/lib/marketplace/promotions";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { noteProductViewed } from "@/lib/marketplace/history";
 import { productReviewsHref, useProductReviews } from "@/lib/marketplace/reviews";
@@ -402,6 +403,11 @@ function ProductView({
               </Text>
             )}
           </View>
+          {chosenPrice?.promoUntil ? (
+            <Text maxFontSizeMultiplier={1.2} className="mt-1 text-left font-sans-medium text-[13px] text-foreground-muted">
+              {t("market.product.priceUntil", { day: promoDay(chosenPrice.promoUntil, locale) })}
+            </Text>
+          ) : null}
           {/* Several shops sell it: say the price shown is the best one, and lead to the comparison. */}
           {sellers.length > 1 && chosen === sellers[0] ? (
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => goTo("shops")} className="mt-1.5 self-start">

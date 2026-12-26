@@ -48,7 +48,7 @@ export async function priceCart(lines: readonly CartLine[], cityId: string): Pro
       (ov.active and pv.active and o.status = 'live' and p.status = 'published' and s.status = 'approved' and s.listings_hidden_at is null) as purchasable,
       pv.label as variant_label, p.slug as product_slug, p.name as product_name, b.name as brand, c.icon, p.images,
       s.id as shop_id, s.slug as shop_slug, s.name as shop_name, s.logo_path as shop_logo, s.verified_at is not null as verified
-    from offer_variants ov
+    from offer_variants_now ov
     join offers o on o.id = ov.offer_id
     join product_variants pv on pv.id = ov.variant_id
     join catalog_products p on p.id = o.product_id

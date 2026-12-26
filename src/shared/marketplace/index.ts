@@ -24,3 +24,4 @@ export * from "./recommend.ts";
 export * from "./sales.ts";
 export * from "./bulk.ts";
 export * from "./reports.ts";
+export * from "./promotions.ts";
