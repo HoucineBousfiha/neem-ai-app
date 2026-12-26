@@ -7,7 +7,7 @@ import "server-only";
 import { pickLocalized, type LocalizedText, type MarketLocale } from "@neem/marketplace";
 import { homeSections, productDetail, shopDetail } from "@neem/lib/server/marketplace/catalog";
 import { productReviews } from "@neem/lib/server/marketplace/product-reviews";
-import { cachedReading, looksNatural, normalizeQuery, parseSearch, runSearch, type SearchResult } from "@neem/lib/server/marketplace/search-read";
+import { cachedReading, looksNatural, normalizeQuery, parseSearch, runSearch, type SearchResult, understandWords } from "@neem/lib/server/marketplace/search-read";
 import { asc, eq, sql } from "drizzle-orm";
 import { cache } from "react";
 
@@ -72,20 +72,21 @@ export type WebSearch = SearchResult & {
 
 /**
  * Explore's results, as the app's API gives them. The website never calls the AI itself: a sentence
- * uses the reading kept from an earlier search, or is searched by its words until the API reads it.
+ * uses the reading kept from an earlier search, or what its words say, until the API reads the rest.
  */
 export const readSearch = cache(async (query: string, cityId: string | null): Promise<WebSearch> => {
   const input = parseSearch(new URL(`http://site/?${query}`), cityId);
   const normalized = normalizeQuery(input.q);
   if (!input.understand || normalized === "") return { ...(await runSearch(input, normalized, null)), unread: false };
-  if (looksNatural(normalized)) {
-    const reading = await cachedReading(normalized);
-    return { ...(await runSearch(input, normalized, reading ?? null)), unread: reading === undefined };
-  }
-  const plain = await runSearch(input, normalized, null);
-  if (plain.total > 0) return { ...plain, unread: false };
-  const reading = await cachedReading(normalized);
-  return reading ? { ...(await runSearch(input, normalized, reading)), unread: false } : { ...plain, unread: reading === undefined };
+  let plain = looksNatural(normalized) ? null : await runSearch(input, normalized, null);
+  if (plain && plain.total > 0) return { ...plain, unread: false };
+  const kept = await cachedReading(normalized);
+  const words = kept === undefined ? await understandWords(normalized) : null;
+  const understood = kept ?? (words?.complete ? words.understood : null);
+  if (understood) return { ...(await runSearch(input, normalized, understood)), unread: false };
+  plain ??= await runSearch(input, normalized, null);
+  const partly = plain.total === 0 && words ? await runSearch(input, normalized, words.understood) : null;
+  return { ...(partly ?? plain), unread: kept === undefined };
 });
 
 /** Slugs for the sitemap: published products someone sells, and approved shops. */

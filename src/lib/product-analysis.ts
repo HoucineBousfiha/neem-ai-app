@@ -144,6 +144,21 @@ export function normalizedProductKey(brand: string | null, name: string) {
   return `${norm(brand ?? "")}|${norm(name)}`;
 }
 
+// ---- Reports ------------------------------------------------------------------------------------
+
+/** What can be wrong with an analysis: the wrong product, wrong facts, offensive, something else. */
+export const PRODUCT_REPORT_ISSUES = ["product", "inaccurate", "offensive", "other"] as const;
+export type ProductReportIssue = (typeof PRODUCT_REPORT_ISSUES)[number];
+export const PRODUCT_REPORT_NOTE_MAX = 2000;
+
+/** A report's body, checked; null when the issue isn't one of the choices. */
+export function parseProductReport(body: Record<string, unknown> | null): { issue: ProductReportIssue; note: string | null } | null {
+  const issue = PRODUCT_REPORT_ISSUES.find((value) => value === body?.issue);
+  if (!issue) return null;
+  const note = typeof body?.note === "string" ? body.note.trim().slice(0, PRODUCT_REPORT_NOTE_MAX) : "";
+  return { issue, note: note || null };
+}
+
 // ---- Relevance ---------------------------------------------------------------------------------
 
 /**

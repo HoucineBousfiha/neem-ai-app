@@ -26,6 +26,7 @@ import { AnimatedSplash } from "@/components/splash/animated-splash";
 import { CrashScreen, UpdateRequiredScreen } from "@/components/states/blocking-screens";
 import { AccountProvider, useAccount } from "@/lib/account";
 import { useApi } from "@/lib/api";
+import { AppUpdates, noteTouch } from "@/lib/app-updates";
 import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
@@ -212,7 +213,13 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
         <>
           <StatusBar style="auto" />
           {/* Where each touch begins: an added product flies to the cart from there. */}
-          <View style={{ flex: 1 }} onTouchStart={(e) => recordTouch({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}>
+          <View
+            style={{ flex: 1 }}
+            onTouchStart={(e) => {
+              noteTouch();
+              recordTouch({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
+            }}
+          >
             <Stack screenOptions={{ headerShown: false, ...SCREEN_TRANSITIONS }}>
               {/* The first launch's welcome, until the visitor starts exploring (or signs in). */}
               <Stack.Protected guard={!isSignedIn && !started}>
@@ -380,6 +387,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
           <CartFlightLayer />
           {/* In-app alerts (src/lib/alerts.ts), over every screen. */}
           <AlertHost />
+          {/* Updates sent over the air: downloaded on return to the app, used at a calm moment. */}
+          <AppUpdates />
         </>
       )}
     </AnimatedSplash>

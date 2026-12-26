@@ -36,7 +36,7 @@ export async function adminFetch<T>(path: string, getToken: GetToken, init: Requ
 // import server code).
 export type AdminMe = { admin: boolean };
 export type AdminOverview = {
-  queues: { shops: number; verifications: number; products: number; corrections: number; disputes: number };
+  queues: { shops: number; verifications: number; products: number; corrections: number; scanReports: number; disputes: number };
   totals: {
     openOrders: number;
     ordersLast7Days: number;
@@ -49,6 +49,8 @@ export type AdminOverview = {
     users: number;
     usersLast7Days: number;
   };
+  /** What the AI costs, in US dollars, and whether new simulations are paused: by the day's budget, or by the switch. */
+  ai: { today: number; last30Days: number; budget: number; paused: "budget" | "switch" | null };
   /** Orders placed on each of the last 30 days (Morocco's days), oldest first. */
   days: { day: string; orders: number }[];
 };
@@ -228,6 +230,18 @@ export type AdminCorrection = {
   };
 };
 export type AdminCorrectionsResponse = { corrections: AdminCorrection[] };
+
+// Reported product analyses (routes/admin/scan-reports*).
+export type AdminScanReport = {
+  id: string;
+  kind: "scan" | "listing";
+  product: { id: string; name: string; brand: string | null; category: string | null; slug: string | null; image: string | null };
+  issue: "product" | "inaccurate" | "offensive" | "other";
+  note: string | null;
+  sentAt: string;
+  reading: { brand: string | null; name: string | null; category: string | null; ingredients: string[]; claims: string[]; actives: string[] };
+};
+export type AdminScanReportsResponse = { reports: AdminScanReport[] };
 
 // What shops sell (routes/admin/offers*).
 export type AdminOfferTab = "live" | "paused" | "hidden" | "out" | "all";

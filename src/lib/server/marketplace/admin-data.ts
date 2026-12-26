@@ -233,6 +233,7 @@ export async function adminActivity(): Promise<AdminActivity[]> {
         when 'shop_verification' then (select s.name from shop_verifications v join shops s on s.id = v.shop_id where v.id::text = a.subject_id)
         when 'catalog_product' then (select b.name || ' ' || p.name from catalog_products p join brands b on b.id = p.brand_id where p.id::text = a.subject_id)
         when 'product_correction' then (select b.name || ' ' || p.name from product_corrections pc join catalog_products p on p.id = pc.product_id join brands b on b.id = p.brand_id where pc.id::text = a.subject_id)
+        when 'product_scan_report' then (select coalesce(s.name, b.name || ' ' || p.name) from product_scan_reports r left join products s on s.id = r.product_id left join catalog_products p on p.id = r.catalog_product_id left join brands b on b.id = p.brand_id where r.id::text = a.subject_id)
         when 'offer' then (select p.name || ' · ' || s.name from offers o join catalog_products p on p.id = o.product_id join shops s on s.id = o.shop_id where o.id::text = a.subject_id)
         when 'order' then (select number from orders where id::text = a.subject_id)
         when 'return_request' then (select o.number from return_requests r join orders o on o.id = r.order_id where r.id::text = a.subject_id)

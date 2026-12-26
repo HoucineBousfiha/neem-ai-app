@@ -9,6 +9,7 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@neem/db";
 import { PROFILE_CONCERNS } from "@neem/lib/skin-concerns";
+import { INCI_ROOTS, readSearchWords } from "@neem/shared/marketplace/search-words";
 
 import { type CardRow, type ListingCard, cardColumns, sellingShop, toListingCard } from "./catalog";
 
@@ -43,7 +44,7 @@ export type SearchInput = {
   page: number;
 };
 
-/** What the AI read in a search: shown as chips the buyer can take off. */
+/** What was read in a search (by its words, or by the AI): shown as chips the buyer can take off. */
 export type Understood = {
   category: string | null;
   concerns: string[];
@@ -166,6 +167,18 @@ export async function toUnderstood(reading: Reading): Promise<Understood> {
   };
 }
 
+/**
+ * What a search says by its words alone (src/shared/marketplace/search-words.ts): at once and free.
+ * `complete` when it knew every word, so there is nothing left to ask the AI.
+ */
+export async function understandWords(normalized: string): Promise<{ understood: Understood; complete: boolean } | null> {
+  const brands = await db.execute<{ name: string }>(sql`select name from brands`);
+  const reading = readSearchWords(normalized, brands.rows.map((row) => row.name));
+  if (!reading) return null;
+  const understood = await toUnderstood(reading);
+  return isEmpty(understood) ? null : { understood, complete: understood.keywords === "" };
+}
+
 export const isEmpty = (understood: Understood) =>
   !understood.category && understood.concerns.length === 0 && understood.ingredients.length === 0 && !understood.brand && !understood.minPrice && !understood.maxPrice;
 
@@ -175,7 +188,7 @@ const list = (values: string[]) =>
     sql`, `,
   );
 
-/** The filters the buyer set, with what the AI read filling the ones left empty. */
+/** The filters the buyer set, with what was read filling the ones left empty. */
 function effective(filters: SearchFilters, understood: Understood | null): SearchFilters {
   if (!understood) return filters;
   return {
@@ -266,13 +279,15 @@ export async function runSearch(input: SearchInput, normalized: string, understo
   const brandMatch = filters.brands.length > 0 ? sql`and p.brand_id in (select id from brands where slug in (${list(filters.brands)}))` : sql``;
   const concernMatch = filters.concerns.length > 0 ? sql`and p.concerns && array[${list(filters.concerns)}]::text[]` : sql``;
   const ingredientMatch = sql.join(
-    filters.ingredients.map(
-      (ingredient) =>
-        // In the INCI list, or in the name ("Hyaluronic Acid 2% + B5" lists "Sodium Hyaluronate").
-        sql`and (catalog_search_normalize(p.name) like '%' || catalog_search_normalize(${ingredient}) || '%'
+    filters.ingredients.map((ingredient) => {
+      // In the INCI list, as the list writes it ("vitamin c" is "Ascorbic Acid"), or in the name
+      // ("Hyaluronic Acid 2% + B5" lists "Sodium Hyaluronate").
+      const inList = INCI_ROOTS[ingredient] ?? ingredient;
+      return sql`and (catalog_search_normalize(p.name) like '%' || catalog_search_normalize(${ingredient}) || '%'
           or exists (select 1 from jsonb_array_elements_text(coalesce(p.ingredients->'inci', '[]'::jsonb)) as inci
-            where catalog_search_normalize(inci) like '%' || catalog_search_normalize(${ingredient}) || '%'))`,
-    ),
+            where catalog_search_normalize(inci) like '%' || catalog_search_normalize(${ingredient}) || '%'
+              or catalog_search_normalize(inci) like '%' || catalog_search_normalize(${inList}) || '%'))`;
+    }),
     sql` `,
   );
   const priceMatch = sql`${filters.minPrice !== null ? sql`and best.price >= ${filters.minPrice}` : sql``} ${filters.maxPrice !== null ? sql`and best.price <= ${filters.maxPrice}` : sql``}`;

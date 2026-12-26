@@ -24,7 +24,9 @@ export async function GET() {
       config.simulationsPaused && "simulations",
       config.readingsPaused && "readings",
       config.assistantPaused && "assistant",
-    ].filter(Boolean);
+    ].filter((name) => name !== false);
+    // "budget": the day's AI budget is used up, so simulations open again at midnight in Morocco.
+    if (config.overDailyBudget) paused.push("budget");
     return Response.json({ ok: true, database: "ok", paused, ms: Date.now() - started }, { headers: noStore });
   } catch (err) {
     console.error("Health check failed:", err instanceof Error ? err.message : err);

@@ -10,6 +10,7 @@ import {
   entitlements,
   notifications,
   personalizedFaces,
+  productScanReports,
   productScans,
   pushDevices,
   referenceInventories,
@@ -49,6 +50,8 @@ export async function deleteUserRows(userId: string) {
     batchDb.delete(pushDevices).where(eq(pushDevices.userId, userId)),
     batchDb.delete(simulations).where(eq(simulations.userId, userId)),
     batchDb.delete(personalizedFaces).where(eq(personalizedFaces.userId, userId)),
+    // A reported product stays held back until it's checked: the report loses the person and their words.
+    batchDb.update(productScanReports).set({ userId: null, scanId: null, note: null }).where(eq(productScanReports.userId, userId)),
     batchDb.delete(productScans).where(eq(productScans.userId, userId)),
     batchDb.delete(skinProfiles).where(eq(skinProfiles.userId, userId)),
     batchDb.delete(entitlements).where(eq(entitlements.userId, userId)),

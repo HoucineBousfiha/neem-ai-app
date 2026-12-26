@@ -6,6 +6,7 @@
 
 import { withRequestDatabase } from "@/db";
 
+import { recordAiCost } from "./ai-costs";
 import { preflight, withCors } from "./cors";
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
@@ -37,6 +38,8 @@ import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
 import * as adminReviews from "./routes/admin/reviews";
 import * as adminReviewsIdAction from "./routes/admin/reviews/[id]/action";
 import * as adminSearch from "./routes/admin/search";
+import * as adminScanReports from "./routes/admin/scan-reports";
+import * as adminScanReportsIdResolve from "./routes/admin/scan-reports/[id]/resolve";
 import * as adminShops from "./routes/admin/shops";
 import * as adminShopsIdAction from "./routes/admin/shops/[id]/action";
 import * as adminShopsIdEdit from "./routes/admin/shops/[id]/edit";
@@ -53,6 +56,7 @@ import * as assistantMessages from "./routes/assistant/messages";
 import * as billingSync from "./routes/billing/sync";
 import * as cart from "./routes/cart";
 import * as checkout from "./routes/checkout";
+import * as dataCopy from "./routes/data-copy";
 import * as events from "./routes/events";
 import * as favorites from "./routes/favorites";
 import * as favoritesSlug from "./routes/favorites/[slug]";
@@ -76,6 +80,7 @@ import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as marketplaceProductsSlugReviews from "./routes/marketplace/products/[slug]/reviews";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
+import * as meDataCopy from "./routes/me/data-copy";
 import * as meDisclaimer from "./routes/me/disclaimer";
 import * as meFaceModel from "./routes/me/face-model";
 import * as meFreeSimulation from "./routes/me/free-simulation";
@@ -110,6 +115,7 @@ import * as productScansIdLabel from "./routes/product-scans/[id]/label";
 import * as productScansIdListing from "./routes/product-scans/[id]/listing";
 import * as productScansIdManual from "./routes/product-scans/[id]/manual";
 import * as productScansIdRelevance from "./routes/product-scans/[id]/relevance";
+import * as productScansIdReport from "./routes/product-scans/[id]/report";
 import * as productScansListing from "./routes/product-scans/listing";
 import * as pushDevices from "./routes/push-devices";
 import * as report from "./routes/report";
@@ -132,6 +138,7 @@ import * as skinProfilesLatest from "./routes/skin-profiles/latest";
 import * as uploadsAuth from "./routes/uploads/auth";
 import * as webhooksClerk from "./routes/webhooks/clerk";
 import * as webhooksRevenuecat from "./routes/webhooks/revenuecat";
+import { setAiCostRecorder } from "./sentry";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 type Method = (typeof METHODS)[number];
@@ -167,6 +174,8 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/reviews", adminReviews],
   ["admin/reviews/:id/action", adminReviewsIdAction],
   ["admin/search", adminSearch],
+  ["admin/scan-reports", adminScanReports],
+  ["admin/scan-reports/:id/resolve", adminScanReportsIdResolve],
   ["admin/shops", adminShops],
   ["admin/shops/:id/action", adminShopsIdAction],
   ["admin/shops/:id/edit", adminShopsIdEdit],
@@ -183,6 +192,7 @@ export const routes: RouteTable<RouteModule> = [
   ["billing/sync", billingSync],
   ["cart", cart],
   ["checkout", checkout],
+  ["data-copy", dataCopy],
   ["events", events],
   ["favorites", favorites],
   ["favorites/:slug", favoritesSlug],
@@ -206,6 +216,7 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/search/suggest", marketplaceSearchSuggest],
   ["marketplace/shops/:slug", marketplaceShopsSlug],
   ["me", me],
+  ["me/data-copy", meDataCopy],
   ["me/disclaimer", meDisclaimer],
   ["me/face-model", meFaceModel],
   ["me/free-simulation", meFreeSimulation],
@@ -240,6 +251,7 @@ export const routes: RouteTable<RouteModule> = [
   ["product-scans/:id/listing", productScansIdListing],
   ["product-scans/:id/manual", productScansIdManual],
   ["product-scans/:id/relevance", productScansIdRelevance],
+  ["product-scans/:id/report", productScansIdReport],
   ["product-scans/listing", productScansListing],
   ["push-devices", pushDevices],
   ["report", report],
@@ -264,21 +276,50 @@ export const routes: RouteTable<RouteModule> = [
   ["webhooks/revenuecat", webhooksRevenuecat],
 ];
 
+// Every AI call made by a route or a background job counts toward the day's budget.
+setAiCostRecorder(recordAiCost);
+
 /**
- * Shopping reads (and pricing a cart) that make a handful of queries: each goes over HTTP, one round
- * trip, instead of opening a connection first, which takes longer than the queries themselves. Only
- * for routes that stay well under the ~16 network calls a request may make (see src/db/index.ts).
+ * Requests that make a handful of queries: each query goes over HTTP, one round trip, instead of
+ * opening a connection first, which takes longer than the queries themselves. Only for handlers
+ * whose number of queries is small and fixed (not one per row), to stay well under the ~16 network
+ * calls a request may make, and that never call `db.transaction` (HTTP has none; src/db/index.ts).
  */
 const FEW_QUERIES = new Set<Handler>([
+  // Shopping.
   marketplaceCart.POST,
   marketplaceCartSuggestions.POST,
   marketplaceHome.GET,
   marketplaceMeta.GET,
+  marketplaceOrders.POST,
+  marketplaceOrdersToken.GET,
   marketplaceProductsSlug.GET,
   marketplaceProductsSlugReviews.GET,
   marketplaceSearch.GET,
   marketplaceSearchSuggest.GET,
   marketplaceShopsSlug.GET,
+  // A signed-in person's own things.
+  cart.GET,
+  cart.PUT,
+  faceModels.GET,
+  favorites.GET,
+  me.GET,
+  meSimulationAllowance.GET,
+  notifications.GET,
+  notifications.PATCH,
+  orders.GET,
+  ordersNumber.GET,
+  routines.GET,
+  // Their shop.
+  myShop.GET,
+  myShopOrders.GET,
+  myShopOrdersNumber.GET,
+  myShopProducts.GET,
+  myShopProductsSlug.GET,
+  myShopTeam.GET,
+  // The dashboard's first screen.
+  adminMe.GET,
+  adminOverview.GET,
 ]);
 
 /**

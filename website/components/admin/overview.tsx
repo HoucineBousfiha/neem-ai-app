@@ -14,6 +14,7 @@ const QUEUES: { key: keyof AdminOverview["queues"]; label: string; href: string 
   { key: "verifications", label: "Badge requests", href: "/admin/badges" },
   { key: "products", label: "Products to review", href: "/admin/products" },
   { key: "corrections", label: "Corrections", href: "/admin/corrections" },
+  { key: "scanReports", label: "Scan reports", href: "/admin/scan-reports" },
   { key: "disputes", label: "Disputes", href: "/admin/disputes" },
 ];
 
@@ -24,10 +25,19 @@ export function Overview() {
   const activity = useAdminData<AdminActivityResponse>("admin/activity");
   if (error) return <LoadFailed what="The overview" onRetry={reload} />;
   const totals = data?.totals;
+  const ai = data?.ai;
   return (
     <div className="flex flex-col gap-5">
+      {ai?.paused && (
+        <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-[13.5px] text-foreground">
+          <span className="font-semibold text-heading">New simulations are paused.</span>{" "}
+          {ai.paused === "budget"
+            ? `The AI reached its budget of $${ai.budget} for today. They open again at midnight, Morocco time, or when the budget is raised.`
+            : "They were switched off in the settings and stay off until they are switched on again."}
+        </p>
+      )}
       <Section title="Waiting for you">
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
           {QUEUES.map((queue) => {
             const value = data?.queues[queue.key];
             return (
@@ -54,6 +64,8 @@ export function Overview() {
             <Total label="Offers on sale" href="/admin/offers" value={totals?.liveOffers} />
             <Total label="Offers out of stock" href="/admin/offers?tab=out" value={totals?.outOfStock} />
             <Total label="Users" note={totals && `${totals.usersLast7Days} new this week`} href="/admin/users" value={totals?.users} />
+            <Total label="AI cost today" note={ai && `of $${ai.budget} a day`} value={ai && formatUsd(ai.today)} />
+            <Total label="AI cost, last 30 days" value={ai && formatUsd(ai.last30Days)} />
           </dl>
         </Section>
       </div>
@@ -113,13 +125,17 @@ function Section({ title, href, children }: { title: string; href?: string; chil
   );
 }
 
-function Total({ label, note, href, value }: { label: string; note?: string; href: string; value: number | string | undefined }) {
+function Total({ label, note, href, value }: { label: string; note?: string; href?: string; value: number | string | undefined }) {
   return (
     <div className="flex flex-1 items-center justify-between gap-3 py-2">
       <dt>
-        <Link href={href} className="text-foreground hover:text-heading hover:underline">
-          {label}
-        </Link>
+        {href ? (
+          <Link href={href} className="text-foreground hover:text-heading hover:underline">
+            {label}
+          </Link>
+        ) : (
+          <span className="text-foreground">{label}</span>
+        )}
         {note && <span className="ms-2 text-[12.5px] text-foreground-muted">{note}</span>}
       </dt>
       <dd className="font-semibold tabular-nums text-heading">{value === undefined ? <Blank /> : typeof value === "number" ? value.toLocaleString("en") : value}</dd>
@@ -146,6 +162,8 @@ function List<T>({ rows, failed, empty, children }: { rows: T[] | undefined; fai
     </div>
   );
 }
+
+const formatUsd = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
 /** A round number at or above the busiest day, so the middle line is a whole number too. */
 const ceiling = (max: number) => {

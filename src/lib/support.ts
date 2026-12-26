@@ -6,9 +6,8 @@ import { currentLanguage } from "@/i18n";
 import { openLegalPage } from "@/lib/legal";
 
 // Support contacts and store links, set per environment in .env (see .env.example):
-//   EXPO_PUBLIC_SUPPORT_EMAIL, EXPO_PUBLIC_PRIVACY_EMAIL, EXPO_PUBLIC_WEBSITE_URL, EXPO_PUBLIC_APP_STORE_ID
+//   EXPO_PUBLIC_SUPPORT_EMAIL, EXPO_PUBLIC_WEBSITE_URL, EXPO_PUBLIC_APP_STORE_ID
 const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL;
-const PRIVACY_EMAIL = process.env.EXPO_PUBLIC_PRIVACY_EMAIL;
 const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL;
 const APP_STORE_ID = process.env.EXPO_PUBLIC_APP_STORE_ID;
 const ANDROID_PACKAGE = Constants.expoConfig?.android?.package;
@@ -40,17 +39,6 @@ export async function reportProblem(userId: string | null | undefined, subject: 
     await openMail(SUPPORT_EMAIL, subject, `${prompt}\n\n\n—\n${diagnostics(userId)}`);
   } catch {
     openLegalPage("support");
-  }
-}
-
-/** "Request a copy of my data": an email to the privacy address from the user's own mail app. */
-export async function requestDataCopy(userId: string | null | undefined, subject: string, body: string) {
-  const to = PRIVACY_EMAIL ?? SUPPORT_EMAIL;
-  if (!to) return openLegalPage("privacy");
-  try {
-    await openMail(to, subject, `${body}\n\n—\nAccount: ${userId ?? "unknown"}`);
-  } catch {
-    openLegalPage("privacy");
   }
 }
 

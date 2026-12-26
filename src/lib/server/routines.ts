@@ -162,8 +162,9 @@ type ProductResult = { product: RoutineProduct; label: LabelDirections | null } 
  * The product a new routine is for. An analyzed product comes from the catalog, with its verified
  * label directions; the app's copy is ignored. Without one (the simulation is still a mock), the
  * app sends the product's name: it gets no label directions and no image, since nothing verified it.
+ * A reported product (or one no longer shared) goes by what the user's own scan of it read.
  */
-export async function resolveProduct(input: unknown): Promise<ProductResult> {
+export async function resolveProduct(userId: string, input: unknown): Promise<ProductResult> {
   if (typeof input !== "object" || input === null) return { error: "invalid_product" };
   const body = input as Record<string, unknown>;
 
@@ -171,6 +172,17 @@ export async function resolveProduct(input: unknown): Promise<ProductResult> {
     if (!isUuid(body.productId)) return { error: "invalid_product" };
     const [row] = await db.select().from(products).where(eq(products.id, body.productId));
     if (!row) return { error: "invalid_product" };
+    if (row.sharing !== "on") {
+      const [own] = await db
+        .select({ extraction: productScans.extraction })
+        .from(productScans)
+        .where(and(eq(productScans.userId, userId), eq(productScans.productId, row.id)))
+        .orderBy(desc(productScans.createdAt))
+        .limit(1);
+      if (!own?.extraction.name) return { error: "invalid_product" };
+      const { name, brand, category } = own.extraction;
+      return { product: { productId: row.id, key: `catalog:${row.normalizedKey}`, name, brand, category, imagePath: null }, label: null };
+    }
     return {
       product: {
         productId: row.id,

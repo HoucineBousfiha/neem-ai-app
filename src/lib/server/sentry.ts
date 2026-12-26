@@ -146,16 +146,50 @@ export function aiCost(model: string, usage: AiUsage) {
 }
 
 /**
+ * The call's cost for the daily budget (ai-costs.ts). A model missing from the price list counts at
+ * the dearest price we know: guessing too high pauses early, counting nothing would never pause.
+ */
+export function budgetCost(model: string, usage: AiUsage) {
+  const known = aiCost(model, usage);
+  if (known) return known.total;
+  return Math.max(...Object.keys(PRICES).map((name) => aiCost(name, usage)?.total ?? 0));
+}
+
+type CostRecorder = (call: { task: string; model: string; costUsd: number }) => Promise<void>;
+let recordCost: CostRecorder | null = null;
+
+/** Where each AI call's cost is kept. Set by the router, so this file (and its tests) needs no database. */
+export function setAiCostRecorder(recorder: CostRecorder) {
+  recordCost = recorder;
+}
+
+/** Never fails the call it counts, and never holds it for long. */
+async function countCost(call: { task: string; model: string }, usage: AiUsage) {
+  if (!recordCost) return;
+  const recorded = recordCost({ task: call.task, model: call.model, costUsd: budgetCost(call.model, usage) }).catch((err) =>
+    console.error("An AI call's cost was not recorded:", err instanceof Error ? err.message : err),
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([recorded, new Promise<void>((resolve) => (timer = setTimeout(resolve, 2000)))]);
+  clearTimeout(timer);
+}
+
+/**
  * Runs one OpenAI call inside a gen_ai span (op `gen_ai.{operation}`), then records the tokens and
  * the cost we computed, so Sentry's AI dashboards show spend per model, task and user. `run`
  * returns the result and its usage. Images are a "generate_content" call: Sentry doesn't price
- * them itself, the cost attributes do.
+ * them itself, the cost attributes do. The cost also counts toward the day's budget, with or without
+ * Sentry.
  */
 export async function aiSpan<T>(
   call: { operation: "chat" | "generate_content"; model: string; task: string; userId?: string },
   run: () => Promise<{ result: T; usage: AiUsage; responseModel?: string }>,
 ): Promise<T> {
-  if (!client) return (await run()).result;
+  if (!client) {
+    const { result, usage } = await run();
+    await countCost(call, usage);
+    return result;
+  }
   const span = startInactiveSpan({
     name: `${call.operation} ${call.model}`,
     op: `gen_ai.${call.operation}`,
@@ -184,6 +218,7 @@ export async function aiSpan<T>(
       span.setAttributes({ "gen_ai.cost.input_tokens": cost.input, "gen_ai.cost.output_tokens": cost.output, "gen_ai.cost.total_tokens": cost.total });
     }
     span.setStatus({ code: 1 });
+    await countCost(call, usage);
     return result;
   } catch (err) {
     span.setStatus({ code: 2, message: err instanceof Error ? err.message : "error" });

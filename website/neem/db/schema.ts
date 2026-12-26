@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   customType,
   boolean,
   check,
@@ -22,7 +23,7 @@ import {
 
 import type { AssistantActionInput, AssistantActionKind, AssistantAttachment } from "../lib/assistant-types.ts";
 import type { FaceFraming } from "../lib/face-framing.ts";
-import type { ProductExtraction, Relevance } from "../lib/product-analysis.ts";
+import type { ProductExtraction, ProductReportIssue, Relevance } from "../lib/product-analysis.ts";
 import type { ReferenceInventory } from "../lib/reference-inventory.ts";
 import type { LabelDirections } from "../lib/routine-schedule.ts";
 import type { SimulationPlan } from "../lib/simulation-plan.ts";
@@ -138,6 +139,9 @@ export const products = pgTable("products", {
   usageDirections: jsonb("usage_directions").$type<LabelDirections>(),
   // The marketplace product this scanned product is, when matched: its shops' offers show after a scan.
   catalogProductId: uuid("catalog_product_id").references(() => catalogProducts.id, { onDelete: "set null" }),
+  // flagged: someone reported its analysis, nobody else gets it until an admin has checked it.
+  // off: the admin stopped sharing it (scan-reports.ts).
+  sharing: text("sharing").$type<"on" | "flagged" | "off">().notNull().default("on"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -332,6 +336,30 @@ export const productScans = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique("product_scans_user_request_unique").on(table.userId, table.requestId)],
+);
+
+/**
+ * "Report a problem with this analysis" on a product other people can get too: a shared scanned
+ * product (`productId`) or a marketplace one (`catalogProductId`). `reading` is what the person saw.
+ * kept: an admin found it right. stopped: no longer shared. fixed: the marketplace product was
+ * corrected. When the account is deleted the report stays, without the person or their words.
+ */
+export const productScanReports = pgTable(
+  "product_scan_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    scanId: uuid("scan_id").references(() => productScans.id, { onDelete: "set null" }),
+    productId: uuid("product_id").references(() => products.id, { onDelete: "cascade" }),
+    catalogProductId: uuid("catalog_product_id").references((): AnyPgColumn => catalogProducts.id, { onDelete: "cascade" }),
+    issue: text("issue").$type<ProductReportIssue>().notNull(),
+    note: text("note"),
+    reading: jsonb("reading").$type<ProductExtraction>().notNull(),
+    status: text("status").$type<"open" | "kept" | "stopped" | "fixed">().notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [unique("product_scan_reports_user_scan_unique").on(table.userId, table.scanId), index("product_scan_reports_status_idx").on(table.status, table.createdAt)],
 );
 
 /**
@@ -694,6 +722,25 @@ export const aiReads = pgTable(
 );
 
 /**
+ * "Request a copy of my data": a private link sent by email (data-copy.ts). Only the token's hash
+ * is stored; nothing is prepared or kept, the data is read when the link is opened.
+ */
+export const dataCopies = pgTable(
+  "data_copies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    locale: text("locale").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("data_copies_user_idx").on(table.userId, table.createdAt)],
+);
+
+/**
  * Settings that change without a deploy: switches that pause the paid AI features and the daily
  * limits (see app-config-values.ts for the keys and their defaults). One row per key; a missing
  * row or an invalid value keeps the default. Edited with `npm run config`.
@@ -702,6 +749,31 @@ export const appConfig = pgTable("app_config", {
   key: text("key").primaryKey(),
   value: jsonb("value").$type<unknown>().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * What the AI cost each day (Morocco's days), per task and model: every OpenAI call adds to its row
+ * (ai-costs.ts). Today's total against `dailyAiBudget` decides whether simulations are paused. Kept:
+ * a few rows a day, no user in them.
+ */
+export const aiCosts = pgTable(
+  "ai_costs",
+  {
+    day: date("day").notNull(),
+    task: text("task").notNull(),
+    model: text("model").notNull(),
+    calls: integer("calls").notNull().default(0),
+    /** Millionths of a US dollar. */
+    costMicros: bigint("cost_micros", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.task, table.model] })],
+);
+
+/** The days the budget was reached. One row a day, so its alert is sent once. */
+export const aiBudgetDays = pgTable("ai_budget_days", {
+  day: date("day").primaryKey(),
+  budgetUsd: integer("budget_usd").notNull(),
+  reachedAt: timestamp("reached_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // ─── Marketplace (PLAN.md 7.4) ───────────────────────────────────────────────────────────────────

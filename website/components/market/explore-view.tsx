@@ -206,7 +206,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
           </div>
 
           {read && read.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-highlight px-4 py-3 text-[14px] text-heading">
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-highlight lg:mb-4 px-4 py-3 text-[14px] text-heading">
               <SparklesIcon size={17} className="text-mark" />
               <span className="font-semibold">{t("explore.understood")}</span>
               <span>{read.join(" · ")}</span>
