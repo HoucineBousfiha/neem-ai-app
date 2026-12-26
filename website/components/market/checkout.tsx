@@ -69,7 +69,7 @@ function CheckoutForm({ priced }: { priced: ReturnType<typeof usePricedCart> }) 
     }
     if (!cart?.orderable || sent.current) return;
     sent.current = true;
-    placeOrder({ lines, city, name: tidy(fields.name), phone: phone!, address: tidy(fields.address), note: tidy(fields.note), locale }, getToken);
+    placeOrder({ lines, total: cart.grandTotal, city, name: tidy(fields.name), phone: phone!, address: tidy(fields.address), note: tidy(fields.note), locale }, getToken);
     router.push(href("/checkout/placed"));
   };
 

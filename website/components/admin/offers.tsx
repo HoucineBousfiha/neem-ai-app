@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AdminApiError, type AdminOffer, type AdminOffersResponse, type AdminOfferTab, formatDay, formatMad, formatWhen } from "@/lib/admin-api";
+import { wholeDay } from "@/lib/whole-day";
 import { fromMad, toMad } from "@/neem/shared/marketplace/money";
 
 import { useAdminChange, useAdminData, useView } from "./data";
@@ -70,7 +71,7 @@ export function OffersAdmin() {
 
 function OfferPanel({ offer, path, keeps, onClose }: { offer: AdminOffer; path: string; keeps: boolean; onClose: () => void }) {
   const change = useAdminChange();
-  const [mode, setMode] = useState<"view" | "edit" | "hide" | "show">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "hide" | "show" | "promotion">("view");
   const what = `${offer.product.name} at ${offer.shop.name}`;
   const setVisibility = (action: "hide" | "show", reason: string) => {
     setMode("view");
@@ -82,6 +83,16 @@ function OfferPanel({ offer, path, keeps, onClose }: { offer: AdminOffer; path: 
       done: action === "hide" ? `${what} is hidden from buyers.` : `${what} is back as the shop had it.`,
       failed: (err) => failureText(err, what),
       refresh: ["admin/shops", "admin/catalog"],
+    });
+  };
+  const endPromotion = (reason: string) => {
+    setMode("view");
+    void change<AdminOffersResponse>({
+      path: `admin/offers/${offer.id}/action`,
+      body: { action: "promotion_off", reason },
+      change: { path, to: (data) => ({ offers: data.offers.map((item) => (item.id === offer.id ? { ...item, promotion: null } : item)) }) },
+      done: `${what} is out of its promotion.`,
+      failed: (err) => failureText(err, what),
     });
   };
   const save = (lines: { id: string; price: number; stock: number }[]) => {
@@ -122,6 +133,8 @@ function OfferPanel({ offer, path, keeps, onClose }: { offer: AdminOffer; path: 
           <ReasonForm label="Why hide this offer? Buyers stop seeing it, and the shop can't put it back." placeholder="e.g. The price is a typing mistake" confirm="Hide offer" danger onConfirm={(reason) => setVisibility("hide", reason)} onCancel={() => setMode("view")} />
         ) : mode === "show" ? (
           <ReasonForm label="Why show it again?" placeholder="e.g. The shop fixed the price" confirm="Show offer" onConfirm={(reason) => setVisibility("show", reason)} onCancel={() => setMode("view")} />
+        ) : mode === "promotion" ? (
+          <ReasonForm label="Why take it out of the promotion? Its usual price is back at once." placeholder="e.g. The shop asked for it" confirm="Take out of the promotion" danger onConfirm={endPromotion} onCancel={() => setMode("view")} />
         ) : (
           <Actions>
             {offer.variants.length > 0 && (
@@ -129,6 +142,7 @@ function OfferPanel({ offer, path, keeps, onClose }: { offer: AdminOffer; path: 
                 Edit prices and stock
               </Button>
             )}
+            {offer.promotion && <Button onClick={() => setMode("promotion")}>Take out of the promotion</Button>}
             {offer.status === "hidden" ? (
               <Button onClick={() => setMode("show")}>Show again</Button>
             ) : (
@@ -158,6 +172,7 @@ function OfferPanel({ offer, path, keeps, onClose }: { offer: AdminOffer; path: 
               See it in the catalog
             </Link>,
           ],
+          ...(offer.promotion ? [["Promotion", `${offer.promotion.percent}% off, ${wholeDay(offer.promotion.from, "en")} to ${wholeDay(offer.promotion.to, "en")}${offer.promotion.running ? "" : " (planned)"}`] as [string, string]] : []),
           ["Changed", formatWhen(offer.updatedAt)],
         ]}
       />

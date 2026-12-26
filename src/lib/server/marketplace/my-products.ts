@@ -14,6 +14,7 @@ import { ownedUpload } from "@/lib/server/product-scans";
 import {
   type CleanNewProductForm,
   type CleanOfferForm,
+  type ListingPromotion,
   type ListingState,
   listingState,
   type LocalizedText,
@@ -23,6 +24,8 @@ import {
   slugify,
   slugWithSuffix,
 } from "@/shared/marketplace";
+
+import { offerPromotion } from "./promotion-sql";
 
 type ProductStatus = "pending_review" | "published" | "rejected" | "hidden";
 type OfferStatus = "live" | "paused" | "hidden";
@@ -50,6 +53,8 @@ export type MyListing = {
   sizes: number;
   /** Why an admin refused the product, when it was. */
   reviewNote: string | null;
+  /** The promotion it is in, or the next one. `fromPrice` is without it. */
+  promotion: ListingPromotion | null;
 };
 
 export type MyProducts = { shopStatus: ShopStatus; listings: MyListing[] };
@@ -70,12 +75,14 @@ export async function readMyProducts(userId: string): Promise<MyProducts | null>
     from_price: number | null;
     available: number;
     sizes: number;
+    promotion: ListingPromotion | null;
   }>(sql`
     select p.slug, p.name, b.name as brand, p.images, c.icon, p.status as product_status, o.status as offer_status,
       case when p.status = 'rejected' then p.review_note end as review_note,
       (select min(ov.price) from offer_variants ov where ov.offer_id = o.id and ov.active)::int as from_price,
       coalesce((select sum(ov.stock - ov.reserved) from offer_variants ov where ov.offer_id = o.id and ov.active), 0)::int as available,
-      (select count(*) from offer_variants ov where ov.offer_id = o.id and ov.active)::int as sizes
+      (select count(*) from offer_variants ov where ov.offer_id = o.id and ov.active)::int as sizes,
+      ${offerPromotion(sql`o.id`)} as promotion
     from offers o
     join catalog_products p on p.id = o.product_id
     join brands b on b.id = p.brand_id
@@ -95,6 +102,7 @@ export async function readMyProducts(userId: string): Promise<MyProducts | null>
       available: row.available,
       sizes: row.sizes,
       reviewNote: row.review_note,
+      promotion: row.promotion,
     })),
   };
 }
@@ -157,6 +165,7 @@ export type OfferDraft = {
     status: OfferStatus;
     note: LocalizedText;
     variants: { variantId: string; price: number; compareAtPrice: number | null; stock: number; reserved: number; active: boolean }[];
+    promotion: ListingPromotion | null;
   } | null;
   shopStatus: ShopStatus;
   /** The shop's suggested correction to this product waiting for Neem (marketplace/corrections.ts). */
@@ -184,8 +193,8 @@ export async function readOfferDraft(userId: string, slug: string): Promise<Offe
   const [variants, offer, correction] = await Promise.all([
     db.execute<{ id: string; label: string }>(sql`
       select id, label from product_variants where product_id = ${product.id}::uuid and active order by sort_order, label`),
-    db.execute<{ id: string; status: OfferStatus; note: LocalizedText }>(sql`
-      select id, status, note from offers where shop_id = ${shop.id}::uuid and product_id = ${product.id}::uuid`),
+    db.execute<{ id: string; status: OfferStatus; note: LocalizedText; promotion: ListingPromotion | null }>(sql`
+      select o.id, o.status, o.note, ${offerPromotion(sql`o.id`)} as promotion from offers o where o.shop_id = ${shop.id}::uuid and o.product_id = ${product.id}::uuid`),
     db.execute(sql`select 1 from product_corrections where shop_id = ${shop.id}::uuid and product_id = ${product.id}::uuid and status = 'open' limit 1`),
   ]);
   const current = offer.rows[0];
@@ -207,6 +216,7 @@ export async function readOfferDraft(userId: string, slug: string): Promise<Offe
             reserved: line.reserved,
             active: line.active,
           })),
+          promotion: current.promotion,
         }
       : null,
     shopStatus: shop.status,

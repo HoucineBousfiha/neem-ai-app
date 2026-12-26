@@ -79,6 +79,7 @@ export default function Checkout() {
     if (!canPlace) return;
     const requestId = placeOrder(api, {
       lines,
+      total: cart.grandTotal,
       city,
       name: name.trim(),
       phone: normalizeMoroccanPhone(phone)!,

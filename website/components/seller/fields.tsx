@@ -149,7 +149,7 @@ export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNex
 }
 
 /** A yes-or-no question before something is lost (alerts say results, dialogs ask). */
-export function Question({ open, title, body, confirm, danger = true, onConfirm, onClose }: { open: boolean; title: string; body?: string; confirm: string; danger?: boolean; onConfirm: () => void; onClose: () => void }) {
+export function Question({ open, title, body, confirm, keep, danger = true, onConfirm, onClose }: { open: boolean; title: string; body?: string; confirm: string; /** The way out's own words, when "Cancel" would be unclear. */ keep?: string; danger?: boolean; onConfirm: () => void; onClose: () => void }) {
   const { w } = useSeller();
   return (
     <DialogFrame
@@ -160,7 +160,7 @@ export function Question({ open, title, body, confirm, danger = true, onConfirm,
       footer={
         <div className="flex flex-wrap justify-end gap-3">
           <button type="button" onClick={onClose} className={SECONDARY}>
-            {w.cancel}
+            {keep ?? w.cancel}
           </button>
           <button type="button" onClick={onConfirm} className={danger ? DANGER : PRIMARY}>
             {confirm}

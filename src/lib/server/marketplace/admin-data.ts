@@ -8,9 +8,10 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { logAdminAction } from "@/lib/server/admin";
 import { publicImageUrl } from "@/lib/server/imagekit";
-import { checkMove, type LocalizedText, type OrderStatus } from "@/shared/marketplace";
+import { checkMove, type ListingPromotion, type LocalizedText, type OrderStatus } from "@/shared/marketplace";
 
 import type { AdminOfferPrice, AdminOrderContact, AdminShopDetails, AdminTerm } from "./admin-forms";
+import { offerPromotion } from "./promotion-sql";
 import { applyMove } from "./seller-orders";
 
 const LIST_MAX = 200;
@@ -31,6 +32,8 @@ export type AdminOffer = {
   product: { slug: string; name: string; brand: string; image: string | null; status: string };
   shop: { slug: string; name: string; status: string };
   variants: { id: string; label: string; price: number; compareAtPrice: number | null; stock: number; reserved: number; active: boolean }[];
+  /** The promotion it is in, or the next one; `variants` are without it. */
+  promotion: ListingPromotion | null;
   updatedAt: string;
 };
 
@@ -53,12 +56,14 @@ export async function adminOffers(tab: AdminOfferTab, q: string): Promise<AdminO
     shop_status: string;
     updated_at: Date | string;
     variants: AdminOffer["variants"] | null;
+    promotion: ListingPromotion | null;
   }>(sql`
     select o.id, o.status, p.slug as product_slug, p.name as product_name, b.name as brand, p.status as product_status, p.images,
       s.slug as shop_slug, s.name as shop_name, s.status as shop_status, o.updated_at,
       (select json_agg(json_build_object('id', ov.id, 'label', v.label, 'price', ov.price, 'compareAtPrice', ov.compare_at_price,
           'stock', ov.stock, 'reserved', ov.reserved, 'active', ov.active) order by v.sort_order, v.label)
-        from offer_variants ov join product_variants v on v.id = ov.variant_id where ov.offer_id = o.id) as variants
+        from offer_variants ov join product_variants v on v.id = ov.variant_id where ov.offer_id = o.id) as variants,
+      ${offerPromotion(sql`o.id`)} as promotion
     from offers o
     join catalog_products p on p.id = o.product_id
     join brands b on b.id = p.brand_id
@@ -78,6 +83,7 @@ export async function adminOffers(tab: AdminOfferTab, q: string): Promise<AdminO
     },
     shop: { slug: row.shop_slug, name: row.shop_name, status: row.shop_status },
     variants: row.variants ?? [],
+    promotion: row.promotion,
     updatedAt: iso(row.updated_at),
   }));
 }

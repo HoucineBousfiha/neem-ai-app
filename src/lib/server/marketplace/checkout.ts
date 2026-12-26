@@ -14,6 +14,8 @@ import { orderingState } from "./order-safety";
 export type CheckoutInput = {
   requestId: string;
   lines: CartLine[];
+  /** What the buyer was shown to pay, all orders together (centimes); null from an older app. */
+  expectedTotal: number | null;
   cityId: string;
   contactName: string;
   phone: string; // E.164
@@ -66,7 +68,9 @@ export async function placeCheckout(input: CheckoutInput, buyer: Buyer): Promise
   if (replay) return replay;
 
   const cart = await priceCart(input.lines, input.cityId);
-  if (!cart.orderable || cart.gone.length > 0) return { status: "cart_changed", cart };
+  // Dearer than what they saw (a promotion ended, a price went up): they look again before paying more.
+  const dearer = input.expectedTotal !== null && cart.grandTotal > input.expectedTotal;
+  if (!cart.orderable || cart.gone.length > 0 || dearer) return { status: "cart_changed", cart };
 
   const { rows: shopRows } = await db.execute<ShopRow & { line_id: string }>(sql`
     select distinct on (ov.id) ov.id as line_id, s.id, s.slug, s.name, s.phone, s.whatsapp

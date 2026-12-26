@@ -13,6 +13,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   primaryKey,
   smallint,
   text,
@@ -1178,6 +1179,80 @@ export const offerVariants = pgTable(
     check("offer_variants_stock_check", sql`${table.stock} >= 0 and ${table.reserved} >= 0 and ${table.reserved} <= ${table.stock}`),
   ],
 );
+
+/**
+ * A shop's promotion (PLAN.md 7.6): a percentage off some of its products, from Morocco's midnight
+ * to midnight. Nothing starts or ends it: buyers' prices are read through `offerVariantsNow`.
+ */
+export const promotions = pgTable(
+  "promotions",
+  {
+    // Made by the device, so sending the same one twice makes one.
+    id: uuid("id").primaryKey(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    percent: smallint("percent").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    // Ended early (or cancelled before it began).
+    stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("promotions_shop_idx").on(table.shopId, table.endsAt),
+    check("promotions_percent_check", sql`${table.percent} between 5 and 70`),
+    check("promotions_days_check", sql`${table.endsAt} > ${table.startsAt}`),
+  ],
+);
+
+export const promotionOffers = pgTable(
+  "promotion_offers",
+  {
+    promotionId: uuid("promotion_id")
+      .notNull()
+      .references(() => promotions.id, { onDelete: "cascade" }),
+    offerId: uuid("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.promotionId, table.offerId] }), index("promotion_offers_offer_idx").on(table.offerId)],
+);
+
+/**
+ * Prices a shop had before (written by a trigger), so a promotion strikes through its lowest price of
+ * the last 30 days, never one raised just before it.
+ */
+export const offerPriceHistory = pgTable(
+  "offer_price_history",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    offerVariantId: uuid("offer_variant_id")
+      .notNull()
+      .references(() => offerVariants.id, { onDelete: "cascade" }),
+    price: integer("price").notNull(),
+    since: timestamp("since", { withTimezone: true }).notNull(),
+    until: timestamp("until", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("offer_price_history_variant_idx").on(table.offerVariantId, table.until)],
+);
+
+/**
+ * `offer_variants` as buyers see it now: the promotion's price while one runs. Every price shown or
+ * charged to a buyer is read here (migration 0042); shops and admins edit `offerVariants`.
+ */
+export const offerVariantsNow = pgView("offer_variants_now", {
+  id: uuid("id").notNull(),
+  offerId: uuid("offer_id").notNull(),
+  variantId: uuid("variant_id").notNull(),
+  price: integer("price").notNull(),
+  compareAtPrice: integer("compare_at_price"),
+  stock: integer("stock").notNull(),
+  reserved: integer("reserved").notNull(),
+  active: boolean("active").notNull(),
+  /** The running promotion's last day in Morocco. */
+  promoUntil: date("promo_until"),
+}).existing();
 
 // ─── Carts, checkouts and orders ────────────────────────────────────────────────────────────────
 

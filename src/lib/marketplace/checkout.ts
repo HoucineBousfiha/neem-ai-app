@@ -14,6 +14,8 @@ export type PlacedOrder = PlacedCheckout["orders"][number];
 
 export type CheckoutDetails = {
   lines: CartLine[];
+  /** The total shown when they tapped: a dearer one isn't ordered without asking. */
+  total: number;
   city: string;
   name: string;
   phone: string;
@@ -64,6 +66,7 @@ async function send(requestId: string) {
         json: {
           requestId,
           lines: details.lines,
+          total: details.total,
           city: details.city,
           contact: { name: details.name, phone: details.phone },
           address: details.address,

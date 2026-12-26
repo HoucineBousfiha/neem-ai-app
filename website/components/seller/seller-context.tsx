@@ -12,6 +12,8 @@ import { type SellerStrings, translate } from "@/lib/seller/translate";
 import { type CleanNewProductForm, type CleanOfferForm, listingState } from "@/neem/shared/marketplace/listing";
 import { type CleanShopForm, statusAfterSave } from "@/neem/shared/marketplace/shop-form";
 
+import { type Promotions, usePromotions } from "./promotions-data";
+
 /** A call to the shop's API, already signed with the account's session. */
 export type SellerApi = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -20,7 +22,7 @@ export type Listing = MyListing & { photo?: string; sync?: { status: "sending" }
 type Products = { status: "loading" } | { status: "error" } | { status: "ready"; listings: Listing[] };
 
 type Base = { locale: Locale; strings: SellerStrings; cities: City[]; categories: Category[] };
-type Say = (notice: Omit<Notice, "id"> & { id?: string }) => void;
+export type Say = (notice: Omit<Notice, "id"> & { id?: string }) => void;
 type Data = {
   api: SellerApi;
   userId: string;
@@ -35,6 +37,7 @@ type Data = {
   sendProduct: (form: CleanNewProductForm, photos: Photo[], icon: string | null) => void;
   /** Takes a new product out of the list, once Neem turned out to have it. */
   dropListing: (slug: string) => void;
+  promotions: Promotions;
   /** New orders to confirm, for the sidebar; null until read. */
   fresh: number | null;
   setFresh: (count: number) => void;
@@ -177,6 +180,7 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
           available,
           sizes: form.variants.length,
           reviewNote: null,
+          promotion: offer?.promotion ?? null,
           sync: { status: "sending" },
         });
         say({ id, tone: "good", title: t("alerts.offerSaved"), body: product.name });
@@ -208,6 +212,7 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
           available: form.variants.reduce((total, line) => total + line.stock, 0),
           sizes: form.variants.length,
           reviewNote: null,
+          promotion: null,
           sync: { status: "sending" },
         });
         say({ id: key, tone: "good", title: t("alerts.productSent"), body: t("alerts.productSentBody") });
@@ -275,9 +280,11 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
     [api, failed, locale, say, shop, t],
   );
 
+  const promotions = usePromotions(api);
+
   const value = useMemo<Data>(
-    () => ({ api, userId, shop, setShop, saveShop, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, fresh, setFresh }),
-    [api, userId, shop, saveShop, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, fresh],
+    () => ({ api, userId, shop, setShop, saveShop, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, promotions, fresh, setFresh }),
+    [api, userId, shop, saveShop, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, promotions, fresh],
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

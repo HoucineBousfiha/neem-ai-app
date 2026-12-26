@@ -233,7 +233,7 @@ const offerCtes = (cityId: string | null, shops: string[]) => {
     select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified
     from offers o
     join shops s on s.id = o.shop_id and ${sellingShop(cityId)} ${shopOnly}
-    join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+    join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
     where o.status = 'live'
     order by o.product_id, ov.price asc
   ), counts as (
@@ -324,7 +324,7 @@ export async function runSearch(input: SearchInput, normalized: string, understo
         select distinct on (o.product_id, s.id) o.product_id, s.slug, s.name, ov.price, ov.compare_at_price
         from offers o
         join shops s on s.id = o.shop_id and ${sellingShop(input.cityId)}
-        join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+        join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
         where o.status = 'live'
         order by o.product_id, s.id, ov.price asc
       ), best as (
@@ -419,7 +419,7 @@ export async function suggestSearch(q: string, cityId: string | null): Promise<S
   const normalized = normalizeQuery(q);
   const buyable = sql`exists (
     select 1 from offers o join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
-    join offer_variants ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+    join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
     where o.product_id = p.id and o.status = 'live')`;
 
   if (normalized === "") {

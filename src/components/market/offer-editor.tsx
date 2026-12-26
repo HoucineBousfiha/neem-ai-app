@@ -5,7 +5,8 @@ import { Switch, Text, View } from "react-native";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { selectionHaptic } from "@/lib/haptics";
 import type { OfferDraft } from "@/lib/marketplace/my-products";
-import { checkOfferForm, madText, type MarketLocale, parseMadText, parseStockText, pickLocalized } from "@/shared/marketplace";
+import { promoLine } from "@/lib/marketplace/promotions";
+import { checkOfferForm, isMarketLocale, type ListingPromotion, madText, type MarketLocale, parseMadText, parseStockText, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
 import { FieldError, OfferSettings, type PriceLineDraft, PriceLineFields } from "./listing-parts";
@@ -63,13 +64,18 @@ export function useOfferForm(draft: OfferDraft | null, locale: MarketLocale) {
 }
 
 /** The sizes with their price and stock, then on sale / paused and the note. */
-export function OfferEditor({ form, showErrors }: { form: ReturnType<typeof useOfferForm>; showErrors: boolean }) {
-  const { t } = useTranslation();
+export function OfferEditor({ form, showErrors, promotion }: { form: ReturnType<typeof useOfferForm>; showErrors: boolean; promotion: ListingPromotion | null }) {
+  const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const { lines, setLine, check } = form;
   const several = lines.length > 1;
   return (
     <>
+      {promotion && (
+        <Text maxFontSizeMultiplier={1.3} className="mt-4 px-1 text-left font-sans text-[14px] leading-[20px] text-foreground">
+          {t("market.promotions.inOffer", { promo: promoLine(promotion, isMarketLocale(i18n.language) ? i18n.language : "en") })}
+        </Text>
+      )}
       {lines.map((line) => (
         <GlassSurface key={line.variantId} radius={16} className="mt-4 p-4">
           <View className="flex-row items-center gap-3">

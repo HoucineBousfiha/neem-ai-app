@@ -86,6 +86,9 @@ export default function MyShopScreen() {
           {sending.status !== "idle" && <SendingNotice failed={sending.status === "failed"} offline={sending.status === "failed" && sending.offline} />}
           <StatusCard shop={current} sending={sending.status === "sending"} />
           <SellingTiles />
+          <ListGroup>
+            <ListRow icon={{ ios: "tag", android: "sell" }} label={t("market.promotions.title")} hint={t("market.promotions.hint")} onPress={() => router.push("/my-shop/promotions" as Href)} />
+          </ListGroup>
           {owner && (current.status === "approved" || current.status === "pending") && sending.status !== "sending" && <VerifiedCard verification={current.verification} />}
           {owner && (
             <ListGroup>

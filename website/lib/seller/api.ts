@@ -5,6 +5,7 @@ import type { DeliveryZone } from "@/neem/shared/marketplace/delivery";
 import type { ListingState } from "@/neem/shared/marketplace/listing";
 import type { LocalizedText } from "@/neem/shared/marketplace/localized";
 import type { OrderActor, OrderStatus } from "@/neem/shared/marketplace/order-status";
+import type { ListingPromotion } from "@/neem/shared/marketplace/promotions";
 import type { ReturnReason, ReturnStatus } from "@/neem/shared/marketplace/returns";
 import type { OrderTab, ShopActions, ShopDeclineReason } from "@/neem/shared/marketplace/seller-orders";
 
@@ -51,6 +52,8 @@ export type MyListing = {
   available: number;
   sizes: number;
   reviewNote: string | null;
+  /** The promotion it is in, or the next one. `fromPrice` is without it. */
+  promotion: ListingPromotion | null;
 };
 export type MyProductsResponse = { shopStatus: ShopStatus; listings: MyListing[] };
 
@@ -67,6 +70,7 @@ export type OfferDraft = {
     status: "live" | "paused" | "hidden";
     note: LocalizedText;
     variants: { variantId: string; price: number; compareAtPrice: number | null; stock: number; reserved: number; active: boolean }[];
+    promotion: ListingPromotion | null;
   } | null;
   shopStatus: ShopStatus;
   correctionOpen: boolean;

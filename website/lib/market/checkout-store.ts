@@ -13,7 +13,7 @@ import { type Contact, type GuestOrder, readStored, writeStored } from "./storag
 // (sessionStorage), so reloading the confirmation shows it again, or finishes what was sending.
 
 export type PlacedCheckout = Extract<CheckoutResult, { status: "placed" }>;
-export type Details = Contact & { lines: CartLine[]; city: string; note: string; locale: string };
+export type Details = Contact & { lines: CartLine[]; /** What they were shown to pay. */ total: number; city: string; note: string; locale: string };
 type State = { status: "placing" } | { status: "placed"; result: PlacedCheckout } | { status: "cart_changed" } | { status: "too_many_waiting" } | { status: "phone_blocked" } | { status: "failed"; offline: boolean };
 type Placement = { requestId: string; details: Details; state: State };
 
@@ -66,6 +66,7 @@ export async function sendOrder(getToken: GetToken) {
         json: {
           requestId,
           lines: details.lines,
+          total: details.total,
           city: details.city,
           contact: { name: details.name, phone: details.phone },
           address: details.address,

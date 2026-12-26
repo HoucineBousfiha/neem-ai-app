@@ -11,7 +11,7 @@ import type { MarketStrings, SellerStrings } from "./translate";
 const web = {
   en: {
     area: "Seller",
-    nav: { overview: "Overview", orders: "Orders", products: "Products", sales: "Sales", shop: "My shop" },
+    nav: { overview: "Overview", orders: "Orders", products: "Products", promotions: "Promotions", sales: "Sales", shop: "My shop" },
     sectionsLabel: "Seller sections",
     noShopTitle: "You don’t have a shop yet",
     noShopBody: "Open your shop here in a few minutes, or join a team with the link its owner sent you.",
@@ -141,7 +141,7 @@ const web = {
   },
   fr: {
     area: "Vendeur",
-    nav: { overview: "Accueil", orders: "Commandes", products: "Produits", sales: "Ventes", shop: "Ma boutique" },
+    nav: { overview: "Accueil", orders: "Commandes", products: "Produits", promotions: "Promotions", sales: "Ventes", shop: "Ma boutique" },
     sectionsLabel: "Rubriques vendeur",
     noShopTitle: "Vous n’avez pas encore de boutique",
     noShopBody: "Ouvrez votre boutique ici en quelques minutes, ou rejoignez une équipe avec le lien envoyé par son propriétaire.",
@@ -271,7 +271,7 @@ const web = {
   },
   ar: {
     area: "البائع",
-    nav: { overview: "نظرة عامة", orders: "الطلبات", products: "المنتجات", sales: "المبيعات", shop: "متجري" },
+    nav: { overview: "نظرة عامة", orders: "الطلبات", products: "المنتجات", promotions: "التخفيضات", sales: "المبيعات", shop: "متجري" },
     sectionsLabel: "أقسام البائع",
     noShopTitle: "ليس لديك متجر بعد",
     noShopBody: "افتح متجرك هنا في بضع دقائق، أو انضم إلى فريق عبر الرابط الذي أرسله مالك المتجر.",
