@@ -1478,6 +1478,25 @@ export const blockedPhones = pgTable(
 );
 
 /**
+ * People an admin stopped from writing reviews (PLAN.md 7.11): the account, when there is one, and the
+ * number of the order they reviewed, so a guest order or a second account doesn't get around it. They
+ * can still order. A row stays once unblocked.
+ */
+export const reviewBlocks = pgTable(
+  "review_blocks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    phone: text("phone").notNull(), // E.164
+    reason: text("reason").notNull(),
+    blockedBy: text("blocked_by").notNull(),
+    createdAt: createdAt(),
+    unblockedAt: timestamp("unblocked_at", { withTimezone: true }),
+  },
+  (table) => [index("review_blocks_phone_idx").on(table.phone).where(sql`unblocked_at is null`), index("review_blocks_user_idx").on(table.userId).where(sql`unblocked_at is null`)],
+);
+
+/**
  * Fixed-window counters for routes anyone can call (guest checkout, cart pricing): one row per
  * route, caller and window. Swept by the nightly cleanup. The caller is a hash (never a raw IP).
  */

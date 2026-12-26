@@ -9,6 +9,7 @@ import { report as words } from "@/lib/i18n/app/en";
 
 import { useAdminChange, useAdminData, useView } from "./data";
 import { LANGUAGES, statusLabel } from "./labels";
+import { ReviewerForm } from "./reviews";
 import { Actions, Block, Button, type Column, DataTable, Facts, failureText, inputClass, Panel, Pill, ReasonForm, Tabs, Thumb, Toolbar } from "./ui";
 
 const TABS: { id: AdminReportTab; label: string }[] = [
@@ -137,7 +138,7 @@ const REMOVE: Partial<Record<ReportKind, { button: string; ask: string; placehol
 
 function ReportPanel({ report, path, onClose }: { report: AdminReport; path: string; onClose: () => void }) {
   const change = useAdminChange();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<"remove" | "person" | null>(null);
   const { kind, seen, scan, decided } = report;
   const name = nameOf(report);
   const place = placeOf(report);
@@ -177,15 +178,22 @@ function ReportPanel({ report, path, onClose }: { report: AdminReport; path: str
       subtitle={`${name === KINDS[kind] ? "Reported" : `${KINDS[kind]}, reported`} ${report.reports.length === 1 ? "once" : `${report.reports.length} times`}`}
       onClose={onClose}
       actions={
-        decided ? undefined : asking ? (
-          <ReasonForm label={remove!.ask} placeholder={remove!.placeholder} confirm={remove!.button} danger onConfirm={(reason) => decide("remove", reason)} onCancel={() => setAsking(false)} />
+        decided ? undefined : asking === "person" ? (
+          <ReviewerForm review={{ id: report.subject.id!, by: seen.by ?? "This person", blocked: report.reviewerBlocked }} onSent={onClose} onCancel={() => setAsking(null)} />
+        ) : asking ? (
+          <ReasonForm label={remove!.ask} placeholder={remove!.placeholder} confirm={remove!.button} danger onConfirm={(reason) => decide("remove", reason)} onCancel={() => setAsking(null)} />
         ) : (
           <Actions>
             {[...decisions].sort((a, b) => Number(look(b) === "primary") - Number(look(a) === "primary")).map((decision) => (
-              <Button key={decision} kind={look(decision)} onClick={() => (decision === "remove" ? setAsking(true) : decide(decision))}>
+              <Button key={decision} kind={look(decision)} onClick={() => (decision === "remove" ? setAsking("remove") : decide(decision))}>
                 {label(decision)}
               </Button>
             ))}
+            {kind === "review" && report.now !== null && !report.reviewerBlocked && (
+              <Button kind="danger" onClick={() => setAsking("person")}>
+                Block this person
+              </Button>
+            )}
           </Actions>
         )
       }>
@@ -241,6 +249,7 @@ function ReportPanel({ report, path, onClose }: { report: AdminReport; path: str
                   {place.label}
                 </Link>
                 <Pill tone={SHOWING.includes(report.now!) ? "neutral" : "warn"}>{report.now === "visible" ? "Visible" : statusLabel(report.now!) || report.now}</Pill>
+                {report.reviewerBlocked && <Pill tone="bad">Writer blocked</Pill>}
               </p>
             )}
           </div>

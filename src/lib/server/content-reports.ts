@@ -12,6 +12,7 @@ import { publicImageUrl, signedImageUrl } from "@/lib/server/imagekit";
 import { setCatalogVisibility } from "@/lib/server/marketplace/admin-catalog";
 import { setReviewVisibility } from "@/lib/server/marketplace/admin-reviews";
 import { actOnShop } from "@/lib/server/marketplace/admin-shops";
+import { blockOf } from "@/lib/server/marketplace/review-blocks";
 import { findScan } from "@/lib/server/product-scans";
 import { reportScan, resolveScanReport } from "@/lib/server/scan-reports";
 import { sendFeedback } from "@/lib/server/sentry";
@@ -112,6 +113,8 @@ export type AdminReport = {
   seen: Omit<ReportedContent, "image"> & { image: string | null };
   /** Where it stands now: a product's, shop's or review's status; null when it is gone or has none. */
   now: string | null;
+  /** A review: its writer may write no more. */
+  reviewerBlocked: boolean;
   /** To open it in its own section. */
   subject: { id: string | null; slug: string | null };
   /** An analysis other people get too, and the shared product. */
@@ -150,6 +153,7 @@ export async function adminReports(tab: AdminReportTab): Promise<AdminReport[]> 
     email: string | null;
     thing: string;
     now: string | null;
+    reviewer_blocked: boolean;
     slug: string | null;
     scan_kind: "scan" | "listing" | null;
     scan_product: { id: string; name: string; slug: string | null } | null;
@@ -158,6 +162,7 @@ export async function adminReports(tab: AdminReportTab): Promise<AdminReport[]> 
       coalesce(nullif(concat_ws(' ', d.first_name, d.last_name), ''), d.email) as decider,
       u.id is not null as member, nullif(concat_ws(' ', u.first_name, u.last_name), '') as name, u.email, ${GROUP} as thing,
       coalesce(p.status::text, sh.status::text, rv.status::text) as now, coalesce(p.slug, sh.slug) as slug,
+      rv.id is not null and exists (select 1 from order_items oi join orders o on o.id = oi.order_id where oi.id = rv.order_item_id and exists (${blockOf})) as reviewer_blocked,
       case when r.status = 'open' and s.status <> 'open' then null when s.product_id is not null then 'scan' when s.catalog_product_id is not null then 'listing' end as scan_kind,
       case when s.product_id is not null then (select json_build_object('id', x.id, 'name', concat_ws(' ', x.brand, x.name), 'slug', null) from products x where x.id = s.product_id)
         when s.catalog_product_id is not null then (select json_build_object('id', x.id, 'name', b.name || ' ' || x.name, 'slug', x.slug) from catalog_products x join brands b on b.id = x.brand_id where x.id = s.catalog_product_id) end as scan_product
@@ -183,6 +188,7 @@ export async function adminReports(tab: AdminReportTab): Promise<AdminReport[]> 
         kind: row.kind,
         seen: { ...row.seen, image: image ? (row.kind === "product" ? publicImageUrl(image, "w-400,h-400,c-at_max,q-80") : signedImageUrl(image, 640)) : null },
         now: row.now,
+        reviewerBlocked: row.reviewer_blocked,
         subject: { id: row.subject_id, slug: row.slug },
         scan: row.scan_kind && row.scan_product ? { kind: row.scan_kind, product: row.scan_product } : null,
         issues: [],

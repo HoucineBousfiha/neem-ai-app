@@ -73,6 +73,8 @@ export type OrderDetail = OrderSummary & {
   canCancel: boolean;
   /** Delivered and still within the review window. */
   canReview: boolean;
+  /** Neem stopped this person from writing reviews: said where the review would be asked. */
+  reviewBlocked: boolean;
   /** The buyer's rating of the shop for this order, once reviewed. */
   shopRating: number | null;
   /** The order's return, once asked for (one per order). */

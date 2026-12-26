@@ -2205,6 +2205,9 @@ const ar: Translation = {
       cardHint: "أخبر المشترين الآخرين برأيك في منتجاتك.",
       rate: "قيّم طلبك",
       edit: "تعديل التقييم",
+      blockedTitle: "لا يمكنك كتابة تقييمات على Neem",
+      blockedBody: "تقييماتك خالفت قواعدنا. ما زال بإمكانك الطلب كالمعتاد.",
+      blockedMistake: "هل هذا خطأ؟ أخبرنا",
     },
     sellerSales: {
       title: "المبيعات",

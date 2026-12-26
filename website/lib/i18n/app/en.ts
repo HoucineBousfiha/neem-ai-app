@@ -740,7 +740,10 @@ const market = {
     "cardTitle": "Your review",
     "cardHint": "Tell other buyers how your products were.",
     "rate": "Rate your order",
-    "edit": "Edit review"
+    "edit": "Edit review",
+    "blockedTitle": "You can’t write reviews on Neem",
+    "blockedBody": "Your reviews broke our rules. You can still order as usual.",
+    "blockedMistake": "Is this a mistake? Tell us"
   },
   "sellerSales": {
     "title": "Sales",

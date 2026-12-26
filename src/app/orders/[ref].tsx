@@ -81,6 +81,7 @@ export default function OrderScreen() {
     >
       <StatusCard order={order} locale={locale} />
       {(order.canReview || order.shopRating !== null) && <ReviewCard order={order} />}
+      {order.reviewBlocked && <ReviewsStopped />}
       {(order.canReturn || order.return) && <ReturnCard order={order} locale={locale} />}
       <ShopCard order={order} />
       <ItemsCard order={order} locale={locale} />
@@ -236,6 +237,26 @@ function ReviewCard({ order }: { order: OrderDetail }) {
           )}
         </Pressable>
       )}
+    </Card>
+  );
+}
+
+/** In place of asking for a review, for someone Neem stopped from writing them. */
+function ReviewsStopped() {
+  const { t } = useTranslation();
+  return (
+    <Card>
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
+        {t("market.reviews.blockedTitle")}
+      </Text>
+      <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
+        {t("market.reviews.blockedBody")}
+      </Text>
+      <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/report-problem")} className="mt-2.5 self-start active:opacity-60">
+        <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[14px] text-mark">
+          {t("market.reviews.blockedMistake")}
+        </Text>
+      </Pressable>
     </Card>
   );
 }

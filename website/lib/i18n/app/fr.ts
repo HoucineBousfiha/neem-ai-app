@@ -740,7 +740,10 @@ const market = {
     "cardTitle": "Votre avis",
     "cardHint": "Dites aux autres acheteurs ce que vous pensez de vos produits.",
     "rate": "Noter la commande",
-    "edit": "Modifier l’avis"
+    "edit": "Modifier l’avis",
+    "blockedTitle": "Vous ne pouvez plus écrire d’avis sur Neem",
+    "blockedBody": "Vos avis n’ont pas respecté nos règles. Vous pouvez toujours commander comme d’habitude.",
+    "blockedMistake": "C’est une erreur ? Dites-le-nous"
   },
   "sellerSales": {
     "title": "Ventes",

@@ -91,6 +91,8 @@ const CHANGES: Record<string, string> = {
   "phone.block": "Blocked a phone number",
   "phone.unblock": "Unblocked a phone number",
   "review.hide": "Hid a review",
+  "reviewer.block": "Stopped someone from writing reviews",
+  "reviewer.unblock": "Let someone write reviews again",
   "review.show": "Showed a review again",
   "return.resolve_buyer": "Decided a dispute for the buyer",
   "return.resolve_shop": "Decided a dispute for the shop",

@@ -12,6 +12,7 @@ export async function PUT(request: Request, params: Record<string, string>) {
     const result = await saveReview({ token }, body, isMarketLocale(body?.locale) ? body.locale : "en");
     if (result.status === "not_found") return error("not_found", 404);
     if (result.status === "closed") return error("closed", 409);
+    if (result.status === "blocked") return error("blocked", 409);
     if (result.status === "invalid") return error(`invalid_${result.problem}`, 400);
     return new Response(null, { status: 204 });
   });

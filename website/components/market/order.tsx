@@ -14,7 +14,7 @@ import { formatDay } from "./dates";
 import { Dialog } from "./dialog";
 import { OrderSteps } from "./order-steps";
 import { isClosed, ReturnPill, StatusPill } from "./order-status";
-import { CARD, Message, PRIMARY, SECONDARY, ShopLogo, Skeleton, Stars, Thumb, TITLE } from "./parts";
+import { CARD, Message, PRIMARY, SECONDARY, ShopLogo, Skeleton, Stars, TEXT_LINK, Thumb, TITLE } from "./parts";
 import { ReturnForm } from "./return-form";
 import { ReviewForm } from "./review-form";
 
@@ -125,7 +125,7 @@ const Card = ({ title, children }: { title?: string; children: React.ReactNode }
 );
 
 function OrderView({ order, send, guest }: { order: OrderDetail; send: Send; guest: boolean }) {
-  const { t, web, locale, href, notify } = useMarket();
+  const { t, web, locale, href, notify, report } = useMarket();
   const [asking, setAsking] = useState<"cancel" | "dispute" | "review" | "return" | null>(null);
   const close = () => setAsking(null);
   const { shop } = order;
@@ -194,6 +194,15 @@ function OrderView({ order, send, guest }: { order: OrderDetail; send: Send; gue
                   )}
                 </Card>
               )}
+
+          {order.reviewBlocked && (
+            <Card title={t("reviews.blockedTitle")}>
+              <p className="-mt-2 text-[14px] text-foreground-muted">{t("reviews.blockedBody")}</p>
+              <button type="button" onClick={() => report({ kind: "general", subject: null })} className={`mt-1 min-h-11 text-[14px] ${TEXT_LINK}`}>
+                {t("reviews.blockedMistake")}
+              </button>
+            </Card>
+          )}
 
           {order.return ? (
             <Card title={t("returns.cardTitle")}>

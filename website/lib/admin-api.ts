@@ -157,10 +157,10 @@ export type AdminOrder = {
 export type AdminOrdersResponse = { orders: AdminOrder[]; next: string | null };
 
 // Reviews (routes/admin/reviews*).
-export type AdminReviewTab = "visible" | "hidden";
+export type AdminReviewTab = "visible" | "hidden" | "blocked";
 export type AdminReview = {
   id: string;
-  status: AdminReviewTab;
+  status: "visible" | "hidden";
   productRating: number;
   shopRating: number;
   text: string | null;
@@ -171,6 +171,10 @@ export type AdminReview = {
   orderNumber: string;
   createdAt: string;
   hiddenReason: string | null;
+  /** The person who wrote it may write no more, and why. */
+  blocked: { reason: string; at: string } | null;
+  /** Their other reviews people still see. */
+  others: number;
 };
 export type AdminReviewsResponse = { reviews: AdminReview[] };
 
@@ -248,6 +252,7 @@ export type AdminReport = {
     reading?: { brand: string | null; name: string | null; category: string | null; ingredients: string[]; claims: string[]; actives: string[] };
   };
   now: string | null;
+  reviewerBlocked: boolean;
   subject: { id: string | null; slug: string | null };
   scan: { kind: "scan" | "listing"; product: { id: string; name: string; slug: string | null } } | null;
   issues: ReportIssue[];
