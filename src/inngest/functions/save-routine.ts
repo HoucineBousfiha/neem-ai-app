@@ -24,7 +24,7 @@ export const saveRoutine = inngest.createFunction(
       const data = event.data;
       if (data.product.productId) {
         await step.run("check-product", async () => {
-          const resolved = await resolveProduct({ productId: data.product.productId });
+          const resolved = await resolveProduct(data.userId, { productId: data.product.productId });
           if ("error" in resolved) throw new NonRetriableError("Product no longer exists");
         });
       }

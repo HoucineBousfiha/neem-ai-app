@@ -38,6 +38,8 @@ import * as adminReturnsIdResolve from "./routes/admin/returns/[id]/resolve";
 import * as adminReviews from "./routes/admin/reviews";
 import * as adminReviewsIdAction from "./routes/admin/reviews/[id]/action";
 import * as adminSearch from "./routes/admin/search";
+import * as adminScanReports from "./routes/admin/scan-reports";
+import * as adminScanReportsIdResolve from "./routes/admin/scan-reports/[id]/resolve";
 import * as adminShops from "./routes/admin/shops";
 import * as adminShopsIdAction from "./routes/admin/shops/[id]/action";
 import * as adminShopsIdEdit from "./routes/admin/shops/[id]/edit";
@@ -111,6 +113,7 @@ import * as productScansIdLabel from "./routes/product-scans/[id]/label";
 import * as productScansIdListing from "./routes/product-scans/[id]/listing";
 import * as productScansIdManual from "./routes/product-scans/[id]/manual";
 import * as productScansIdRelevance from "./routes/product-scans/[id]/relevance";
+import * as productScansIdReport from "./routes/product-scans/[id]/report";
 import * as productScansListing from "./routes/product-scans/listing";
 import * as pushDevices from "./routes/push-devices";
 import * as report from "./routes/report";
@@ -169,6 +172,8 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/reviews", adminReviews],
   ["admin/reviews/:id/action", adminReviewsIdAction],
   ["admin/search", adminSearch],
+  ["admin/scan-reports", adminScanReports],
+  ["admin/scan-reports/:id/resolve", adminScanReportsIdResolve],
   ["admin/shops", adminShops],
   ["admin/shops/:id/action", adminShopsIdAction],
   ["admin/shops/:id/edit", adminShopsIdEdit],
@@ -242,6 +247,7 @@ export const routes: RouteTable<RouteModule> = [
   ["product-scans/:id/listing", productScansIdListing],
   ["product-scans/:id/manual", productScansIdManual],
   ["product-scans/:id/relevance", productScansIdRelevance],
+  ["product-scans/:id/report", productScansIdReport],
   ["product-scans/listing", productScansListing],
   ["push-devices", pushDevices],
   ["report", report],

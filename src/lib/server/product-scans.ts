@@ -1,5 +1,5 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { products, productScans, type ProductScan, type SkinProfileRow } from "@/db/schema";
@@ -97,7 +97,10 @@ async function readLabel(paths: string[], locale: Locale) {
   return { extraction: parseProductExtraction(answer.json, "photo"), model: answer.model };
 }
 
-/** Verified products join the shared catalog (brand, name, category; never the user's photo). */
+/**
+ * Verified products join the shared catalog (brand, name, category; never the user's photo). Null
+ * while the shared one is reported or no longer shared: this scan then stands on its own reading.
+ */
 async function catalogProduct(extraction: ProductExtraction) {
   if (!isVerified(extraction) || !extraction.name) return null;
   const [row] = await db
@@ -111,10 +114,10 @@ async function catalogProduct(extraction: ProductExtraction) {
     .onConflictDoUpdate({
       target: products.normalizedKey,
       // Keep the catalog's first verified reading; only fill in a missing category.
-      set: { category: extraction.category ?? undefined },
+      set: { category: sql`coalesce(${products.category}, excluded.category)` },
     })
-    .returning({ id: products.id });
-  return row.id;
+    .returning({ id: products.id, sharing: products.sharing });
+  return row.sharing === "on" ? row.id : null;
 }
 
 type ScanResult =

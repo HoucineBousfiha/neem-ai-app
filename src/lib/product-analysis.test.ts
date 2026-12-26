@@ -8,6 +8,7 @@ import {
   isVerified,
   normalizedProductKey,
   parseProductExtraction,
+  parseProductReport,
   parseRelevance,
   type ProductExtraction,
   unverifiedFields,
@@ -111,5 +112,18 @@ describe("parseRelevance", () => {
     )!;
     assert.equal(r.targeted, 3);
     assert.ok(r.score >= 8 && r.score <= 9);
+  });
+});
+
+describe("parseProductReport", () => {
+  it("keeps a known issue and a trimmed note", () => {
+    assert.deepEqual(parseProductReport({ issue: "product", note: "  not this one " }), { issue: "product", note: "not this one" });
+    assert.deepEqual(parseProductReport({ issue: "other", note: " " }), { issue: "other", note: null });
+    assert.equal(parseProductReport({ issue: "inaccurate", note: "x".repeat(5000) })?.note?.length, 2000);
+  });
+
+  it("refuses anything else", () => {
+    assert.equal(parseProductReport({ issue: "nope" }), null);
+    assert.equal(parseProductReport(null), null);
   });
 });

@@ -15,7 +15,10 @@ import { Subpage } from "@/components/menu/subpage";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { alerts } from "@/lib/alerts";
 import { type AiReportSubject, isAiReportSubject } from "@/lib/ai-report";
+import { useApi } from "@/lib/api";
+import { PRODUCT_REPORT_ISSUES, type ProductReportIssue } from "@/lib/product-analysis";
 import { isUuid } from "@/lib/routine-schedule";
+import { reportScan } from "@/lib/simulation-client";
 import { displayFullName } from "@/lib/user-name";
 import { reportProblem } from "@/lib/support";
 import { TextInput } from "@/components/text-input";
@@ -30,7 +33,7 @@ const ISSUES = {
   simulation: ["face", "change", "quality", "offensive", "other"],
   summary: ["inaccurate", "offensive", "harmful", "other"],
   profile: ["inaccurate", "face", "offensive", "other"],
-  product: ["product", "inaccurate", "offensive", "other"],
+  product: PRODUCT_REPORT_ISSUES,
   relevance: ["inaccurate", "harmful", "offensive", "other"],
   assistant: ["inaccurate", "harmful", "offensive", "other"],
 } as const satisfies Record<AiReportSubject, readonly string[]>;
@@ -92,6 +95,7 @@ export default function ReportProblem() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { user } = useUser();
+  const api = useApi();
   const params = useLocalSearchParams<{ about?: string; id?: string; day?: string; product?: string; content?: string }>();
   // Only a known subject with a well-formed id counts: anything else is the general form.
   const subject =
@@ -150,6 +154,8 @@ export default function ReportProblem() {
       },
       { includeReplay: true, attachments: attachments.length ? attachments : undefined },
     );
+    // A shared product with a wrong analysis is held back from other people until it's checked.
+    if (subject?.about === "product" && issue) void reportScan(api, subject.id, { issue: issue as ProductReportIssue, note: text });
     router.back();
     alerts.success({ title: t("report.sentTitle"), message: t("report.sentBody") });
   };

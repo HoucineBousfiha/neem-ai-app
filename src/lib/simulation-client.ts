@@ -12,6 +12,7 @@ import { currentLanguage } from "@/i18n";
 import { ApiError, READING_TIMEOUT_MS, RequestTimeout, timeoutSignal, useApi } from "@/lib/api";
 import { sameData } from "@/lib/same-data";
 import type { ProductPhoto } from "@/lib/free-simulation-draft";
+import type { ProductReportIssue } from "@/lib/product-analysis";
 import { faceModelSaved } from "@/lib/face-models";
 import { imageWidthBucket } from "@/lib/imagekit";
 import { usePlus } from "@/lib/purchases";
@@ -506,3 +507,14 @@ export function useUnlockWithPlus(simulation: SimulationDto | null, replace: (ne
 
 /** A new request id per user action; kept across retries of that same action. */
 export const newRequestId = () => randomUUID();
+
+/**
+ * Tells the server a product analysis is wrong, so a shared product is held back until it's checked.
+ * Tried twice; if both fail, the same report has still reached the team through Sentry.
+ */
+export async function reportScan(api: Api, scanId: string, report: { issue: ProductReportIssue; note: string }) {
+  const send = () => api(`/api/product-scans/${scanId}/report`, { method: "POST", json: report });
+  await send()
+    .catch(send)
+    .catch((err) => console.warn("The product report was not recorded:", err));
+}

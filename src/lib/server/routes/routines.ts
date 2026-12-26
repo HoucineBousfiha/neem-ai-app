@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     usagePlan = await simulationUsagePlan(simulation);
   }
 
-  const resolved = await resolveProduct(body.product);
+  const resolved = await resolveProduct(userId, body.product);
   if ("error" in resolved) return Response.json({ error: resolved.error }, { status: 422 });
   // The plan "Follow product recommendations" schedules: the product analysis's, else the catalog's.
   usagePlan ??= resolved.label;

@@ -14,6 +14,7 @@ const QUEUES: { key: keyof AdminOverview["queues"]; label: string; href: string 
   { key: "verifications", label: "Badge requests", href: "/admin/badges" },
   { key: "products", label: "Products to review", href: "/admin/products" },
   { key: "corrections", label: "Corrections", href: "/admin/corrections" },
+  { key: "scanReports", label: "Scan reports", href: "/admin/scan-reports" },
   { key: "disputes", label: "Disputes", href: "/admin/disputes" },
 ];
 
@@ -36,7 +37,7 @@ export function Overview() {
         </p>
       )}
       <Section title="Waiting for you">
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
           {QUEUES.map((queue) => {
             const value = data?.queues[queue.key];
             return (
