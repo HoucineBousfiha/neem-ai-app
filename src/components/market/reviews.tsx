@@ -5,10 +5,11 @@ import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatOrderDate } from "@/lib/marketplace/orders";
 import type { ProductReview, ProductReviews } from "@/lib/marketplace/reviews";
-import { openReport, useReportedReview } from "@/lib/report";
+import { useReportedReview } from "@/lib/report";
 import { formatRating, isMarketLocale, starsOf } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
+import { ReportFlag } from "./report-flag";
 import { Stars } from "./stars";
 
 /** The rating at a glance: the average, its stars, how many, and how the stars spread (5 to 1). */
@@ -115,22 +116,7 @@ export function ReviewItem({ review, divider }: { review: ProductReview; divider
           {t("market.reviews.meta", { variant: `\u2066${review.variant}\u2069`, shop: review.shop })}
         </Text>
       </View>
-      {!reported && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("report.titles.review")}
-          hitSlop={8}
-          className="mt-1 h-8 self-start justify-center"
-          onPress={() => openReport({ kind: "review", subject: review.id, label: review.author, content: review.text })}
-        >
-          <View className="flex-row items-center gap-1.5">
-            <SymbolView name={{ ios: "flag", android: "flag" }} size={12} tintColor={colors.foregroundMuted} />
-            <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px] text-foreground-muted">
-              {t("report.reviewLink")}
-            </Text>
-          </View>
-        </Pressable>
-      )}
+      {!reported && <ReportFlag target={{ kind: "review", subject: review.id, label: review.author, content: review.text }} className="mt-1 self-start" />}
     </View>
   );
 }

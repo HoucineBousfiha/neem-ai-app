@@ -96,6 +96,7 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
                 ) : (
                   t("shopPage.noReviews")
                 )}
+                <ReportButton target={{ kind: "shop", subject: shop.slug, label: shop.name }} className="-my-2.5" />
               </p>
             </div>
           </div>
@@ -142,7 +143,6 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
         </div>
       </section>
       <ShopProducts products={shop.products} categories={categories.filter((category) => shop.products.some((product) => product.categoryId === category.id))} />
-      <ReportButton target={{ kind: "shop", subject: shop.slug, label: shop.name }} className="mt-6" />
     </div>
   );
 }

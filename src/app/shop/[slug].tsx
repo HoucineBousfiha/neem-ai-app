@@ -12,12 +12,12 @@ import { CartButton } from "@/components/market/cart-button";
 import { FollowButton } from "@/components/market/follow-button";
 import { LocationPin } from "@/components/market/location-pin";
 import { ProductGrid, ProductGridSkeleton } from "@/components/market/product-card";
+import { ReportFlag } from "@/components/market/report-flag";
 import { SearchButton } from "@/components/market/search-field";
 import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
 import { StickyActionBar } from "@/components/page/sticky-action-bar";
 import { PullIndicator, PullStretch, useNeemRefresh } from "@/components/refresh/neem-refresh";
-import { ReportLink } from "@/components/simulation-flow/parts";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic } from "@/lib/haptics";
@@ -26,7 +26,6 @@ import { shopInitials, type ShopDetail, useShop } from "@/lib/marketplace/catalo
 import { noteShopViewed } from "@/lib/marketplace/history";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
-import { openReport } from "@/lib/report";
 import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, telUrl, whatsappUrl } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -217,14 +216,17 @@ function ShopView({
               </View>
             ) : null}
           </View>
-          {shop.city ? (
-            <View className="mt-1 flex-row items-center gap-1">
-              <LocationPin size={14} color={colors.foregroundMuted} />
-              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[14px] text-foreground-muted">
-                {pickLocalized(shop.city, locale)}
-              </Text>
-            </View>
-          ) : null}
+          <View className="mt-1 flex-row items-center justify-between gap-3">
+            {shop.city ? (
+              <View className="shrink flex-row items-center gap-1">
+                <LocationPin size={14} color={colors.foregroundMuted} />
+                <Text maxFontSizeMultiplier={1.2} className="shrink text-left font-sans text-[14px] text-foreground-muted">
+                  {pickLocalized(shop.city, locale)}
+                </Text>
+              </View>
+            ) : null}
+            <ReportFlag target={{ kind: "shop", subject: shop.slug, label: shop.name }} />
+          </View>
 
           {bio ? (
             <Text maxFontSizeMultiplier={1.3} className="mt-2.5 text-left font-sans text-[15px] leading-[22px] text-foreground">
@@ -377,7 +379,6 @@ function ShopView({
             </View>
           )}
         </View>
-        <ReportLink label={t("report.titles.shop")} onPress={() => openReport({ kind: "shop", subject: shop.slug, label: shop.name })} />
       </Animated.ScrollView>
       {/* The refresh badge, over the cover that stretches with the pull. */}
       {children}

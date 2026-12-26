@@ -543,7 +543,7 @@ const en = {
     anythingToAdd: "Anything to add? (optional)",
     contentPlaceholder: "What did you see, and what did you expect?",
     notTold: "We don’t tell the shop or the person who wrote it who reported it.",
-    reviewLink: "Report",
+    link: "Report",
     reviewReported: "You reported this review.",
     showReview: "Show it",
     failedTitle: "Your report wasn’t sent",

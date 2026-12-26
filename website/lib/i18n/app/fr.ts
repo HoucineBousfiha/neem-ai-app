@@ -1237,7 +1237,7 @@ export const report = {
   "anythingToAdd": "Autre chose à ajouter ? (facultatif)",
   "contentPlaceholder": "Dites-nous ce que vous avez vu",
   "notTold": "Nous ne disons ni à la boutique ni à l’auteur qui a fait le signalement.",
-  "reviewLink": "Signaler",
+  "link": "Signaler",
   "reviewReported": "Vous avez signalé cet avis.",
   "showReview": "L’afficher",
   "failedTitle": "Votre signalement n’est pas parti",
