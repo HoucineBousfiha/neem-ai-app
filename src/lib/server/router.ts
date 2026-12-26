@@ -6,6 +6,7 @@
 
 import { withRequestDatabase } from "@/db";
 
+import { recordAiCost } from "./ai-costs";
 import { preflight, withCors } from "./cors";
 import { error } from "./http";
 import { matchRoute, type RouteTable } from "./route-match";
@@ -132,6 +133,7 @@ import * as skinProfilesLatest from "./routes/skin-profiles/latest";
 import * as uploadsAuth from "./routes/uploads/auth";
 import * as webhooksClerk from "./routes/webhooks/clerk";
 import * as webhooksRevenuecat from "./routes/webhooks/revenuecat";
+import { setAiCostRecorder } from "./sentry";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 type Method = (typeof METHODS)[number];
@@ -263,6 +265,9 @@ export const routes: RouteTable<RouteModule> = [
   ["webhooks/clerk", webhooksClerk],
   ["webhooks/revenuecat", webhooksRevenuecat],
 ];
+
+// Every AI call made by a route or a background job counts toward the day's budget.
+setAiCostRecorder(recordAiCost);
 
 /**
  * Shopping reads (and pricing a cart) that make a handful of queries: each goes over HTTP, one round

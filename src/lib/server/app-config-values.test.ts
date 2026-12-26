@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { appConfigFrom, DEFAULT_APP_CONFIG, isValidValue } from "./app-config-values.ts";
+import { appConfigFrom, DEFAULT_APP_CONFIG, isValidValue, withBudget } from "./app-config-values.ts";
 
 describe("appConfigFrom", () => {
   it("keeps every default when nothing is stored", () => {
@@ -41,5 +41,28 @@ describe("isValidValue", () => {
   it("refuses null", () => {
     assert.equal(isValidValue("readLimits", null), false);
     assert.equal(isValidValue("assistantPaused", null), false);
+  });
+});
+
+describe("withBudget", () => {
+  it("pauses simulations only, from the moment the budget is reached", () => {
+    assert.equal(withBudget(DEFAULT_APP_CONFIG, 24.99).simulationsPaused, false);
+    const over = withBudget(DEFAULT_APP_CONFIG, 25);
+    assert.deepEqual(over, { ...DEFAULT_APP_CONFIG, simulationsPaused: true, overDailyBudget: true });
+  });
+
+  it("opens again on a new day or with a higher budget", () => {
+    assert.equal(withBudget(DEFAULT_APP_CONFIG, 0).simulationsPaused, false);
+    assert.equal(withBudget({ ...DEFAULT_APP_CONFIG, dailyAiBudget: 40 }, 25).simulationsPaused, false);
+  });
+
+  it("keeps the owner's own pause when the budget is fine", () => {
+    const own = withBudget({ ...DEFAULT_APP_CONFIG, simulationsPaused: true }, 0);
+    assert.equal(own.simulationsPaused, true);
+    assert.equal(own.overDailyBudget, false);
+  });
+
+  it("a budget of 0 pauses them before anything is spent", () => {
+    assert.equal(withBudget({ ...DEFAULT_APP_CONFIG, dailyAiBudget: 0 }, 0).simulationsPaused, true);
   });
 });

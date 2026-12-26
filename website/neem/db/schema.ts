@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   customType,
   boolean,
   check,
@@ -702,6 +703,31 @@ export const appConfig = pgTable("app_config", {
   key: text("key").primaryKey(),
   value: jsonb("value").$type<unknown>().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * What the AI cost each day (Morocco's days), per task and model: every OpenAI call adds to its row
+ * (ai-costs.ts). Today's total against `dailyAiBudget` decides whether simulations are paused. Kept:
+ * a few rows a day, no user in them.
+ */
+export const aiCosts = pgTable(
+  "ai_costs",
+  {
+    day: date("day").notNull(),
+    task: text("task").notNull(),
+    model: text("model").notNull(),
+    calls: integer("calls").notNull().default(0),
+    /** Millionths of a US dollar. */
+    costMicros: bigint("cost_micros", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.task, table.model] })],
+);
+
+/** The days the budget was reached. One row a day, so its alert is sent once. */
+export const aiBudgetDays = pgTable("ai_budget_days", {
+  day: date("day").primaryKey(),
+  budgetUsd: integer("budget_usd").notNull(),
+  reachedAt: timestamp("reached_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // ─── Marketplace (PLAN.md 7.4) ───────────────────────────────────────────────────────────────────

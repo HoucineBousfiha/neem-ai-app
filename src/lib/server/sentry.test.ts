@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { aiCost } from "./sentry.ts";
+import { aiCost, aiSpan, budgetCost, setAiCostRecorder } from "./sentry.ts";
 
 const close = (actual: number | undefined, expected: number) => assert.ok(Math.abs((actual ?? NaN) - expected) < 1e-9, `${actual} ≠ ${expected}`);
 
@@ -25,4 +25,29 @@ test("prices an image edit: text and image input apart, plus the generated image
 test("returns null for an unknown model or no usage", () => {
   assert.equal(aiCost("some-new-model", { input_tokens: 10, output_tokens: 10 }), null);
   assert.equal(aiCost("gpt-6.1-sol", null), null);
+});
+
+test("the budget counts an unknown model at the dearest price, and no usage as nothing", () => {
+  const usage = { input_tokens: 1_000, output_tokens: 1_000 };
+  close(budgetCost("gpt-6.1-sol", usage), 0.012);
+  close(budgetCost("some-new-model", usage), 0.06);
+  assert.equal(budgetCost("some-new-model", null), 0);
+});
+
+test("every AI call's cost is recorded, and a failure to record never fails the call", async () => {
+  const seen: unknown[] = [];
+  const call = { operation: "chat", model: "gpt-6.1-sol", task: "test" } as const;
+  const run = async () => ({ result: "answer", usage: { input_tokens: 1_000, output_tokens: 1_000 } });
+  setAiCostRecorder(async (cost) => void seen.push(cost));
+  assert.equal(await aiSpan(call, run), "answer");
+  assert.deepEqual(seen, [{ task: "test", model: "gpt-6.1-sol", costUsd: 0.012 }]);
+  // A call that failed wasn't billed.
+  await assert.rejects(aiSpan(call, async () => Promise.reject(new Error("down"))));
+  assert.equal(seen.length, 1);
+
+  const { error } = console;
+  console.error = () => {};
+  setAiCostRecorder(() => Promise.reject(new Error("no database")));
+  assert.equal(await aiSpan(call, run), "answer");
+  console.error = error;
 });

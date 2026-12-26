@@ -49,6 +49,8 @@ export type AdminOverview = {
     users: number;
     usersLast7Days: number;
   };
+  /** What the AI costs, in US dollars, and whether new simulations are paused: by the day's budget, or by the switch. */
+  ai: { today: number; last30Days: number; budget: number; paused: "budget" | "switch" | null };
   /** Orders placed on each of the last 30 days (Morocco's days), oldest first. */
   days: { day: string; orders: number }[];
 };

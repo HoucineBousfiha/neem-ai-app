@@ -18,7 +18,15 @@ export type AppConfig = {
   dayZeroDailyCap: number;
   /** Messages a member can send the Neem Assistant per rolling 24 hours. */
   assistantDailyMessages: number;
+  /**
+   * What the AI may cost in a day (Morocco's day), in whole US dollars. Once reached, new
+   * simulations are paused until midnight, or until this is raised; 0 pauses them all the time.
+   */
+  dailyAiBudget: number;
 };
+
+/** The settings in effect now: `simulationsPaused` is also true while the day's budget is used up. */
+export type LiveConfig = AppConfig & { overDailyBudget: boolean };
 
 /** What runs when nothing is stored: the values the app shipped with. */
 export const DEFAULT_APP_CONFIG: AppConfig = {
@@ -31,6 +39,8 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   readLimits: { product: { free: 15, plus: 40 }, skin: { free: 5, plus: 20 } },
   dayZeroDailyCap: 30,
   assistantDailyMessages: 80,
+  // About 50 to 80 simulations, at $0.30 to $0.50 each with a new skin profile (PLAN.md, risk 3).
+  dailyAiBudget: 25,
 };
 
 export const APP_CONFIG_KEYS = Object.keys(DEFAULT_APP_CONFIG) as (keyof AppConfig)[];
@@ -47,6 +57,12 @@ export function isValidValue(key: keyof AppConfig, value: unknown) {
   if (typeof fallback === "number") return isCount(value);
   const limits = value as Partial<ReadLimits> | null;
   return typeof limits === "object" && limits !== null && isTier(limits.product) && isTier(limits.skin);
+}
+
+/** The stored settings with the day's spending applied. The owner's own switch is never changed. */
+export function withBudget(config: AppConfig, spentUsd: number): LiveConfig {
+  const overDailyBudget = spentUsd >= config.dailyAiBudget;
+  return { ...config, simulationsPaused: config.simulationsPaused || overDailyBudget, overDailyBudget };
 }
 
 /** The settings from the stored rows: each valid row replaces its default; unknown keys are ignored. */
