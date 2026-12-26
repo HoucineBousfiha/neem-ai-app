@@ -137,6 +137,11 @@ export const HomeIcon = (p: IconProps) => (
     <path d="M4 11.2 12 4.5l8 6.7V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z" />
   </Icon>
 );
+export const SalesIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20h16M6.5 16.5v-4M12 16.5v-9M17.5 16.5V4.5" />
+  </Icon>
+);
 export const GridIcon = (p: IconProps) => (
   <Icon {...p}>
     <rect x="4" y="4" width="6.8" height="6.8" rx="1.6" />

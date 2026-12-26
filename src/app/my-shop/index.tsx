@@ -365,6 +365,7 @@ function SellingTiles() {
             onPress: () => router.push("/my-shop/orders" as Href),
           },
           { key: "products", icon: { ios: "shippingbox", android: "inventory_2" }, label: t("market.listing.myProducts"), onPress: () => router.push("/my-shop/products" as Href) },
+          { key: "sales", icon: { ios: "chart.bar", android: "bar_chart" }, label: t("market.sellerSales.title"), onPress: () => router.push("/my-shop/sales" as Href) },
           { key: "add", icon: { ios: "plus.circle", android: "add_circle" }, label: t("market.listing.add"), onPress: () => router.push("/my-shop/products/add" as Href) },
         ]}
       />
