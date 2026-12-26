@@ -11,6 +11,3 @@ export function returnPath(next: string | null) {
     return null;
   }
 }
-
-/** The sign-in page's address, coming back to `path` (as the page's language writes it). */
-export const signInPath = (path: string) => `/sign-in?next=${encodeURIComponent(path)}`;

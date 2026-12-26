@@ -1,0 +1,24 @@
+{
+  "name": "neem-realtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --env-file=../.env src/main.ts",
+    "start": "node src/main.ts",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.41.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "socket.io-client": "^4.8.4",
+    "typescript": "^7.1.2"
+  }
+}

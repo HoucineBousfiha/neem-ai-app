@@ -15,6 +15,7 @@ function hrefOf({ subject }: AdminActivity) {
   if (subject.type === "return_request" && subject.label) return `/admin/orders?${search(subject.label)}`;
   if (subject.type === "shop") return `/admin/shops?${new URLSearchParams({ q: subject.label ?? "", id: subject.id })}`;
   if (subject.type === "shop_verification" && subject.label) return `/admin/shops?${search(subject.label)}`;
+  if (subject.type === "blocked_phone" && subject.label) return `/admin/phones?${search(subject.label)}`;
   if (subject.type === "brand") return `/admin/brands?id=${subject.id}`;
   if (subject.type === "category") return `/admin/categories?id=${subject.id}`;
   if (subject.type === "city") return `/admin/cities?id=${subject.id}`;

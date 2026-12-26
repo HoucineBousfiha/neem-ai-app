@@ -25,7 +25,9 @@ export async function recordVisits(userId: string, kind: HistoryKind, visits: Vi
       select ${userId}, x.id, to_timestamp(v.at / 1000)
       from (values ${values}) as v(slug, at)
       join ${source} x on x.slug = v.slug
-      on conflict (user_id, ${id}) do update set viewed_at = greatest(h.viewed_at, excluded.viewed_at)`);
+      on conflict (user_id, ${id}) do update set viewed_at = excluded.viewed_at
+        -- Nothing newer: nothing written, or two open devices would keep telling each other of a change.
+        where excluded.viewed_at > h.viewed_at`);
     await db.execute(sql`
       delete from ${history} where user_id = ${userId} and ${id} not in (
         select ${id} from ${history} where user_id = ${userId} order by viewed_at desc limit ${MAX_HISTORY})`);

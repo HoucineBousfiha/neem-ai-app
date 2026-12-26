@@ -48,7 +48,7 @@ export const isShopMove = (from: OrderStatus, to: OrderStatus) => {
 };
 
 /** Why a shop turns down (placed) or cancels (confirmed) an order. "other" needs a note. */
-export const SHOP_DECLINE_REASONS = ["out_of_stock", "unreachable", "no_delivery", "buyer_declined", "other"] as const;
+export const SHOP_DECLINE_REASONS = ["out_of_stock", "unreachable", "no_delivery", "buyer_declined", "fake_order", "other"] as const;
 export type ShopDeclineReason = (typeof SHOP_DECLINE_REASONS)[number];
 
 export const isShopDeclineReason = (value: unknown): value is ShopDeclineReason => SHOP_DECLINE_REASONS.includes(value as ShopDeclineReason);

@@ -11,6 +11,7 @@ import {
   confirmBy,
   FINAL_STATUSES,
   isShopMove,
+  needsCare,
   type LocalizedText,
   type OrderActor,
   type OrderStatus,
@@ -27,6 +28,7 @@ import {
 } from "@/shared/marketplace";
 
 import { memberShop } from "./my-products";
+import { phoneRecord } from "./order-safety";
 import { returnOf, type ReturnInfo } from "./returns";
 
 export type ShopOrderSummary = {
@@ -68,6 +70,8 @@ export type ShopOrderDetail = ShopOrderSummary & {
   note: string | null;
   /** Why it closed: "buyer", "timeout", or the shop's reason ("out_of_stock"…). */
   cancelReason: string | null;
+  /** Orders to this number often went wrong: speak to the buyer before preparing it. Never says where or when. */
+  callFirst: boolean;
   items: ShopOrderItem[];
   events: ShopOrderEvent[];
   actions: ShopActions;
@@ -172,9 +176,9 @@ export async function shopOrderDetail(userId: string, number: string): Promise<S
   const shop = await memberShop(userId);
   if (!shop) return null;
   const { rows } = await db.execute<
-    SummaryRow & { subtotal: number; delivery_fee: number; phone: string; address: string; note: string | null; cancel_reason: string | null }
+    SummaryRow & { checkout_id: string; subtotal: number; delivery_fee: number; phone: string; address: string; note: string | null; cancel_reason: string | null }
   >(sql`
-    select o.id, o.number, o.status, o.created_at as placed_at, o.total, o.subtotal, o.delivery_fee, o.contact_name, o.phone,
+    select o.id, o.checkout_id, o.number, o.status, o.created_at as placed_at, o.total, o.subtotal, o.delivery_fee, o.contact_name, o.phone,
       ci.names as city, o.address, ch.note, o.cancel_reason
     from orders o join cities ci on ci.id = o.city_id join checkouts ch on ch.id = o.checkout_id
     where o.shop_id = ${shop.id}::uuid and o.number = ${number}`);
@@ -195,6 +199,8 @@ export async function shopOrderDetail(userId: string, number: string): Promise<S
       select status, actor, note, created_at from order_events where order_id = ${row.id}::uuid order by created_at`),
   ]);
   const info = await returnOf(row.id);
+  // Only while the parcel hasn't left: after that the warning helps nobody.
+  const callFirst = (row.status === "placed" || row.status === "confirmed") && needsCare(await phoneRecord(row.phone, row.checkout_id));
   const orderItems: ShopOrderItem[] = items.map((item) => ({
     id: item.id,
     name: item.snapshot.name,
@@ -218,6 +224,7 @@ export async function shopOrderDetail(userId: string, number: string): Promise<S
     address: row.address,
     note: row.note,
     cancelReason: row.cancel_reason,
+    callFirst,
     items: orderItems,
     events: events.map((event) => ({ status: event.status, actor: event.actor, note: event.note, at: iso(event.created_at)! })),
     actions: shopActions(row.status),

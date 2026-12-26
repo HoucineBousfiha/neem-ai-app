@@ -6,6 +6,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import i18n from "@/i18n";
 import { alerts } from "@/lib/alerts";
 import { ApiError, useApi } from "@/lib/api";
+import { aboutShop, useLive } from "@/lib/live";
 import type { TeamInvite, TeamMember } from "@/lib/server/marketplace/team";
 import type { CreateInviteResponse, TeamResponse } from "@/lib/server/routes/my-shop/team";
 import { inviteLink } from "@/shared/marketplace";
@@ -60,6 +61,9 @@ export function useTeam() {
     }
   }, [api, userId]);
   const reload = useCallback(() => (userId ? load(api, userId) : Promise.resolve()), [api, userId]);
+  useLive((change) => {
+    if (aboutShop(change, "team")) void reload();
+  });
   return { team: state.userId === userId ? state.team : ({ status: "loading" } as const), creating: state.creating, reload };
 }
 

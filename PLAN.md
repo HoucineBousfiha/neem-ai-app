@@ -297,7 +297,7 @@ Agreed in the alignment interview of 2026-12-22. Sources: `docs/Neem_Marketplace
 **Buyers**
 - **No sign-in on launch:** first launch is language picker → marketplace Home as a guest.
 - **What needs an account:** Simulate and Favorites (later also following a shop). Everything else works for guests, including the cart and checkout.
-- **Guest checkout:** name, phone, city and address, with no OTP and no anti-fraud limits at launch. Guests follow their order through a private link (order token). Signing up later claims past orders made with the same phone number.
+- **Guest checkout:** name, phone, city and address, with no OTP. A number can only have a few orders waiting for a shop's call, and an admin can block one (7.6, guest-order safety). Guests follow their order through a private link (order token). Signing up later claims past orders made with the same phone number.
 - **Checkout:** one checkout for the whole cart, split into **one order per shop**, each with its own delivery fee and status.
 - **Payment:** cash on delivery, in practice. Neem never holds money. The shop calls the buyer to confirm.
 - **Delivery:** each shop chooses the cities it ships to and a fee for each (optionally free above X MAD). Checkout says the shop will contact the buyer to confirm details. More delivery providers come later.
@@ -505,7 +505,7 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 **Later** (not scheduled)
 - [ ] In-app buyer ↔ shop chat
 - [ ] More delivery providers (couriers, tracking), and online card payment
-- [ ] Guest-order safety (limits per phone, blocked numbers, a "fake / unreachable" signal) if abuse appears
+- [ ] Guest-order safety (limits per phone, blocked numbers, a "fake / unreachable" signal). Built (Dec 2026, rules in `src/shared/marketplace/order-safety.ts`, tested; `src/lib/server/marketplace/order-safety.ts`): a number or buyer can have 3 checkouts waiting for a shop's call as a guest, 6 with an account (checked one at a time in the checkout's transaction, so a burst can't pass); shops can turn an order down as "Looks like a fake order"; an order whose number ended badly at least twice in 180 days, and more often than it was delivered, tells the shop to call first (no counts, no other shop named; the 48-hour limit never counts); only an admin blocks a number, with a reason, and can undo it (`/admin/phones`, `blocked_phones`, in the activity log). Buyers get a clear message in the app and on the web, never the shop's own reason. Checked on the database with made-up buyers, and every screen with sample data in Light, Dark and the three languages. Left: the admin page signed in
 - [ ] Following shops and other personal actions
 - [ ] Seller analytics, bulk upload, promotions
 - [ ] Seller email digests, WhatsApp/SMS status messages for guests
@@ -523,7 +523,7 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 
 ### 7.8 Open risks (marketplace)
 1. **Supply cold start:** a marketplace with few shops feels empty. Onboard pilot shops before opening to buyers.
-2. **Fake cash-on-delivery orders:** guests order without verification and stock is reserved. Watch the rate of rejected and unreachable orders. The safety net is in "Later".
+2. **Fake cash-on-delivery orders:** guests order without verification and stock is reserved. Watch the rate of rejected and unreachable orders. The safety net (7.6, guest-order safety): a limit on waiting orders per number, a "call first" warning to shops, and numbers blocked by an admin.
 3. **Enforcing returns without holding money:** Neem can only warn, hide listings or suspend. Buyers may expect more.
 4. **Counterfeits and grey imports:** shared product data is admin-owned, but the offers aren't checked item by item. Reports and takedowns go through admin enforcement.
 5. **EAS Hosting free plan:** all writes from the app and the web share its limits. Public reads go to Neon directly; watch usage as the web grows (fit the code to the limits, per the owner's choice).
@@ -549,6 +549,44 @@ The owner asked for the flexibility and the norms of a worldwide marketplace app
 - [ ] Seller area: the same persistent frame (`website/components/seller/seller-app.tsx`). Built. Left: checked signed in
 
 ---
+
+### 7.10 One account, live on the phone and the web (Dec 2026)
+The website gives a signed-in person what the app gives them: the same places, the same data, and a change made on one shows on the other within a second or two. Reference: the owner's recording of Temu's website (a sign-in button in the header, a pop-up over the page, an account menu, an account area with a side menu).
+
+**Decisions**
+- **Sign-in is a pop-up**, never another page: from the header, a heart, or anything that needs an account, and what was asked for happens right after. Email first, then the password or a new account; Google and Apple in a small window. `/sign-in` stays only for links from outside and shows the same form.
+- **The same five places** as the app: Home, Categories, Simulate, Cart, Profile (bottom bar on phones; the header on a computer). Orders move under Profile.
+- **Live updates use socket.io on a small server of their own** (`realtime/`): the API's host (EAS Hosting, Cloudflare Workers) can't keep connections open. It needs one always-on Node host in production; until then it runs on localhost.
+- **A live message never carries data**, only what changed ("your cart", "this product"). Screens then read it from the API as always, so there is one source of truth and nothing private goes through the live server.
+- **The database notes each change itself** (triggers writing to `live_events` in the same transaction), so no path is missed: API, background jobs, admin. The API then nudges the live server, which takes the notes and tells whoever is allowed to know.
+- **Never needed to work:** with the live server down, everything works as before (read on opening, on focus and on pull to refresh); on reconnecting, screens read again.
+
+**L1. Sign-in pop-up and account menu (web)**
+- [ ] Pop-up: email, password, new account, code by email, forgotten password, Google and Apple; three languages, Light and Dark, phone and computer. Built (Dec 2026). Left: a real sign-in and sign-up through to the end, Google and Apple included
+- [ ] Header button ("Sign in" / the person's name) with the account menu and recently viewed products; five places in the phone's bar. Built (Dec 2026). Left: seen signed in with a real account
+
+**L2. The account area (web)**
+- [ ] Profile: who you are, orders by state, favorites, shop, skin, recently viewed, as in the app. Built (Dec 2026). Left: seen signed in with a real account (checked with sample data in three languages, Light and Dark)
+- [ ] Favorites: hearts on cards and product pages, and their page, the account's own list. Built (Dec 2026). Left: seen signed in with a real account (checked with sample data in three languages, Light and Dark)
+- [ ] Browsing history, joined with the account's. Built (Dec 2026). Left: seen signed in with a real account (checked with sample data in three languages, Light and Dark)
+- [ ] Notifications: the app's inbox, read and cleared on both. Built (Dec 2026). Left: seen signed in with a real account (checked with sample data in three languages, Light and Dark)
+- [ ] Settings: name, password, city, copy of my data, delete account (language and appearance stay in the green top bar only). Built (Dec 2026). Left: seen signed in with a real account (checked with sample data in three languages, Light and Dark)
+
+**L3. The live system**
+- [x] `live_events` and its triggers (`drizzle/0038_live_events.sql`); the socket.io server in `realtime/` (sign-in checked and proven again every 15 minutes, rooms by person, shop, order and product, admin; its README has the settings); the API's nudge; 12 tests, run by CI
+- [x] The client in the app (`src/lib/live.ts`) and on the web (`website/lib/live.ts`), one shared core (`src/shared/live/`): connects while the screen is open, renews its sign-in, reads again after a cut
+
+**L4. Live everywhere**
+- [ ] Buyer: cart, favorites, orders and their progress, notifications, prices and stock on products and in the cart. Built (Dec 2026). Left: two signed-in devices side by side (cart, favorites, orders, notifications). Checked on made-up data: price, stock, delivery fee in the cart and an order's progress reach the website in 0.2 to 2 s without reloading, and price and stock the app
+- [ ] Seller: new orders, order moves, returns, stock, shop state, on both. Built (Dec 2026). Left: signed in, on both
+- [ ] Admin dashboard: lists and counts follow what happens. Built (Dec 2026). Left: signed in
+
+**L5. My skin on the web**
+- [ ] Simulate: what it does, the person's simulations with their before and after; starting one stays in the app (camera). Built (Dec 2026). Left: seen signed in with a real account
+- [ ] My routine: today's steps, ticked on either side. Built (Dec 2026). Left: a step ticked on each side, signed in
+
+**L6. Going live**
+- [ ] A host for the live server (owner's choice and account), its secret and address in the API, app and website; its own database branch per environment (two live servers on one database would share the notes)
 
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.

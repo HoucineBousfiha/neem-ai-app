@@ -8,7 +8,10 @@ import { useCallback, useEffect, useState } from "react";
 import { NeemMark } from "@/components/brand";
 import { adminFetch, type AdminMe, type AdminOverview } from "@/lib/admin-api";
 
+import { useLiveConnection } from "@/lib/live";
+
 import { clearToast, forgetAdminData, refreshAdminData, useAdminBusy, useAdminData, useToast } from "./data";
+import { useLiveAdmin } from "./live";
 import { GlobalSearch } from "./global-search";
 import { Icon, type IconName } from "./icons";
 import { Button } from "./ui";
@@ -44,6 +47,7 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
       { label: "Shops", href: "/admin/shops", icon: "store", queue: "shops" },
       { label: "Badge requests", href: "/admin/badges", icon: "shield", queue: "verifications" },
       { label: "Users", href: "/admin/users", icon: "users" },
+      { label: "Phone numbers", href: "/admin/phones", icon: "phone" },
       { label: "Reviews", href: "/admin/reviews", icon: "chat" },
     ],
   },
@@ -65,7 +69,9 @@ type Access = { status: "checking" } | { status: "admin" } | { status: "denied" 
  */
 export function AdminApp({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  useLiveConnection();
   const [access, setAccess] = useState<Access>({ status: "checking" });
+  useLiveAdmin(access.status === "admin");
 
   const check = useCallback(
     () =>

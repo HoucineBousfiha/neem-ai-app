@@ -1,14 +1,15 @@
 import { useAuth } from "@clerk/expo";
 import * as Sentry from "@sentry/react-native";
 import type { Href } from "expo-router";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { useApi } from "@/lib/api";
+import { aboutMe, useLive, useWatch } from "@/lib/live";
 import { readPreferences } from "@/lib/preferences";
 import type { GuestOrdersResponse } from "@/lib/server/routes/marketplace/orders";
 import type { GuestOrderResponse } from "@/lib/server/routes/marketplace/orders/[token]";
 import type { OrdersResponse } from "@/lib/server/routes/orders";
-import type { MarketLocale, OrderStatus, ReturnReason } from "@/shared/marketplace";
+import { BUYER_ORDER_TABS, type BuyerOrderTab, buyerTabOf, type MarketLocale, type OrderStatus, type ReturnReason } from "@/shared/marketplace";
 
 import { refreshCatalog, useCatalog } from "./catalog";
 
@@ -27,11 +28,7 @@ const ORDER_NUMBER = /^NM-[2-9A-HJ-NP-Z]{6}$/;
 
 export const orderHref = (ref: string) => ({ pathname: "/orders/[ref]", params: { ref } }) as unknown as Href;
 
-/** The buyer's orders by where they stand, as the tabs of My orders and Profile's shortcuts. */
-export const BUYER_ORDER_TABS = ["all", "placed", "active", "delivered", "closed"] as const;
-export type BuyerOrderTab = (typeof BUYER_ORDER_TABS)[number];
-export const buyerTabOf = (status: OrderStatus): BuyerOrderTab =>
-  status === "placed" || status === "delivered" ? status : status === "confirmed" || status === "shipped" ? "active" : "closed";
+export { BUYER_ORDER_TABS, type BuyerOrderTab, buyerTabOf };
 export const ordersHref = (tab: BuyerOrderTab) => ({ pathname: "/orders", params: { tab } }) as unknown as Href;
 
 const orderPath = (ref: string): `/api/${string}` => (ORDER_NUMBER.test(ref) ? `/api/orders/${ref}` : `/api/marketplace/orders/${ref}`);
@@ -116,6 +113,11 @@ export function useOrders() {
     setOrders(await fetchOrders());
     setFailed(false);
   }, [fetchOrders]);
+
+  useWatch(useMemo(() => (orders ? deviceTokens().map((token) => `order:${token}` as const) : []), [orders]));
+  useLive((change) => {
+    if (aboutMe(change, "orders") || change?.scope === "order") void refresh().catch(() => {});
+  });
 
   let state: OrdersState;
   if (orders) state = { status: "ready", orders: orders.map((order) => withCancels(order, cancels)) };

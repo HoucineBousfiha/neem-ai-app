@@ -243,6 +243,20 @@ export type AdminScanReport = {
 };
 export type AdminScanReportsResponse = { reports: AdminScanReport[] };
 
+// Buyers' numbers and their order record (routes/admin/phones*).
+export type AdminPhoneTab = "care" | "blocked" | "all";
+export type AdminPhone = {
+  id: string;
+  phone: string;
+  names: string[];
+  recent: { checkouts: number; delivered: number; unreachable: number; fake: number; refused: number };
+  shops: number;
+  care: boolean;
+  lastOrderAt: string | null;
+  blocked: { reason: string; at: string; by: string } | null;
+};
+export type AdminPhonesResponse = { phones: AdminPhone[] };
+
 // What shops sell (routes/admin/offers*).
 export type AdminOfferTab = "live" | "paused" | "hidden" | "out" | "all";
 export type AdminOffer = {

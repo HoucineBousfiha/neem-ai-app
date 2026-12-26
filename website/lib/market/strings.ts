@@ -2,8 +2,9 @@
 // (copied by `npm run web:sync`), so the phone and the website say the same, plus the few the
 // website alone needs (`web`). One language per page, picked on the server.
 
+import { authStrings, type AuthStrings } from "@/lib/auth-strings";
 import type { Locale } from "@/lib/i18n";
-import marketEn, { skinConcerns as concernsEn } from "@/lib/i18n/app/en";
+import marketEn, { alerts as alertsEn, personal as personalEn, skinConcerns as concernsEn } from "@/lib/i18n/app/en";
 
 const web = {
   en: {
@@ -80,7 +81,6 @@ const web = {
     from: "from {{price}}",
     allCategories: "All categories",
     pageNotFound: "This page isn’t here",
-    ordersShort: "Orders",
     backToTop: "Back to top",
     loadMore: "Load more",
     viewOrder: "View order",
@@ -116,6 +116,36 @@ const web = {
     cartPreview: "In your cart",
     moreItems: "and {{count}} more",
     loading: "Loading",
+    accountHint: "Orders and account",
+    hello: "Hi, {{name}}",
+    yourAccount: "Your account",
+    guestTitle: "Your orders, favorites and skin, on every device",
+    nameSaved: "Your name is saved",
+    photoSaved: "Your photo is updated",
+    deleting: "Your account is being deleted",
+    deletingBody: "This takes a moment. You’re signed out here.",
+    save: "Save",
+    nameTitle: "Name and photo",
+    dataSection: "Your data",
+    dataAsk: "Request it",
+    simStart: "Start one in the app",
+    simStartBody: "Neem looks at your skin with your phone’s camera, so a simulation starts there. Its result then shows here.",
+    simGet: "Get the Neem app",
+    simPick: "Products Neem can preview",
+    simLocked: "Day 30 and Day 60 come with Neem Plus, in the app.",
+    simOpenApp: "Open in the app",
+    simOffers: "See the product",
+    favGuest: "Tap a heart to keep a product",
+    favGuestBody: "Sign in and it stays in your favorites, here and in the Neem app.",
+    inboxGuest: "Know when your order moves",
+    inboxGuestBody: "Sign in to read what shops and Neem tell you about your orders, here and in the app.",
+    routineGuest: "Your morning and evening steps",
+    routineGuestBody: "Sign in to see the routine you made in the Neem app and tick today’s steps from here.",
+    cityChange: "Change",
+    simGuest: "Already simulated in the app? Sign in to see your results here.",
+    simNotFound: "This simulation isn’t here",
+    simNotFoundBody: "It may have been deleted, or belongs to another account.",
+    routineInApp: "Add products and set reminders in the Neem app.",
   },
   fr: {
     metaTitle: "Marketplace de soins de la peau au Maroc",
@@ -191,7 +221,6 @@ const web = {
     from: "dès {{price}}",
     allCategories: "Toutes les catégories",
     pageNotFound: "Cette page n’existe pas",
-    ordersShort: "Commandes",
     backToTop: "Haut de page",
     loadMore: "Afficher plus",
     viewOrder: "Voir la commande",
@@ -227,6 +256,36 @@ const web = {
     cartPreview: "Dans votre panier",
     moreItems: "et {{count}} de plus",
     loading: "Chargement",
+    accountHint: "Commandes et compte",
+    hello: "Bonjour, {{name}}",
+    yourAccount: "Votre compte",
+    guestTitle: "Vos commandes, vos favoris et votre peau, sur tous vos appareils",
+    nameSaved: "Votre nom est enregistré",
+    photoSaved: "Votre photo est mise à jour",
+    deleting: "Votre compte est en cours de suppression",
+    deletingBody: "Cela prend un instant. Vous êtes déconnecté ici.",
+    save: "Enregistrer",
+    nameTitle: "Nom et photo",
+    dataSection: "Vos données",
+    dataAsk: "La demander",
+    simStart: "Commencez-en une dans l’app",
+    simStartBody: "Neem observe votre peau avec l’appareil photo de votre téléphone : une simulation commence donc là. Son résultat s’affiche ensuite ici.",
+    simGet: "Obtenir l’app Neem",
+    simPick: "Produits que Neem peut prévisualiser",
+    simLocked: "Les jours 30 et 60 sont inclus dans Neem Plus, dans l’app.",
+    simOpenApp: "Ouvrir dans l’app",
+    simOffers: "Voir le produit",
+    favGuest: "Touchez un cœur pour garder un produit",
+    favGuestBody: "Connectez-vous : il reste dans vos favoris, ici et dans l’app Neem.",
+    inboxGuest: "Sachez quand votre commande avance",
+    inboxGuestBody: "Connectez-vous pour lire ce que les boutiques et Neem vous disent de vos commandes, ici et dans l’app.",
+    routineGuest: "Vos étapes du matin et du soir",
+    routineGuestBody: "Connectez-vous pour voir la routine créée dans l’app Neem et cocher les étapes du jour ici.",
+    cityChange: "Modifier",
+    simGuest: "Déjà une simulation dans l’app ? Connectez-vous pour voir vos résultats ici.",
+    simNotFound: "Cette simulation n’est pas ici",
+    simNotFoundBody: "Elle a peut-être été supprimée, ou appartient à un autre compte.",
+    routineInApp: "Ajoutez des produits et des rappels dans l’app Neem.",
   },
   ar: {
     metaTitle: "سوق العناية بالبشرة في المغرب",
@@ -302,7 +361,6 @@ const web = {
     from: "ابتداءً من {{price}}",
     allCategories: "كل الفئات",
     pageNotFound: "هذه الصفحة غير موجودة",
-    ordersShort: "الطلبات",
     backToTop: "العودة إلى الأعلى",
     loadMore: "عرض المزيد",
     viewOrder: "عرض الطلب",
@@ -338,21 +396,63 @@ const web = {
     cartPreview: "في سلتك",
     moreItems: "و{{count}} أخرى",
     loading: "جارٍ التحميل",
+    accountHint: "الطلبات والحساب",
+    hello: "مرحبًا، {{name}}",
+    yourAccount: "حسابك",
+    guestTitle: "طلباتك ومفضلتك وبشرتك، على كل أجهزتك",
+    nameSaved: "تم حفظ اسمك",
+    photoSaved: "تم تحديث صورتك",
+    deleting: "جارٍ حذف حسابك",
+    deletingBody: "يستغرق ذلك لحظات. تم تسجيل خروجك هنا.",
+    save: "حفظ",
+    nameTitle: "الاسم والصورة",
+    dataSection: "بياناتك",
+    dataAsk: "اطلبها",
+    simStart: "ابدأ محاكاة في التطبيق",
+    simStartBody: "ينظر Neem إلى بشرتك بكاميرا هاتفك، لذلك تبدأ المحاكاة هناك، ثم تظهر نتيجتها هنا.",
+    simGet: "احصل على تطبيق Neem",
+    simPick: "منتجات يمكن لـ Neem معاينتها",
+    simLocked: "اليومان 30 و60 متاحان مع Neem Plus في التطبيق.",
+    simOpenApp: "فتح في التطبيق",
+    simOffers: "عرض المنتج",
+    favGuest: "اضغط على القلب لحفظ منتج",
+    favGuestBody: "سجّل الدخول ليبقى في مفضلتك، هنا وفي تطبيق نيم.",
+    inboxGuest: "اعرف متى يتقدّم طلبك",
+    inboxGuestBody: "سجّل الدخول لتقرأ ما تخبرك به المتاجر ونيم عن طلباتك، هنا وفي التطبيق.",
+    routineGuest: "خطواتك صباحًا ومساءً",
+    routineGuestBody: "سجّل الدخول لترى الروتين الذي أنشأته في تطبيق نيم وتضع علامة على خطوات اليوم من هنا.",
+    cityChange: "تغيير",
+    simGuest: "هل أجريت محاكاة في التطبيق؟ سجّل الدخول لترى نتائجك هنا.",
+    simNotFound: "هذه المحاكاة غير موجودة هنا",
+    simNotFoundBody: "ربما حُذفت أو تعود إلى حساب آخر.",
+    routineInApp: "أضف المنتجات واضبط التذكيرات في تطبيق Neem.",
   },
 } as const satisfies Record<Locale, unknown>;
 
 /** The parts of the app's strings a buyer reads: the seller's ones stay off these pages. */
-const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews"] as const;
+const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews", "profile", "favorites", "history", "settings", "simulate"] as const;
+/** The seller's few words a buyer meets: their own shop on their profile. */
+const SHOP_WORDS = ["open", "openHint", "title", "statusPending", "statusApproved", "statusRejected", "statusSuspended"] as const;
+const ALERTS = ["favoriteSaved", "favoriteRemoved", "favoriteFailed", "undo", "view", "offlineBody"] as const;
 
 export type MarketWebStrings = Record<keyof (typeof web)["en"], string>;
-export type MarketPageStrings = { market: Pick<typeof marketEn, (typeof BUYER_PARTS)[number]>; concerns: Record<string, string>; web: MarketWebStrings };
+type AppParts = Pick<typeof marketEn, (typeof BUYER_PARTS)[number]> & { myShop: Pick<(typeof marketEn)["myShop"], (typeof SHOP_WORDS)[number]>; alerts: Pick<typeof alertsEn, (typeof ALERTS)[number]> };
+export type MarketPageStrings = { market: AppParts; concerns: Record<string, string>; web: MarketWebStrings; auth: AuthStrings };
+/** What a signed-in person's own pages say, as the app does. */
+export type PersonalStrings = typeof personalEn;
+
+const appStrings = async (locale: Locale) =>
+  locale === "fr" ? await import("@/lib/i18n/app/fr") : locale === "ar" ? await import("@/lib/i18n/app/ar") : { default: marketEn, skinConcerns: concernsEn, alerts: alertsEn, personal: personalEn };
+const pick = (from: Record<string, unknown>, names: readonly string[]) => Object.fromEntries(names.map((name) => [name, from[name]]));
 
 export async function marketStrings(locale: Locale): Promise<MarketPageStrings> {
-  const { default: market, skinConcerns } =
-    locale === "fr" ? await import("@/lib/i18n/app/fr") : locale === "ar" ? await import("@/lib/i18n/app/ar") : { default: marketEn, skinConcerns: concernsEn };
+  const { default: market, skinConcerns, alerts } = await appStrings(locale);
   return {
-    market: Object.fromEntries(BUYER_PARTS.map((part) => [part, market[part]])) as MarketPageStrings["market"],
+    market: { ...pick(market, BUYER_PARTS), myShop: pick(market.myShop, SHOP_WORDS), alerts: pick(alerts, ALERTS) } as AppParts,
     concerns: skinConcerns,
     web: web[locale],
+    auth: await authStrings(locale),
   };
 }
+
+export const personalStrings = async (locale: Locale) => (await appStrings(locale)).personal as PersonalStrings;

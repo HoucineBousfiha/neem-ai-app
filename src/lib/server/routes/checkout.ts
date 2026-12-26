@@ -21,7 +21,8 @@ const text = (value: unknown, min: number, max: number) => {
  * Places the cart: `{ requestId, lines, city, contact: { name, phone }, address, note?, locale }`.
  * Open to guests (identified by the device's guest id) and to signed-in buyers. Retrying the same
  * requestId returns the same orders. 409 with the cart priced again when it can't be ordered as it
- * is (a line sold out, a shop no longer delivering).
+ * is (a line sold out, a shop no longer delivering), and 409 without orders when too many already
+ * wait for a shop's call or an admin blocked the number.
  */
 export async function POST(request: Request) {
   return withRateLimit(request, RATE_LIMITS.checkout, async () => {

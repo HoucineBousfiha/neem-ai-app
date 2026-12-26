@@ -5,9 +5,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { NeemMark, Wordmark } from "@/components/brand";
-import { BoxIcon, ChevronDownIcon, MapPinIcon, DealFlame } from "@/components/icons";
+import { ChevronDownIcon, DealFlame, MapPinIcon, SparklesIcon } from "@/components/icons";
 import { stripLocale } from "@/lib/i18n";
 
+import { AccountMenu, SignInPill } from "./account/account-menu";
 import { CategoriesMenu } from "./categories-menu";
 import { useMarket } from "./context";
 import { MiniCart } from "./mini-cart";
@@ -21,7 +22,7 @@ const ITEM = "flex h-11 items-center gap-2 rounded-full px-2.5 text-[14px] font-
 
 /**
  * The marketplace's header. On a computer one bar that stays: home, the categories, search, the
- * city, orders and the cart; the categories' row under it scrolls away. On a phone the name and the
+ * city, simulations, the account and the cart; the categories' row under it scrolls away. On a phone the name and the
  * city scroll away, and search with the cart stays. The green bar above (`TopBar`) always scrolls away.
  */
 export function MarketHeader() {
@@ -48,6 +49,7 @@ export function MarketHeader() {
           {!focused && (
             <div className="ms-auto flex min-w-0 items-center md:hidden">
               {city}
+              <SignInPill />
             </div>
           )}
           </div>
@@ -69,10 +71,11 @@ export function MarketHeader() {
                 </div>
                 <div className="hidden items-center md:flex">
                   {city}
-                  <Link href={href("/orders")} aria-label={web("orders")} className={ITEM}>
-                    <BoxIcon size={20} />
-                    <span className="hidden xl:inline">{web("orders")}</span>
+                  <Link href={href("/simulate")} aria-label={t("simulate.title")} className={ITEM}>
+                    <SparklesIcon size={20} />
+                    <span className="hidden xl:inline">{t("simulate.title")}</span>
                   </Link>
+                  <AccountMenu />
                 </div>
                 <MiniCart />
               </div>

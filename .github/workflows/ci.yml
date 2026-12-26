@@ -32,6 +32,11 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx expo lint
       - run: npm test
+      # The live server (realtime/), tested with the app's own client.
+      - run: npm ci --prefix realtime
+      - run: npm run live:test
+      - run: npx tsc --noEmit
+        working-directory: realtime
 
   website:
     name: Website (types, lint, build)

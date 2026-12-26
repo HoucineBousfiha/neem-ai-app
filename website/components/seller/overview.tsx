@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ArrowRightIcon } from "@/components/icons";
 import { CARD, PRIMARY, Skeleton, TEXT_LINK } from "@/components/market/parts";
+import { useLive } from "@/lib/live";
 import type { ShopOrdersResponse } from "@/lib/seller/api";
 import { RETURN_NEEDS_SHOP } from "@/neem/shared/marketplace/returns";
 
@@ -35,13 +36,16 @@ export function SellerOverview() {
           setState({ status: "ready", fresh, active });
           setFresh(fresh.counts.new);
         })
-        .catch(() => setState({ status: "error" })),
+        .catch(() => setState((now) => (now.status === "ready" ? now : { status: "error" }))),
     [api, setFresh],
   );
   useEffect(() => {
     load();
     loadProducts();
   }, [load, loadProducts]);
+  useLive((change) => {
+    if (change === null || (change.scope === "shop" && change.what === "orders")) void load();
+  });
 
   const number = (value: number) => value.toLocaleString(locale === "ar" ? "ar-u-nu-latn" : locale);
   const ready = state.status === "ready" ? state : null;

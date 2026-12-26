@@ -4,10 +4,12 @@
 import type marketEn from "@/lib/i18n/app/en";
 import type { alerts, skinConcerns } from "@/lib/i18n/app/en";
 
+import type { AuthStrings } from "@/lib/auth-strings";
+
 import type { WebStrings } from "./strings";
 
 export type MarketStrings = typeof marketEn;
-export type SellerStrings = { market: MarketStrings; alerts: typeof alerts; skinConcerns: typeof skinConcerns; web: WebStrings };
+export type SellerStrings = { market: MarketStrings; alerts: typeof alerts; skinConcerns: typeof skinConcerns; web: WebStrings; auth: AuthStrings };
 
 /**
  * `t("market.sellerOrders.confirmWithin", { hours: 5 })`: the text at a dotted path, with its

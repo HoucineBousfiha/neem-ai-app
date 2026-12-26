@@ -15,6 +15,7 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { useApi } from "@/lib/api";
+import { aboutMe, useLive } from "@/lib/live";
 import { usePlus } from "@/lib/purchases";
 import { sameData } from "@/lib/same-data";
 import { listSimulations, type SimulationDto, useImageWidths, useSimulation } from "@/lib/simulation-client";
@@ -98,6 +99,10 @@ export default function History() {
       void load();
     }, [load]),
   );
+
+  useLive((change) => {
+    if (aboutMe(change, "simulations")) void load();
+  });
 
   // Its result exists: its saved card takes its place.
   useEffect(() => {

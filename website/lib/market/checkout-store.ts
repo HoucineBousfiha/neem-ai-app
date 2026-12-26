@@ -14,7 +14,7 @@ import { type Contact, type GuestOrder, readStored, writeStored } from "./storag
 
 export type PlacedCheckout = Extract<CheckoutResult, { status: "placed" }>;
 export type Details = Contact & { lines: CartLine[]; city: string; note: string; locale: string };
-type State = { status: "placing" } | { status: "placed"; result: PlacedCheckout } | { status: "cart_changed" } | { status: "failed"; offline: boolean };
+type State = { status: "placing" } | { status: "placed"; result: PlacedCheckout } | { status: "cart_changed" } | { status: "too_many_waiting" } | { status: "phone_blocked" } | { status: "failed"; offline: boolean };
 type Placement = { requestId: string; details: Details; state: State };
 
 const KEY = "neem.market.placement";
@@ -80,8 +80,9 @@ export async function sendOrder(getToken: GetToken) {
       settle({ status: "placed", result });
       break;
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409 && err.body?.status === "cart_changed") {
-        settle({ status: "cart_changed" });
+      const refused = err instanceof ApiError && err.status === 409 ? err.body?.status : null;
+      if (refused === "cart_changed" || refused === "too_many_waiting" || refused === "phone_blocked") {
+        settle({ status: refused });
         break;
       }
       // A refusal won't change on a second try; a lost answer might.

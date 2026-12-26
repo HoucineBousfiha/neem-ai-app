@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { type Notice, Notices } from "@/components/market/notices";
 import type { Category, City } from "@/lib/data/marketplace";
+import { useLive } from "@/lib/live";
 import { type Locale, localeHref } from "@/lib/i18n";
 import { ApiError, type MyListing, type MyProductsResponse, type MyShop, type MyShopResponse, type OfferDraft, postInit } from "@/lib/seller/api";
 import { type Photo, uploadOnce } from "@/lib/seller/photos";
@@ -71,6 +72,7 @@ export function useSeller() {
       categories,
       say,
       w: strings.web,
+      auth: strings.auth,
       t: (path: string, values?: Record<string, string | number>) => translate(strings, path, values),
       href: (path: string) => localeHref(locale, path),
       cityName: (id: string | null) => cities.find((city) => city.id === id)?.name ?? id ?? "",
@@ -122,6 +124,18 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
       )
       .catch(() => setProducts((now) => (now.status === "ready" ? now : { status: "error" })));
   }, [api]);
+
+  // What the phone, someone else of the shop or Neem changed. A save on its way here is newer than any read.
+  const saving = useRef(0);
+  const readProducts = products.status !== "loading";
+  useLive((change) => {
+    const about = (what: string) => change === null || (change.scope === "shop" && change.what === what);
+    if (readProducts && (about("products") || about("shop"))) loadProducts();
+    if (!(about("shop") || about("team") || (change?.scope === "me" && change.what === "shop")) || unsent) return;
+    api<MyShopResponse>("my-shop")
+      .then((answer) => saving.current === 0 && setShop(answer.shop))
+      .catch(() => {});
+  });
 
   // Retries read the latest shop, whatever render they were made in.
   const approved = useRef(false);
@@ -245,7 +259,9 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
         setShop(next);
         setUnsent(null);
         say(resubmits ? { id: "shop", tone: "good", title: t("alerts.shopSubmitted"), body: t("alerts.shopSubmittedBody") } : { id: "shop", tone: "good", title: t("alerts.shopSaved") });
+        saving.current++;
         sendTwice(() => api<MyShopResponse>("my-shop", postInit({ ...form, locale }, "PUT")))
+          .finally(() => saving.current--)
           .then((answer) => answer.shop && setShop(answer.shop))
           .catch((err: unknown) => {
             // An existing shop goes back to what buyers still see; a new one waits, with its way to send again.

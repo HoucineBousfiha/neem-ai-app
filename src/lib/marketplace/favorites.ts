@@ -1,12 +1,14 @@
 import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import i18n from "@/i18n";
 import { alerts } from "@/lib/alerts";
 import { useApi } from "@/lib/api";
 import { selectionHaptic } from "@/lib/haptics";
+import { aboutMe, useLive } from "@/lib/live";
 import { readPreferences, writePreferences } from "@/lib/preferences";
+import { sameData } from "@/lib/same-data";
 import { useRequireAccount } from "@/lib/require-account";
 import type { FavoritesResponse } from "@/lib/server/routes/favorites";
 
@@ -63,6 +65,12 @@ export function useFavoritesSync(userId: string | null, signedOut: boolean) {
     }
   }, [signedOut]);
 
+  // Changed on another device.
+  const [changes, setChanges] = useState(0);
+  useLive((change) => {
+    if (userId && aboutMe(change, "favorites")) setChanges((n) => n + 1);
+  });
+
   useEffect(() => {
     if (!userId) return;
     // Another account's hearts never show for this one, even for a moment.
@@ -74,7 +82,7 @@ export function useFavoritesSync(userId: string | null, signedOut: boolean) {
         if (cancelled) return;
         let next: ReadonlySet<string> = new Set(slugs);
         for (const [slug, on] of pending) next = withChange(next, slug, on);
-        set({ owner: userId, slugs: next });
+        if (stored.owner !== userId || !sameData([...stored.slugs].sort(), [...next].sort())) set({ owner: userId, slugs: next });
       })
       .catch(() => {
         // Offline: the kept hearts still show, and the next launch reads the list again.
@@ -82,7 +90,7 @@ export function useFavoritesSync(userId: string | null, signedOut: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [userId, api]);
+  }, [userId, api, changes]);
 }
 
 /**

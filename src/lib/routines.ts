@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import type { RoutineDto, RoutinesResponse } from "@/lib/server/routines";
 import type { SimulationDto } from "@/lib/simulation-client";
 import { ApiError, useApi } from "@/lib/api";
+import { aboutMe, useLive } from "@/lib/live";
 import { remoteImages } from "@/lib/remote-images";
 import { sameData } from "@/lib/same-data";
 import { requestWidgetRefresh } from "@/lib/widgets/refresh";
@@ -151,6 +152,11 @@ export function useRoutines(range: RoutineRange) {
       void load();
     }, [load]),
   );
+
+  // A step ticked on the website.
+  useLive((change) => {
+    if (aboutMe(change, "routines")) void load();
+  });
 
   /** Shows data a confirmed action returned, unless a newer load has already replaced it. */
   const replace = useCallback((data: RoutinesResponse, dataRange: RoutineRange) => {

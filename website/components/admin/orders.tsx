@@ -29,6 +29,7 @@ const REASONS: Record<string, string> = {
   unreachable: "The buyer couldn't be reached",
   no_delivery: "The shop doesn't deliver there",
   buyer_declined: "The buyer said no on the phone",
+  fake_order: "The shop thinks it was a fake order",
   other: "Other",
 };
 
@@ -193,7 +194,15 @@ function OrderPanel({ order, path, onClose, onChanged }: { order: AdminOrder; pa
         <Facts
           items={[
             ["Buyer", `${order.buyer.name} (${order.buyer.member ? "Neem account" : "guest"})`],
-            ["Phone", <Copy key="phone" text={formatMoroccanPhone(order.buyer.phone)} />],
+            [
+              "Phone",
+              <span key="phone" className="flex flex-wrap items-center gap-x-3">
+                <Copy text={formatMoroccanPhone(order.buyer.phone)} />
+                <Link className="text-mark hover:underline" href={`/admin/phones?${new URLSearchParams({ tab: "all", q: formatMoroccanPhone(order.buyer.phone) })}`}>
+                  Its record
+                </Link>
+              </span>,
+            ],
             ["Address", `${order.address}${order.city ? `, ${order.city}` : ""}`],
             ["Shop", <Link key="shop" className="text-mark hover:underline" href={`/admin/shops?tab=all&q=${encodeURIComponent(order.shop.name)}`}>{order.shop.name}</Link>],
           ]}

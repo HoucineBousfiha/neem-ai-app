@@ -11,6 +11,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 | Database | Neon (serverless PostgreSQL) | Accessed only from server code (API routes, Inngest functions) |
 | ORM | Drizzle ORM | Schema, queries and migrations (`drizzle-kit`) for the Neon database |
 | Background jobs | Inngest | Background jobs and scheduled tasks; Inngest Dev Server locally |
+| Live updates | socket.io (`realtime/`, its own small Node server) | Tells open screens what changed; see "Live updates" |
 | Images | ImageKit | Storage, upload and URL transformations (see rule 3) |
 | Errors & monitoring | Sentry (`@sentry/react-native`) | Initialized in `src/app/_layout.tsx` |
 | Code review | CodeRabbit | Reviews every GitHub pull request |
@@ -43,8 +44,19 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - Page titles use `TITLE` (`parts.tsx`). An order's progress is `OrderSteps`. A page that would end with nothing (empty cart, no orders, not found) ends with `MoreProducts`. The market has its own short footer, `MarketFooter`; the landing pages keep the full one.
 - Sideways rows use `Scroller` (arrows for a mouse, swipe for a finger); links to products use `ReadyLink`; each new page gets a `loading.tsx` skeleton in both route trees.
 - **The seller area** (`website/components/seller/`, `/seller`): the same cards, buttons and notices as the shop. Text comes from the app's own `market.*` and `alerts.*` plus a few `web.*` (`website/lib/seller/strings.ts`). `useShopData()` keeps the shop and its products while sections change: saves go through it, show at once and offer Try again when they fail. Longer forms use `StepFrame` (no sidebar) or `DialogFrame`, and ask before losing what was typed (`useLeave`). A list's filter and its open item live in the address.
-- **Accounts on the web** (`AccountForms`, `ClerkArea`): sign-in and sign-up share one page (`/sign-in?next=`, or the seller area's own), always with the age and terms sentence above the form; never open Clerk's own window. Anything saved for a signed-in person first awaits `ensureAccount` (`website/lib/account.ts`), or a new account's cart, order or shop is refused. `next` goes through `returnPath`.
+- **Accounts on the web:** sign-in and sign-up are one pop-up over the page (`SignInDialog`, `website/components/account/`), always with the age and terms sentence; never open Clerk's own window. What needs an account calls `requireAccount(reason, run)` from `useMarket()`, which runs it right after signing in. `/sign-in?next=` (through `returnPath`) is only for links from outside, and the seller area has its own page. Anything saved for a signed-in person first awaits `ensureAccount` (`website/lib/account.ts`; `accountFetch` does it), or a new account's cart, order or shop is refused.
+- **The same five places as the app** (Home, Categories, Simulate, Cart, Profile): the header on a computer, the bottom bar on phones. Profile (`/account`) has orders, favorites, browsing history, notifications, routine and settings; simulations are under Simulate. Starting a simulation or setting up a routine stays in the app.
+- **What the account has** is read with `useResource(path)` and changed with `changeResource` (`website/lib/market/resource.ts`), so every part of a page shares one copy and live updates reach it.
 - Code shared with the app is copied by `npm run web:sync`: edit it in `src/`, never in `website/neem/`.
+
+### Live updates (`realtime/`, PLAN.md 7.10)
+
+- A change on the phone, the website, a shop or the admin dashboard shows on every open screen within a second or two. A message only says **what changed**; the screen then reads it from the API.
+- Database triggers note each change in `live_events` (never write a note by hand); the API nudges the live server after a successful write (`src/lib/server/live.ts`); it tells who may know. **A new table people see on two devices needs its trigger**, in a migration like `drizzle/0038_live_events.sql`.
+- App: `useLive((change) => …)` with `aboutMe` / `aboutShop`, and `useWatch(keys)` for public pages (`src/lib/live.ts`). `useCatalog` follows its page by itself. Website: the same two hooks (`website/lib/live.ts`), `LiveAccount`, `LivePage`, `useLiveAdmin`. `null` means "read everything shown again".
+- Never let an update undo what the person just did: skip or merge while a save is on its way.
+- Nothing may depend on it: a screen still reads when it opens.
+- `npm run live:dev` runs it here (port 8090), `npm run live:test` tests it. Settings are in `realtime/README.md`.
 
 ## Expo has changed — do not trust your training data
 

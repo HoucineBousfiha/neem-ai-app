@@ -15,6 +15,8 @@ import { translators } from "@/lib/market/t";
 import { site } from "@/lib/site";
 
 import { ChangeCity } from "./change-city";
+import { LivePage } from "./live";
+import { NoteVisit } from "./note-visit";
 import { CARD, PAGE, RatingStar, SECONDARY, ShopLogo } from "./parts";
 import { ShopCities } from "./shop-cities";
 import { ShopProducts } from "./shop-products";
@@ -43,6 +45,8 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
     [zone.fee === 0 ? t("product.deliveryFree", { city: name }) : t("product.deliveryFee", { city: name, fee: formatMad(zone.fee, locale) }), eta(zone.etaDays)].filter(Boolean).join(" · ");
   return (
     <div className={PAGE}>
+      <NoteVisit kind="shops" slug={shop.slug} />
+      <LivePage keys={[`storefront:${shop.slug}`]} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

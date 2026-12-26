@@ -9,6 +9,7 @@ import { withRequestDatabase } from "@/db";
 import { recordAiCost } from "./ai-costs";
 import { preflight, withCors } from "./cors";
 import { error } from "./http";
+import { nudgeLive } from "./live";
 import { matchRoute, type RouteTable } from "./route-match";
 import * as adminActivity from "./routes/admin/activity";
 import * as adminBrands from "./routes/admin/brands";
@@ -31,6 +32,9 @@ import * as adminOrders from "./routes/admin/orders";
 import * as adminOrdersIdContact from "./routes/admin/orders/[id]/contact";
 import * as adminOrdersIdMove from "./routes/admin/orders/[id]/move";
 import * as adminOverview from "./routes/admin/overview";
+import * as adminPhones from "./routes/admin/phones";
+import * as adminPhonesBlock from "./routes/admin/phones/block";
+import * as adminPhonesUnblock from "./routes/admin/phones/unblock";
 import * as adminProducts from "./routes/admin/products";
 import * as adminProductsIdReview from "./routes/admin/products/[id]/review";
 import * as adminReturns from "./routes/admin/returns";
@@ -167,6 +171,9 @@ export const routes: RouteTable<RouteModule> = [
   ["admin/orders/:id/contact", adminOrdersIdContact],
   ["admin/orders/:id/move", adminOrdersIdMove],
   ["admin/overview", adminOverview],
+  ["admin/phones", adminPhones],
+  ["admin/phones/block", adminPhonesBlock],
+  ["admin/phones/unblock", adminPhonesUnblock],
   ["admin/products", adminProducts],
   ["admin/products/:id/review", adminProductsIdReview],
   ["admin/returns", adminReturns],
@@ -322,6 +329,9 @@ const FEW_QUERIES = new Set<Handler>([
   adminOverview.GET,
 ]);
 
+/** They read, though they are sent with POST (a list too long for an address): nothing to tell after them. */
+const READS = new Set<Handler>([marketplaceCart.POST, marketplaceCartSuggestions.POST, marketplaceOrders.POST]);
+
 /**
  * Serves `/api/<path>`: 404 for an unknown path, 405 (with Allow) for a method the route doesn't
  * have. Browsers on the website (neemai.app) get CORS headers and their preflights answered.
@@ -331,7 +341,7 @@ export async function dispatch(request: Request) {
   return withCors(request, await route(request));
 }
 
-function route(request: Request) {
+async function route(request: Request) {
   const path = new URL(request.url).pathname.replace(/^\/api(\/|$)/, "");
   const match = matchRoute(routes, path);
   if (!match) return error("not_found", 404);
@@ -340,6 +350,8 @@ function route(request: Request) {
     const allow = METHODS.filter((method) => match.module[method]).join(", ");
     return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: allow } });
   }
-  if (FEW_QUERIES.has(handler)) return handler(request, match.params);
-  return withRequestDatabase(() => handler(request, match.params));
+  const response = await (FEW_QUERIES.has(handler) ? handler(request, match.params) : withRequestDatabase(() => handler(request, match.params)));
+  // Whatever it changed shows on the other screens (PLAN.md 7.10). Background jobs too: they run as POSTs from Inngest.
+  if (request.method !== "GET" && response.ok && !READS.has(handler)) nudgeLive();
+  return response;
 }

@@ -26,7 +26,7 @@ for (const file of files(WEB_COPY_DIR)) if (!wanted.has(relative(WEB_COPY_DIR, f
 // The marketplace strings, for the marketplace and seller pages.
 mkdirSync(WEB_STRINGS_DIR, { recursive: true });
 for (const locale of WEB_STRING_LOCALES) {
-  const { default: strings } = (await import(`../src/i18n/locales/${locale}.ts`)) as { default: { market: unknown; skinConcerns: unknown } };
+  const { default: strings } = (await import(`../src/i18n/locales/${locale}.ts`)) as { default: Parameters<typeof renderWebStrings>[1] };
   writeFileSync(join(WEB_STRINGS_DIR, `${locale}.ts`), renderWebStrings(locale, strings));
 }
 

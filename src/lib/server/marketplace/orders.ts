@@ -9,7 +9,7 @@ import { hashOrderToken } from "@/lib/server/public-access";
 
 import { type OrderKey, whereOf } from "./order-key";
 import { buyerReturn } from "./returns";
-import { buyerCanCancel, canReview, checkMove, type LocalizedText, type OrderDetail, type OrderItem, type OrderStatus, type OrderSummary } from "@/shared/marketplace";
+import { buyerCanCancel, canReview, checkMove, type LocalizedText, type OrderDetail, type OrderItem, type OrderStatus, type OrderSummary, TIMEOUT_REASON } from "@/shared/marketplace";
 
 export type { OrderDetail, OrderItem, OrderSummary } from "@/shared/marketplace";
 
@@ -153,7 +153,8 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
     phone: row.phone,
     city: row.city,
     address: row.address,
-    cancelReason: row.cancel_reason,
+    // The buyer learns that they or the 48-hour limit closed it; the shop's own reason stays with the shop.
+    cancelReason: row.cancel_reason === null || row.cancel_reason === "buyer" || row.cancel_reason === TIMEOUT_REASON ? row.cancel_reason : "shop",
     items: orderItems,
     times: {
       placed: iso(row.placed_at)!,

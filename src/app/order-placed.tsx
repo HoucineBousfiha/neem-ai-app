@@ -12,6 +12,7 @@ import { PulseDots } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { successHaptic } from "@/lib/haptics";
+import { openLegalPage } from "@/lib/legal";
 import { type PlacedOrder, retryOrder, usePlacement } from "@/lib/marketplace/checkout";
 import { orderHref } from "@/lib/marketplace/orders";
 import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, telUrl, whatsappUrl } from "@/shared/marketplace";
@@ -37,6 +38,7 @@ export default function OrderPlaced() {
   }, [placement.status]);
 
   const toCart = () => router.dismissTo("/cart" as Href);
+  const toOrders = () => router.replace("/orders" as Href);
   const keepShopping = () => router.dismissTo("/home");
 
   if (placement.status === "placing") {
@@ -54,6 +56,26 @@ export default function OrderPlaced() {
               </Text>
             </GlassSurface>
           </Animated.View>
+        </View>
+      </Frame>
+    );
+  }
+
+  if (placement.status === "too_many_waiting" || placement.status === "phone_blocked") {
+    const waiting = placement.status === "too_many_waiting";
+    return (
+      <Frame>
+        <View className="flex-1 justify-center px-6">
+          <ErrorState
+            reason="error"
+            icon={waiting ? { ios: "clock", android: "schedule" } : { ios: "phone", android: "call" }}
+            title={t(waiting ? "market.placed.waitingTitle" : "market.placed.blockedTitle")}
+            body={t(waiting ? "market.placed.waitingBody" : "market.placed.blockedBody")}
+            onRetry={waiting ? toOrders : () => openLegalPage("support")}
+            retryLabel={t(waiting ? "market.placed.seeOrders" : "market.placed.contact")}
+            onBack={toCart}
+            backLabel={t("market.placed.backToCart")}
+          />
         </View>
       </Frame>
     );

@@ -1,6 +1,7 @@
 // Copied from src/db/schema.ts by `npm run web:sync` in the app. Do not edit: change the app's file.
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
   type AnyPgColumn,
   bigint,
   customType,
@@ -1390,6 +1391,23 @@ export const adminActions = pgTable(
 );
 
 /**
+ * Numbers an admin stopped from ordering (PLAN.md 7.6, guest-order safety). A row stays once
+ * unblocked, so the activity log can still name it; one block at a time per number.
+ */
+export const blockedPhones = pgTable(
+  "blocked_phones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    phone: text("phone").notNull(), // E.164
+    reason: text("reason").notNull(),
+    blockedBy: text("blocked_by").notNull(),
+    createdAt: createdAt(),
+    unblockedAt: timestamp("unblocked_at", { withTimezone: true }),
+  },
+  (table) => [uniqueIndex("blocked_phones_phone_idx").on(table.phone).where(sql`unblocked_at is null`)],
+);
+
+/**
  * Fixed-window counters for routes anyone can call (guest checkout, cart pricing): one row per
  * route, caller and window. Swept by the nightly cleanup. The caller is a hash (never a raw IP).
  */
@@ -1401,6 +1419,22 @@ export const rateLimits = pgTable(
     count: integer("count").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.key, table.windowStart] }), index("rate_limits_window_idx").on(table.windowStart)],
+);
+
+/**
+ * What just changed, for the live server (PLAN.md 7.10): written by triggers (migration 0038) in the
+ * same transaction as the change, taken and deleted by `realtime/`, which tells whoever may know.
+ * A topic is "<room>|<what>" (src/shared/live.ts) and never holds data. Rows nobody takes are swept
+ * by the trigger itself.
+ */
+export const liveEvents = pgTable(
+  "live_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    topic: text("topic").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("live_events_created_idx").on(table.createdAt)],
 );
 
 export type City = typeof cities.$inferSelect;

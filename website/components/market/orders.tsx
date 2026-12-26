@@ -1,114 +1,95 @@
 "use client";
 
-import { useAuth, useClerk } from "@clerk/nextjs";
-import { formatMad, type OrderSummary } from "@neem/marketplace";
+import { useAuth } from "@clerk/nextjs";
+import { BUYER_ORDER_TABS, type BuyerOrderTab, buyerTabOf, formatMad, type OrderSummary } from "@neem/marketplace";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
-import { asGuest, marketFetch, twice } from "@/lib/market/api";
-import { guestOrders } from "@/lib/market/checkout-store";
-import { signInPath } from "@/lib/market/return-path";
-
+import { AccountFrame } from "./account/account-frame";
+import { LineTabs, LoadFailed, Nothing } from "./account/states";
+import { useBuyerOrders } from "./account/use-orders";
 import { useMarket } from "./context";
 import { formatDay } from "./dates";
 import { StatusPill } from "./order-status";
-import { CARD, Message, PRIMARY, Skeleton, TEXT_LINK, Thumb, TITLE } from "./parts";
+import { CARD, Skeleton, TEXT_LINK, Thumb } from "./parts";
 
-/** The buyer's orders: those placed in this browser, and their account's once signed in. */
+/** The buyer's orders by where they stand: those placed in this browser, and their account's once signed in. */
 export function OrdersPage({ more }: { more?: React.ReactNode }) {
-  const { t, web, locale, href } = useMarket();
-  const { isLoaded, isSignedIn, getToken } = useAuth();
-  const clerk = useClerk();
-  const [orders, setOrders] = useState<OrderSummary[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    let stopped = false;
-    const tokens = guestOrders().map((order) => order.token);
-    Promise.all([
-      isSignedIn ? twice(() => marketFetch<{ orders: OrderSummary[] }>("orders", getToken)).then((answer) => answer.orders) : [],
-      tokens.length > 0 ? twice(() => marketFetch<{ orders: OrderSummary[] }>("marketplace/orders", asGuest, { method: "POST", json: { tokens } })).then((answer) => answer.orders) : [],
-    ])
-      .then(([mine, guest]) => {
-        if (stopped) return;
-        const all = new Map([...guest, ...mine].map((order) => [order.number, order]));
-        setOrders([...all.values()].sort((a, b) => b.placedAt.localeCompare(a.placedAt)));
-      })
-      .catch(() => !stopped && setFailed(true));
-    return () => {
-      stopped = true;
-    };
-  }, [isLoaded, isSignedIn, getToken, attempt]);
+  const { t, web, href, requireAccount } = useMarket();
+  const { isLoaded, isSignedIn } = useAuth();
+  const router = useRouter();
+  const params = useSearchParams();
+  const tab = BUYER_ORDER_TABS.find((value) => value === params.get("tab")) ?? "all";
+  const state = useBuyerOrders();
+  const all = state.status === "ready" ? state.orders : [];
+  const orders = all.filter((order) => tab === "all" || buyerTabOf(order.status) === tab);
+  const none = state.status === "ready" && all.length === 0;
+  const count = (value: BuyerOrderTab) => (value === "placed" || value === "active" ? all.filter((order) => buyerTabOf(order.status) === value).length : undefined);
 
   return (
     <>
-      <div className="mx-auto max-w-[760px]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className={TITLE}>{web("orders")}</h1>
-          {isSignedIn && (
-            <button type="button" onClick={() => void clerk.signOut({ redirectUrl: window.location.href })} className="h-11 text-[14px] font-medium text-foreground-muted hover:text-heading">
-              {web("signOut")}
-            </button>
-          )}
-        </div>
-        <div className="mt-4">
-          {orders === null && failed ? (
-            <Message title={t("orders.loadFailed")} body={web("offline")}>
-              <button
-                type="button"
-                onClick={() => {
-                  setFailed(false);
-                  setAttempt((n) => n + 1);
-                }}
-                className={PRIMARY}>
-                {web("retry")}
-              </button>
-            </Message>
-          ) : orders === null ? (
-            <div role="status" aria-label={t("orders.loading")} className="space-y-3">
-              <Skeleton className="h-24 rounded-xl" />
-              <Skeleton className="h-24 rounded-xl" />
-            </div>
-          ) : orders.length === 0 ? (
-            <Message title={t("orders.emptyTitle")} body={t("orders.emptyBody")}>
-              <Link href={href("/explore")} className={PRIMARY}>
-                {t("cart.explore")}
-              </Link>
-            </Message>
-          ) : (
-            <ul className="space-y-3">
-              {orders.map((order) => (
-                <li key={order.number}>
-                  <Link href={href(`/orders/${order.ref}`)} className={`${CARD} flex items-center gap-4 p-4 hover:border-mark/40 sm:p-5`}>
-                    <Thumb path={order.imagePath} icon={order.icon} size={64} />
-                    <span className="min-w-0 flex-1">
-                      <StatusPill status={order.status} />
-                      <span className="mt-1.5 block truncate text-[15px] font-semibold text-heading">{order.shop.name}</span>
-                      <span className="block text-[13px] text-foreground-muted">
-                        <bdi>{order.number}</bdi> · {formatDay(order.placedAt, locale)} · {t(order.itemCount === 1 ? "cart.itemsOne" : "cart.itemsMany", { count: order.itemCount })}
-                      </span>
-                      <span className="mt-1 block text-[15px] font-semibold text-heading sm:hidden">{formatMad(order.total, locale)}</span>
-                    </span>
-                    <span className="hidden shrink-0 text-[15px] font-semibold text-heading sm:block">{formatMad(order.total, locale)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <AccountFrame title={t("profile.myOrders")}>
+        {!none && (
+          <LineTabs
+            label={t("profile.myOrders")}
+            value={tab}
+            tabs={BUYER_ORDER_TABS.map((value) => ({ value, label: t(`orders.tab.${value}`), count: count(value) }))}
+            onChange={(value) => router.replace(value === "all" ? href("/orders") : `${href("/orders")}?tab=${value}`, { scroll: false })}
+          />
+        )}
+        {state.status === "error" ? (
+          <LoadFailed title={t("orders.loadFailed")} retry={state.reload} />
+        ) : state.status === "loading" ? (
+          <div role="status" aria-label={t("orders.loading")} className="space-y-3">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+          </div>
+        ) : none ? (
+          <Nothing title={t("orders.emptyTitle")} body={t("orders.emptyBody")} to={href("/explore")} action={t("cart.explore")} />
+        ) : orders.length === 0 ? (
+          <Nothing title={t("orders.tabEmpty")} body={t("orders.tabEmptyBody")} />
+        ) : (
+          <ul className="space-y-3">
+            {orders.map((order) => (
+              <li key={order.number}>
+                <OrderLine order={order} />
+              </li>
+            ))}
+          </ul>
+        )}
         {/* After the orders themselves: most people order without an account. */}
         {isLoaded && !isSignedIn && (
           <p className="mt-6 text-center text-[14.5px] leading-relaxed text-foreground-muted">
             {web("signInOrders")}{" "}
-            <Link href={href(signInPath(href("/orders")))} className={`inline-block py-2 ${TEXT_LINK}`}>
+            <button type="button" onClick={() => requireAccount({ kind: "orders" })} className={`inline-block py-2 ${TEXT_LINK}`}>
               {web("signIn")}
-            </Link>
+            </button>
           </p>
         )}
-      </div>
-      {orders?.length === 0 && more}
+      </AccountFrame>
+      {none && more}
     </>
+  );
+}
+
+function OrderLine({ order }: { order: OrderSummary }) {
+  const { t, locale, href } = useMarket();
+  const total = formatMad(order.total, locale);
+  return (
+    <Link href={href(`/orders/${order.ref}`)} className={`${CARD} flex items-center gap-4 p-4 hover:border-mark/40 sm:p-5`}>
+      <Thumb path={order.imagePath} icon={order.icon} size={72} />
+      <span className="min-w-0 flex-1">
+        <StatusPill status={order.status} />
+        <span dir="auto" className="mt-1.5 block truncate text-[15.5px] font-semibold text-heading rtl:text-right">
+          {order.shop.name}
+        </span>
+        <span className="block text-[13.5px] text-foreground-muted">
+          <bdi>{order.number}</bdi> · {formatDay(order.placedAt, locale)} · {t(order.itemCount === 1 ? "cart.itemsOne" : "cart.itemsMany", { count: order.itemCount })}
+        </span>
+        <span className="mt-1 block text-[15px] font-semibold text-heading sm:hidden">{total}</span>
+      </span>
+      <span className="hidden shrink-0 text-[16px] font-semibold text-heading sm:block">{total}</span>
+    </Link>
   );
 }

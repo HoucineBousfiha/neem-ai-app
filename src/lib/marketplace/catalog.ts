@@ -2,10 +2,12 @@ import type { Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
 import { useApi } from "@/lib/api";
+import { useLive, useWatch } from "@/lib/live";
 import type { ListingCard, ShopSummary } from "@/lib/server/marketplace/catalog";
 import type { MarketplaceHomeResponse } from "@/lib/server/routes/marketplace/home";
 import type { MarketplaceProductResponse } from "@/lib/server/routes/marketplace/products/[slug]";
 import type { MarketplaceShopResponse } from "@/lib/server/routes/marketplace/shops/[slug]";
+import type { LiveChange, WatchKey } from "@/shared/live/protocol";
 import { type MarketLocale, pickLocalized } from "@/shared/marketplace";
 
 export type { ListingCard, ShopSummary };
@@ -32,7 +34,7 @@ export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: read
       .filter((path) => cache.has(path))
       .map(async (path) => {
         try {
-          const response = await api(path);
+          const response = await api(path, { headers: { "Cache-Control": "no-cache" } });
           cache.set(path, await response.json());
           cacheListeners.forEach((listener) => listener(path));
         } catch (err) {
@@ -40,6 +42,44 @@ export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: read
         }
       }),
   );
+}
+
+/** The public pages an open screen shows (a product and the shops selling it, a shop, a guest's order): what the live server tells it about. */
+function liveKeys(path: string | null, data: unknown): WatchKey[] {
+  const [, kind, id] = path?.match(/^\/api\/marketplace\/(products|shops|orders)\/([^/?]+)/) ?? [];
+  if (!kind || !id) return [];
+  if (kind === "orders") return [`order:${id}`];
+  if (kind === "shops") return [`storefront:${id}`];
+  const offers = (data as Partial<ProductDetail> | null)?.offers ?? [];
+  return [`product:${id}`, ...offers.map((offer) => `storefront:${offer.shop.slug}` as const)];
+}
+
+/** The account's and the shop's own lists, by what they are about. */
+const LIVE_LISTS: [path: RegExp, scope: LiveChange["scope"], what: string][] = [
+  [/^\/api\/orders\//, "me", "orders"],
+  [/^\/api\/favorites/, "me", "favorites"],
+  [/^\/api\/my-shop\/orders/, "shop", "orders"],
+];
+/** Not read again after a cut: a search shows what it found when it was asked. */
+const SEARCHES = /^\/api\/marketplace\/search/;
+
+/** A change told by the live server is about what this path shows. */
+function concerns(change: LiveChange | null, path: string, keys: readonly WatchKey[]) {
+  if (change === null) return !SEARCHES.test(path);
+  // A guest's order hears only about the ones this device follows: its message names none.
+  if (change.scope === "order") return keys.some((key) => key.startsWith("order:"));
+  return keys.includes(`${change.scope}:${change.id}` as WatchKey) || LIVE_LISTS.some(([list, scope, what]) => scope === change.scope && what === change.what && list.test(path));
+}
+
+// Several screens may show the same page: it is read once for all of them.
+const rereading = new Set<string>();
+function readSoon(api: ReturnType<typeof useApi>, path: `/api/${string}`) {
+  if (rereading.has(path)) return;
+  rereading.add(path);
+  setTimeout(() => {
+    rereading.delete(path);
+    void refreshCatalog(api, [path]);
+  }, 60);
 }
 
 export type CatalogState<T> =
@@ -105,6 +145,12 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
 
   // A copy for this path (fresh or kept) shows even while it is read again.
   const shown = data?.path === path ? data.value : path && cache.has(path) ? (cache.get(path) as T) : null;
+  const keys = liveKeys(path, shown);
+  useWatch(keys);
+  useLive((change) => {
+    if (path && concerns(change, path, keys)) readSoon(api, path);
+  });
+
   let state: CatalogState<T>;
   if (shown !== null) state = { status: "ready", data: shown };
   else if (failure?.path === path) state = { status: "error", notFound: failure.notFound, retry: () => setAttempt((n) => n + 1) };

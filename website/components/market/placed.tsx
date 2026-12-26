@@ -51,6 +51,19 @@ export function PlacedPage() {
         </Link>
       </Message>
     );
+  if (state.status === "too_many_waiting" || state.status === "phone_blocked") {
+    const waiting = state.status === "too_many_waiting";
+    return (
+      <Message title={t(waiting ? "placed.waitingTitle" : "placed.blockedTitle")} body={t(waiting ? "placed.waitingBody" : "placed.blockedBody")}>
+        <Link href={href(waiting ? "/orders" : "/contact")} className={PRIMARY}>
+          {t(waiting ? "placed.seeOrders" : "placed.contact")}
+        </Link>
+        <Link href={href("/cart")} className={SECONDARY}>
+          {t("placed.backToCart")}
+        </Link>
+      </Message>
+    );
+  }
   if (state.status === "failed")
     return (
       <Message title={t("placed.failedTitle")} body={state.offline ? web("offline") : t("placed.failedBody")}>

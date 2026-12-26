@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { useLive } from "@/lib/live";
 import { ApiError, postInit, type ShopOrderDetail, type ShopOrdersResponse, type ShopOrderSummary } from "@/lib/seller/api";
 import { pickLocalized } from "@/neem/shared/marketplace/localized";
 import { formatMad } from "@/neem/shared/marketplace/money";
@@ -70,6 +71,10 @@ export function SellerOrders() {
       gone = true;
     };
   }, [tab, api, setFresh, reload]);
+
+  useLive((change) => {
+    if (change === null || (change.scope === "shop" && change.what === "orders")) fetchList();
+  });
 
   const counts = list.status === "ready" ? list.data.counts : null;
   const tabs: { id: OrderTab; label: string }[] = [
@@ -218,9 +223,18 @@ function OrderDetail({ number, onClose, onChanged }: { number: string; onClose: 
     () =>
       api<ShopOrderDetail>(`my-shop/orders/${encodeURIComponent(number)}`)
         .then((order) => setState({ status: "ready", order }))
-        .catch((err: unknown) => setState({ status: "error", notFound: err instanceof ApiError && err.status === 404 })),
+        // A reread that fails leaves the order shown.
+        .catch((err: unknown) => {
+          const notFound = err instanceof ApiError && err.status === 404;
+          setState((now) => (now.status === "ready" && !notFound ? now : { status: "error", notFound }));
+        }),
     [number, api],
   );
+  // The buyer cancelled, or someone else of the shop moved it. While a change is being saved here, what is shown is newer.
+  const saving = useRef(0);
+  useLive((change) => {
+    if (saving.current === 0 && (change === null || (change.scope === "shop" && change.what === "orders"))) void fetchOrder();
+  });
 
   useEffect(() => {
     fetchOrder();
@@ -263,7 +277,9 @@ function OrderDetail({ number, onClose, onChanged }: { number: string; onClose: 
       events: [...order.events, { status: to, actor: "shop", note: extra.note ?? null, at: new Date().toISOString() }],
     });
     say({ id: `order:${order.number}`, tone: "good", title: t(`market.sellerOrders.moved.${to}`) });
+    saving.current++;
     api(`my-shop/orders/${encodeURIComponent(order.number)}/status`, postInit({ to, ...extra }))
+      .finally(() => saving.current--)
       .then(onChanged)
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.code === "not_allowed") {
@@ -288,7 +304,9 @@ function OrderDetail({ number, onClose, onChanged }: { number: string; onClose: 
     set({ ...order, return: { ...info, status, shopNote: note ?? info.shopNote, canAnswer: false, canRefund: decision === "accepted" } });
     say({ id: `order:${order.number}`, tone: "good", title: t(`market.returns.moved.${decision}`) });
     const path = `my-shop/orders/${encodeURIComponent(order.number)}/return${decision === "refunded" ? "/refunded" : ""}`;
+    saving.current++;
     api(path, postInit(decision === "refunded" ? {} : { decision, note }))
+      .finally(() => saving.current--)
       .then(onChanged)
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.code === "not_allowed") {
@@ -443,6 +461,12 @@ function OrderDetail({ number, onClose, onChanged }: { number: string; onClose: 
               {formatMoroccanPhone(order.phone)}
             </span>
           </div>
+          {order.callFirst && (order.status === "placed" || order.status === "confirmed") && (
+            <div className="rounded-lg bg-[color:var(--neem-attention)]/15 px-4 py-3 text-[14px] leading-relaxed text-foreground">
+              <p className="font-semibold text-heading">{t("market.sellerOrders.callFirstTitle")}</p>
+              <p>{t("market.sellerOrders.callFirstBody")}</p>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2.5">
             <a href={telUrl(order.phone)} className="border border-line bg-surface rounded-full px-4 py-2 text-[14px] font-semibold text-heading transition-colors hover:bg-surface-muted">
               {t("market.sellerOrders.call")}

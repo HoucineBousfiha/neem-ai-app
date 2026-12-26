@@ -31,6 +31,7 @@ import { useUpdateRequired } from "@/lib/use-update-required";
 import { preloadFaceModels } from "@/lib/face-models";
 import { unregisterDevice, useReminderNotifications } from "@/lib/notifications/push";
 import { useThemeColors } from "@/theme/colors";
+import { useLiveConnection } from "@/lib/live";
 import { useCartPricing, useCartSync } from "@/lib/marketplace/cart";
 import { recordTouch } from "@/lib/marketplace/cart-flight";
 import { useFavoritesSync } from "@/lib/marketplace/favorites";
@@ -188,6 +189,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   // An action that sent a guest to sign in (Simulate, Neem Plus) goes on once the account is ready.
   usePendingAccountAction();
   // The cart joins the account once it's ready, and is saved to it as it changes.
+  // What changes on the website, in shops and at Neem shows here as it happens (PLAN.md 7.10).
+  useLiveConnection();
   useCartPricing();
   useCartSync(isSignedIn && accountReady && userId ? userId : null, isLoaded && !isSignedIn);
   // The account's favorites, read once it's ready; forgotten (with the recently viewed) at sign-out.
@@ -363,7 +366,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                   name="my-shop/orders/decline"
                   options={{
                     presentation: "formSheet",
-                    sheetAllowedDetents: [0.8, 1],
+                    sheetAllowedDetents: [0.9, 1],
                     sheetGrabberVisible: true,
                     sheetCornerRadius: 28,
                     sheetExpandsWhenScrolledToEdge: true,

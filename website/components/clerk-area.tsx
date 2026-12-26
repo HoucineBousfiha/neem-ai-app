@@ -29,7 +29,7 @@ export function ClerkArea({ locale, children }: { locale: Locale; children: Reac
           fontFamily: "var(--font-sans)",
         },
         options: { logoImageUrl: "/icon.svg" },
-        // The page already shows the logo; the way to the other form is under the card (`AccountForms`).
+        // The page already shows the logo; the way to the other form is under the card (`account-form.tsx`).
         elements: { footerAction: { display: "none" }, logoBox: { display: "none" } },
       }}>
       {children}

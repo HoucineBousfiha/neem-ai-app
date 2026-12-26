@@ -126,6 +126,7 @@ export type ShopOrderDetail = ShopOrderSummary & {
   address: string;
   note: string | null;
   cancelReason: string | null;
+  callFirst: boolean;
   items: ShopOrderItem[];
   events: { status: OrderStatus; actor: OrderActor; note: string | null; at: string }[];
   actions: ShopActions;

@@ -21,6 +21,12 @@ export type ReturnInfo = {
   refundedAt: string | null;
 };
 
+/** The buyer's orders by where they stand, as the tabs of My orders and Profile's shortcuts. */
+export const BUYER_ORDER_TABS = ["all", "placed", "active", "delivered", "closed"] as const;
+export type BuyerOrderTab = (typeof BUYER_ORDER_TABS)[number];
+export const buyerTabOf = (status: OrderStatus): BuyerOrderTab =>
+  status === "placed" || status === "delivered" ? status : status === "confirmed" || status === "shipped" ? "active" : "closed";
+
 export type OrderSummary = {
   /** How the app opens it again: the order number for a member, the token for a guest. */
   ref: string;
@@ -58,6 +64,7 @@ export type OrderDetail = OrderSummary & {
   phone: string;
   city: LocalizedText;
   address: string;
+  /** "buyer", "timeout" or "shop" (never the shop's own reason). */
   cancelReason: string | null;
   shop: OrderSummary["shop"] & { phone: string | null; whatsapp: string | null };
   items: OrderItem[];
@@ -91,5 +98,9 @@ export type CheckoutResult =
   | { status: "placed"; checkoutId: string; orders: PlacedOrder[]; grandTotal: number; phone: string }
   /** The cart can't be ordered as it is (stock, prices, delivery): the app shows it again. */
   | { status: "cart_changed"; cart: CartView }
+  /** This buyer or number already has as many orders waiting for a shop's call as allowed. */
+  | { status: "too_many_waiting" }
+  /** An admin stopped this number from ordering. */
+  | { status: "phone_blocked" }
   /** This request id was already used by someone else. */
   | { status: "conflict" };
