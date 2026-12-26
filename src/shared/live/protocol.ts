@@ -39,3 +39,31 @@ const WATCHABLE = /^(product|storefront):[a-z0-9][a-z0-9-]{0,119}$|^order:[A-Za-
 /** The keys a client may follow, of those it sent. */
 export const watchable = (keys: unknown): WatchKey[] =>
   Array.isArray(keys) ? [...new Set(keys.filter((key): key is WatchKey => typeof key === "string" && WATCHABLE.test(key)))].slice(0, MAX_WATCHED) : [];
+
+// ─── Chats (PLAN.md 7.12): who is there, and who is typing ──────────────────────────────────────
+// Told straight from one side to the other: nothing of it is kept.
+
+export type ChatSideName = "buyer" | "shop";
+/** What a client shows: the chats of a list, and the one that is open. `keys` as in the API: the shop's slug for a buyer, the chat's id for a shop. */
+export type ChatView = { side: ChatSideName; keys: string[]; open: string | null };
+/** Told about a chat: the other side has Neem open, or is writing. */
+export type ChatNews = { side: ChatSideName; key: string; online?: boolean; typing?: boolean };
+
+export const MAX_CHATS_WATCHED = 30;
+/** Typing is told again at most this often, and is over when nothing came for a while. */
+export const TYPING_EVERY_MS = 2500;
+export const TYPING_LASTS_MS = 5000;
+
+const CHAT_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const SHOP_SLUG = /^[a-z0-9][a-z0-9-]{0,119}$/;
+
+/** The view a client sent, or null. */
+export function readChatView(value: unknown): ChatView | null {
+  const view = value as Partial<ChatView> | null;
+  if (!view || (view.side !== "buyer" && view.side !== "shop") || !Array.isArray(view.keys)) return null;
+  const shape = view.side === "buyer" ? SHOP_SLUG : CHAT_ID;
+  const valid = (key: unknown): key is string => typeof key === "string" && shape.test(key);
+  const open = valid(view.open) ? view.open : null;
+  const keys = [...new Set([...(open ? [open] : []), ...view.keys.filter(valid)])].slice(0, MAX_CHATS_WATCHED);
+  return keys.length > 0 ? { side: view.side, keys, open } : null;
+}

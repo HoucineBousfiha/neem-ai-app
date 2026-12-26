@@ -1,10 +1,11 @@
 import { useAuth } from "@clerk/expo";
 import Constants from "expo-constants";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 
 import { createLiveClient } from "@/shared/live/client";
-import type { LiveChange, WatchKey } from "@/shared/live/protocol";
+import { createPresence } from "@/shared/live/presence";
+import type { ChatSideName, LiveChange, WatchKey } from "@/shared/live/protocol";
 
 // The app's side of the live system (PLAN.md 7.10): what changed on the website, in a shop or at
 // Neem, told as it happens. `null` means "anything may have": read what is shown again. Each store
@@ -30,6 +31,8 @@ const tell: Listener = (change) => {
 const url = address();
 const client = url ? createLiveClient(url) : null;
 client?.listen(tell);
+const presence = createPresence();
+client?.listenChats(presence.hear);
 
 /** Connected while the app is in front, as whoever is signed in (mounted once, in the root layout). */
 export function useLiveConnection() {
@@ -97,3 +100,14 @@ export function useWatch(keys: readonly WatchKey[]) {
     if (wanted) return client?.watch(wanted.split(" ") as WatchKey[]);
   }, [wanted]);
 }
+
+/** Shows these chats to the live server while the component is mounted: it says who is there, and who types in the open one. */
+export function useChatsShown(side: ChatSideName, keys: readonly string[], open: string | null = null) {
+  const wanted = keys.join(" ");
+  useEffect(() => {
+    if (wanted || open) return client?.showChats({ side, keys: wanted ? wanted.split(" ") : [], open });
+  }, [side, wanted, open]);
+}
+export const usePresence = () => useSyncExternalStore(presence.subscribe, presence.get);
+/** I am writing in the open chat, or no longer. */
+export const tellTyping = (on: boolean) => client?.typing(on);

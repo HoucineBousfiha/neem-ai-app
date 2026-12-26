@@ -21,6 +21,7 @@ const PRIVATE = {
   profile: "profile.title",
   favorites: "favorites.title",
   history: "history.title",
+  messages: "chat.title",
   notifications: "home.notifications",
   settings: "settings.title",
   simulate: "simulate.title",

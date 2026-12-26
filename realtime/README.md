@@ -4,6 +4,9 @@ Tells open screens (app, website, seller area, admin) that something changed, so
 from the API. It never carries the data itself. PLAN.md 7.10 explains why; without it everything
 still works, only not at once.
 
+It also says who is online and who is typing, only to the other side of a conversation they already
+have (PLAN.md 7.12). That is kept in memory, never in the database.
+
 - **Run it here:** `npm run live:dev` from the repository's root (port 8090, reads the root `.env`).
 - **Test it:** `npm run live:test`.
 - **Host it:** any host that keeps a Node 24 process on (not EAS Hosting or a Worker). See `Dockerfile`.

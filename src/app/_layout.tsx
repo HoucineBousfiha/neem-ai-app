@@ -275,6 +275,15 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                   name="quick-add"
                   options={{ presentation: "formSheet", sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true, sheetCornerRadius: 28, contentStyle: { backgroundColor: colors.marketCard } }}
                 />
+                {/* From a chat: one of the shop's products, and what a buyer is looking for. */}
+                <Stack.Screen
+                  name="chat-product"
+                  options={{ presentation: "formSheet", sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, sheetCornerRadius: 28, sheetExpandsWhenScrolledToEdge: true }}
+                />
+                <Stack.Screen
+                  name="chat-wish"
+                  options={{ presentation: "formSheet", sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true, sheetCornerRadius: 28, contentStyle: { backgroundColor: colors.marketCard } }}
+                />
                 {/* Explore's filters: a native sheet, like the city picker. */}
                 <Stack.Screen
                   name="explore-filters"
@@ -317,6 +326,9 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 {/* Neem Plus paywall: slides up over the app, its steps slide sideways inside. */}
                 <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
                 <Stack.Screen name="profile" />
+                {/* From Profile, a shop, a product or an order: chats with shops (PLAN.md 7.12). */}
+                <Stack.Screen name="messages/index" />
+                <Stack.Screen name="messages/[shop]" />
                 {/* From the menu: the notification inbox (reminders, simulation results). */}
                 <Stack.Screen name="notifications" />
                 {/* From the assistant's "⋯" menu: saved conversations with the Neem Assistant. */}
@@ -350,6 +362,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="my-shop/products/correct" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/promotions/index" />
                 <Stack.Screen name="my-shop/promotions/new" options={STEP_FLOW} />
+                <Stack.Screen name="my-shop/messages/index" />
+                <Stack.Screen name="my-shop/messages/[id]" />
                 <Stack.Screen name="my-shop/orders/index" />
                 <Stack.Screen name="my-shop/orders/[number]" />
                 {/* Refusing a return: a native sheet over the order. */}

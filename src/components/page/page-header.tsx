@@ -37,17 +37,17 @@ export function HeaderBack({ label, onPress }: { label: string; onPress: () => v
  * The one header of every page: Back at the start, the page's name in the middle, its action at the
  * end. Always in the same place and always visible, so people know where they are and how to leave.
  */
-export function PageHeader({ title, start, end }: { title: string; start?: ReactNode; end?: ReactNode }) {
+export function PageHeader({ title, middle, start, end }: { title: string; /** Someone rather than a name (a chat): fills the row from Back on. */ middle?: ReactNode; start?: ReactNode; end?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View className="bg-canvas" style={{ paddingTop: insets.top }}>
       <View className="flex-row items-center gap-1 px-2" style={{ height: PAGE_HEADER_HEIGHT }}>
         {/* Equal sides keep the name centred, whatever stands at either end. */}
-        <View className="min-w-11 flex-1 flex-row">{start}</View>
-        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-center font-sans-semibold text-[17px] text-heading">
+        <View className={middle ? "flex-row" : "min-w-11 flex-1 flex-row"}>{start}</View>
+        {middle ?? (<Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-center font-sans-semibold text-[17px] text-heading">
           {title}
-        </Text>
-        <View className="min-w-11 flex-1 flex-row items-center justify-end">{end}</View>
+        </Text>)}
+        <View className={middle ? "flex-row items-center" : "min-w-11 flex-1 flex-row items-center justify-end"}>{end}</View>
       </View>
     </View>
   );

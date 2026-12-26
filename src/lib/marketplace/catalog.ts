@@ -76,6 +76,8 @@ const LIVE_LISTS: [path: RegExp, scope: LiveChange["scope"], what: string][] = [
   [/^\/api\/orders\//, "me", "orders"],
   [/^\/api\/favorites/, "me", "favorites"],
   [/^\/api\/follows/, "me", "follows"],
+  [/^\/api\/chats/, "me", "chats"],
+  [/^\/api\/my-shop\/chats/, "shop", "chats"],
   [/^\/api\/my-shop\/(orders|sales)/, "shop", "orders"],
   [/^\/api\/my-shop\/promotions/, "shop", "products"],
 ];

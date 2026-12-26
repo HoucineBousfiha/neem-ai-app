@@ -358,3 +358,32 @@ export const FlagIcon = (p: Omit<IconProps, "name">) => (
 
 /** A category's icon by the name it carries, a leaf for one not known here. */
 export const CategoryIcon = ({ name, ...p }: Omit<IconProps, "name"> & { name: string | null }) => <Icon {...p}>{(name ? CATEGORY_PATHS[name] : null) ?? LEAF_PATH}</Icon>;
+export const PhotoIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+    <circle cx="9" cy="9.7" r="1.6" />
+    <path d="m4 17 4.8-4.4 3.4 3 3-2.6 5 4.2" />
+  </Icon>
+);
+export const FileIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+    <path d="M14 3v5h5M9.5 13h6M9.5 16.5h4" />
+  </Icon>
+);
+export const WandIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m4 20 10.5-10.5M13 8l3 3" />
+    <path d="M18 3v4M16 5h4M8 4v3M6.5 5.5h3M19 13v3M17.5 14.5h3" />
+  </Icon>
+);
+export const DotsIcon = (p: IconProps) => (
+  <Icon {...p} strokeWidth={2.6}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" />
+  </Icon>
+);
+export const ArrowUpIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Icon>
+);

@@ -2,7 +2,7 @@
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import { batchDb, db } from "@/db";
-import { productScans, routines, simulations } from "@/db/schema";
+import { productScans, routines, shopMessages, simulations } from "@/db/schema";
 import { deleteFile, deleteFileById, searchFiles, signedOriginalUrl, uploadPrivateFile } from "@/lib/server/imagekit";
 
 /** How long the photos of a product scan are kept as taken. */
@@ -84,6 +84,11 @@ export async function trimScanPhotos(scanId: string) {
 
 // ---- Orphaned uploads ---------------------------------------------------------------------------
 
+/** A photo or a document uploaded for a chat (neem/users/<id>/chats/<file>). */
+export const isChatUpload = (path: string) => /^neem\/users\/[^/]+\/chats\/[^/]+$/.test(path);
+const inChat = async (paths: string[]) =>
+  (await db.select({ path: sql<string>`${shopMessages.extra}->'file'->>'path'` }).from(shopMessages).where(inArray(sql`${shopMessages.extra}->'file'->>'path'`, paths))).map((row) => row.path);
+
 /** A product photo the app uploaded (neem/users/<id>/scans/<file>), not a copy the server made. */
 export const isScanUpload = (path: string) => /^neem\/users\/[^/]+\/scans\/[^/]+$/.test(path) && !path.endsWith(THUMB_SUFFIX);
 
@@ -91,24 +96,25 @@ export const isScanUpload = (path: string) => /^neem\/users\/[^/]+\/scans\/[^/]+
 // time) and at most a week: the nightly run sees each one several times, so a missed night is
 // caught up, without listing every photo ever kept. The app names its uploads "product…"
 // (simulation-client.ts), so faces and frames aren't listed at all; isScanUpload checks the folder.
-const ORPHAN_QUERY = 'path : "/neem/users/" AND type = "file" AND name : "product" AND createdAt < "1d" AND createdAt > "7d"';
+const ORPHAN_QUERY = 'path : "/neem/users/" AND type = "file" AND (name : "product" OR name : "chat") AND createdAt < "1d" AND createdAt > "7d"';
 const PAGE = 500;
 const MAX_PAGES = 20;
 
 /**
  * Product photos uploaded but never used: the scan was abandoned before it was read, or the photo
  * was refused (too large, not an image). Nothing points to them, so they would stay in ImageKit for
- * good. Checked against every place a photo can be referenced (scans, simulations, routines).
+ * good; the same for what was picked in a chat and never sent. Checked against every place a photo can
+ * be referenced (scans, simulations, routines, chats).
  */
 export async function findOrphanUploads() {
   const orphans: { fileId: string; path: string }[] = [];
   for (let page = 0; page < MAX_PAGES; page++) {
     const files = await searchFiles(ORPHAN_QUERY, page * PAGE, PAGE);
-    const uploads = files.filter((f) => isScanUpload(f.path));
+    const uploads = files.filter((f) => isScanUpload(f.path) || isChatUpload(f.path));
     if (uploads.length > 0) {
       const paths = uploads.map((f) => f.path);
       const used = new Set<string>();
-      const [scans, sims, routineRows] = await Promise.all([
+      const [scans, sims, routineRows, sent] = await Promise.all([
         db
           .select({ front: productScans.frontImagePath, label: productScans.labelImagePath })
           .from(productScans)
@@ -118,7 +124,9 @@ export async function findOrphanUploads() {
           .from(simulations)
           .where(inArray(sql`${simulations.productSnapshot}->>'imagePath'`, paths)),
         db.select({ path: routines.productImagePath }).from(routines).where(inArray(routines.productImagePath, paths)),
+        inChat(paths),
       ]);
+      for (const path of sent) used.add(path);
       for (const row of scans) [row.front, row.label].forEach((p) => p && used.add(p));
       for (const row of [...sims, ...routineRows]) if (row.path) used.add(row.path);
       orphans.push(...uploads.filter((f) => !used.has(f.path)));
@@ -135,7 +143,7 @@ export async function deleteOrphanUpload(file: { fileId: string; path: string })
     .from(productScans)
     .where(or(eq(productScans.frontImagePath, file.path), eq(productScans.labelImagePath, file.path)))
     .limit(1);
-  if (scan) return false;
+  if (scan || (await inChat([file.path])).length > 0) return false;
   await deleteFileById(file.fileId);
   return true;
 }

@@ -22,7 +22,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - On **iOS** the bar uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`) in `_layout.ios.tsx`. On **Android** (and any non-iOS fallback) it is `src/components/tabs/tab-bar.tsx` in `_layout.tsx`. Keep both in step when tabs change.
 - The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge). A native `Badge` shows even with `hidden` when it has children: give an empty one no children.
 - Tab screens leave `useTabBarSpace()` at their end (inside native tab screens the bottom safe area already includes the bar) and wrap their main scroll view in `TabScrollMarker`.
-- **Profile and Settings are separate.** Profile holds the person's things (orders, favorites with the shops followed, browsing history, routine, simulations, their shop). `src/app/settings.tsx` holds appearance, language, notifications, account and legal.
+- **Profile and Settings are separate.** Profile holds the person's things (orders, messages, favorites with the shops followed, browsing history, routine, simulations, their shop). `src/app/settings.tsx` holds appearance, language, notifications, account and legal.
 - **Neem Plus** (the assistant) opens from "Ask Neem" tiles and rows, never from a floating button. It names only products its search returned, shown with the shop's own `ProductCard`.
 - **Search** is one page, opened from any search bar: the bar moves up into place (`SearchField`, `src/components/market/search-overlay.tsx`). Don't add a second search screen.
 - **Buying is short:** a card's cart button opens the quick-add sheet (`src/app/quick-add.tsx`: size and quantity) without leaving the page, then Cart, then one checkout page. Payment is cash on delivery only. The cart shows similar products (`src/lib/server/marketplace/recommend.ts`).
@@ -43,12 +43,12 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - Buttons answer the cursor (`website/app/globals.css`): the hand everywhere, a hover and a pressed look on each, no change on a disabled one. A hovered choice stays lighter than the chosen one. Focus rings show for the keyboard only (`data-input`, set by `inputScript`).
 - Page titles use `TITLE` (`parts.tsx`). An order's progress is `OrderSteps`. A page that would end with nothing (empty cart, no orders, not found) ends with `MoreProducts`. The market has its own short footer, `MarketFooter`; the landing pages keep the full one.
 - Sideways rows use `Scroller` (arrows for a mouse, swipe for a finger); links to products use `ReadyLink`; each new page gets a `loading.tsx` skeleton in both route trees.
-- **The seller area** (`website/components/seller/`, `/seller`): the same cards, buttons and notices as the shop. Text comes from the app's own `market.*` and `alerts.*` plus a few `web.*` (`website/lib/seller/strings.ts`). `useShopData()` keeps the shop and its products while sections change: saves go through it, show at once and offer Try again when they fail. Longer forms use `StepFrame` (no sidebar) or `DialogFrame`, and ask before losing what was typed (`useLeave`). A list's filter and its open item live in the address.
+- **The seller area** (`website/components/seller/`, `/seller`): the same cards, buttons and notices as the shop. Text comes from the app's own `market.*` and `alerts.*` plus a few `web.*` (`website/lib/seller/strings.ts`). `useShopData()` keeps the shop and its products while sections change: saves go through it, show at once and offer Try again when they fail. Longer forms use `StepFrame` (no sidebar) or `DialogFrame`, and ask before losing what was typed (`useLeave`). A list's filter and its open item live in the address. The phone's bottom bar holds six sections, each as wide as its word: check French at 360 px when one changes.
 - **Promotions** (PLAN.md 7.6): a price shown or charged to a buyer is read from `offer_variants_now` (`offerVariantsNow`), never `offer_variants`, which holds the shop's usual price for its own forms.
 - **A shop's page shows its deals first** (`splitDeals`), and never the same product again below them under "All".
 - **A price list brought in at once** (`bulk-upload.tsx`, rules in `src/shared/marketplace/bulk.ts`): never saves a line whose product or size isn't sure, and never touches what the list leaves out.
 - **Accounts on the web:** sign-in and sign-up are one pop-up over the page (`SignInDialog`, `website/components/account/`), always with the age and terms sentence. Its picture is one scene: why to sign in (a `SignInReason`, with the product or shop tapped) over the Day 0 / Day 90 face, whose line moves on with the form's steps; a new reason gets its words in `website/lib/auth-strings.ts`. Never open Clerk's own window. What needs an account calls `requireAccount(reason, run)` from `useMarket()`, which runs it right after signing in. `/sign-in?next=` (through `returnPath`) is only for links from outside, and the seller area has its own page. Anything saved for a signed-in person first awaits `ensureAccount` (`website/lib/account.ts`; `accountFetch` does it), or a new account's cart, order or shop is refused.
-- **The same five places as the app** (Home, Categories, Simulate, Cart, Profile): the header on a computer, the bottom bar on phones. Profile (`/account`) has orders, favorites, browsing history, notifications, routine and settings; simulations are under Simulate. Starting a simulation or setting up a routine stays in the app.
+- **The same five places as the app** (Home, Categories, Simulate, Cart, Profile): the header on a computer, the bottom bar on phones. Profile (`/account`) has orders, messages, favorites, browsing history, notifications, routine and settings; simulations are under Simulate. Starting a simulation or setting up a routine stays in the app.
 - **What the account has** is read with `useResource(path)` and changed with `changeResource` (`website/lib/market/resource.ts`), so every part of a page shares one copy and live updates reach it.
 - Code shared with the app is copied by `npm run web:sync`: edit it in `src/`, never in `website/neem/`.
 
@@ -58,6 +58,15 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - A report goes to Sentry and to `content_reports`, which the admin's Reports tab reads. Marketplace content needs no account to report; who reported is never told.
 - Report sits near the top of a page, beside the name (`ReportFlag` in the app), never at its end.
 - A person blocked from writing reviews (`review-blocks.ts`) is blocked by account and phone number, and can still order.
+
+### Chat between buyers and shops (PLAN.md 7.12)
+
+- One conversation per buyer and shop. The app's screens are in `src/components/chat/`, the website's in `website/components/chat/`; both sides (`buyer`, `shop`) share them. Message buttons go through `MessageShop` (website) or `src/lib/marketplace/message-shop.ts` (app).
+- **What can be brought in is a card kind** in `src/shared/marketplace/chat.ts`: a new kind needs its check on the server, its card in the app and on the website, its line in the list ("Photo"), its reading in the reports, and words in three languages.
+- A card's price and stock are read when the chat is read, never stored in the message. No price made for one buyer.
+- Ready answers come only from the shop's own data, and a person always sends them. No AI writes messages.
+- The shop never sees a buyer's full name, phone (outside an order), face, simulations, or whether an invitation was used.
+- Online, typing and seen are only for people in the same conversation (`usePresence`, `tellTyping`).
 
 ### Live updates (`realtime/`, PLAN.md 7.10)
 

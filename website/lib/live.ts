@@ -2,8 +2,9 @@
 
 import { useAuth } from "@clerk/nextjs";
 import type { LiveClient } from "@neem/shared/live/client";
-import type { LiveChange, WatchKey } from "@neem/shared/live/protocol";
-import { useEffect, useRef } from "react";
+import { createPresence, NOBODY } from "@neem/shared/live/presence";
+import type { ChatSideName, LiveChange, WatchKey } from "@neem/shared/live/protocol";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 // The website's side of the live system (PLAN.md 7.10): what changed on the phone, in a shop or at
 // Neem, told as it happens. `null` means "anything may have": read everything shown again. Without
@@ -23,6 +24,9 @@ const tell = (change: LiveChange | null) => {
   for (const listener of [...listeners]) listener(change);
 };
 
+/** Who is there and who types in the chats on screen (PLAN.md 7.12). */
+const presence = createPresence();
+
 // Loaded once the page is up, so it never slows down the first view.
 let client: Promise<LiveClient | null> | null = null;
 const live = () =>
@@ -31,6 +35,7 @@ const live = () =>
         ({ createLiveClient }) => {
           const made = createLiveClient(URL);
           made.listen(tell);
+          made.listenChats(presence.hear);
           return made;
         },
         () => {
@@ -110,3 +115,23 @@ export function useWatch(keys: readonly WatchKey[]) {
     };
   }, [wanted]);
 }
+
+/** Shows these chats to the live server while the component is on screen: it says who is there, and who types in the open one. */
+export function useChatsShown(side: ChatSideName, keys: readonly string[], open: string | null = null) {
+  const wanted = keys.join(" ");
+  useEffect(() => {
+    if (!wanted && !open) return;
+    let gone = false;
+    let stop: (() => void) | undefined;
+    void live().then((it) => {
+      if (!gone) stop = it?.showChats({ side, keys: wanted ? wanted.split(" ") : [], open });
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [side, wanted, open]);
+}
+export const usePresence = () => useSyncExternalStore(presence.subscribe, presence.get, () => NOBODY);
+/** I am writing in the open chat, or no longer. */
+export const tellTyping = (on: boolean) => void live().then((it) => it?.typing(on));

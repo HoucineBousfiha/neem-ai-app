@@ -19,3 +19,10 @@ export function openQuickAdd(card: ListingCard) {
   overCart = isCartOnScreen();
   router.push({ pathname: "/quick-add", params: { slug: card.slug } } as unknown as Href);
 }
+
+/** From a chat: this shop's own price and sizes, when it delivers to the buyer's city. */
+export function openQuickAddFrom(slug: string, shop: string) {
+  opened = null;
+  overCart = false;
+  router.push({ pathname: "/quick-add", params: { slug, shop } } as unknown as Href);
+}

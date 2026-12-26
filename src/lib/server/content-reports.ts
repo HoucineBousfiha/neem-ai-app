@@ -12,14 +12,22 @@ import { publicImageUrl, signedImageUrl } from "@/lib/server/imagekit";
 import { setCatalogVisibility } from "@/lib/server/marketplace/admin-catalog";
 import { setReviewVisibility } from "@/lib/server/marketplace/admin-reviews";
 import { actOnShop } from "@/lib/server/marketplace/admin-shops";
+import { removeMessage } from "@/lib/server/marketplace/chats";
 import { blockOf } from "@/lib/server/marketplace/review-blocks";
 import { findScan } from "@/lib/server/product-scans";
 import { reportScan, resolveScanReport } from "@/lib/server/scan-reports";
 import { sendFeedback } from "@/lib/server/sentry";
-import { decisionsFor, type Report, type ReportDecision, type ReportIssue, type ReportKind, reportTags, reviewerName, upheld } from "@/shared/marketplace";
+import { decisionsFor, memberName, type Report, type ReportDecision, type ReportIssue, type ReportKind, reportTags, reviewerName, upheld } from "@/shared/marketplace";
 
 type Reporter = { userId: string; guestId: null } | { userId: null; guestId: string };
 type Subject = { id: string | null; seen: ReportedContent; scanReportId?: string | null };
+
+/** How many of a conversation's last messages Neem reads when it is reported. */
+const CHAT_REPORT_LINES = 40;
+/** A message in words for the admin, with what it brought. SQL over `m` (the message) and `p` (its product). */
+const CHAT_WORDS = sql`concat_ws(' ', case m.kind when 'photo' then '[photo]' when 'file' then '[document: ' || coalesce(m.extra->'file'->>'name', 'gone') || ']'
+  when 'product' then '[product]' when 'simulate' then '[suggests a simulation]' when 'wish' then '[looking for: ' || (m.extra->'wish'->>'concerns') || ']' when 'answer' then '[answer from the shop''s data]' end,
+  case when p.id is not null then '«' || p.name || '»' end, nullif(m.text, ''))`;
 
 /** What the report is about, as it is now; null when it doesn't exist or isn't the person's own. */
 async function readSubject({ kind, subject, issue, note, day }: Report, userId: string | null): Promise<Subject | null> {
@@ -41,8 +49,31 @@ async function readSubject({ kind, subject, issue, note, day }: Report, userId: 
     const review = rows[0];
     return review ? { id: review.id, seen: { title: review.title, by: reviewerName(review.contact_name), text: review.text, rating: review.rating } } : null;
   }
-  // The rest is the person's own.
   if (!userId || !subject) return null;
+  // One of the two who write, about the other's message.
+  if (kind === "message") {
+    const { rows } = await db.execute<{ id: string; text: string; photo: string | null; sent_from: "buyer" | "shop"; shop: string; first_name: string | null; last_name: string | null }>(sql`
+      select m.id, ${CHAT_WORDS} as text, case when m.kind = 'photo' then m.extra->'file'->>'path' end as photo, m.sent_from, s.name as shop, u.first_name, u.last_name
+      from shop_messages m left join catalog_products p on p.id = m.product_id join shop_chats c on c.id = m.chat_id join shops s on s.id = c.shop_id join users u on u.id = c.user_id
+      where m.id = ${subject}::uuid and case m.sent_from when 'shop' then c.user_id = ${userId} else exists (select 1 from shop_members t where t.shop_id = c.shop_id and t.user_id = ${userId}) end`);
+    const message = rows[0];
+    return message ? { id: message.id, seen: { by: message.sent_from === "shop" ? message.shop : memberName(message.first_name, message.last_name), text: message.text, image: message.photo } } : null;
+  }
+  // The whole conversation, as either of the two has it: its last messages, about the other side.
+  if (kind === "chat") {
+    const { rows } = await db.execute<{ id: string; mine: "buyer" | "shop"; shop: string; first_name: string | null; last_name: string | null; lines: { from: "buyer" | "shop"; text: string }[] | null }>(sql`
+      select c.id, case when c.user_id = ${userId} then 'buyer' else 'shop' end as mine, s.name as shop, u.first_name, u.last_name,
+        (select json_agg(json_build_object('from', l.sent_from, 'text', l.text) order by l.created_at, l.id) from (
+          select m.id, m.sent_from, m.created_at, ${CHAT_WORDS} as text from shop_messages m left join catalog_products p on p.id = m.product_id
+          where m.chat_id = c.id and m.removed_at is null order by m.created_at desc, m.id desc limit ${CHAT_REPORT_LINES}) l) as lines
+      from shop_chats c join shops s on s.id = c.shop_id join users u on u.id = c.user_id
+      where c.id = ${subject}::uuid and (c.user_id = ${userId} or exists (select 1 from shop_members t where t.shop_id = c.shop_id and t.user_id = ${userId}))`);
+    const chat = rows[0];
+    if (!chat) return null;
+    const buyer = memberName(chat.first_name, chat.last_name) ?? "Buyer";
+    return { id: chat.id, seen: { by: chat.mine === "buyer" ? chat.shop : buyer, text: (chat.lines ?? []).map((line) => `${line.from === "shop" ? chat.shop : buyer}: ${line.text}`).join("\n") } };
+  }
+  // The rest is the person's own.
   if (kind === "simulation" || kind === "summary") {
     const shown = day ?? 90;
     const { rows } = await db.execute<{ id: string; title: string | null; by: string | null; summaries: Record<string, string> | null; image: string | null }>(sql`
@@ -161,7 +192,7 @@ export async function adminReports(tab: AdminReportTab): Promise<AdminReport[]> 
     select r.id, r.kind, r.subject_id, r.issue, r.note, r.seen, r.locale, r.platform, r.app_version, r.sentry_ref, r.created_at, r.decided_at, r.decision, r.decision_note,
       coalesce(nullif(concat_ws(' ', d.first_name, d.last_name), ''), d.email) as decider,
       u.id is not null as member, nullif(concat_ws(' ', u.first_name, u.last_name), '') as name, u.email, ${GROUP} as thing,
-      coalesce(p.status::text, sh.status::text, rv.status::text) as now, coalesce(p.slug, sh.slug) as slug,
+      coalesce(p.status::text, sh.status::text, rv.status::text, case when ms.id is null then null when ms.removed_at is null then 'visible' else 'hidden' end) as now, coalesce(p.slug, sh.slug) as slug,
       rv.id is not null and exists (select 1 from order_items oi join orders o on o.id = oi.order_id where oi.id = rv.order_item_id and exists (${blockOf})) as reviewer_blocked,
       case when r.status = 'open' and s.status <> 'open' then null when s.product_id is not null then 'scan' when s.catalog_product_id is not null then 'listing' end as scan_kind,
       case when s.product_id is not null then (select json_build_object('id', x.id, 'name', concat_ws(' ', x.brand, x.name), 'slug', null) from products x where x.id = s.product_id)
@@ -173,6 +204,7 @@ export async function adminReports(tab: AdminReportTab): Promise<AdminReport[]> 
     left join catalog_products p on r.kind = 'product' and p.id = r.subject_id
     left join shops sh on r.kind = 'shop' and sh.id = r.subject_id
     left join reviews rv on r.kind = 'review' and rv.id = r.subject_id
+    left join shop_messages ms on r.kind = 'message' and ms.id = r.subject_id
     where ${tab === "open" ? sql`r.status = 'open'` : sql`r.status <> 'open'`}
     order by ${tab === "open" ? sql`r.created_at asc` : sql`r.decided_at desc, r.created_at asc`}
     limit 300`);
@@ -222,7 +254,7 @@ export async function decideReport(adminId: string, reportId: string, decision: 
   if (decision === "remove") {
     const reason = note!;
     const id = report.subject_id!;
-    const result = report.kind === "review" ? await setReviewVisibility(adminId, id, "hide", reason) : report.kind === "product" ? await setCatalogVisibility(adminId, id, "hide", reason) : await actOnShop(adminId, id, "suspend", reason);
+    const result = report.kind === "message" ? await removeMessage(adminId, id, reason) : report.kind === "review" ? await setReviewVisibility(adminId, id, "hide", reason) : report.kind === "product" ? await setCatalogVisibility(adminId, id, "hide", reason) : await actOnShop(adminId, id, "suspend", reason);
     if (result.status === "not_allowed") return "not_allowed";
   }
   if (report.scan_kind && (decision === "keep" || decision === "stop" || decision === "fixed")) {

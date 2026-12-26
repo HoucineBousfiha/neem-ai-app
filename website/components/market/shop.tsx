@@ -17,6 +17,7 @@ import { site } from "@/lib/site";
 import { ChangeCity } from "./change-city";
 import { FollowButton } from "./follow-button";
 import { LivePage } from "./live";
+import { MessageShop } from "./message-shop";
 import { NoteVisit } from "./note-visit";
 import { CARD, PAGE, RatingStar, SECONDARY, ShopLogo } from "./parts";
 import { ReportButton } from "./report";
@@ -102,6 +103,7 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
           </div>
           <div className="flex flex-wrap gap-2.5">
             <FollowButton shop={{ slug: shop.slug, name: shop.name, logoPath: shop.logoPath }} />
+            <MessageShop shop={{ slug: shop.slug, name: shop.name, logoPath: shop.logoPath }} className="min-w-0 flex-1 px-3 sm:px-5" />
               {shop.phone && (
                 <a href={telUrl(shop.phone)} aria-label={t("shopPage.callShop", { shop: shop.name })} className={`${SECONDARY} min-w-0 flex-1 px-3 [&>svg]:shrink-0 sm:px-5`}>
                   <PhoneIcon size={17} /> {t("shopPage.call")}

@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { shopInitials } from "@/lib/marketplace/catalog";
 import { useApi } from "@/lib/api";
+import { chatsHref, useChats } from "@/lib/marketplace/chats";
 import { leaveShopSoon, type MyShop, retrySendShop, useMyShop } from "@/lib/marketplace/my-shop";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, pickLocalized } from "@/shared/marketplace";
@@ -87,6 +88,7 @@ export default function MyShopScreen() {
           <StatusCard shop={current} sending={sending.status === "sending"} />
           <SellingTiles />
           <ListGroup>
+            <MessagesRow />
             <ListRow icon={{ ios: "tag", android: "sell" }} label={t("market.promotions.title")} hint={t("market.promotions.hint")} onPress={() => router.push("/my-shop/promotions" as Href)} />
           </ListGroup>
           {owner && (current.status === "approved" || current.status === "pending") && sending.status !== "sending" && <VerifiedCard verification={current.verification} />}
@@ -113,6 +115,13 @@ export default function MyShopScreen() {
       )}
     </Subpage>
   );
+}
+
+/** What buyers write to the shop, with how many wait for an answer to be read. */
+function MessagesRow() {
+  const { t } = useTranslation();
+  const { unread } = useChats("shop");
+  return <ListRow icon={{ ios: "bubble.left.and.bubble.right", android: "forum" }} label={t("market.chat.title")} hint={t("market.chat.shopHint")} badge={unread} onPress={() => router.push(chatsHref("shop"))} />;
 }
 
 /** The background save: its wait in place, or what failed with a way to try again. */

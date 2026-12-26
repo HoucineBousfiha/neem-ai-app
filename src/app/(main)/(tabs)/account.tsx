@@ -20,6 +20,7 @@ import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
 import { useCatalog } from "@/lib/marketplace/catalog";
+import { chatsHref, useChats } from "@/lib/marketplace/chats";
 import { useMarketCity } from "@/lib/marketplace/city";
 import type { SearchResults } from "@/lib/marketplace/explore";
 import { useMyShop } from "@/lib/marketplace/my-shop";
@@ -50,6 +51,7 @@ export default function ProfileTab() {
   const inbox = useInbox();
   const { reload: reloadInbox } = inbox;
   const { refresh: refreshOrders } = orders;
+  const chats = useChats("buyer", isSignedIn === true);
   const city = useMarketCity();
   const recent = useRecentCards(city, isSignedIn === true);
   // More to explore under everything: the same products as Home's grid, read once and shared.
@@ -126,6 +128,13 @@ export default function ProfileTab() {
       </GlassSurface>
 
       <ListGroup>
+        <ListRow
+          icon={{ ios: "bubble.left.and.bubble.right", android: "forum" }}
+          label={t("market.chat.title")}
+          hint={t("market.chat.buyerHint")}
+          badge={chats.unread}
+          onPress={withAccount(chatsHref("buyer"))}
+        />
         <ListRow icon={{ ios: "heart", android: "favorite_border" }} label={t("market.favorites.title")} onPress={withAccount("/favorites" as Href)} />
         <ListRow icon={{ ios: "clock.arrow.circlepath", android: "history" }} label={t("market.history.title")} hint={t("market.history.hint")} onPress={() => router.push("/browsing-history" as Href)} />
         <ShopRow />
@@ -328,15 +337,16 @@ function ShopRow() {
   );
 }
 
-/** The seller's shop, with how many new orders wait. */
+/** The seller's shop, with how many new orders and messages wait. */
 function MyShopRow({ name, hint }: { name: string; hint: string }) {
   const { state } = useShopOrders("new");
+  const { unread } = useChats("shop");
   return (
     <ListRow
       icon={{ ios: "storefront", android: "storefront" }}
       label={name}
       hint={hint}
-      badge={state.status === "ready" ? state.data.counts.new : 0}
+      badge={(state.status === "ready" ? state.data.counts.new : 0) + unread}
       onPress={() => router.push("/my-shop" as Href)}
     />
   );

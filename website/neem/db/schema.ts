@@ -32,6 +32,7 @@ import type { SimulationPlan } from "../lib/simulation-plan.ts";
 import type { ProfileConcern } from "../lib/skin-profile.ts";
 import type { LocalizedText } from "../shared/marketplace/localized.ts";
 import type { BuyerUpdate, ShopUpdate } from "../shared/marketplace/order-status.ts";
+import type { ChatAnswer, ChatAsk, ChatSending, ChatSide, ChatWish } from "../shared/marketplace/chat.ts";
 import type { ReportDecision, ReportIssue, ReportKind } from "../shared/marketplace/reports.ts";
 
 export const gender = pgEnum("gender", ["female", "male"]);
@@ -712,7 +713,9 @@ export type InboxNotificationData =
   // An admin published a product the shop added to the catalog, or sent it back (marketplace/admin-products.ts).
   | { kind: "product_review"; status: "published" | "rejected"; productName: string; slug: string }
   // An admin applied or dismissed the shop's suggested correction to a product (marketplace/corrections.ts).
-  | { kind: "product_correction"; status: "applied" | "dismissed"; productName: string; slug: string; note: string | null };
+  | { kind: "product_correction"; status: "applied" | "dismissed"; productName: string; slug: string; note: string | null }
+  // A message waits in a chat: `chat` is the shop's slug for a buyer, the chat's id for a shop's team.
+  | { kind: "chat"; side: ChatSide; chat: string; name: string | null };
 
 /**
  * The in-app notification inbox: one row per notification the user was sent (a routine reminder,
@@ -1500,6 +1503,65 @@ export const followedShops = pgTable(
     createdAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.shopId] }), index("followed_shops_shop_idx").on(table.shopId)],
+);
+
+/**
+ * A buyer's conversation with a shop (PLAN.md 7.12): one per pair, begun by the buyer and answered by
+ * anyone in the shop's team. Goes with the buyer's account or the shop.
+ */
+export const shopChats = pgTable(
+  "shop_chats",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // The team reads as one.
+    buyerReadAt: timestamp("buyer_read_at", { withTimezone: true }),
+    shopReadAt: timestamp("shop_read_at", { withTimezone: true }),
+    // Each side can stop the other from writing, on its own.
+    buyerBlockedAt: timestamp("buyer_blocked_at", { withTimezone: true }),
+    shopBlockedAt: timestamp("shop_blocked_at", { withTimezone: true }),
+    lastAt: timestamp("last_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (table) => [unique("shop_chats_pair_unique").on(table.userId, table.shopId), index("shop_chats_shop_idx").on(table.shopId, table.lastAt)],
+);
+
+/** Kept beside a message: a buyer's city, the question tapped, a true answer as it was then, a wish, or a file. */
+export type ChatExtra = {
+  city?: string;
+  ask?: ChatAsk;
+  answer?: ChatAnswer;
+  wish?: ChatWish;
+  file?: { path: string; name: string; size: number; width: number; height: number } | null;
+};
+
+export const shopMessages = pgTable(
+  "shop_messages",
+  {
+    // Made by the sender, so a retry is the same message.
+    id: uuid("id").primaryKey(),
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => shopChats.id, { onDelete: "cascade" }),
+    from: text("sent_from").$type<ChatSide>().notNull(),
+    // Who typed it (a member of the team, for the shop): for limits, never shown.
+    senderId: text("sender_id").references(() => users.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    // What it brings besides words, and what goes with that (ChatExtra).
+    kind: text("kind").$type<ChatSending["kind"]>().notNull().default("text"),
+    extra: jsonb("extra").$type<ChatExtra>(),
+    productId: uuid("product_id").references(() => catalogProducts.id, { onDelete: "set null" }),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    // An admin took it down after a report.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("shop_messages_chat_idx").on(table.chatId, table.createdAt), index("shop_messages_sender_idx").on(table.senderId, table.createdAt)],
 );
 
 /** Natural-language searches already read by the AI: the filters it found, reused for everyone. */

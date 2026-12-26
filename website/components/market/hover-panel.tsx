@@ -37,7 +37,8 @@ export function useHoverPanel() {
   };
 }
 
-function useCloseOutside(open: boolean, box: React.RefObject<HTMLDivElement | null>, set: (open: boolean) => void) {
+/** Closes what is open with Escape, a press elsewhere, or the focus leaving it. */
+export function useCloseOutside(open: boolean, box: React.RefObject<HTMLDivElement | null>, set: (open: boolean) => void) {
   useEffect(() => {
     if (!open) return;
     const key = (event: KeyboardEvent) => event.key === "Escape" && set(false);

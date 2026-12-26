@@ -8,6 +8,8 @@ import marketEn, { alerts as alertsEn, personal as personalEn, report as reportE
 
 const web = {
   en: {
+    chatGuest: "Your chats with shops",
+    chatGuestBody: "Sign in to ask a shop anything. Its answers are here and in the app.",
     metaTitle: "Skincare marketplace in Morocco",
     metaDescription: "Compare prices from Moroccan shops for serums, cleansers, sunscreens and more. Pay in cash when your order arrives.",
     exploreTitle: "All skincare products",
@@ -147,6 +149,8 @@ const web = {
     routineInApp: "Add products and set reminders in the Neem app.",
   },
   fr: {
+    chatGuest: "Vos conversations avec les boutiques",
+    chatGuestBody: "Connectez-vous pour poser vos questions à une boutique. Ses réponses arrivent ici et dans l’app.",
     metaTitle: "Marketplace de soins de la peau au Maroc",
     metaDescription: "Comparez les prix des boutiques marocaines : sérums, nettoyants, protections solaires et plus. Payez en espèces à la livraison.",
     exploreTitle: "Tous les soins de la peau",
@@ -286,6 +290,8 @@ const web = {
     routineInApp: "Ajoutez des produits et des rappels dans l’app Neem.",
   },
   ar: {
+    chatGuest: "محادثاتك مع المتاجر",
+    chatGuestBody: "سجّل الدخول لتسأل أي متجر. تصلك إجاباته هنا وفي التطبيق.",
     metaTitle: "سوق العناية بالبشرة في المغرب",
     metaDescription: "قارن أسعار المتاجر المغربية: سيروم وغسول وواقي شمس وأكثر. ادفع نقداً عند وصول طلبك.",
     exploreTitle: "كل منتجات العناية بالبشرة",
@@ -430,10 +436,12 @@ const web = {
 const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews", "profile", "favorites", "follows", "history", "settings", "simulate"] as const;
 /** The seller's few words a buyer meets: their own shop on their profile. */
 const SHOP_WORDS = ["open", "openHint", "title", "statusPending", "statusApproved", "statusRejected", "statusSuspended"] as const;
+/** The way into a chat, from a shop, a product or an order; the chat's own words are its page's (lib/chat/strings.ts). */
+const CHAT_WORDS = ["title", "message", "messageShop", "askShop", "buyerHint"] as const;
 const ALERTS = ["favoriteSaved", "favoriteRemoved", "favoriteFailed", "shopFollowed", "shopFollowedBody", "shopUnfollowed", "followFailed", "undo", "view", "offlineBody", "retry"] as const;
 
 export type MarketWebStrings = Record<keyof (typeof web)["en"], string>;
-type AppParts = Pick<typeof marketEn, (typeof BUYER_PARTS)[number]> & { myShop: Pick<(typeof marketEn)["myShop"], (typeof SHOP_WORDS)[number]>; alerts: Pick<typeof alertsEn, (typeof ALERTS)[number]>; report: typeof reportEn };
+type AppParts = Pick<typeof marketEn, (typeof BUYER_PARTS)[number]> & { myShop: Pick<(typeof marketEn)["myShop"], (typeof SHOP_WORDS)[number]>; chat: Pick<(typeof marketEn)["chat"], (typeof CHAT_WORDS)[number]>; alerts: Pick<typeof alertsEn, (typeof ALERTS)[number]>; report: typeof reportEn };
 export type MarketPageStrings = { market: AppParts; concerns: Record<string, string>; web: MarketWebStrings; auth: AuthStrings };
 /** What a signed-in person's own pages say, as the app does. */
 export type PersonalStrings = typeof personalEn;
@@ -445,7 +453,7 @@ const pick = (from: Record<string, unknown>, names: readonly string[]) => Object
 export async function marketStrings(locale: Locale): Promise<MarketPageStrings> {
   const { default: market, skinConcerns, alerts, report } = await appStrings(locale);
   return {
-    market: { ...pick(market, BUYER_PARTS), myShop: pick(market.myShop, SHOP_WORDS), alerts: pick(alerts, ALERTS), report } as AppParts,
+    market: { ...pick(market, BUYER_PARTS), myShop: pick(market.myShop, SHOP_WORDS), chat: pick(market.chat, CHAT_WORDS), alerts: pick(alerts, ALERTS), report } as AppParts,
     concerns: skinConcerns,
     web: web[locale],
     auth: await authStrings(locale),

@@ -8,6 +8,9 @@ export const REPORT_ISSUES = {
   product: ["counterfeit", "unsafe", "misleading", "details", "offensive", "other"],
   shop: ["scam", "counterfeit", "behavior", "offensive", "other"],
   review: ["offensive", "spam", "personal", "untrue", "other"],
+  message: ["offensive", "scam", "spam", "personal", "other"],
+  /** A whole conversation, about the person or shop on the other side. */
+  chat: ["offensive", "scam", "spam", "personal", "other"],
   simulation: ["face", "change", "quality", "offensive", "other"],
   summary: ["inaccurate", "offensive", "harmful", "other"],
   profile: ["inaccurate", "face", "offensive", "other"],
@@ -21,11 +24,11 @@ export type ReportIssue = (typeof REPORT_ISSUES)[ReportKind][number];
 export const REPORT_KINDS = Object.keys(REPORT_ISSUES) as ReportKind[];
 export const isReportKind = (value: unknown): value is ReportKind => typeof value === "string" && Object.hasOwn(REPORT_ISSUES, value);
 
-/** What the marketplace shows, anyone can report. The rest belongs to an account. */
+/** What the marketplace shows, anyone can report. The rest belongs to an account (a message or a chat, to the two who write). */
 export const PUBLIC_REPORT_KINDS = ["product", "shop", "review", "general"] as const satisfies readonly ReportKind[];
 export const isPublicReport = (kind: ReportKind) => (PUBLIC_REPORT_KINDS as readonly ReportKind[]).includes(kind);
 /** Made by AI: the area it has in Sentry. */
-export const isAiReport = (kind: ReportKind) => !isPublicReport(kind);
+export const isAiReport = (kind: ReportKind) => !isPublicReport(kind) && kind !== "message" && kind !== "chat";
 
 export const REPORT_NOTE_MAX = 2000;
 /** A general problem needs words; for the rest a reason is enough. */
@@ -89,14 +92,14 @@ export function parseReport(body: Record<string, unknown> | null): Report | null
 // ─── What an admin decides ──────────────────────────────────────────────────────────────────────
 
 /**
- * dismiss: nothing is wrong. handle: something was done about it elsewhere. remove: hides the review
- * or the product, suspends the shop. For a scan other people get too: keep (it is right, share it
+ * dismiss: nothing is wrong. handle: something was done about it elsewhere. remove: hides the review,
+ * the message or the product, suspends the shop. For a scan other people get too: keep (it is right, share it
  * again), stop (never share it), fixed (the marketplace product was corrected).
  */
 export type ReportDecision = "dismiss" | "handle" | "remove" | "keep" | "stop" | "fixed";
 const DECISIONS: readonly ReportDecision[] = ["dismiss", "handle", "remove", "keep", "stop", "fixed"];
 export const isReportDecision = (value: unknown): value is ReportDecision => DECISIONS.includes(value as ReportDecision);
-export const REMOVABLE: readonly ReportKind[] = ["product", "shop", "review"];
+export const REMOVABLE: readonly ReportKind[] = ["product", "shop", "review", "message"];
 
 /** The decisions offered for a report. `scan`: what the reported analysis is shared as, when it is. */
 export const decisionsFor = (kind: ReportKind, scan: "scan" | "listing" | null = null): ReportDecision[] =>

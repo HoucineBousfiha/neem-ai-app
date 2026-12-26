@@ -1,6 +1,6 @@
 import { type Href, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,7 +15,7 @@ import { imageKitUrl } from "@/lib/imagekit";
 import { addToCart } from "@/lib/marketplace/cart";
 import { productHref, useProduct } from "@/lib/marketplace/catalog";
 import { useMarketCity } from "@/lib/marketplace/city";
-import { firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
+import { canSell, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
 import { quickAddCard, quickAddOverCart } from "@/lib/marketplace/quick-add";
 import { formatMad, isMarketLocale, type MarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -28,7 +28,7 @@ const PHOTO = 84;
  * for everything else.
  */
 export default function QuickAdd() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, shop: from } = useLocalSearchParams<{ slug: string; shop?: string }>();
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -36,7 +36,11 @@ export default function QuickAdd() {
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const card = quickAddCard(slug ?? "");
   const { state } = useProduct(slug, city);
-  const product = state.status === "ready" ? state.data : null;
+  const found = state.status === "ready" ? state.data : null;
+  const product = useMemo(() => {
+    const own = from ? found?.offers.filter((offer) => offer.shop.slug === from) : undefined;
+    return found && own?.some((offer) => offer.variants.some((variant) => canSell(offer, variant.variantId))) ? { ...found, offers: own } : found;
+  }, [found, from]);
 
   const [picked, setPicked] = useState<string | null>(null);
   const sizeId = picked ?? (product ? firstSize(product, card?.offerVariantId) : null);

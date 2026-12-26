@@ -20,6 +20,8 @@ const KINDS: Record<ReportKind, string> = {
   product: "Product",
   shop: "Shop",
   review: "Review",
+  message: "Chat message",
+  chat: "Conversation",
   simulation: "AI simulation",
   summary: "AI summary",
   profile: "AI skin profile",
@@ -36,7 +38,11 @@ const PLATFORMS: Record<string, string> = { ios: "iPhone app", android: "Android
 const issueLabel = (kind: ReportKind, issue: ReportIssue) => (kind === "general" ? words.topics[issue as keyof typeof words.topics] : words.issues[issue as keyof typeof words.issues]);
 const issuesOf = (report: AdminReport) => report.issues.map((issue) => issueLabel(report.kind, issue)).join(" · ");
 const nameOf = ({ kind, seen }: AdminReport) =>
-  kind === "review" ? `${seen.by ?? "A"}${seen.by ? "'s" : ""} review` : ([kind === "shop" ? null : seen.by, seen.title].filter(Boolean).join(" ") || KINDS[kind]);
+  kind === "review" || kind === "message"
+    ? `${seen.by ?? "A"}${seen.by ? "'s" : ""} ${kind}`
+    : kind === "chat"
+      ? `Conversation with ${seen.by ?? "someone"}`
+      : ([kind === "shop" ? null : seen.by, seen.title].filter(Boolean).join(" ") || KINDS[kind]);
 /** "eye_cream" is "Eye cream". */
 const readable = (value: string | null) => (value ? value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, " ") : "Not read");
 const sentryLink = (ref: string) => `https://imhcndev.sentry.io/issues/feedback/?query=${encodeURIComponent(`report.id:${ref}`)}`;
@@ -133,6 +139,7 @@ const BUTTONS: Record<ReportDecision, string> = {
 const REMOVE: Partial<Record<ReportKind, { button: string; ask: string; placeholder: string; done: string }>> = {
   product: { button: "Hide product", ask: "Why hide it? Kept in the admin record. No shop can sell it while it is hidden.", placeholder: "e.g. Counterfeit, confirmed by the brand", done: "is hidden" },
   shop: { button: "Suspend shop", ask: "Why suspend it? The shop reads this.", placeholder: "e.g. Several buyers received counterfeit products", done: "is suspended" },
+  message: { button: "Remove message", ask: "Why remove it? Kept in the admin record. Both sides then read that Neem removed it.", placeholder: "e.g. Threatens the buyer", done: "is removed" },
   review: { button: "Hide review", ask: "Why hide it? Kept in the admin record; the buyer isn't told.", placeholder: "e.g. Insults the shop owner", done: "is hidden" },
 };
 

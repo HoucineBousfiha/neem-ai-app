@@ -18,6 +18,7 @@ import { useApi } from "@/lib/api";
 import { selectionHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { productHref, shopHref, shopInitials } from "@/lib/marketplace/catalog";
+import { useMessageShop } from "@/lib/marketplace/message-shop";
 import { cancelOrderSoon, disputeReturnSoon, formatOrderDate, type OrderDetail, returnOrderHref, useOrder } from "@/lib/marketplace/orders";
 import { reviewOrderHref } from "@/lib/marketplace/reviews";
 import {
@@ -340,6 +341,9 @@ function ShopCard({ order }: { order: OrderDetail }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const AVATAR = 40;
+  const message = useMessageShop(order.shop);
+  // A guest's order opens by its private token: the shop is reached by phone.
+  const canMessage = message !== null && order.ref === order.number;
   return (
     <Card>
       <Pressable accessibilityRole="link" onPress={() => router.push(shopHref(order.shop.slug))} className="flex-row items-center gap-3">
@@ -385,8 +389,11 @@ function ShopCard({ order }: { order: OrderDetail }) {
           </>
         )}
       </Pressable>
-      {(order.shop.phone || order.shop.whatsapp) && (
-        <View className="mt-3.5 flex-row gap-2.5">
+      {(canMessage || order.shop.phone || order.shop.whatsapp) && (
+        <View className="mt-3.5 flex-row gap-2">
+          {canMessage && (
+            <ContactPill label={t("market.chat.message")} icon={{ ios: "bubble.left.fill", android: "chat_bubble" }} onPress={() => message({ kind: "order", number: order.number })} />
+          )}
           {order.shop.phone && (
             <ContactPill label={t("market.shopPage.call")} icon={{ ios: "phone.fill", android: "call" }} onPress={() => Linking.openURL(telUrl(order.shop.phone!))} />
           )}
@@ -408,9 +415,9 @@ function ContactPill({ label, icon, onPress }: { label: string; icon: SymbolView
   return (
     <Pressable accessibilityRole="button" onPress={onPress} className={`h-10 flex-1 flex-row items-center justify-center rounded-full ${GLASS_LITE}`}>
       {({ pressed }) => (
-        <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
+        <View className="shrink flex-row items-center gap-1.5 px-1.5" style={{ opacity: pressed ? 0.6 : 1 }}>
           <SymbolView name={icon} size={14} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
             {label}
           </Text>
         </View>

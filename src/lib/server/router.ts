@@ -60,6 +60,8 @@ import * as assistantConversationsId from "./routes/assistant/conversations/[id]
 import * as assistantMessages from "./routes/assistant/messages";
 import * as billingSync from "./routes/billing/sync";
 import * as cart from "./routes/cart";
+import * as chats from "./routes/chats";
+import * as chatsShop from "./routes/chats/[shop]";
 import * as checkout from "./routes/checkout";
 import * as dataCopy from "./routes/data-copy";
 import * as events from "./routes/events";
@@ -97,6 +99,8 @@ import * as myShop from "./routes/my-shop";
 import * as myShopBulk from "./routes/my-shop/bulk";
 import * as myShopBulkMatch from "./routes/my-shop/bulk/match";
 import * as myShopCatalog from "./routes/my-shop/catalog";
+import * as myShopChats from "./routes/my-shop/chats";
+import * as myShopChatsId from "./routes/my-shop/chats/[id]";
 import * as myShopOrders from "./routes/my-shop/orders";
 import * as myShopOrdersNumber from "./routes/my-shop/orders/[number]";
 import * as myShopOrdersNumberStatus from "./routes/my-shop/orders/[number]/status";
@@ -208,6 +212,8 @@ export const routes: RouteTable<RouteModule> = [
   ["assistant/messages", assistantMessages],
   ["billing/sync", billingSync],
   ["cart", cart],
+  ["chats", chats],
+  ["chats/:shop", chatsShop],
   ["checkout", checkout],
   ["data-copy", dataCopy],
   ["events", events],
@@ -246,6 +252,8 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/bulk", myShopBulk],
   ["my-shop/bulk/match", myShopBulkMatch],
   ["my-shop/catalog", myShopCatalog],
+  ["my-shop/chats", myShopChats],
+  ["my-shop/chats/:id", myShopChatsId],
   ["my-shop/orders", myShopOrders],
   ["my-shop/orders/:number", myShopOrdersNumber],
   ["my-shop/orders/:number/status", myShopOrdersNumberStatus],
@@ -326,6 +334,14 @@ const FEW_QUERIES = new Set<Handler>([
   // A signed-in person's own things.
   cart.GET,
   cart.PUT,
+  chats.GET,
+  chatsShop.GET,
+  chatsShop.POST,
+  chatsShop.PATCH,
+  myShopChats.GET,
+  myShopChatsId.GET,
+  myShopChatsId.POST,
+  myShopChatsId.PATCH,
   faceModels.GET,
   favorites.GET,
   follows.GET,

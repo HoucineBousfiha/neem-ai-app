@@ -23,6 +23,7 @@ const ABOUT: Record<string, string[]> = {
   admin: ["me"],
   orders: ["orders"],
   shop: ["my-shop"],
+  chats: ["chats"],
 };
 
 /** Keeps what the marketplace pages show of the account as it is on the phone (once, in the provider). */

@@ -10,7 +10,7 @@ import type { Report, ReportKind } from "@/shared/marketplace";
 
 export type ReportTarget = {
   kind: Exclude<ReportKind, "general">;
-  /** The slug of a product or shop; the id of a review, simulation, skin profile, product scan or assistant message. */
+  /** The slug of a product or shop; the id of a review, chat message, simulation, skin profile, product scan or assistant message. */
   subject: string;
   /** The simulation day on screen (0, 30, 60, 90). */
   day?: number;

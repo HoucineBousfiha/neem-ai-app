@@ -23,12 +23,12 @@ export const userFolder = (userId: string) => `neem/users/${userId}`;
  * Upload auth for one client upload (ImageKit's signed client uploads): valid for 10 minutes. The app
  * uploads product photos as private files into the user's folder; the server checks the folder after.
  */
-export function uploadAuth(userId: string) {
+export function uploadAuth(userId: string, folder: "scans" | "chats" = "scans") {
   const { privateKey, publicKey } = config();
   const token = randomUUID();
   const expire = Math.floor(Date.now() / 1000) + 600;
   const signature = createHmac("sha1", privateKey).update(token + String(expire)).digest("hex");
-  return { token, expire, signature, publicKey, folder: `/${userFolder(userId)}/scans` };
+  return { token, expire, signature, publicKey, folder: `/${userFolder(userId)}/${folder}` };
 }
 
 // Signed URLs expire at the end of the next whole day: within a day the same image always gets the
@@ -67,6 +67,15 @@ export function signedOriginalUrl(path: string, transform = "orig-true") {
   const { privateKey, endpoint } = config();
   const pathWithQuery = `${path.replace(/^\//, "")}?tr=${transform}`;
   const expire = Math.floor(Date.now() / 1000) + 900;
+  const signature = createHmac("sha1", privateKey).update(pathWithQuery + String(expire)).digest("hex");
+  return `${endpoint}/${pathWithQuery}&ik-t=${expire}&ik-s=${signature}`;
+}
+
+/** A private document as it was uploaded (a PDF): the same address within a day. */
+export function signedFileUrl(path: string, now = Date.now()) {
+  const { privateKey, endpoint } = config();
+  const pathWithQuery = `${path.replace(/^\//, "")}?tr=orig-true`;
+  const expire = signedExpiry(now);
   const signature = createHmac("sha1", privateKey).update(pathWithQuery + String(expire)).digest("hex");
   return `${endpoint}/${pathWithQuery}&ik-t=${expire}&ik-s=${signature}`;
 }

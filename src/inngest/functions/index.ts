@@ -1,4 +1,5 @@
 import { deleteUser } from "./delete-user";
+import { notifyMessage } from "./notify-message";
 import { notifyNewOrders } from "./notify-new-orders";
 import { notifyOrderMoved, notifyReturnMoved, orderJobs } from "./order-jobs";
 import { personalizeFace } from "./personalize-face";
@@ -28,4 +29,5 @@ export const functions = [
   notifyOrderMoved,
   orderJobs,
   notifyReturnMoved,
+  notifyMessage,
 ];

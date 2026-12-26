@@ -26,6 +26,8 @@ import { useThemeColors } from "@/theme/colors";
 const SUBJECT_ICON: Record<ReportTarget["kind"], SymbolViewProps["name"]> = {
   product: { ios: "shippingbox", android: "package_2" },
   shop: { ios: "storefront", android: "storefront" },
+  chat: { ios: "bubble.left.and.bubble.right", android: "forum" },
+  message: { ios: "bubble.left.and.bubble.right", android: "forum" },
   review: { ios: "star", android: "star" },
   simulation: { ios: "sparkles", android: "auto_awesome" },
   summary: { ios: "text.alignleft", android: "notes" },

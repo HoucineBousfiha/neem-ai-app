@@ -1,6 +1,7 @@
 "use client";
 
-import { BellIcon, BoxIcon, CalendarIcon, ClockIcon, GearIcon, LoveIcon, SparklesIcon, StoreIcon, UserIcon } from "@/components/icons";
+import { BellIcon, BoxIcon, CalendarIcon, ChatIcon, ClockIcon, GearIcon, LoveIcon, SparklesIcon, StoreIcon, UserIcon } from "@/components/icons";
+import { useChats } from "@/lib/chat/store";
 import { useResource } from "@/lib/market/resource";
 
 import { useMarket } from "../context";
@@ -13,10 +14,12 @@ export function usePlaces() {
   const { t } = useMarket();
   const inbox = useResource<Inbox>("notifications");
   const mine = useResource<ShopState>("my-shop");
+  const { unread } = useChats("buyer");
   const shop = mine.data?.shop ?? null;
   return [
     { path: "/account", label: t("profile.title"), Icon: UserIcon, count: 0 },
     { path: "/orders", label: t("profile.myOrders"), Icon: BoxIcon, count: 0 },
+    { path: "/account/messages", label: t("chat.title"), Icon: ChatIcon, count: unread },
     { path: "/account/favorites", label: t("favorites.title"), Icon: LoveIcon, count: 0 },
     { path: "/account/history", label: t("history.title"), Icon: ClockIcon, count: 0 },
     { path: "/account/notifications", label: t("home.notifications"), Icon: BellIcon, count: inbox.data?.unread ?? 0 },

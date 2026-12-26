@@ -5,7 +5,7 @@ import { formatMad } from "@neem/marketplace";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { BoxIcon, CalendarIcon, CloseIcon, InfoIcon, ReturnIcon, SparklesIcon, StoreIcon, TruckIcon } from "@/components/icons";
+import { BoxIcon, CalendarIcon, ChatIcon, CloseIcon, InfoIcon, ReturnIcon, SparklesIcon, StoreIcon, TruckIcon } from "@/components/icons";
 import type { Locale } from "@/lib/i18n";
 import { accountFetch, changeResource, useResource } from "@/lib/market/resource";
 import type { T } from "@/lib/market/t";
@@ -150,6 +150,8 @@ function textOf(data: InboxNotificationData, p: T, t: T, locale: Locale): { titl
       return data.event === "joined"
         ? { title: n("teamJoinedTitle"), body: n("teamJoinedBody", { name: data.memberName ?? "", shop: data.shopName }).trim() }
         : { title: n("teamRemovedTitle"), body: n("teamRemovedBody", { shop: data.shopName }) };
+    case "chat":
+      return { title: n("chatTitle"), body: n("chatBody", { name: data.name ?? n("chatBuyer") }) };
     case "product_correction":
       return data.status === "applied"
         ? { title: n("correctionAppliedTitle"), body: n("correctionAppliedBody", { product: data.productName }) }
@@ -177,6 +179,8 @@ function placeOf(data: InboxNotificationData): string | null {
       return `/seller/orders?order=${data.orderNumber}`;
     case "order_update":
       return `/orders/${data.orderNumber}`;
+    case "chat":
+      return `${data.side === "buyer" ? "/account" : "/seller"}/messages?with=${encodeURIComponent(data.chat)}`;
     case "shop_verification":
     case "shop_status":
       return "/seller/shop";
@@ -194,6 +198,8 @@ function iconOf(data: InboxNotificationData) {
   switch (data.kind) {
     case "routine_reminder":
       return CalendarIcon;
+    case "chat":
+      return ChatIcon;
     case "order_update":
       return data.update.startsWith("return") ? ReturnIcon : data.update === "shipped" ? TruckIcon : BoxIcon;
     case "shop_order":

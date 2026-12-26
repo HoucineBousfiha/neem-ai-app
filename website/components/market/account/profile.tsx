@@ -133,7 +133,7 @@ function Places() {
   const places = usePlaces();
   const shop = useResource<ShopState>("my-shop").data?.shop;
   const hint = (path: string) =>
-    path === "/seller" ? (shop ? `${t("myShop.title")} · ${t(`myShop.${SHOP_WORDS[shop.status]}`)}` : t("myShop.openHint")) : path === "/account/history" ? t("history.hint") : path === "/simulate" ? t("simulate.historyBody") : path === "/account/routine" ? t("profile.routineHint") : null;
+    path === "/seller" ? (shop ? `${t("myShop.title")} · ${t(`myShop.${SHOP_WORDS[shop.status]}`)}` : t("myShop.openHint")) : path === "/account/messages" ? t("chat.buyerHint") : path === "/account/history" ? t("history.hint") : path === "/simulate" ? t("simulate.historyBody") : path === "/account/routine" ? t("profile.routineHint") : null;
   return (
     <ul className={`${CARD} mt-3 divide-y divide-line overflow-hidden lg:hidden`}>
       {places

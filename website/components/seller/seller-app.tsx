@@ -7,20 +7,22 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { AccountForm } from "@/components/account/account-form";
 import { NeemMark, Wordmark } from "@/components/brand";
-import { ArrowRightIcon, BoxIcon, CartIcon, HomeIcon, SalesIcon, StoreIcon } from "@/components/icons";
+import { ArrowRightIcon, BoxIcon, CartIcon, ChatIcon, HomeIcon, SalesIcon, StoreIcon } from "@/components/icons";
 import { PRIMARY, SECONDARY, ShopLogo, Skeleton } from "@/components/market/parts";
 import { SiteBar } from "@/components/market/top-bar";
 import { ensureAccount } from "@/lib/account";
+import { chatsPath, useChats } from "@/lib/chat/store";
 import type { Category, City } from "@/lib/data/marketplace";
 import { useLive, useLiveConnection } from "@/lib/live";
 import { type Locale, stripLocale } from "@/lib/i18n";
+import { refreshResources } from "@/lib/market/resource";
 import { apiFetch, type MyShop, type MyShopResponse, type ShopOrdersResponse } from "@/lib/seller/api";
 import type { SellerStrings } from "@/lib/seller/translate";
 
 import { type SellerApi, SellerProvider, ShopData, useSeller, useShopData } from "./seller-context";
 import { ShopForm } from "./shop-form";
 
-export type SellerSection = "overview" | "orders" | "products" | "promotions" | "sales" | "shop";
+export type SellerSection = "overview" | "orders" | "messages" | "products" | "promotions" | "sales" | "shop";
 
 type Access = { status: "checking" } | { status: "ready"; shop: MyShop | null } | { status: "error" };
 
@@ -92,6 +94,7 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
   const pathname = stripLocale(usePathname());
   const [opening, setOpening] = useState(false);
   const slug = shop?.slug;
+  const { unread } = useChats("shop", slug !== undefined);
 
   // How many orders wait, next to Orders on every page; the Orders page keeps it right after that.
   useEffect(() => {
@@ -103,6 +106,7 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
 
   // Orders and the overview read them themselves. A shop gone (the owner removed this person) asks nothing.
   useLive((change) => {
+    if (slug !== undefined && (change === null || (change.scope === "shop" && change.what === "chats"))) void refreshResources(chatsPath("shop"));
     if (slug === undefined || pathname === "/seller" || pathname.startsWith("/seller/orders")) return;
     if (change === null || (change.scope === "shop" && change.what === "orders"))
       api<ShopOrdersResponse>("my-shop/orders?tab=new")
@@ -116,6 +120,7 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
   const sections = [
     { path: "/seller", label: w.nav.overview, Icon: HomeIcon, count: 0 },
     { path: "/seller/orders", label: w.nav.orders, Icon: CartIcon, count: fresh ?? 0 },
+    { path: "/seller/messages", label: w.nav.messages, Icon: ChatIcon, count: unread },
     { path: "/seller/products", label: w.nav.products, Icon: BoxIcon, count: 0 },
     { path: "/seller/sales", label: w.nav.sales, Icon: SalesIcon, count: 0 },
     { path: "/seller/shop", label: w.nav.shop, Icon: StoreIcon, count: 0 },
@@ -173,12 +178,12 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
         </main>
       </div>
       <nav aria-label={w.sectionsLabel} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-        <ul className="mx-auto grid h-[59px] max-w-[520px] grid-cols-5">
+        <ul className="mx-auto flex h-[59px] max-w-[560px]">
           {sections.map((section) => {
             const on = section === current;
             return (
-              <li key={section.path}>
-                <Link href={href(section.path)} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 px-1 text-[11.5px] ${on ? "font-semibold text-mark" : "font-medium text-foreground-muted"}`}>
+              <li key={section.path} className="min-w-0 flex-auto">
+                <Link href={href(section.path)} aria-current={on ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 px-0.5 text-[11px] max-[340px]:text-[10px] ${on ? "font-semibold text-mark" : "font-medium text-foreground-muted"}`}>
                   <span className="relative">
                     <section.Icon size={22} strokeWidth={on ? 2 : 1.6} />
                     {badge(section.count, "absolute -end-3 -top-2")}
