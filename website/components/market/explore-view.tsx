@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMad } from "@neem/marketplace";
+import { formatMad, type ListingState, unfoundListing } from "@neem/marketplace";
 import type { ListingCard } from "@neem/lib/server/marketplace/catalog";
 import type { SearchResult } from "@neem/lib/server/marketplace/search-read";
 import Link from "next/link";
@@ -10,12 +10,15 @@ import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } fr
 import { ChevronDownIcon, CloseIcon, DealFlame, FilterIcon, SparklesIcon } from "@/components/icons";
 import type { WebSearch } from "@/lib/data/marketplace";
 import { asGuest, marketFetch } from "@/lib/market/api";
+import { listKeys } from "@/lib/market/list-keys";
+import { useResource } from "@/lib/market/resource";
 import { cleared, filterCount, toggled, withParam } from "@/lib/market/filters";
 
 import { useMarket } from "./context";
 import { Dialog } from "./dialog";
 import { ExploreFilters } from "./explore-filters";
-import { barHeight } from "./home-feed";
+import { barHeight, once } from "./home-feed";
+import { useChanged } from "./live";
 import { LoadMore } from "./load-more";
 import { GRID, GRID_BESIDE, Message, PRIMARY, SECONDARY, TEXT_LINK } from "./parts";
 import { ProductCard } from "./product-card";
@@ -23,6 +26,8 @@ import { Scroller } from "./scroller";
 import { useFollowScroll } from "./follow-scroll";
 
 const SORTS = ["relevance", "nearby", "price_asc", "price_desc", "newest"] as const;
+
+type MyListing = { name: string; brand: string; state: ListingState };
 
 /** Up to this many, the cards are large, with the photo beside the words. */
 const LARGE = 2;
@@ -32,7 +37,11 @@ const LARGE = 2;
  * address holds the search).
  */
 export function ExploreView({ query, result, others }: { query: string; result: WebSearch; others: ListingCard[] }) {
-  const { t, web, locale, href, city, cityName, chooseCity, categories, concern, notify } = useMarket();
+  const { t, web, locale, href, city, cityName, cities, chooseCity, categories, concern, notify } = useMarket();
+  const deliversTo = (ids: string[]) => {
+    const first = cities.find((entry) => entry.id === ids[0])?.name ?? "";
+    return ids.length > 1 ? t("explore.deliversToMore", { cities: first, count: ids.length - 1 }) : t("explore.deliversToCities", { cities: first });
+  };
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [shownQuery, setShownQuery] = useOptimistic(query);
@@ -51,11 +60,13 @@ export function ExploreView({ query, result, others }: { query: string; result: 
     });
   };
 
+  // Every city: the API is asked for none.
+  const place = new URLSearchParams(query).get("all") === "1" ? "" : `&city=${city}`;
   // A sentence nobody searched before: the API reads it once for everyone, then the page has it.
   useEffect(() => {
     if (!result.unread) return;
     let stopped = false;
-    marketFetch<SearchResult>(`marketplace/search?${query}&city=${city}`, asGuest)
+    marketFetch<SearchResult>(`marketplace/search?${query}${place}`, asGuest)
       .then((read) => {
         if (!stopped && read.understood) startTransition(() => router.refresh());
       })
@@ -64,7 +75,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
     return () => {
       stopped = true;
     };
-  }, [result.unread, query, city, router]);
+  }, [result.unread, query, place, router]);
 
   const q = params.get("q")?.trim() ?? "";
   const category = categories.find((entry) => entry.id === params.get("category"));
@@ -120,7 +131,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
   const loadMore = async () => {
     setLoadingMore(true);
     try {
-      const next = await marketFetch<SearchResult>(`marketplace/search?${query}&city=${city}&page=${extra.pages}`, asGuest);
+      const next = await marketFetch<SearchResult>(`marketplace/search?${query}${place}&page=${extra.pages}`, asGuest);
       const had = new Set([...cards, ...extra.cards].map((card) => card.slug));
       setMore({ key: listKey, cards: [...extra.cards, ...next.cards.filter((card) => !had.has(card.slug))], pages: extra.pages + 1 });
     } catch {
@@ -129,23 +140,32 @@ export function ExploreView({ query, result, others }: { query: string; result: 
     setLoadingMore(false);
   };
 
+  useChanged(listKeys(extra.cards), () => {
+    if (extra.pages < 2) return;
+    Promise.all(Array.from({ length: extra.pages - 1 }, (_, index) => marketFetch<SearchResult>(`marketplace/search?${query}${place}&page=${index + 1}`, asGuest)))
+      .then((pages) => setMore({ key: listKey, cards: pages.flatMap((page) => page.cards), pages: extra.pages }))
+      // What shows stays.
+      .catch(() => {});
+  });
+  const elsewhere = result.elsewhere;
+
   // Nothing sold here at all: no filter could help, so the page keeps its whole width.
   const beside = result.facets.brands.length > 0 || count > 0;
   const cardGrid = beside ? GRID_BESIDE : GRID;
   const large = total <= LARGE;
   const grid = large ? "grid grid-cols-2 gap-2.5 sm:gap-4" : cardGrid;
   const everywhere = params.get("all") === "1";
-  const place = (on: boolean) => `py-1 underline-offset-4 hover:underline ${on ? "font-semibold text-mark" : ""}`;
+  const placeStyle = (on: boolean) => `py-1 underline-offset-4 hover:underline ${on ? "font-semibold text-mark" : ""}`;
   const countLabel = t(total === 1 ? "explore.resultsOne" : "explore.resultsMany", { count: total });
   const summary = (className: string) => (
     <p aria-live="polite" className={`text-[14.5px] leading-snug text-foreground-muted ${className}`}>
       {countLabel}
       {" · "}
-      <button type="button" onClick={everywhere ? () => go(withParam(params, { all: null })) : chooseCity} className={place(!everywhere)}>
+      <button type="button" onClick={everywhere ? () => go(withParam(params, { all: null })) : chooseCity} className={placeStyle(!everywhere)}>
         {t("explore.deliversTo", { city: cityName })}
       </button>
       {" · "}
-      <button type="button" aria-pressed={everywhere} onClick={() => go(withParam(params, { all: everywhere ? null : "1" }))} className={place(everywhere)}>
+      <button type="button" aria-pressed={everywhere} onClick={() => go(withParam(params, { all: everywhere ? null : "1" }))} className={placeStyle(everywhere)}>
         {t("explore.allCities")}
       </button>
     </p>
@@ -227,17 +247,18 @@ export function ExploreView({ query, result, others }: { query: string; result: 
             </ul>
           )}
 
+          {q && <OwnProduct words={q} />}
           <div className={`mt-3 transition-opacity lg:mt-0 ${pending ? "opacity-55" : ""}`} aria-busy={pending}>
             {cards.length > 0 ? (
               <>
                 <div className={grid}>
-                  {[...cards, ...extra.cards].map((product, index) => (
+                  {once([...cards, ...extra.cards]).map((product, index) => (
                     <ProductCard key={product.slug} product={product} preload={index < 6} wide={large} />
                   ))}
                 </div>
                 <LoadMore shown={cards.length + extra.cards.length} total={total} loading={loadingMore} grid={cardGrid} onMore={() => void loadMore()} />
               </>
-            ) : (
+            ) : elsewhere.length > 0 ? null : (
               <Message
                 title={category && count === 0 && !q ? t("explore.emptyCategory") : t("explore.noResultsTitle")}
                 body={category && count === 0 && !q ? t("explore.emptyCategoryBody", { city: cityName }) : t("explore.noResultsBody")}>
@@ -253,6 +274,22 @@ export function ExploreView({ query, result, others }: { query: string; result: 
               </Message>
             )}
           </div>
+          {elsewhere.length > 0 && (
+            <section className={cards.length > 0 ? "mt-12" : "mt-3 lg:mt-0"}>
+              <h2 className="text-[20px] font-semibold text-heading sm:text-[22px]">{t("explore.elsewhereTitle", { city: cityName })}</h2>
+              <p className="mt-1 mb-4 text-[14.5px] text-foreground-muted">
+                {t("explore.elsewhereBody")}{" "}
+                <button type="button" onClick={chooseCity} className={`py-1 text-[14.5px] ${TEXT_LINK}`}>
+                  {t("shopPage.changeCity")}
+                </button>
+              </p>
+              <div className={cardGrid}>
+                {elsewhere.map((product) => (
+                  <ProductCard key={product.slug} product={product} deliversTo={deliversTo(product.cities)} />
+                ))}
+              </div>
+            </section>
+          )}
           {others.length > 0 && (
             <section className="mt-12">
               <h2 className="mb-3.5 text-[20px] font-semibold text-heading sm:text-[22px]">{web("moreToExplore")}</h2>
@@ -282,6 +319,24 @@ export function ExploreView({ query, result, others }: { query: string; result: 
         }>
         <ExploreFilters facets={result.facets} params={params} go={go} />
       </Dialog>
+    </div>
+  );
+}
+
+/** The seller searches for their own product, and buyers can't find it yet: why, and where to look. */
+function OwnProduct({ words }: { words: string }) {
+  const { t, href } = useMarket();
+  const hasShop = !!useResource<{ shop: object | null }>("my-shop").data?.shop;
+  const listings = useResource<{ listings: MyListing[] }>(hasShop ? "my-shop/products" : null).data?.listings;
+  const own = listings && unfoundListing(listings, words);
+  if (!own || own.state === "live") return null;
+  return (
+    <div className="mt-3 mb-4 rounded-xl border border-line bg-surface px-4 py-3 text-[14.5px] lg:mt-0">
+      <p className="font-semibold text-heading">{t("explore.own.title", { name: own.name })}</p>
+      <p className="mt-0.5 text-foreground">{t(`explore.own.${own.state}`)}</p>
+      <Link href={href("/seller/products")} className={`mt-1 inline-block py-1 ${TEXT_LINK}`}>
+        {t("explore.own.open")}
+      </Link>
     </div>
   );
 }

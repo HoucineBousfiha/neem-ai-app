@@ -79,6 +79,8 @@ export const users = pgTable("users", {
   freeSimulationCompletedAt: timestamp("free_simulation_completed_at", { withTimezone: true }),
   // Face picked on the choose-model screen.
   faceModelId: uuid("face_model_id").references(() => faceModels.id),
+  // The city they buy from, the same on the phone and the website (PLAN.md 7.13). Null until they pick one.
+  cityId: text("city_id").references((): AnyPgColumn => cities.id, { onDelete: "set null" }),
   // When the user acknowledged, once, that simulations are AI illustrations and not medical advice
   // (asked before their first simulation).
   disclaimerAcceptedAt: timestamp("disclaimer_accepted_at", { withTimezone: true }),

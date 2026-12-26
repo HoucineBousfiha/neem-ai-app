@@ -4,14 +4,18 @@
 // The database writes topics, "<room>|<what>" (drizzle/0038_live_events.sql):
 //   user:<id>|cart, shop:<id>|orders, admin|shops, order:<hash>|order   told to those it belongs to
 //   product:<slug>|offers, storefront:<slug>|shop                      told to whoever watches the page
+//   catalog:all|products                                               what buyers can find changed: told to every open list
 
-export type LiveScope = "me" | "shop" | "admin" | "order" | "product" | "storefront";
+export type LiveScope = "me" | "shop" | "admin" | "order" | "product" | "storefront" | "catalog";
 /** `id`: the page's slug, for a product or a shop's public page. */
 export type LiveChange = { scope: LiveScope; what: string; id: string | null };
 
-/** What anyone may follow: a product's or a shop's public page, and a guest's order by its private token. */
-export type WatchKind = "product" | "storefront" | "order";
+/** What anyone may follow: a product's or a shop's public page, the catalog as a whole, and a guest's order by its private token. */
+export type WatchKind = "product" | "storefront" | "catalog" | "order";
 export type WatchKey = `${WatchKind}:${string}`;
+
+/** A product came, left, was approved or is back in stock: Home and every list of products follow it. */
+export const CATALOG: WatchKey = "catalog:all";
 
 /** One page follows a handful; a long cart or a list of guest orders, some more. */
 export const MAX_WATCHED = 120;
@@ -19,7 +23,7 @@ export const MAX_WATCHED = 120;
 export const RENEW_EVERY_MS = 10 * 60_000;
 export const PROOF_LASTS_MS = 15 * 60_000;
 
-const KINDS: Record<string, LiveScope> = { user: "me", shop: "shop", order: "order", product: "product", storefront: "storefront" };
+const KINDS: Record<string, LiveScope> = { user: "me", shop: "shop", order: "order", product: "product", storefront: "storefront", catalog: "catalog" };
 
 /** A topic as the database wrote it: the room it is told to, and the message. Null when it makes no sense. */
 export function readTopic(topic: string): { room: string; change: LiveChange } | null {
@@ -30,11 +34,11 @@ export function readTopic(topic: string): { room: string; change: LiveChange } |
   const colon = room.indexOf(":");
   const scope = colon > 0 && colon < room.length - 1 ? KINDS[room.slice(0, colon)] : undefined;
   if (!scope) return null;
-  const isPublic = scope === "product" || scope === "storefront";
+  const isPublic = scope === "product" || scope === "storefront" || scope === "catalog";
   return { room, change: { scope, what, id: isPublic ? room.slice(colon + 1) : null } };
 }
 
-const WATCHABLE = /^(product|storefront):[a-z0-9][a-z0-9-]{0,119}$|^order:[A-Za-z0-9_-]{43}$/;
+const WATCHABLE = /^(product|storefront):[a-z0-9][a-z0-9-]{0,119}$|^catalog:all$|^order:[A-Za-z0-9_-]{43}$/;
 
 /** The keys a client may follow, of those it sent. */
 export const watchable = (keys: unknown): WatchKey[] =>

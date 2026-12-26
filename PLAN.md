@@ -629,6 +629,20 @@ A conversation is a place where a purchase can happen, not only words: either si
 - [ ] A notification for a new message when the person isn't looking. Built. Left: seen on a phone, with Inngest running
 - [ ] Reports of a message or a conversation in the admin. Built. Left: the owner's check, signed in
 
+### 7.13 One catalog, one city: the phone and the web find the same things (Dec 2026)
+Both read the same database, yet a product added on one wasn't found on the other. Two causes: search silently left out products whose shop doesn't deliver to the chosen city, and each device remembered its own city; and live updates followed only products already on screen, never a new one.
+
+**Decisions**
+- **One city per person**, kept on the account (`users.city_id`) and live on every device. Guests keep theirs on the device. A choice that couldn't be saved is kept and sent again.
+- **Search never hides a match silently.** What matches but isn't delivered to the city shows under "Not delivered to {city} yet", with the cities it goes to, and can't be added to the cart from there.
+- **The catalog has its own live signal** (`catalog:all`): a product approved, renamed, paused, sold out, back in stock, or a shop's delivery zones changed. Open Homes and lists read themselves again. The live server sends it at most every 2 seconds.
+- **A seller who searches for their own product is told why buyers can't find it**: Neem is checking it, paused, sold out, refused, or the shop isn't open yet.
+- New products still wait for Neem's review before buyers see them.
+
+- [x] Data and live server (migration 0045, `realtime/`): the account's city, the catalog's triggers. Checked on the database, and with tests
+- [ ] Website: city from the account, the "not delivered" part, lists that follow the catalog, the seller's notice. Built (Dec 2026); a made-up product showed in 0.9 to 1.3 seconds and left in 0.6 to 1.4; city and notice checked with a made-up account. Left: the owner's check, signed in
+- [ ] App: the same. Built (Dec 2026), the "not delivered" part seen in the simulator. Left: a new product appearing by itself on an open list, the city changing between two signed-in devices, the seller's notice, Dark and Arabic, Android
+
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.
 2. Drizzle ORM + `@neondatabase/serverless` for DB access and migrations.

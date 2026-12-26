@@ -32,6 +32,7 @@ const make = (extra: object = {}) =>
     chats: async (id, { side, keys }) =>
       keys.flatMap((key) => (side === "buyer" ? (key === "argan" ? [{ key, buyer: id, shop: "s1" }] : []) : key === CHAT && places[id]?.shopId === "s1" ? [{ key, buyer: "buyer", shop: "s1" }] : [])),
     goneAfterMs: 120,
+    catalogEveryMs: 300,
     take: async () => {
       taken++;
       const all = notes;
@@ -100,6 +101,15 @@ describe("the live server", () => {
     await wait(40);
     await say("product:serum|offers", "storefront:argan|products");
     assert.deepEqual(guest.read(), ["storefront products argan"]);
+  });
+
+  it("every open list hears of the catalog, a burst of changes twice at most", async () => {
+    const [list, page] = await Promise.all([join({ watch: ["catalog:all"] }), join({ watch: ["product:serum", "catalog:other"] })]);
+    await say("catalog:all|products");
+    assert.deepEqual(list.read(), ["catalog products all"]);
+    for (let i = 0; i < 4; i++) await say("catalog:all|products");
+    await wait(300);
+    assert.deepEqual([list.read(), page.read()], [["catalog products all"], []]);
   });
 
   it("the same note is told once", async () => {

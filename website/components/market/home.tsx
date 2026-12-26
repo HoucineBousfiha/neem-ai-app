@@ -5,12 +5,14 @@ import Link from "next/link";
 import { ArrowRightIcon, CategoryIcon, VerifiedIcon } from "@/components/icons";
 import { listCategories, listCities, readHome, readSearch } from "@/lib/data/marketplace";
 import { localeHref, type Locale } from "@/lib/i18n";
+import { listKeys } from "@/lib/market/list-keys";
 import { currentCity } from "@/lib/market/city";
 import { marketStrings } from "@/lib/market/strings";
 import { translators } from "@/lib/market/t";
 
 import { ConcernPicker, DealsBand, HowItWorks, Opening, SellBanner, TryBand } from "./banners";
 import { HomeFeed } from "./home-feed";
+import { LivePage } from "./live";
 import { CARD, Message, PAGE, RatingStar, SECONDARY, ShopLogo } from "./parts";
 import { ProductRail } from "./product-card";
 import { Scroller } from "./scroller";
@@ -44,6 +46,7 @@ export async function MarketHome({ locale }: { locale: Locale }) {
 
   return (
     <div className={`${PAGE} space-y-9 sm:space-y-12`}>
+      <LivePage keys={listKeys([...home.deals, ...all.cards])} />
       <Opening
         web={web}
         href={href}

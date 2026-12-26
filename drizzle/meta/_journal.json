@@ -316,6 +316,13 @@
       "when": 1798315331576,
       "tag": "0044_chat_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798318178610,
+      "tag": "0045_one_catalog",
+      "breakpoints": true
     }
   ]
 }

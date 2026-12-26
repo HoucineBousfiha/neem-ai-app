@@ -1,3 +1,4 @@
+import { publicBriefly } from "@/lib/server/http";
 import { cityParam, homeSections, type HomeSections } from "@/lib/server/marketplace/catalog";
 import { RATE_LIMITS, withRateLimit } from "@/lib/server/public-access";
 
@@ -10,6 +11,6 @@ export type MarketplaceHomeResponse = HomeSections;
 export async function GET(request: Request) {
   return withRateLimit(request, RATE_LIMITS.catalog, async () => {
     const body: MarketplaceHomeResponse = await homeSections(cityParam(request));
-    return Response.json(body, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
+    return Response.json(body, { headers: publicBriefly });
   });
 }

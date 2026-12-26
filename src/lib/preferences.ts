@@ -23,6 +23,8 @@ type Preferences = {
   guestId?: string;
   /** The city the marketplace delivers to (a cities.id): prices and shops follow it. */
   marketCity?: string;
+  /** Picked on this device and not saved to the account yet (src/lib/marketplace/city.ts). */
+  marketCityUnsaved?: boolean;
   /**
    * The cart (src/lib/marketplace/cart.ts): its lines, the account they belong to (null for a guest's
    * cart) and whether a change hasn't reached that account's saved cart yet.

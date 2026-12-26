@@ -12,6 +12,8 @@ export type MeResponse = {
   /** True while the free credit is unused: the app opens the free simulation flow instead of Home. */
   freeSimulation: boolean;
   faceModelId: string | null;
+  /** The city they buy from (a cities.id), wherever they picked it; null until they do. */
+  cityId: string | null;
   /** When the user saved their free simulation (ISO date), or null. */
   freeSimulationCompletedAt: string | null;
   /** When the user acknowledged that simulations aren't medical advice (ISO date), or null: asked before the first one. */

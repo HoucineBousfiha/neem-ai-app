@@ -265,7 +265,7 @@ export function Suggestions({
             </View>
           }
           label={product.name}
-          hint={product.brand}
+          hint={product.elsewhere ? `${product.brand} · ${t("market.explore.elsewhereHint")}` : product.brand}
           onPress={() => onProduct(product.slug)}
         />
       ))}

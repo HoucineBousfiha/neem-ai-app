@@ -37,8 +37,9 @@ import {
   useSearchResults,
 } from "@/lib/marketplace/explore";
 import { type Located, locateCity } from "@/lib/marketplace/locate";
+import { useMyProducts } from "@/lib/marketplace/my-products";
 import { type MarketCategory, useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
-import { pickLocalized } from "@/shared/marketplace";
+import { pickLocalized, unfoundListing } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useTabEntrance } from "@/theme/motion";
 
@@ -241,6 +242,8 @@ export default function Explore() {
                   </Animated.View>
                 )}
 
+                {!browsing && <OwnProductNotice words={words} />}
+
                 <View className="mb-2.5 min-h-[24px] flex-row items-baseline justify-between gap-2">
                   {title && (
                     <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-semibold text-[17px] text-heading">
@@ -258,7 +261,7 @@ export default function Explore() {
                   <ProductGridSkeleton width={pane} count={6} />
                 ) : state.status === "error" ? (
                   <ErrorState body={t("market.explore.loadFailed")} onRetry={state.retry} />
-                ) : results && results.cards.length === 0 ? (
+                ) : results && results.cards.length === 0 && results.elsewhere.length > 0 ? null : results && results.cards.length === 0 ? (
                   <View className="items-center px-2 py-12">
                     <Text maxFontSizeMultiplier={1.2} className="text-center font-sans-semibold text-[17px] leading-[23px] text-heading">
                       {browsing && filtersOn === 0 ? t("market.explore.emptyCategory") : t("market.explore.noResultsTitle")}
@@ -278,6 +281,22 @@ export default function Explore() {
                     <ProductGrid products={results.cards} width={pane} />
                   </View>
                 ) : null}
+                {results && results.elsewhere.length > 0 && (
+                  <View className={results.cards.length > 0 ? "mt-8" : ""} style={{ opacity: stale ? 0.5 : 1 }}>
+                    <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[23px] text-heading">
+                      {t("market.explore.elsewhereTitle", { city: labels.cityName })}
+                    </Text>
+                    <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
+                      {t("market.explore.elsewhereBody")}
+                    </Text>
+                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/city" as Href)} className="mb-3 mt-1.5 self-start active:opacity-60">
+                      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
+                        {t("market.shopPage.changeCity")}
+                      </Text>
+                    </Pressable>
+                    <ProductGrid products={results.elsewhere} width={pane} deliversTo={(product) => labels.deliversTo(product.cities)} />
+                  </View>
+                )}
               </Animated.ScrollView>
             </TabScrollMarker>
             <ClearFiltersButton visible={filtersOn > 0} bottom={tabBarSpace + 12} onPress={clearAll} />
@@ -286,6 +305,29 @@ export default function Explore() {
         </View>
       </Animated.View>
     </View>
+  );
+}
+
+/** The seller searches for their own product, and buyers can't find it yet: why, and where to look. */
+function OwnProductNotice({ words }: { words: string }) {
+  const { t } = useTranslation();
+  const { products } = useMyProducts();
+  const own = products.status === "ready" ? unfoundListing(products.listings, words) : null;
+  if (!own || own.state === "live") return null;
+  return (
+    <GlassSurface radius={16} elevated={false} className="mb-3 px-4 py-3">
+      <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] leading-[20px] text-heading">
+        {t("market.explore.own.title", { name: own.name })}
+      </Text>
+      <Text maxFontSizeMultiplier={1.3} className="mt-0.5 text-left font-sans text-[14px] leading-[20px] text-foreground">
+        {t(`market.explore.own.${own.state}`)}
+      </Text>
+      <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/my-shop/products" as Href)} className="mt-2 self-start active:opacity-60">
+        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
+          {t("market.explore.own.open")}
+        </Text>
+      </Pressable>
+    </GlassSurface>
   );
 }
 

@@ -89,6 +89,7 @@ import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as marketplaceProductsSlugReviews from "./routes/marketplace/products/[slug]/reviews";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
+import * as meCity from "./routes/me/city";
 import * as meDataCopy from "./routes/me/data-copy";
 import * as meDisclaimer from "./routes/me/disclaimer";
 import * as meFaceModel from "./routes/me/face-model";
@@ -241,6 +242,7 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/search/suggest", marketplaceSearchSuggest],
   ["marketplace/shops/:slug", marketplaceShopsSlug],
   ["me", me],
+  ["me/city", meCity],
   ["me/data-copy", meDataCopy],
   ["me/disclaimer", meDisclaimer],
   ["me/face-model", meFaceModel],

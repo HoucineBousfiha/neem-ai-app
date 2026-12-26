@@ -1,6 +1,6 @@
 "use client";
 
-import type { WatchKey } from "@neem/shared/live/protocol";
+import { CATALOG, type LiveChange, type WatchKey } from "@neem/shared/live/protocol";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -26,10 +26,37 @@ const ABOUT: Record<string, string[]> = {
   chats: ["chats"],
 };
 
+const WHOLE_CATALOG: WatchKey[] = [CATALOG];
+/** The catalog changed and no list has been read since: the browser may still hold the pages it opened before. */
+let listsOutdated = false;
+
+/** Runs once after a change to what `keys` name (several at once count as one). */
+export function useChanged(keys: readonly WatchKey[], run: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useWatch(keys);
+  useLive((change: LiveChange | null) => {
+    if (change !== null && !keys.includes(`${change.scope}:${change.id}` as WatchKey)) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => latest.current(), 250);
+  });
+  useEffect(() => () => clearTimeout(timer.current), []);
+}
+
 /** Keeps what the marketplace pages show of the account as it is on the phone (once, in the provider). */
 export function LiveAccount() {
   useLiveConnection();
+  useWatch(WHOLE_CATALOG);
   useLive((change) => {
+    // Any page opened from now on reads the catalog as it is.
+    if (change === null || change.scope === "catalog") {
+      askFresh();
+      listsOutdated = true;
+    }
+    if (change?.scope === "shop" && change.what === "products") void refreshResources("my-shop/products");
     if (change === null) {
       void refreshCart();
       refreshHistory();
@@ -46,19 +73,20 @@ export function LiveAccount() {
   return null;
 }
 
-/** Follows a product's or a shop's page: a new price, stock or review shows without reloading. */
+/** Follows what a page shows: a new price, stock or review, and on a list a new product, show without reloading. */
 export function LivePage({ keys }: { keys: WatchKey[] }) {
   const router = useRouter();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useWatch(keys);
-  useLive((change) => {
-    if (change !== null && !keys.includes(`${change.scope}:${change.id}` as WatchKey)) return;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      askFresh();
-      router.refresh();
-    }, 250);
-  });
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const isList = keys.includes(CATALOG);
+  const refresh = () => {
+    if (isList) listsOutdated = false;
+    askFresh();
+    router.refresh();
+  };
+  useChanged(keys, refresh);
+  // Come back to by Back: the page the browser kept is from before the change.
+  const outdated = useRef(refresh);
+  useEffect(() => {
+    if (isList && listsOutdated) outdated.current();
+  }, [isList]);
   return null;
 }

@@ -24,6 +24,8 @@ describe("what a client may follow", () => {
     assert.deepEqual(watchable(["product:a-b", "storefront:shop", `order:${token}`, "product:a-b"]), ["product:a-b", "storefront:shop", `order:${token}`]);
     assert.deepEqual(watchable(["user:1", "shop:1", "admin", "product:", "product:A b", "order:short", 5, null, "product:x|y"]), []);
     assert.deepEqual(watchable("product:a"), []);
+    assert.deepEqual(watchable(["catalog:all", "catalog:else"]), ["catalog:all"]);
+    assert.deepEqual(readTopic("catalog:all|products"), { room: "catalog:all", change: { scope: "catalog", what: "products", id: "all" } });
   });
 
   it("has a limit", () => {

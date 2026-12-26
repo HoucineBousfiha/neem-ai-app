@@ -8,9 +8,12 @@ import { useRef, useState } from "react";
 import type { Category } from "@/lib/data/marketplace";
 import { asGuest, marketFetch } from "@/lib/market/api";
 
+import { listKeys } from "@/lib/market/list-keys";
+
 import { useMarket } from "./context";
 import { CardSkeletons, GRID } from "./parts";
 import { ProductCard } from "./product-card";
+import { useChanged } from "./live";
 import { LoadMore } from "./load-more";
 import { Scroller } from "./scroller";
 
@@ -34,13 +37,14 @@ export function HomeFeed({ first, categories }: { first: { cards: ListingCard[];
   const key = (query: string) => `${city}|${query}`;
   const shown: Shown | undefined = read[key(tab)] ?? (tab === "" ? { ...first, pages: 1 } : undefined);
 
+  const feedPath = (query: string, page: number) => `marketplace/search?ai=0&city=${city}&page=${page}${query && `&${query}`}`;
   const load = async (query: string, before?: Shown) => {
     const at = key(query);
     setLoading(at);
     setFailed(null);
     try {
       const page = before?.pages ?? 0;
-      const result = await marketFetch<SearchResult>(`marketplace/search?ai=0&city=${city}&page=${page}${query && `&${query}`}`, asGuest);
+      const result = await marketFetch<SearchResult>(feedPath(query, page), asGuest);
       const had = new Set(before?.cards.map((card) => card.slug));
       setRead((all) => ({
         ...all,
@@ -52,6 +56,17 @@ export function HomeFeed({ first, categories }: { first: { cards: ListingCard[];
     }
     setLoading((now) => (now === at ? null : now));
   };
+  // A product came or left, a price changed: the tabs read here are read again, the open one at once.
+  useChanged(listKeys(shown?.cards ?? []), () => {
+    const at = key(tab);
+    const open = read[at];
+    setRead(open ? { [at]: open } : {});
+    if (!open) return;
+    Promise.all(Array.from({ length: open.pages }, (_, page) => marketFetch<SearchResult>(feedPath(tab, page), asGuest)))
+      .then((pages) => setRead((all) => ({ ...all, [at]: { cards: once(pages.flatMap((page) => page.cards)), total: pages[0]!.total, pages: pages.length } })))
+      // What shows stays.
+      .catch(() => {});
+  });
   const pick = (query: string) => {
     setTab(query);
     if (query !== "" && !read[key(query)]) void load(query);
@@ -107,6 +122,9 @@ export function HomeFeed({ first, categories }: { first: { cards: ListingCard[];
     </section>
   );
 }
+
+/** Each product once: one that moved between two reads could come in both. */
+export const once = (cards: ListingCard[]) => [...new Map(cards.map((card) => [card.slug, card])).values()];
 
 /** The header's height as it sticks (globals.css `--bar`). */
 export const barHeight = (element: Element) => parseFloat(getComputedStyle(element).getPropertyValue("--bar")) || 0;

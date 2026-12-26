@@ -40,8 +40,16 @@ export function useExploreLabels() {
   const cityNames = meta.status === "ready" ? meta.meta.cities.find((entry) => entry.id === city)?.names : undefined;
   const cityName = cityNames ? pickLocalized(cityNames, locale) : "";
 
+  /** Where a product goes, by city ids: "Delivers to Tangier +2". */
+  const deliversTo = (ids: string[]) => {
+    const names = ids.flatMap((id) => (meta.status === "ready" ? (meta.meta.cities.find((entry) => entry.id === id)?.names ?? []) : []));
+    const cities = names[0] ? pickLocalized(names[0], locale) : "";
+    return ids.length > 1 ? t("market.explore.deliversToMore", { cities, count: ids.length - 1 }) : t("market.explore.deliversToCities", { cities });
+  };
+
   return {
     locale,
+    deliversTo,
     category,
     concern,
     under,
