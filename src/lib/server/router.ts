@@ -89,6 +89,7 @@ import * as myShopOrdersNumberStatus from "./routes/my-shop/orders/[number]/stat
 import * as myShopOrdersNumberReturn from "./routes/my-shop/orders/[number]/return";
 import * as myShopOrdersNumberReturnRefunded from "./routes/my-shop/orders/[number]/return/refunded";
 import * as myShopProducts from "./routes/my-shop/products";
+import * as myShopProductsDraft from "./routes/my-shop/products/draft";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
 import * as myShopProductsSlugCorrection from "./routes/my-shop/products/[slug]/correction";
 import * as myShopTeam from "./routes/my-shop/team";
@@ -219,6 +220,7 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/orders/:number/return", myShopOrdersNumberReturn],
   ["my-shop/orders/:number/return/refunded", myShopOrdersNumberReturnRefunded],
   ["my-shop/products", myShopProducts],
+  ["my-shop/products/draft", myShopProductsDraft],
   ["my-shop/products/:slug", myShopProductsSlug],
   ["my-shop/products/:slug/correction", myShopProductsSlugCorrection],
   ["my-shop/team", myShopTeam],

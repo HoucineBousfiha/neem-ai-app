@@ -21,7 +21,8 @@ const num = (value: unknown) => (typeof value === "number" && Number.isFinite(va
 
 /**
  * Adds a product the catalog doesn't have, with the shop's offer, for an admin's review: `{ brandId
- * (or null), brandName, name, categoryId, description, ingredients (the label's list as text), photos
+ * (or null), brandName, name, categoryId, description, ingredients (the label's list as text), benefits (one
+ * per line), concerns, usage, photos
  * (ImageKit file ids), variants: [{ label, price, compareAtPrice, stock }], note, locale }`, amounts
  * in centimes. 409 `product_exists` with its slug when the brand already has that product (sell that
  * one instead). 400 names the fields to fix.
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
     categoryId: str(body.categoryId, 60),
     description: str(body.description, 3000),
     ingredients: str(body.ingredients, 8000),
+    // Left out by app versions from before the AI Product Studio.
+    benefits: str(body.benefits, 2000),
+    concerns: Array.isArray(body.concerns) ? body.concerns.slice(0, 20).map((concern: unknown) => str(concern, 40)) : [],
+    usage: str(body.usage, 1500),
     photos: body.photos.map((photo: unknown) => str(photo, 60)),
     variants: body.variants.map((variant: Record<string, unknown> | null) => ({
       label: str(variant?.label, 60),

@@ -91,7 +91,7 @@ export async function providerErrorFrom(response: Response): Promise<ProviderErr
   if (response.status === 429) {
     const after = Number(response.headers.get("retry-after"));
     // Out of quota is a billing problem, not a busy moment: retrying won't help.
-    if (code === "insufficient_quota") return new ProviderError(message, "rejected", false);
+    if (code === "insufficient_quota" || code === "credit_balance_exhausted") return new ProviderError(message, "rejected", false);
     return new ProviderError(message, "rate_limited", true, Number.isFinite(after) && after > 0 ? after : null);
   }
   if (response.status >= 500) return new ProviderError(message, "unavailable", true);

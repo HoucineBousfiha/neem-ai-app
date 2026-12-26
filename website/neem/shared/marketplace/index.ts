@@ -5,6 +5,7 @@ export * from "./cart.ts";
 export * from "./cart-view.ts";
 export * from "./delivery.ts";
 export * from "./listing.ts";
+export * from "./product-draft.ts";
 export * from "./seller-orders.ts";
 export * from "./localized.ts";
 export * from "./money.ts";

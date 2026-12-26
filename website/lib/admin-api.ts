@@ -117,6 +117,9 @@ export type AdminProduct = {
   category: string;
   description: Localized;
   ingredients: { inci: string[]; source: "label" | "brand" | "seller" | "admin" } | null;
+  benefits: Localized[];
+  concerns: string[];
+  usage: Localized | null;
   images: { url: string; full: string }[];
   simulation: AdminProductSimulation;
   variants: { label: string; price: number; compareAtPrice: number | null; stock: number }[];

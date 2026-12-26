@@ -23,6 +23,10 @@ export type PendingProduct = {
   category: string;
   description: LocalizedText;
   ingredients: ProductIngredients | null;
+  /** What the shop says the pack claims, for an admin to check against the photos. */
+  benefits: LocalizedText[];
+  concerns: string[];
+  usage: LocalizedText | null;
   images: { url: string; full: string }[];
   /** What the AI (or the category) proposed: can a buyer simulate it? */
   simulation: Simulation;
@@ -46,6 +50,9 @@ export async function pendingProducts(): Promise<PendingProduct[]> {
     category: LocalizedText | null;
     description: LocalizedText;
     ingredients: ProductIngredients | null;
+    benefits: LocalizedText[] | null;
+    concerns: string[] | null;
+    usage: { text: LocalizedText } | null;
     images: { path: string }[];
     simulation: Simulation;
     created_at: Date | string;
@@ -55,7 +62,7 @@ export async function pendingProducts(): Promise<PendingProduct[]> {
     variants: PendingProduct["variants"] | null;
     similar: PendingProduct["similar"] | null;
   }>(sql`
-    select p.id, p.slug, p.name, b.name as brand_name, b.status as brand_status, c.names as category, p.description, p.ingredients,
+    select p.id, p.slug, p.name, b.name as brand_name, b.status as brand_status, c.names as category, p.description, p.ingredients, p.benefits, p.concerns, p.usage,
       p.images, p.simulation, p.created_at, s.name as shop_name, s.slug as shop_slug, o.note as offer_note,
       (select json_agg(json_build_object('label', v.label, 'price', ov.price, 'compareAtPrice', ov.compare_at_price, 'stock', ov.stock) order by v.sort_order)
         from product_variants v left join offer_variants ov on ov.variant_id = v.id and ov.offer_id = o.id where v.product_id = p.id) as variants,
@@ -82,6 +89,9 @@ export async function pendingProducts(): Promise<PendingProduct[]> {
     category: row.category?.en ?? "",
     description: row.description ?? {},
     ingredients: row.ingredients,
+    benefits: row.benefits ?? [],
+    concerns: row.concerns ?? [],
+    usage: row.usage?.text ?? null,
     images: (row.images ?? []).map((image) => ({ url: publicImageUrl(image.path, "w-600,q-80"), full: publicImageUrl(image.path) })),
     simulation: row.simulation,
     variants: row.variants ?? [],

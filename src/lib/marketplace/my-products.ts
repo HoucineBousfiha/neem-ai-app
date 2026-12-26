@@ -174,6 +174,21 @@ export function sendOffer(
   send();
 }
 
+// A new product's photos, sent once: the AI Product Studio reads them, then the product is sent with
+// the same files. Kept per account, since a file belongs to the account that sent it.
+const listingPhotos = new Map<string, Promise<string>>();
+
+/** Uploads a new product's photo, or gives the file it already became; a failed upload can be tried again. */
+export function uploadListingPhoto(api: Api, photo: ProductPhoto): Promise<string> {
+  const key = `${store.userId}:${photo.uri}`;
+  const sent = listingPhotos.get(key);
+  if (sent) return sent;
+  const sending = uploadProductPhoto(api, photo);
+  listingPhotos.set(key, sending);
+  sending.catch(() => listingPhotos.delete(key));
+  return sending;
+}
+
 export type NewProductDraft = Omit<NewProductForm, "photos"> & { photos: ProductPhoto[] };
 
 /**
@@ -207,14 +222,13 @@ export function sendNewProduct(api: Api, input: { draft: NewProductDraft; brandL
   const mark = (change: Partial<Listing>) => {
     if (store.userId === userId) updateListings((listings) => listings.map((item) => (item.slug === key ? { ...item, ...change } : item)));
   };
-  // Photos uploaded on an earlier try aren't sent again.
-  const uploaded: string[] = [];
   const send = () => {
     mark({ sync: { status: "sending" } });
     void sendWithRetry(
       key,
       async () => {
-        for (const photo of draft.photos.slice(uploaded.length)) uploaded.push(await uploadProductPhoto(api, photo));
+        // Photos already sent (read by the AI, or on an earlier try) aren't sent again.
+        const uploaded = await Promise.all(draft.photos.map((photo) => uploadListingPhoto(api, photo)));
         try {
           const response = await api("/api/my-shop/products", { method: "POST", json: { ...draft, photos: uploaded, locale } });
           const { slug } = (await response.json()) as CreateProductResponse;

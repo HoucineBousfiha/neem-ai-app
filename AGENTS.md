@@ -30,6 +30,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - Every page uses the one header, `PageHeader` (`src/components/page/page-header.tsx`): Back at the start, the name in the middle, its action at the end.
 - The app is **guest-first**: first launch is the language picker, then Home with no sign-in. Actions that need an account (Simulate, Favorites, Neem Plus, Open your shop) go through `useRequireAccount()` (`src/lib/require-account.ts`), which opens sign-in and runs the action once the account is ready.
 - **Create flows are step flows**: opening a shop, adding a product and similar multi-field forms go one step at a time over the whole screen (no tab bar), with `StepFlow` (`src/components/flow/step-flow.tsx`: progress bar, steps sliding in from the side, mirrored in RTL, action pinned at the bottom) and the `STEP_FLOW` stack options (full-screen modal rising from the bottom). Each step checks its own fields before Continue.
+- **The AI Product Studio** is the new-product flow itself (app and web), not a separate screen: Neem reads the photos in the background and fills in the steps. What it may keep is decided in `src/shared/marketplace/product-draft.ts` (a claim must quote the pack), never in the prompt alone; what it isn't sure of blocks Continue until the seller confirms it, and every step also works filled in by hand.
 
 ### The web marketplace (`website/components/market/`)
 

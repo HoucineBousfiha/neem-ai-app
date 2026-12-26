@@ -452,6 +452,9 @@ describe("seller listing", () => {
     categoryId: "moisturisers",
     description: "",
     ingredients: "Aqua, Argania Spinosa Kernel Oil ; Glycerin.",
+    benefits: "• Nourishes\n\n- Softens  skin",
+    concerns: ["dryness", "made_up"],
+    usage: " At night. ",
     photos: ["file1"],
     variants: [{ label: "50ML", price: 18000, compareAtPrice: null, stock: 4 }],
     note: "",
@@ -463,6 +466,9 @@ describe("seller listing", () => {
     assert.equal(clean?.brandName, "Atlas Skin");
     assert.deepEqual(clean?.ingredients, ["Aqua", "Argania Spinosa Kernel Oil", "Glycerin"]);
     assert.equal(clean?.variants[0]?.label, "50 ml");
+    assert.deepEqual(clean?.benefits, ["Nourishes", "Softens skin"]);
+    assert.deepEqual(clean?.concerns, ["dryness"]);
+    assert.equal(clean?.usage, "At night.");
 
     const bad = checkNewProductForm(
       { ...product, brandName: "", categoryId: "nope", photos: [], variants: [{ label: "30 ml", price: 100, compareAtPrice: null, stock: 1 }, { label: "30ML", price: 100, compareAtPrice: null, stock: 1 }] },

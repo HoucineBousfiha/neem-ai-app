@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { type AdminProduct, type AdminProductsResponse, formatDay, formatMad, formatWhen } from "@/lib/admin-api";
+import { skinConcerns } from "@/lib/i18n/app/en";
 
 import { useAdminChange, useAdminData, useView } from "./data";
 import { textOf } from "./labels";
@@ -160,6 +161,18 @@ function ProductPanel({ product, onClose }: { product: AdminProduct; onClose: ()
           {description ?? "None."}
         </p>
       </Block>
+      {(product.benefits.length > 0 || product.concerns.length > 0 || product.usage) && (
+        <Block title="What the shop says it does">
+          <Facts
+            items={[
+              ["Benefits", product.benefits.map((benefit) => textOf(benefit)).filter(Boolean).join(" · ") || null],
+              ["Made for", product.concerns.map((concern) => (skinConcerns as Record<string, string>)[concern] ?? concern).join(", ") || null],
+              ["How to use", product.usage ? textOf(product.usage) : null],
+            ]}
+          />
+          <p className="text-[13px] text-foreground-muted">Check these against the photos of the pack. No medical claims.</p>
+        </Block>
+      )}
       <Block title={product.ingredients?.inci.length ? `Ingredients (${product.ingredients.inci.length}, ${SOURCES[product.ingredients.source]})` : "Ingredients"}>
         <p className="text-[13.5px] leading-relaxed text-foreground">{product.ingredients?.inci.length ? product.ingredients.inci.join(", ") : "No ingredient list."}</p>
       </Block>

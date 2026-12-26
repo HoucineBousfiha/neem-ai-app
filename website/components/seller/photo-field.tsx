@@ -57,7 +57,7 @@ function DropZone({ multiple, label, hint, className, onFiles, invalid }: { mult
 }
 
 /** A product's photos: the first is the main one, and any other can take its place. */
-export function PhotosField({ photos, onChange, max, invalid }: { photos: Photo[]; onChange: (update: (now: Photo[]) => Photo[]) => void; max: number; invalid?: boolean }) {
+export function PhotosField({ photos, onChange, onMain, max, invalid }: { photos: Photo[]; onChange: (update: (now: Photo[]) => Photo[]) => void; onMain?: () => void; max: number; invalid?: boolean }) {
   const { t, w } = useSeller();
   const add = (more: Photo[]) => onChange((now) => [...now, ...more].slice(0, max));
   if (photos.length === 0) return <DropZone multiple label={w.photosChoose} hint={w.photosHint} className="min-h-[220px]" onFiles={add} invalid={invalid} />;
@@ -79,7 +79,11 @@ export function PhotosField({ photos, onChange, max, invalid }: { photos: Photo[
           {index === 0 ? (
             <span className="absolute start-2 bottom-2 rounded-full bg-brand px-3 py-1 text-[12.5px] font-semibold text-on-brand">{t("market.newProduct.mainPhoto")}</span>
           ) : (
-            <button type="button" onClick={() => onChange((now) => [photo, ...now.filter((item) => item.id !== photo.id)])} className="absolute inset-x-2 bottom-2 rounded-full border border-line bg-surface px-2 py-1.5 text-[12.5px] leading-tight font-semibold text-heading hover:bg-highlight">
+            <button type="button" onClick={() => {
+                onMain?.();
+                onChange((now) => [photo, ...now.filter((item) => item.id !== photo.id)]);
+              }}
+              className="absolute inset-x-2 bottom-2 rounded-full border border-line bg-surface px-2 py-1.5 text-[12.5px] leading-tight font-semibold text-heading hover:bg-highlight">
               {w.makeMain}
             </button>
           )}

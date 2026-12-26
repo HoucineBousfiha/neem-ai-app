@@ -686,8 +686,8 @@ export const aiReads = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id),
-    // "upload": a signed photo upload, counted the same way (usage-limits.ts).
-    kind: text("kind").$type<"product" | "skin" | "upload">().notNull(),
+    // "listing": a shop's product photos read by the AI. "upload": a signed photo upload. Counted the same way (usage-limits.ts).
+    kind: text("kind").$type<"product" | "skin" | "listing" | "upload">().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("ai_reads_user_idx").on(table.userId, table.kind, table.createdAt)],
