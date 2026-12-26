@@ -29,6 +29,7 @@ type Data = {
   shop: MyShop | null;
   setShop: (shop: MyShop | null) => void;
   saveShop: (form: CleanShopForm) => void;
+  setDailyEmail: (on: boolean) => void;
   /** Sends a new shop again, when it never reached Neem. */
   unsent: (() => void) | null;
   products: Products;
@@ -259,6 +260,7 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
         submittedAt: resubmits ? new Date().toISOString() : (before?.submittedAt ?? null),
         zones: form.zones,
         role: "owner",
+        dailyEmail: before?.dailyEmail ?? null,
       };
       const send = () => {
         setShop(next);
@@ -280,11 +282,32 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
     [api, failed, locale, say, shop, t],
   );
 
+  // One after the other, so the last choice is the one that stays.
+  const emailSaves = useRef<Promise<unknown>>(Promise.resolve());
+  const setDailyEmail = useCallback<Data["setDailyEmail"]>(
+    (on) => {
+      const send = () => {
+        const show = (dailyEmail: boolean) => setShop((now) => now && { ...now, dailyEmail });
+        show(on);
+        saving.current++;
+        emailSaves.current = emailSaves.current
+          .then(() => sendTwice(() => api("my-shop/daily-email", postInit({ on }, "PUT"))))
+          .catch((err: unknown) => {
+            show(!on);
+            failed("daily-email", t("alerts.dailyEmailFailed"), err, send);
+          })
+          .finally(() => saving.current--);
+      };
+      send();
+    },
+    [api, failed, t],
+  );
+
   const promotions = usePromotions(api);
 
   const value = useMemo<Data>(
-    () => ({ api, userId, shop, setShop, saveShop, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, promotions, fresh, setFresh }),
-    [api, userId, shop, saveShop, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, promotions, fresh],
+    () => ({ api, userId, shop, setShop, saveShop, setDailyEmail, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, promotions, fresh, setFresh }),
+    [api, userId, shop, saveShop, setDailyEmail, unsent, products, loadProducts, saveOffer, sendProduct, dropListing, promotions, fresh],
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

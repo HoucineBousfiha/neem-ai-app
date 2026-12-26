@@ -1,5 +1,5 @@
 // Server-only. The look of Neem's emails: colours (light and dark), the page around the text, its
-// paragraphs and its one button, in the reader's language. No imports, so Node's test runner can load it.
+// paragraphs, its one button and the logo, in the reader's language. No imports, so Node's test runner can load it.
 
 export type EmailLanguage = "en" | "fr" | "ar";
 
@@ -31,6 +31,18 @@ export const escape = (value: string) =>
 
 export const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
+
+const IMAGES = process.env.IMAGEKIT_URL_ENDPOINT || process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT;
+const LOGOS = { neem: { file: "neem-symbol-light-v2.png", name: "Neem" }, plus: { file: "neem-plus-symbol-light-v2.png", name: "Neem Plus" } };
+
+/** The Neem or Neem Plus mark on a white tile, so it reads in dark mail apps too; its name when images aren't set up. */
+export function logoTile(which: keyof typeof LOGOS) {
+  const { file, name } = LOGOS[which];
+  if (!IMAGES) return `<span class="heading" dir="ltr" style="font-size:22px;color:${PALETTE.heading}">${name}</span>`;
+  // At twice its shown size.
+  const src = `${IMAGES}/neem/brand/${file}?tr=w-88,h-88,cm-pad_resize,bg-FFFFFF:w-112,h-112,cm-pad_resize,bg-FFFFFF`;
+  return `<img src="${escape(src)}" width="56" height="56" alt="${name}" style="display:block;width:56px;height:56px;border:0;border-radius:14px">`;
+}
 
 /** Sides, fonts and pieces for the language (Arabic runs right to left, in its own fonts). */
 export function emailStyles(language: EmailLanguage) {

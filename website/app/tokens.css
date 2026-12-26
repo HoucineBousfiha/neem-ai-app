@@ -148,7 +148,6 @@
   --neem-email-on-ink: #FAF8F2;
   --neem-email-mark-back: #A9C29A;
   --neem-email-mark-front: #3D6B47;
-  --neem-email-mark-leaf: #1F4A33;
 }
 
 .dark {
@@ -299,5 +298,4 @@
   --neem-email-on-ink: #1F4A33;
   --neem-email-mark-back: #B9CC9F;
   --neem-email-mark-front: #F5EEDC;
-  --neem-email-mark-leaf: #3D6B47;
 }

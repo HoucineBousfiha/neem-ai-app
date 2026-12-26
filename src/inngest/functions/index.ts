@@ -1,3 +1,4 @@
+import { findDailyShopEmails, sendDailyShopEmail } from "./daily-shop-emails";
 import { deleteUser } from "./delete-user";
 import { notifyMessage } from "./notify-message";
 import { notifyNewOrders } from "./notify-new-orders";
@@ -30,4 +31,6 @@ export const functions = [
   orderJobs,
   notifyReturnMoved,
   notifyMessage,
+  findDailyShopEmails,
+  sendDailyShopEmail,
 ];

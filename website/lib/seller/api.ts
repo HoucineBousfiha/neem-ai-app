@@ -34,6 +34,8 @@ export type MyShop = {
   submittedAt: string | null;
   zones: DeliveryZone[];
   role: "owner" | "staff";
+  /** Whether this member gets the morning email; null while Neem sends none (the setting isn't shown). */
+  dailyEmail: boolean | null;
 };
 
 /** `GET my-shop`, and the answer of `PUT my-shop`: null when the account runs none. */

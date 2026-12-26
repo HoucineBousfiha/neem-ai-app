@@ -107,6 +107,7 @@ export function sendShop(api: ReturnType<typeof useApi>, form: CleanShopForm, lo
         submittedAt: resubmits || !current ? new Date().toISOString() : current.submittedAt,
         zones: form.zones,
         role: "owner",
+        dailyEmail: current?.dailyEmail ?? null,
       },
     },
     sending: { status: "sending" },
@@ -207,6 +208,37 @@ export function sendVerification(api: ReturnType<typeof useApi>, draft: Verifica
 /** Tries the last badge request again. */
 export function retrySendVerification() {
   lastVerification?.();
+}
+
+let emailSaves: Promise<void> = Promise.resolve();
+
+/** The morning email, on or off (rule 6): the switch moves at once, the saves follow one after the other. */
+export function setDailyEmailSoon(api: ReturnType<typeof useApi>, on: boolean) {
+  const userId = store.userId;
+  const show = (dailyEmail: boolean) => {
+    if (store.userId === userId && store.shop.status === "ready" && store.shop.shop) set({ shop: { status: "ready", shop: { ...store.shop.shop, dailyEmail } } });
+  };
+  show(on);
+  emailSaves = emailSaves.then(async () => {
+    for (const delay of [0, 1500]) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      try {
+        await api("/api/my-shop/daily-email", { method: "PUT", json: { on } });
+        return;
+      } catch (err) {
+        if (!(err instanceof ApiError) && delay === 0) continue;
+        if (!(err instanceof TypeError)) Sentry.captureException(err, { tags: { area: "my-shop" } });
+        show(!on);
+        alerts.error({
+          id: "daily-email",
+          title: i18n.t("alerts.dailyEmailFailed"),
+          message: i18n.t(err instanceof TypeError ? "alerts.offlineBody" : "alerts.failedBody"),
+          action: { label: i18n.t("alerts.retry"), onPress: () => setDailyEmailSoon(api, on) },
+        });
+        return;
+      }
+    }
+  });
 }
 
 /**

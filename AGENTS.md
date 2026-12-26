@@ -68,6 +68,11 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - The shop never sees a buyer's full name, phone (outside an order), face, simulations, or whether an invitation was used.
 - Online, typing and seen are only for people in the same conversation (`usePresence`, `tellTyping`).
 
+### Emails (Resend)
+
+- Sent with `sendEmail` (`src/lib/server/resend.ts`), always with an idempotency key. The look, colours and logo come from `email-layout.ts` (`logoTile`); words are in the reader's app language.
+- The shop's morning email (PLAN.md 7.14) goes out only with `SELLER_DAILY_EMAIL=on`. A new thing a shop must act on gets its row in `src/shared/marketplace/daily-email.ts`. Emails never carry a buyer's name, phone or message.
+
 ### Live updates (`realtime/`, PLAN.md 7.10)
 
 - A change on the phone, the website, a shop or the admin dashboard shows on every open screen within a second or two. A message only says **what changed**; the screen then reads it from the API.

@@ -2,7 +2,7 @@ import { type Href, router, useFocusEffect } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, I18nManager, Pressable, Text, View } from "react-native";
+import { Alert, I18nManager, Pressable, Switch, Text, View } from "react-native";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { IconGrid } from "@/components/menu/icon-grid";
@@ -13,8 +13,9 @@ import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { shopInitials } from "@/lib/marketplace/catalog";
 import { useApi } from "@/lib/api";
+import { selectionHaptic } from "@/lib/haptics";
 import { chatsHref, useChats } from "@/lib/marketplace/chats";
-import { leaveShopSoon, type MyShop, retrySendShop, useMyShop } from "@/lib/marketplace/my-shop";
+import { leaveShopSoon, type MyShop, retrySendShop, setDailyEmailSoon, useMyShop } from "@/lib/marketplace/my-shop";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -97,6 +98,7 @@ export default function MyShopScreen() {
               <ListRow icon={{ ios: "person.2", android: "group" }} label={t("market.team.title")} hint={t("market.team.rowHint")} onPress={() => router.push("/my-shop/team" as Href)} />
             </ListGroup>
           )}
+          {current.dailyEmail !== null && current.status === "approved" && <DailyEmailRow on={current.dailyEmail} />}
           <Details shop={current} />
           {!owner && (
             <>
@@ -122,6 +124,33 @@ function MessagesRow() {
   const { t } = useTranslation();
   const { unread } = useChats("shop");
   return <ListRow icon={{ ios: "bubble.left.and.bubble.right", android: "forum" }} label={t("market.chat.title")} hint={t("market.chat.shopHint")} badge={unread} onPress={() => router.push(chatsHref("shop"))} />;
+}
+
+/** The morning email about what waits for the shop: each member turns their own on or off. */
+function DailyEmailRow({ on }: { on: boolean }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const api = useApi();
+  return (
+    <ListGroup>
+      <ListRow
+        icon={{ ios: "envelope", android: "mail" }}
+        label={t("market.myShop.dailyEmail")}
+        hint={t("market.myShop.dailyEmailHint")}
+        control={
+          <Switch
+            accessibilityLabel={t("market.myShop.dailyEmail")}
+            value={on}
+            onValueChange={(value) => {
+              selectionHaptic();
+              setDailyEmailSoon(api, value);
+            }}
+            trackColor={{ true: colors.brand }}
+          />
+        }
+      />
+    </ListGroup>
+  );
 }
 
 /** The background save: its wait in place, or what failed with a way to try again. */

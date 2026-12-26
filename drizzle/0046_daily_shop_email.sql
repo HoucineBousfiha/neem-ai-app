@@ -1,0 +1,1 @@
+ALTER TABLE "shop_members" ADD COLUMN "daily_email" boolean DEFAULT true NOT NULL;

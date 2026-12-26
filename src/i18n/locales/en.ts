@@ -1185,6 +1185,21 @@ const en = {
     crashBody: "Neem ran into a problem and had to stop. We’ve been told about it. Try again to restart the app.",
   },
   // Neem Plus billing emails (sent by the server through Resend, in the account's app language).
+  dailyShopEmail: {
+    subject: "{{shop}}: what to do today",
+    body: "This is waiting for your shop this morning.",
+    rows: {
+      confirm: "Orders to confirm",
+      ship: "Orders to send",
+      returns: "Returns to look after",
+      messages: "Unread conversations",
+      soldOut: "Products sold out",
+    },
+    deadline: "Call the oldest order’s buyer first: if it isn’t confirmed by {{when}}, it is cancelled automatically.",
+    button: "Open my shop",
+    turnOff: "Turn this email off",
+    footer: "You’re receiving this email because you run a shop on Neem.",
+  },
   dataCopyEmail: {
     subject: "Your copy of your Neem data",
     body: "You asked for a copy of the data Neem keeps about you. Open the private link to download it as one file, with your photos.",
@@ -2087,6 +2102,8 @@ const en = {
       deliveryFreeOver: "{{fee}} · free from {{over}}",
       returnPolicyAccepted: "Neem’s return policy accepted",
       staffNote: "Only the shop’s owner can change its details.",
+      dailyEmail: "Morning email",
+      dailyEmailHint: "At 8:00, only on days when something is waiting.",
       openTitle: "Open your shop",
       openSubtitle: "Free, with no commission. Neem checks every new shop by hand before it goes live.",
       editTitle: "Edit your shop",
@@ -2847,6 +2864,7 @@ const en = {
     memberRemoved: "{{name}} was removed",
     memberRemoveFailed: "The team member wasn't removed",
     leftShop: "You left {{shop}}",
+    dailyEmailFailed: "The morning email wasn’t changed",
     leaveFailed: "You didn't leave the shop",
     joinedShop: "Welcome to {{shop}}",
     joinedShopBody: "You can now manage its products and orders.",

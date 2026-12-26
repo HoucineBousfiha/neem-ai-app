@@ -12,7 +12,7 @@ import Animated, {
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import { keyframes } from "@/components/brand/neem-loader";
-import { BACK_FORM, FORM, FRONT_FORM, LEAF } from "@/components/brand/legacy-symbol";
+import { MARK_SMALL } from "@/components/brand/neem-mark-paths";
 import { type ThemeColors, useThemeColors } from "@/theme/colors";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -83,13 +83,8 @@ export function EmailCodeIllustration({ width = 240 }: { width?: number }) {
           strokeWidth={1.5}
         />
         <Circle cx={200} cy={254} r={17} fill="#1F4A33" stroke={c.emailLine} strokeWidth={1.5} />
-        {/* The seal's mark, cream on forest in both themes (86 × 86 mark grid → 22 px). */}
-        <G transform="translate(189 243) scale(0.2558) translate(-16 -17)">
-          <Path transform={BACK_FORM} d={FORM} fill="#B9CC9F" />
-          <Path transform={FRONT_FORM} d={FORM} fill="#F5EEDC" />
-          <Path d={LEAF} fill="none" stroke="#1F4A33" strokeWidth={4} />
-          <Path d={LEAF} fill="#3D6B47" />
-        </G>
+        {/* The seal's mark, cream and sage on forest in both themes. */}
+        <Mark x={188.5} y={242.5} size={23} crescent="#F5EEDC" bottle="#F5EEDC" leaf="#B9CC9F" />
       </Layer>
 
       <Check time={time} s={s} c={c} />
@@ -97,6 +92,17 @@ export function EmailCodeIllustration({ width = 240 }: { width?: number }) {
       <Sparkle time={time} s={s} c={c} x={326} y={216} scale={0.75} offset={1000} />
       <Sparkle time={time} s={s} c={c} x={156} y={52} scale={0.6} offset={2000} />
     </View>
+  );
+}
+
+/** The Neem mark (its small cut), in flat colors, with its corner at (x, y) of the grid. */
+function Mark({ x, y, size, crescent, bottle, leaf }: { x: number; y: number; size: number; crescent: string; bottle: string; leaf: string }) {
+  return (
+    <G transform={`translate(${x} ${y}) scale(${size / 240}) translate(-8 -8)`}>
+      <Path d={MARK_SMALL.crescent} fill={crescent} />
+      <Path d={MARK_SMALL.dropper + MARK_SMALL.pump} fill={bottle} />
+      <Path d={MARK_SMALL.upper + MARK_SMALL.lower + MARK_SMALL.big} fill={leaf} />
+    </G>
   );
 }
 
@@ -122,14 +128,7 @@ function Letter({ time, s, c }: { time: Clock; s: number; c: ThemeColors }) {
       <Animated.View style={[{ position: "absolute", left: -90 * s, top: 0, width: W * s, height: 280 * s }, rise]}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${W} 280`}>
           <Rect x={126} y={92} width={148} height={160} rx={14} fill={c.emailCard} stroke={c.emailLine} strokeWidth={1.5} />
-          {/* The Neem mark, 24 px at (138, 103). A stroke under the leaf draws its rim (the design's
-              paint-order: stroke, which react-native-svg lacks). */}
-          <G transform="translate(138 103) scale(0.2791) translate(-16 -17)">
-            <Path transform={BACK_FORM} d={FORM} fill={c.emailMarkBack} />
-            <Path transform={FRONT_FORM} d={FORM} fill={c.emailMarkFront} />
-            <Path d={LEAF} fill="none" stroke={c.emailCard} strokeWidth={5} />
-            <Path d={LEAF} fill={c.emailMarkLeaf} />
-          </G>
+          <Mark x={138} y={103} size={24} crescent={c.emailMarkFront} bottle={c.emailMarkFront} leaf={c.emailMarkBack} />
           <Rect x={170} y={108} width={78} height={8} rx={4} fill={c.emailInk} opacity={0.8} />
           <Rect x={170} y={120} width={48} height={6} rx={3} fill={c.emailSoft} />
           {CELLS.map((x) => (

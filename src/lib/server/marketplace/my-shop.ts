@@ -5,6 +5,7 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { dailyEmailsOn } from "@/lib/server/marketplace/daily-email";
 import { type MyVerification, shopVerification } from "@/lib/server/marketplace/verification";
 import {
   type CleanShopForm,
@@ -34,6 +35,8 @@ export type MyShop = {
   submittedAt: string | null;
   zones: DeliveryZone[];
   role: "owner" | "staff";
+  /** Whether this member gets the morning email; null while Neem sends none (the setting isn't shown). */
+  dailyEmail: boolean | null;
 };
 
 /** The cities a shop can choose (active ones). */
@@ -59,9 +62,10 @@ export async function readMyShop(userId: string): Promise<MyShop | null> {
     return_policy_accepted_at: string | null;
     submitted_at: string | null;
     role: "owner" | "staff";
+    daily_email: boolean;
   }>(sql`
     select s.id, s.slug, s.name, s.city_id, s.phone, s.whatsapp, s.instagram, s.bio, s.status, s.review_note,
-      s.verified_at, s.return_policy_accepted_at, s.submitted_at, m.role
+      s.verified_at, s.return_policy_accepted_at, s.submitted_at, m.role, m.daily_email
     from shop_members m join shops s on s.id = m.shop_id
     where m.user_id = ${userId}
     limit 1`);
@@ -91,6 +95,7 @@ export async function readMyShop(userId: string): Promise<MyShop | null> {
     submittedAt: shop.submitted_at ? new Date(shop.submitted_at).toISOString() : null,
     zones: zones.rows.map((zone) => ({ cityId: zone.city_id, fee: zone.fee, freeOver: zone.free_over, etaDays: zone.eta_days })),
     role: shop.role,
+    dailyEmail: dailyEmailsOn ? shop.daily_email : null,
   };
 }
 

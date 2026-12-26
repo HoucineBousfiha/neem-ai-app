@@ -102,6 +102,7 @@ import * as myShopBulkMatch from "./routes/my-shop/bulk/match";
 import * as myShopCatalog from "./routes/my-shop/catalog";
 import * as myShopChats from "./routes/my-shop/chats";
 import * as myShopChatsId from "./routes/my-shop/chats/[id]";
+import * as myShopDailyEmail from "./routes/my-shop/daily-email";
 import * as myShopOrders from "./routes/my-shop/orders";
 import * as myShopOrdersNumber from "./routes/my-shop/orders/[number]";
 import * as myShopOrdersNumberStatus from "./routes/my-shop/orders/[number]/status";
@@ -256,6 +257,7 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/catalog", myShopCatalog],
   ["my-shop/chats", myShopChats],
   ["my-shop/chats/:id", myShopChatsId],
+  ["my-shop/daily-email", myShopDailyEmail],
   ["my-shop/orders", myShopOrders],
   ["my-shop/orders/:number", myShopOrdersNumber],
   ["my-shop/orders/:number/status", myShopOrdersNumberStatus],

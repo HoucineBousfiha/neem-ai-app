@@ -1055,6 +1055,8 @@ export const shopMembers = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     role: shopRole("role").notNull(),
     invitedBy: text("invited_by"),
+    // The morning email about what the shop has to do (PLAN.md 7.14): each member's own choice.
+    dailyEmail: boolean("daily_email").notNull().default(true),
     joinedAt: createdAt(),
   },
   (table) => [
