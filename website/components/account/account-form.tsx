@@ -8,7 +8,7 @@ import type { AuthStrings } from "@/lib/auth-strings";
 import { type Locale, localeHref } from "@/lib/i18n";
 import { legal } from "@/lib/site";
 
-import { type AccountFlow, PASSWORD_MIN, useAccountFlow } from "./flow";
+import { type AccountFlow, PASSWORD_MIN, type Step, useAccountFlow } from "./flow";
 
 const CODE_LENGTH = 6;
 
@@ -19,6 +19,8 @@ type Props = {
   title?: string;
   body?: string;
   onDone: () => void;
+  /** Tells the pop-up how far the person is. */
+  onStep?: (step: Step) => void;
   /** Where to come back to when Google or Apple needs the whole page. */
   returnTo: string;
 };
@@ -26,10 +28,13 @@ type Props = {
 /** Signing in or creating an account (PLAN.md 7.10): the same form in the pop-up, on `/sign-in` and before the seller area. */
 export function AccountForm(props: Props) {
   const flow = useAccountFlow({ strings: props.strings, onDone: props.onDone, onFallback: props.returnTo });
+  const { onStep } = props;
+  const { step } = flow;
+  useEffect(() => onStep?.(step), [onStep, step]);
   return <AccountFormView {...props} flow={flow} />;
 }
 
-export function AccountFormView({ locale, strings, title, body, flow }: Omit<Props, "onDone" | "returnTo"> & { flow: AccountFlow }) {
+export function AccountFormView({ locale, strings, title, body, flow }: Omit<Props, "onDone" | "onStep" | "returnTo"> & { flow: AccountFlow }) {
   const { app, web } = strings;
   const { step, email, codeFor } = flow;
   const heading = {

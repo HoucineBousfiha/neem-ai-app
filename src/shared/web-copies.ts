@@ -19,6 +19,7 @@ export const WEB_COPIES = [
   "lib/reference-inventory.ts",
   "lib/routine-schedule.ts",
   "lib/server/marketplace/catalog.ts",
+  "lib/server/marketplace/follows.ts",
   "lib/server/marketplace/visits.ts",
   "lib/server/marketplace/product-reviews.ts",
   "lib/server/marketplace/search-read.ts",

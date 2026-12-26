@@ -15,6 +15,7 @@ import { translators } from "@/lib/market/t";
 import { site } from "@/lib/site";
 
 import { ChangeCity } from "./change-city";
+import { FollowButton } from "./follow-button";
 import { LivePage } from "./live";
 import { NoteVisit } from "./note-visit";
 import { CARD, PAGE, RatingStar, SECONDARY, ShopLogo } from "./parts";
@@ -97,8 +98,8 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
               </p>
             </div>
           </div>
-          {(shop.phone || shop.whatsapp) && (
-            <div className="flex gap-2.5">
+          <div className="flex flex-wrap gap-2.5">
+            <FollowButton shop={{ slug: shop.slug, name: shop.name, logoPath: shop.logoPath }} />
               {shop.phone && (
                 <a href={telUrl(shop.phone)} aria-label={t("shopPage.callShop", { shop: shop.name })} className={`${SECONDARY} min-w-0 flex-1 px-3 [&>svg]:shrink-0 sm:px-5`}>
                   <PhoneIcon size={17} /> {t("shopPage.call")}
@@ -109,8 +110,7 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
                   <ChatIcon size={17} /> {t("shopPage.whatsapp")}
                 </a>
               )}
-            </div>
-          )}
+          </div>
         </div>
         {bio && (
           <p dir="auto" className="max-w-[760px] px-4 pb-4 text-[14.5px] leading-relaxed whitespace-pre-line text-foreground sm:px-5">

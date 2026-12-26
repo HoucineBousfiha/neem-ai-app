@@ -243,6 +243,16 @@ const market = {
     "dismiss": "Dismiss",
     "cancelSearch": "Cancel"
   },
+  "follows": {
+    "follow": "Follow",
+    "following": "Following",
+    "followShop": "Follow {{shop}}",
+    "unfollowShop": "Stop following {{shop}}",
+    "newest": "New from your shops",
+    "emptyTitle": "You don't follow any shop yet",
+    "emptyBody": "Tap Follow on a shop's page. Its new products then show here.",
+    "loadFailed": "Your shops couldn't load. Check your connection and try again."
+  },
   "favorites": {
     "title": "Favorites",
     "loadFailed": "Your favorites couldn't load. Check your connection and try again.",
@@ -1077,6 +1087,10 @@ export const alerts = {
   "favoriteSaved": "Saved to favorites",
   "favoriteRemoved": "Removed from favorites",
   "favoriteFailed": "Your favorites weren't updated",
+  "shopFollowed": "You follow {{shop}}",
+  "shopFollowedBody": "Its new products show in your favorites.",
+  "shopUnfollowed": "You no longer follow {{shop}}",
+  "followFailed": "Your shops weren't updated",
   "undo": "Undo",
   "addedToCart": "Added to cart",
   "viewCart": "View cart",

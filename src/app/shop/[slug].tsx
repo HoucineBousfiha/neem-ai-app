@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { CartButton } from "@/components/market/cart-button";
+import { FollowButton } from "@/components/market/follow-button";
 import { LocationPin } from "@/components/market/location-pin";
 import { ProductGrid, ProductGridSkeleton } from "@/components/market/product-card";
 import { SearchButton } from "@/components/market/search-field";
@@ -181,24 +182,27 @@ function ShopView({
           style={{ marginTop: -AVATAR / 2 }}
           onLayout={(event) => setHeaderY(event.nativeEvent.layout.y)}
         >
-          <View className="rounded-full p-1 self-start" style={{ backgroundColor: colors.canvas }}>
-            {shop.logoPath ? (
-              <Image
-                source={{ uri: imageKitUrl(shop.logoPath, { width: AVATAR * 2 }) }}
-                style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 }}
-                contentFit="cover"
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <View
-                className="items-center justify-center rounded-full"
-                style={{ width: AVATAR, height: AVATAR, backgroundColor: colors.brand }}
-              >
-                <Text maxFontSizeMultiplier={1} className="text-left font-sans-semibold text-[22px] text-on-brand">
-                  {shopInitials(shop.name)}
-                </Text>
-              </View>
-            )}
+          <View className="flex-row items-end justify-between">
+            <View className="rounded-full p-1" style={{ backgroundColor: colors.canvas }}>
+              {shop.logoPath ? (
+                <Image
+                  source={{ uri: imageKitUrl(shop.logoPath, { width: AVATAR * 2 }) }}
+                  style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 }}
+                  contentFit="cover"
+                  accessibilityIgnoresInvertColors
+                />
+              ) : (
+                <View
+                  className="items-center justify-center rounded-full"
+                  style={{ width: AVATAR, height: AVATAR, backgroundColor: colors.brand }}
+                >
+                  <Text maxFontSizeMultiplier={1} className="text-left font-sans-semibold text-[22px] text-on-brand">
+                    {shopInitials(shop.name)}
+                  </Text>
+                </View>
+              )}
+            </View>
+            <FollowButton shop={shop} />
           </View>
 
           <View className="mt-3 flex-row items-center gap-1.5">

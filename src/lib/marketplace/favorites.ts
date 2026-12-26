@@ -12,7 +12,7 @@ import { sameData } from "@/lib/same-data";
 import { useRequireAccount } from "@/lib/require-account";
 import type { FavoritesResponse } from "@/lib/server/routes/favorites";
 
-import { useCatalog } from "./catalog";
+import { forgetPrivatePages, useCatalog } from "./catalog";
 import { forgetHistory } from "./history";
 
 // Favorites (PLAN.md 7.2) belong to the account: a guest's heart opens sign-in first. A heart
@@ -58,6 +58,7 @@ export function useFavoritesSync(userId: string | null, signedOut: boolean) {
   const api = useApi();
 
   useEffect(() => {
+    if (signedOut) forgetPrivatePages();
     if (signedOut && stored.owner !== null) {
       set({ owner: null, slugs: new Set() });
       // What the account viewed stays with it too.

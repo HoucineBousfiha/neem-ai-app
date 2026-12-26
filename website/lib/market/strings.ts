@@ -130,7 +130,6 @@ const web = {
     dataAsk: "Request it",
     simStart: "Start one in the app",
     simStartBody: "Neem looks at your skin with your phone’s camera, so a simulation starts there. Its result then shows here.",
-    simGet: "Get the Neem app",
     simPick: "Products Neem can preview",
     simLocked: "Day 30 and Day 60 come with Neem Plus, in the app.",
     simOpenApp: "Open in the app",
@@ -270,7 +269,6 @@ const web = {
     dataAsk: "La demander",
     simStart: "Commencez-en une dans l’app",
     simStartBody: "Neem observe votre peau avec l’appareil photo de votre téléphone : une simulation commence donc là. Son résultat s’affiche ensuite ici.",
-    simGet: "Obtenir l’app Neem",
     simPick: "Produits que Neem peut prévisualiser",
     simLocked: "Les jours 30 et 60 sont inclus dans Neem Plus, dans l’app.",
     simOpenApp: "Ouvrir dans l’app",
@@ -410,7 +408,6 @@ const web = {
     dataAsk: "اطلبها",
     simStart: "ابدأ محاكاة في التطبيق",
     simStartBody: "ينظر Neem إلى بشرتك بكاميرا هاتفك، لذلك تبدأ المحاكاة هناك، ثم تظهر نتيجتها هنا.",
-    simGet: "احصل على تطبيق Neem",
     simPick: "منتجات يمكن لـ Neem معاينتها",
     simLocked: "اليومان 30 و60 متاحان مع Neem Plus في التطبيق.",
     simOpenApp: "فتح في التطبيق",
@@ -430,10 +427,10 @@ const web = {
 } as const satisfies Record<Locale, unknown>;
 
 /** The parts of the app's strings a buyer reads: the seller's ones stay off these pages. */
-const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews", "profile", "favorites", "history", "settings", "simulate"] as const;
+const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews", "profile", "favorites", "follows", "history", "settings", "simulate"] as const;
 /** The seller's few words a buyer meets: their own shop on their profile. */
 const SHOP_WORDS = ["open", "openHint", "title", "statusPending", "statusApproved", "statusRejected", "statusSuspended"] as const;
-const ALERTS = ["favoriteSaved", "favoriteRemoved", "favoriteFailed", "undo", "view", "offlineBody"] as const;
+const ALERTS = ["favoriteSaved", "favoriteRemoved", "favoriteFailed", "shopFollowed", "shopFollowedBody", "shopUnfollowed", "followFailed", "undo", "view", "offlineBody"] as const;
 
 export type MarketWebStrings = Record<keyof (typeof web)["en"], string>;
 type AppParts = Pick<typeof marketEn, (typeof BUYER_PARTS)[number]> & { myShop: Pick<(typeof marketEn)["myShop"], (typeof SHOP_WORDS)[number]>; alerts: Pick<typeof alertsEn, (typeof ALERTS)[number]> };

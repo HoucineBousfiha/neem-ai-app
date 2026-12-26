@@ -58,6 +58,7 @@ function liveKeys(path: string | null, data: unknown): WatchKey[] {
 const LIVE_LISTS: [path: RegExp, scope: LiveChange["scope"], what: string][] = [
   [/^\/api\/orders\//, "me", "orders"],
   [/^\/api\/favorites/, "me", "favorites"],
+  [/^\/api\/follows/, "me", "follows"],
   [/^\/api\/my-shop\/orders/, "shop", "orders"],
 ];
 /** Not read again after a cut: a search shows what it found when it was asked. */
@@ -80,6 +81,11 @@ function readSoon(api: ReturnType<typeof useApi>, path: `/api/${string}`) {
     rereading.delete(path);
     void refreshCatalog(api, [path]);
   }, 60);
+}
+
+/** Signed out: what was the account's or its shop's isn't kept for whoever signs in next. */
+export function forgetPrivatePages() {
+  for (const path of cache.keys()) if (!path.startsWith("/api/marketplace/")) cache.delete(path);
 }
 
 export type CatalogState<T> =

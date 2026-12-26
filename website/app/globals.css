@@ -737,24 +737,6 @@ html[lang="ar"] em {
     animation: none;
   }
 }
-/* The sign-in's face: Day 0 withdraws once to its half, Day 90 stands on the other. */
-.sign-in-reveal {
-  clip-path: inset(0 50% 0 0);
-  animation: sign-in-reveal 1400ms cubic-bezier(0.65, 0, 0.35, 1) 250ms backwards;
-}
-.sign-in-reveal[data-rtl] {
-  clip-path: inset(0 0 0 50%);
-}
-@keyframes sign-in-reveal {
-  from {
-    clip-path: inset(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sign-in-reveal {
-    animation: none;
-  }
-}
 /* The marketplace's frame: the height of what stays of the header (what sticks under it reads this),
    and the phone's tab bar, 0 where there is none. */
 :root {
