@@ -7,7 +7,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { AccountForm } from "@/components/account/account-form";
 import { NeemMark, Wordmark } from "@/components/brand";
-import { ArrowRightIcon, BoxIcon, CartIcon, HomeIcon, StoreIcon } from "@/components/icons";
+import { ArrowRightIcon, BoxIcon, CartIcon, HomeIcon, SalesIcon, StoreIcon } from "@/components/icons";
 import { PRIMARY, SECONDARY, ShopLogo, Skeleton } from "@/components/market/parts";
 import { SiteBar } from "@/components/market/top-bar";
 import { ensureAccount } from "@/lib/account";
@@ -20,7 +20,7 @@ import type { SellerStrings } from "@/lib/seller/translate";
 import { type SellerApi, SellerProvider, ShopData, useSeller, useShopData } from "./seller-context";
 import { ShopForm } from "./shop-form";
 
-export type SellerSection = "overview" | "orders" | "products" | "shop";
+export type SellerSection = "overview" | "orders" | "products" | "sales" | "shop";
 
 type Access = { status: "checking" } | { status: "ready"; shop: MyShop | null } | { status: "error" };
 
@@ -117,6 +117,7 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
     { path: "/seller", label: w.nav.overview, Icon: HomeIcon, count: 0 },
     { path: "/seller/orders", label: w.nav.orders, Icon: CartIcon, count: fresh ?? 0 },
     { path: "/seller/products", label: w.nav.products, Icon: BoxIcon, count: 0 },
+    { path: "/seller/sales", label: w.nav.sales, Icon: SalesIcon, count: 0 },
     { path: "/seller/shop", label: w.nav.shop, Icon: StoreIcon, count: 0 },
   ];
   const current = sections.findLast((section) => pathname === section.path || pathname.startsWith(`${section.path}/`));
@@ -172,7 +173,7 @@ export function Shell({ account, email, children }: { account: React.ReactNode; 
         </main>
       </div>
       <nav aria-label={w.sectionsLabel} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-        <ul className="mx-auto grid h-[59px] max-w-[520px] grid-cols-4">
+        <ul className="mx-auto grid h-[59px] max-w-[520px] grid-cols-5">
           {sections.map((section) => {
             const on = section === current;
             return (

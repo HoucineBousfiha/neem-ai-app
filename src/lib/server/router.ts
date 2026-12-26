@@ -103,6 +103,7 @@ import * as myShopProducts from "./routes/my-shop/products";
 import * as myShopProductsDraft from "./routes/my-shop/products/draft";
 import * as myShopProductsSlug from "./routes/my-shop/products/[slug]";
 import * as myShopProductsSlugCorrection from "./routes/my-shop/products/[slug]/correction";
+import * as myShopSales from "./routes/my-shop/sales";
 import * as myShopTeam from "./routes/my-shop/team";
 import * as myShopTeamInvitesId from "./routes/my-shop/team/invites/[id]";
 import * as myShopTeamMembersUserId from "./routes/my-shop/team/members/[userId]";
@@ -245,6 +246,7 @@ export const routes: RouteTable<RouteModule> = [
   ["my-shop/products/draft", myShopProductsDraft],
   ["my-shop/products/:slug", myShopProductsSlug],
   ["my-shop/products/:slug/correction", myShopProductsSlugCorrection],
+  ["my-shop/sales", myShopSales],
   ["my-shop/team", myShopTeam],
   ["my-shop/team/invites/:id", myShopTeamInvitesId],
   ["my-shop/team/members/:userId", myShopTeamMembersUserId],
@@ -315,6 +317,7 @@ const FEW_QUERIES = new Set<Handler>([
   faceModels.GET,
   favorites.GET,
   follows.GET,
+  myShopSales.GET,
   me.GET,
   meSimulationAllowance.GET,
   notifications.GET,
