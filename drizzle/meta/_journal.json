@@ -323,6 +323,13 @@
       "when": 1798318178610,
       "tag": "0045_one_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798319115618,
+      "tag": "0046_daily_shop_email",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CARD, PRIMARY, SECONDARY } from "@/components/market/parts";
 import { ApiError } from "@/lib/seller/api";
@@ -12,7 +12,7 @@ import { formatMoroccanPhone } from "@/neem/shared/marketplace/phone";
 import type { ShopFormField } from "@/neem/shared/marketplace/shop-form";
 
 import { Badge } from "./badge";
-import { DANGER, Question, useLeave } from "./fields";
+import { DANGER, Question, Switch, useLeave } from "./fields";
 import { PageHeader } from "./parts";
 import { sendTwice, useSeller, useShopData } from "./seller-context";
 import { ContactFields, DeliveryFields, IdentityFields, useShopFields } from "./shop-form";
@@ -64,6 +64,7 @@ export function SellerShop() {
               <Staff />
             </Block>
           )}
+          <DailyEmail />
         </div>
       </div>
     </div>
@@ -134,6 +135,23 @@ function Delivery() {
       </ul>
       {shop.zones.length === 0 && <p className="text-[15px] text-foreground-muted">{w.noDelivery}</p>}
     </Block>
+  );
+}
+
+/** The morning email about what waits for the shop: each member turns their own on or off. */
+function DailyEmail() {
+  const { t } = useSeller();
+  const { shop, setDailyEmail } = useShopData();
+  const card = useRef<HTMLElement>(null);
+  // The email's "Turn this email off" opens this page here.
+  useEffect(() => {
+    if (window.location.hash === "#daily-email") card.current?.scrollIntoView({ block: "center" });
+  }, []);
+  if (!shop || shop.dailyEmail === null || shop.status !== "approved") return null;
+  return (
+    <section ref={card} id="daily-email" className={`${CARD} p-5 sm:p-6`}>
+      <Switch checked={shop.dailyEmail} onChange={setDailyEmail} label={t("market.myShop.dailyEmail")} hint={t("market.myShop.dailyEmailHint")} />
+    </section>
   );
 }
 

@@ -1,6 +1,8 @@
 // The Skincare Report as a printable HTML document (expo-print renders it into a PDF on the phone).
 // Pure: strings, dates and images come in through `Env`, so nothing here touches the app. Every
 // value from the user's records is escaped; images arrive as data URIs (iOS can't print others).
+import { MARK } from "../../components/brand/neem-mark-paths.ts";
+import { palette } from "../../theme/palette.ts";
 import type { ReportContent, ReportProduct, JourneyEvent } from "./select.ts";
 import type { ReportConcern, ReportRoutine, ReportSimulation } from "./types.ts";
 
@@ -120,33 +122,17 @@ tr { break-inside: avoid; page-break-inside: avoid; }
 .footer { margin-top: 28px; padding-top: 10px; border-top: 0.75px solid var(--line); color: var(--muted); font-size: 8px; }
 `;
 
-// The Neem symbol (src/components/brand/neem-mark.tsx), light version, leaf gap and vein cut out.
-// `id` keeps each copy's masks apart (the brand mark and the page watermark share one document).
-const logo = (size: number, id: string) => `<svg width="${size}" height="${size}" viewBox="16 17 86 86" aria-hidden="true">
+// The Neem mark (src/components/brand/neem-mark.tsx), light version. Its gaps are part of the shapes, so
+// it needs no masks (WebKit drops them once the paginator moves an SVG into its sheet). `id` keeps each
+// copy's gradients apart.
+const logo = (size: number, id: string) => `<svg width="${size}" height="${size}" viewBox="8 8 240 240" aria-hidden="true">
 <defs>
-<mask id="${id}-gap" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160"><rect x="-20" y="-20" width="160" height="160" fill="#fff"/>
-<path d="M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z" fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="round"/></mask>
-<mask id="${id}-vein" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160"><rect x="-20" y="-20" width="160" height="160" fill="#fff"/>
-<path d="M47.5 80C51.5 63 60 51 73 41.5" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></mask>
+<linearGradient id="${id}-leaf" x1="40" y1="90" x2="200" y2="250" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${palette.light.markLeafHi}"/><stop offset="1" stop-color="${palette.light.markLeafLo}"/></linearGradient>
+<linearGradient id="${id}-moon" x1="40" y1="20" x2="200" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${palette.light.markMoonHi}"/><stop offset="1" stop-color="${palette.light.markMoonLo}"/></linearGradient>
 </defs>
-<g mask="url(#${id}-gap)">
-<path transform="translate(73 71) rotate(-42) scale(1.08)" d="M-17-13C-8-13-6-7.5 0-7.5C6-7.5 8-13 17-13A13 13 0 0 1 17 13C8 13 6 7.5 0 7.5C-6 7.5-8 13-17 13A13 13 0 0 1-17-13Z" fill="#A9C29A"/>
-<path transform="translate(47 49) rotate(-42) scale(1.08)" d="M-17-13C-8-13-6-7.5 0-7.5C6-7.5 8-13 17-13A13 13 0 0 1 17 13C8 13 6 7.5 0 7.5C-6 7.5-8 13-17 13A13 13 0 0 1-17-13Z" fill="#1F4A33"/>
-</g>
-<g mask="url(#${id}-vein)"><path d="M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z" fill="#3D6B47"/></g>
-</svg>`;
-
-/**
- * The same symbol for the cover, drawn without masks: on the white page, the gap around the leaf and
- * its vein are white strokes. WebKit stops applying an SVG's masks once the paginator moves it into its
- * sheet; the watermark keeps masks because each sheet makes its own copy.
- */
-const coverMark = (size: number) => `<svg width="${size}" height="${size}" viewBox="16 17 86 86" aria-hidden="true">
-<path transform="translate(73 71) rotate(-42) scale(1.08)" d="M-17-13C-8-13-6-7.5 0-7.5C6-7.5 8-13 17-13A13 13 0 0 1 17 13C8 13 6 7.5 0 7.5C-6 7.5-8 13-17 13A13 13 0 0 1-17-13Z" fill="#A9C29A"/>
-<path transform="translate(47 49) rotate(-42) scale(1.08)" d="M-17-13C-8-13-6-7.5 0-7.5C6-7.5 8-13 17-13A13 13 0 0 1 17 13C8 13 6 7.5 0 7.5C-6 7.5-8 13-17 13A13 13 0 0 1-17-13Z" fill="#1F4A33"/>
-<path d="M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
-<path d="M44 85C33 64 48 43 80 35C79 62 65 79 44 85Z" fill="#3D6B47"/>
-<path d="M47.5 80C51.5 63 60 51 73 41.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+<path d="${MARK.crescent}" fill="url(#${id}-moon)"/>
+<path d="${MARK.dropper}${MARK.pump}" fill="${palette.light.markBottle}"/>
+<path d="${MARK.upper}${MARK.lower}${MARK.big}" fill="url(#${id}-leaf)"/>
 </svg>`;
 
 const P = "skincareReport.pdf";
@@ -208,7 +194,7 @@ function cover(content: ReportContent, env: Env) {
         ];
 
   return `<div class="cover">
-  <div class="lockup-row"><div class="brand">${coverMark(48)}<div class="brand-text"><span class="brand-name">Neem</span><span class="brand-tagline">${escapeHtml(t("welcome.tagline"))}</span></div></div></div>
+  <div class="lockup-row"><div class="brand">${logo(48, "brand")}<div class="brand-text"><span class="brand-name">Neem</span><span class="brand-tagline">${escapeHtml(t("welcome.tagline"))}</span></div></div></div>
   <h1 class="display" style="margin-top:22px">${escapeHtml(title)}</h1>
   <p class="muted" style="margin-top:6px;font-size:11px">${escapeHtml(t(`${P}.tagline`))}</p>
   <div class="meta">${meta.map((m) => `<div>${escapeHtml(m)}</div>`).join("")}</div>
@@ -387,7 +373,7 @@ function simulationReport(content: ReportContent, env: Env) {
   ].filter(Boolean);
   const product = content.products[0];
   return `<div class="cover">
-  <div class="lockup-row"><div class="brand">${coverMark(48)}<div class="brand-text"><span class="brand-name">Neem</span><span class="brand-tagline">${escapeHtml(t("welcome.tagline"))}</span></div></div></div>
+  <div class="lockup-row"><div class="brand">${logo(48, "brand")}<div class="brand-text"><span class="brand-name">Neem</span><span class="brand-tagline">${escapeHtml(t("welcome.tagline"))}</span></div></div></div>
   <h1 class="display" style="margin-top:22px">${escapeHtml(t(`${P}.titleSimulation`))}</h1>
   <p class="muted" style="margin-top:6px;font-size:11px">${escapeHtml(t(`${P}.taglineSimulation`))}</p>
   <div class="meta">${meta.map((m) => `<div>${escapeHtml(m)}</div>`).join("")}</div>

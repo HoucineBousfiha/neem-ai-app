@@ -27,3 +27,4 @@ export * from "./bulk.ts";
 export * from "./reports.ts";
 export * from "./promotions.ts";
 export * from "./chat.ts";
+export * from "./daily-email.ts";

@@ -510,7 +510,8 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
 - [ ] Seller analytics. Built (Dec 2026): Sales, in My shop in the app and at `/seller/sales` on the web: what was sold over 7 days, 30 days or 3 months against the period before, a chart by day (by week over 3 months), what sells best, and why orders ended without a sale. A sale is an order delivered, so paid, less the pieces sent back and refunded, without delivery fees; days are Morocco's (`src/shared/marketplace/sales.ts`, tested; `GET /api/my-shop/sales`). Numbers checked on a made-up shop, screens with sample data in Light, Dark and the three languages. Left: signed in on the web and in the app
 - [ ] Bulk upload, on the website (`/seller/products/import`). Built (Dec 2026): rows pasted from a spreadsheet, an Excel file or a CSV; each line matched to the catalog (by itself only when it can't be another product, else the seller chooses), fixed where it is wrong, then saved together. What the list leaves out stays as it is; products Neem doesn't have get a link to add them. Left: the owner's check, signed in, with a real price list
 - [ ] Promotions. Built (Dec 2026): a percentage off (5 to 70) some of a shop's products, for 1 to 30 days, started now or planned up to 60 days ahead, ended early at any time; in My shop in the app and at `/seller/products/promotions` on the web (`src/shared/marketplace/promotions.ts`, tested; `src/lib/server/marketplace/promotions.ts`; migration 0042). The database works out the price (`offer_variants_now`), so it starts and ends by itself, and Home, Deals, search, the product, the shop, the cart and the order all agree. A product is in one promotion at a time. Honest by construction: the crossed-out price is the shop's lowest usual price of the last 30 days (`offer_price_history`), and the product page says until when. An order that would cost more than the buyer was shown isn't placed: they see the new price first. An admin can take a product out. Checked on the database with a made-up shop, buyer pages and seller pages on the web in Light, Dark and the three languages. The app's screens are checked in Light, Dark, French and Arabic, and a promotion shows on an open Categories within seconds. A shop's page shows its deals first, in the app and on the web. Left: signed in on the web and in the admin.
-- [ ] Seller email digests, WhatsApp/SMS status messages for guests
+- [ ] Seller email digests: see 7.14
+- [ ] WhatsApp/SMS status messages for guests
 
 ### 7.7 Assumptions (marketplace; change any of them)
 1. The return window is 7 days after delivery, for unopened products. The shop pays return shipping unless the product was not as described.
@@ -642,6 +643,20 @@ Both read the same database, yet a product added on one wasn't found on the othe
 - [x] Data and live server (migration 0045, `realtime/`): the account's city, the catalog's triggers. Checked on the database, and with tests
 - [ ] Website: city from the account, the "not delivered" part, lists that follow the catalog, the seller's notice. Built (Dec 2026); a made-up product showed in 0.9 to 1.3 seconds and left in 0.6 to 1.4; city and notice checked with a made-up account. Left: the owner's check, signed in
 - [ ] App: the same. Built (Dec 2026), the "not delivered" part seen in the simulator. Left: a new product appearing by itself on an open list, the city changing between two signed-in devices, the seller's notice, Dark and Arabic, Android
+
+### 7.14 The shop's morning email (Dec 2026)
+One short email at 8:00 (Morocco) to each member of an approved shop, through Resend, saying what waits: orders to confirm, orders to send, returns, unread conversations, products sold out.
+
+**Decisions**
+- **Only when something waits.** Sold-out products alone are worth an email on Mondays only.
+- The oldest order's limit is written out, since an order not confirmed within 48 hours is cancelled.
+- No buyer's name, phone or message in it: counts, and a link to each page of the seller area.
+- **Each member turns their own on or off**, in My shop in the app and under Shop in the seller area; the email links there.
+- **Off until the owner says so:** nothing is sent, and the setting isn't shown, without `SELLER_DAILY_EMAIL=on` beside the Resend key. While developing, `EMAIL_TEST_RECIPIENT` receives every email in place of the sellers.
+
+- [ ] The email and its daily job (migration 0046, `src/lib/server/marketplace/daily-email.ts`, `src/lib/server/daily-shop-email.ts`, `src/inngest/functions/daily-shop-emails.ts`). Built (Dec 2026), checked with made-up people and no email sent, looked at in French, Arabic and Dark. Left: a real one received, with Inngest running
+- [ ] The setting, in the app and on the website. Built (Dec 2026); on the website, checked with a made-up shop (saved, failed, tried again). Left: the app's row seen on a phone, and signed in on both
+- [x] The new logo in the billing emails, the Skincare Report and the email-code picture
 
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.

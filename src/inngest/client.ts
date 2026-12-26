@@ -166,6 +166,11 @@ export const returnMoved = eventType("marketplace/return.moved", {
   schema: staticSchema<{ number: string; status: ReturnStatus }>(),
 });
 
+/** Someone's shop has things waiting this morning (`day`, Morocco's): send them the daily email. */
+export const dailyShopEmailDue = eventType("marketplace/daily-email.due", {
+  schema: staticSchema<{ userId: string; day: string }>(),
+});
+
 /** A buyer or a shop wrote in a chat: tell the other side, unless they read it at once. */
 export const messageSent = eventType("marketplace/chat.message", {
   schema: staticSchema<{ id: string }>(),

@@ -3,7 +3,7 @@
 import ar from "../../i18n/locales/ar.ts";
 import en from "../../i18n/locales/en.ts";
 import fr from "../../i18n/locales/fr.ts";
-import { emailPage, emailStyles, escape, fill, PALETTE } from "./email-layout.ts";
+import { emailPage, emailStyles, escape, fill, logoTile, PALETTE } from "./email-layout.ts";
 
 const STRINGS = { en: en.billingEmail, fr: fr.billingEmail, ar: ar.billingEmail };
 
@@ -79,16 +79,7 @@ export type BillingEmailInput = {
   timeZone: string | null;
 };
 
-// The Neem and Neem Plus app icons on ImageKit, at twice their shown size. Each email shows the
-// plan it leaves the user on, or the move between the two (joining, or back to Free).
-const IMAGES = process.env.IMAGEKIT_URL_ENDPOINT || process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT;
-const LOGOS = IMAGES
-  ? {
-      free: { src: `${IMAGES}/neem/logo/Neem/01_App-Icon/neem_app_icon_rounded_512.png?tr=w-112`, alt: "Neem" },
-      plus: { src: `${IMAGES}/neem/logo/Neem-Plus/01_Plus-Icon/neem_plus_icon_rounded_512.png?tr=w-112`, alt: "Neem Plus" },
-    }
-  : null;
-
+// Each email shows the plan it leaves the user on, or the move between the two (joining, or back to Free).
 type Plan = "free" | "plus";
 const PLAN_MOVE: Record<BillingEmailKind, [Plan, Plan?]> = {
   started: ["free", "plus"],
@@ -205,12 +196,8 @@ ${rows
   .join("\n")}
 </table>`;
 
-  // The plan icons (Neem → Neem Plus when joining, Neem Plus → Neem when it ends), or the wordmark
-  // when the image host isn't configured. In Arabic the row runs right to left and the arrow flips.
-  const logo = (plan: Plan) =>
-    LOGOS
-      ? `<img src="${escape(LOGOS[plan].src)}" width="56" height="56" alt="${LOGOS[plan].alt}" style="display:block;width:56px;height:56px;border:0;border-radius:14px">`
-      : `<span class="heading" dir="ltr" style="font-family:'Playfair Display', Georgia, serif;font-size:22px;color:${PALETTE.heading}">${planNames[plan]}</span>`;
+  // The two marks when the plan changes (joining, or back to Free). In Arabic the row runs right to left and the arrow flips.
+  const logo = (plan: Plan) => logoTile(plan === "free" ? "neem" : "plus");
   const header = `<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table"><tr>
 <td>${logo(from)}</td>${to ? `
 <td class="mark" style="padding:0 14px;font-size:26px;line-height:56px;color:${PALETTE.brand}">${arrow}</td>

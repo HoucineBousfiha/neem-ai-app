@@ -176,7 +176,6 @@ const light = {
   emailOnInk: "#FAF8F2",
   emailMarkBack: "#A9C29A",
   emailMarkFront: "#3D6B47",
-  emailMarkLeaf: "#1F4A33",
 };
 
 export type ThemeColors = typeof light;
@@ -315,7 +314,6 @@ const dark: ThemeColors = {
   emailOnInk: "#1F4A33",
   emailMarkBack: "#B9CC9F",
   emailMarkFront: "#F5EEDC",
-  emailMarkLeaf: "#3D6B47",
 };
 
 export const palette = { light, dark };

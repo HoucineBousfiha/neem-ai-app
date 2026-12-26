@@ -15,14 +15,12 @@ import { signedOriginalUrl, userFolder } from "@/lib/server/imagekit";
 import { hashDataCopyToken, newOrderToken } from "@/lib/server/public-access";
 import { sendEmail } from "@/lib/server/resend";
 import type { Locale } from "@/lib/server/simulation-prompts";
+import { website } from "@/lib/server/website";
 
 /** How long the link works. */
 export const DATA_COPY_DAYS = 3;
 /** Links one account can ask for in 24 hours. */
 const DAILY_LINKS = 3;
-
-/** The website that has the page: the local one while developing (the live one may not have it yet). */
-const website = () => (process.env.NODE_ENV === "production" ? (process.env.EXPO_PUBLIC_WEBSITE_URL ?? "https://neemai.app").replace(/\/+$/, "") : "http://localhost:3000");
 
 /** The key goes after "#": browsers never send that part to the website, so it isn't in any log. */
 export const dataCopyLink = (origin: string, locale: Locale, token: string) => `${origin}${locale === "en" ? "" : `/${locale}`}/my-data#${token}`;
@@ -137,7 +135,7 @@ export async function readDataCopy(userId: string): Promise<DataCopy | null> {
       'followedShops', ${list(sql`select s.name as "shop", f.created_at as "since" from followed_shops f join shops s on s.id = f.shop_id where f.user_id = ${id} order by f.created_at`)},
       'viewedProducts', ${list(sql`select p.name as "product", w.viewed_at as "viewedAt" from recently_viewed w join catalog_products p on p.id = w.product_id where w.user_id = ${id} order by w.viewed_at`)},
       'viewedShops', ${list(sql`select s.name as "shop", w.viewed_at as "viewedAt" from viewed_shops w join shops s on s.id = w.shop_id where w.user_id = ${id} order by w.viewed_at`)},
-      'shop', ${list(sql`select m.role, m.created_at as "joinedAt", s.name, s.status, s.created_at as "createdAt",
+      'shop', ${list(sql`select m.role, m.created_at as "joinedAt", m.daily_email as "dailyEmail", s.name, s.status, s.created_at as "createdAt",
           case when m.role = 'owner' then json_build_object('about', s.bio, 'phone', s.phone, 'whatsapp', s.whatsapp, 'instagram', s.instagram, 'city', s.city_id, 'returnPolicyAcceptedAt', s.return_policy_accepted_at,
             'badgeRequests', (select coalesce(json_agg(json_build_object('documents', (select json_agg(d->>'kind') from jsonb_array_elements(sv.documents) d), 'status', sv.status, 'at', sv.created_at)), '[]'::json) from shop_verifications sv where sv.shop_id = s.id)) end as "details"
         from shop_members m join shops s on s.id = m.shop_id where m.user_id = ${id}`)},

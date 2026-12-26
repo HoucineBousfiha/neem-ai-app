@@ -29,6 +29,7 @@ export const WEB_COPIES = [
   "lib/user-name.ts",
   "shared/marketplace/bulk.ts",
   "shared/marketplace/chat.ts",
+  "shared/marketplace/daily-email.ts",
   "shared/marketplace/cart.ts",
   "shared/marketplace/cart-view.ts",
   "shared/marketplace/catalog-edit.ts",
