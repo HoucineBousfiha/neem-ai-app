@@ -320,6 +320,8 @@ export async function createProduct(userId: string, form: CleanNewProductForm, l
 
   const description: LocalizedText = form.description ? { [locale]: form.description } : {};
   const ingredients = form.ingredients.length > 0 ? { inci: form.ingredients, source: "seller" } : null;
+  const benefits: LocalizedText[] = form.benefits.map((benefit) => ({ [locale]: benefit }));
+  const usage = form.usage ? { text: { [locale]: form.usage }, source: "seller" } : null;
   const note: LocalizedText = form.note ? { [locale]: form.note } : {};
 
   const slug = await db.transaction(async (tx) => {
@@ -336,9 +338,10 @@ export async function createProduct(userId: string, form: CleanNewProductForm, l
     }
     const productSlug = slugWithSuffix(slugify(`${brandName} ${form.name}`, 70), productId.slice(0, 6));
     await tx.execute(sql`
-      insert into catalog_products (id, slug, brand_id, name, category_id, description, ingredients, images, status, simulation, created_by_shop_id)
+      insert into catalog_products (id, slug, brand_id, name, category_id, description, ingredients, benefits, concerns, usage, images, status, simulation, created_by_shop_id)
       values (${productId}::uuid, ${productSlug}, ${brand}::uuid, ${form.name}, ${form.categoryId}, ${JSON.stringify(description)}::jsonb,
-        ${ingredients ? JSON.stringify(ingredients) : null}::jsonb, ${JSON.stringify(images)}::jsonb, 'pending_review',
+        ${ingredients ? JSON.stringify(ingredients) : null}::jsonb, ${JSON.stringify(benefits)}::jsonb, ${`{${form.concerns.join(",")}}`}::text[],
+        ${usage ? JSON.stringify(usage) : null}::jsonb, ${JSON.stringify(images)}::jsonb, 'pending_review',
         ${proposedSimulation(form.categoryId)}, ${shop.id}::uuid)`);
     const { rows: offer } = await tx.execute<{ id: string }>(sql`
       insert into offers (shop_id, product_id, status, note) values (${shop.id}::uuid, ${productId}::uuid, 'live', ${JSON.stringify(note)}::jsonb) returning id`);

@@ -498,8 +498,9 @@ Same rules as above: tick an item `[x]` when it's implemented and verified (lint
   7. Publish.
 
   Aim: under 60 s of seller effort and under 15 s of AI (it may finish in the background)
-- [ ] Suggested image order and the simulatable recommendation in the draft
-- [ ] Never invents ingredients, concentrations, claims or usage. Every uncertain field is flagged until the seller confirms it
+  - Built in the app and on the web (Dec 2026): the new-product steps read the photos while the seller goes on (`POST /api/my-shop/products/draft`, `src/lib/server/marketplace/product-draft.ts`, 40 readings a day per account; each photo is uploaded once). Products the catalog may already have are offered first; else the steps come filled in, with a new one for benefits, skin concerns and directions (now saved with the product and shown to the admin), then the page as buyers will see it. Unreadable photos, the daily limit or no connection leave the seller to fill it in. "Not sure? Take photos" on the search step leads here. Checked: matching on the real catalog, every path on the web and each step in the simulator with sample answers, Light, Dark, French (web) and Arabic. Left: real readings and their time (needs OpenAI credit), a signed-in pass with real photos
+- [ ] Suggested image order and the simulatable recommendation in the draft. Built (Dec 2026): the clearest front goes first unless the seller chose a main photo; the last step says when Neem would allow Simulate (an admin decides). Left: real readings
+- [ ] Never invents ingredients, concentrations, claims or usage. Every uncertain field is flagged until the seller confirms it. Built (Dec 2026, `src/shared/marketplace/product-draft.ts`, tested): benefits, concerns, directions and sizes are dropped unless they quote words read on the pack, ingredients need a photo of the list, a strength the pack doesn't print drops the text; the description and concerns are always confirmed, the rest when unsure. Left: real readings
 
 **Later** (not scheduled)
 - [ ] In-app buyer ↔ shop chat

@@ -2,6 +2,7 @@
 // size) or to add a product the catalog doesn't have yet, and the checks on both. Shared by the app's
 // forms and the Expo API so both refuse the same things. Pure.
 
+import { PROFILE_CONCERNS } from "../../lib/skin-concerns.ts";
 import { type Centimes, fromMad, isCentimes, toMad } from "./money.ts";
 
 /** The most a price can be, to catch typos (a skincare product above 20 000 MAD is a slip). */
@@ -14,6 +15,9 @@ export const BRAND_NAME_MAX = 60;
 export const PRODUCT_DESCRIPTION_MAX = 1_500;
 export const INGREDIENTS_MAX = 4_000;
 export const MAX_INGREDIENTS = 150;
+export const MAX_BENEFITS = 6;
+export const BENEFIT_MAX = 140;
+export const USAGE_MAX = 600;
 export const VARIANT_LABEL_MAX = 30;
 export const MAX_VARIANTS = 8;
 export const MAX_PRODUCT_PHOTOS = 6;
@@ -107,17 +111,23 @@ export type NewProductForm = {
   description: string;
   /** The INCI list as printed on the label, comma-separated; "" when the seller doesn't have it. */
   ingredients: string;
+  /** What the pack says it does, one per line; "" when left out. */
+  benefits: string;
+  /** Skin concerns the pack names (the same ids as skin profiles). */
+  concerns: string[];
+  /** How to use it, as the pack says; "" when left out. */
+  usage: string;
   /** Uploaded photos (ImageKit file ids), the first one is the main photo. */
   photos: string[];
   variants: NewVariantForm[];
   note: string;
 };
 
-export type NewProductField = "brand" | "name" | "category" | "description" | "ingredients" | "photos" | "variants" | "note";
+export type NewProductField = "brand" | "name" | "category" | "description" | "ingredients" | "benefits" | "usage" | "photos" | "variants" | "note";
 
 export type NewProductProblems = Partial<Record<NewProductField | `variant:${number}`, string>>;
 
-export type CleanNewProductForm = Omit<NewProductForm, "ingredients"> & { ingredients: string[] };
+export type CleanNewProductForm = Omit<NewProductForm, "ingredients" | "benefits"> & { ingredients: string[]; benefits: string[] };
 
 /** "Aqua, Glycerin , Niacinamide." → ["Aqua", "Glycerin", "Niacinamide"]. */
 export function parseInci(text: string): string[] {
@@ -125,6 +135,14 @@ export function parseInci(text: string): string[] {
     .split(/[,;\n]/)
     .map((part) => tidy(part).replace(/\.$/, ""))
     .filter((part) => part.length > 0);
+}
+
+/** "• Hydrates\n- Soothes" → ["Hydrates", "Soothes"]. */
+export function parseBenefits(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => tidy(line.replace(/^\s*[-•*–]\s+/, "")))
+    .filter((line) => line.length > 0);
 }
 
 /** "30ml", "30 ML" → "30 ml": sizes read the same whoever typed them. */
@@ -159,6 +177,11 @@ export function checkNewProductForm(
   if (description.length > PRODUCT_DESCRIPTION_MAX) problems.description = "too_long";
   const ingredients = parseInci(form.ingredients);
   if (form.ingredients.length > INGREDIENTS_MAX || ingredients.length > MAX_INGREDIENTS) problems.ingredients = "too_long";
+  const benefits = parseBenefits(form.benefits);
+  if (benefits.length > MAX_BENEFITS || benefits.some((benefit) => benefit.length > BENEFIT_MAX)) problems.benefits = "too_long";
+  const usage = form.usage.trim();
+  if (usage.length > USAGE_MAX) problems.usage = "too_long";
+  const concerns = PROFILE_CONCERNS.filter((concern) => form.concerns.includes(concern));
   if (form.photos.length === 0) problems.photos = "missing";
   else if (form.photos.length > MAX_PRODUCT_PHOTOS || new Set(form.photos).size !== form.photos.length) problems.photos = "too_many";
 
@@ -181,7 +204,7 @@ export function checkNewProductForm(
   if (Object.keys(problems).length > 0) return { problems, clean: null };
   return {
     problems,
-    clean: { ...form, brandId: form.brandId, brandName, name, description, ingredients, variants, note },
+    clean: { ...form, brandId: form.brandId, brandName, name, description, ingredients, benefits, concerns, usage, variants, note },
   };
 }
 

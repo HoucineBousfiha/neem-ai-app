@@ -108,6 +108,7 @@ describe("provider errors", () => {
 
   it("does not retry an exhausted quota, a refusal or a bad request", async () => {
     assert.equal((await providerErrorFrom(response(429, { error: { code: "insufficient_quota" } }))).retryable, false);
+    assert.equal((await providerErrorFrom(response(429, { error: { code: "credit_balance_exhausted" } }))).retryable, false);
     const refused = await providerErrorFrom(response(400, { error: { code: "moderation_blocked", message: "…" } }));
     assert.deepEqual([refused.code, refused.retryable], ["refused", false]);
     assert.equal((await providerErrorFrom(response(400, { error: { code: "invalid_value" } }))).code, "rejected");

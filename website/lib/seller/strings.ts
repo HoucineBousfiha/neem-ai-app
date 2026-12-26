@@ -3,7 +3,7 @@
 // the phone and on the computer, and `alerts.*` for how an action went; `web.*` holds the few the website alone needs. Three languages.
 
 import type { Locale } from "@/lib/i18n";
-import marketEn, { alerts as alertsEn } from "@/lib/i18n/app/en";
+import marketEn, { alerts as alertsEn, skinConcerns as concernsEn } from "@/lib/i18n/app/en";
 
 import type { MarketStrings, SellerStrings } from "./translate";
 
@@ -215,7 +215,7 @@ export type WebStrings = (typeof web)["en"];
 
 /** The strings of one language (the server picks them, so a page carries one language only). */
 export async function sellerStrings(locale: Locale): Promise<SellerStrings> {
-  const { default: market, alerts } =
-    locale === "fr" ? await import("@/lib/i18n/app/fr") : locale === "ar" ? await import("@/lib/i18n/app/ar") : { default: marketEn, alerts: alertsEn };
-  return { market: market as MarketStrings, alerts: alerts as typeof alertsEn, web: web[locale] as WebStrings };
+  const { default: market, alerts, skinConcerns } =
+    locale === "fr" ? await import("@/lib/i18n/app/fr") : locale === "ar" ? await import("@/lib/i18n/app/ar") : { default: marketEn, alerts: alertsEn, skinConcerns: concernsEn };
+  return { market: market as MarketStrings, alerts: alerts as typeof alertsEn, skinConcerns: skinConcerns as typeof concernsEn, web: web[locale] as WebStrings };
 }

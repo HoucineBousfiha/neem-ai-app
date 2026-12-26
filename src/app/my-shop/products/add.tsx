@@ -1,19 +1,20 @@
-import { type Href, router } from "expo-router";
+import { type Href, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { I18nManager, Pressable, ScrollView, Text, View } from "react-native";
 
 import { StepFlow } from "@/components/flow/step-flow";
 import { GlassSurface } from "@/components/glass/glass-surface";
-import { ProductSummary, ProductThumb } from "@/components/market/listing-parts";
+import { ProductSummary } from "@/components/market/listing-parts";
 import { OfferEditor, useOfferForm } from "@/components/market/offer-editor";
+import { CatalogMatchList } from "@/components/market/product-draft-parts";
 import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { SecondaryButton } from "@/components/simulation-flow/parts";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
-import { type CatalogMatches, offerHref, sendOffer, useCatalogMatches, useOfferDraft } from "@/lib/marketplace/my-products";
+import { type CatalogMatches, sendOffer, useCatalogMatches, useOfferDraft } from "@/lib/marketplace/my-products";
 import { isMarketLocale, type MarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { TextInput } from "@/components/text-input";
@@ -30,7 +31,9 @@ export default function AddProduct() {
   const api = useApi();
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
+  // A product the photos turned out to be opens on its price and stock.
+  const { slug } = useLocalSearchParams<{ slug?: string }>();
+  const [picked, setPicked] = useState<string | null>(slug ?? null);
   const [tried, setTried] = useState(false);
   const matches = useCatalogMatches(query);
   const { state: draftState, retry } = useOfferDraft(picked ?? undefined);
@@ -83,7 +86,7 @@ export default function AddProduct() {
       }
     >
       {index === 0 ? (
-        <Find query={query} onQuery={setQuery} matches={matches} onPick={setPicked} />
+        <Find query={query} onQuery={setQuery} matches={matches} onPick={setPicked} onPhotos={addNew} />
       ) : draftState.status === "loading" ? (
         <SkeletonGroup label={t("simulationFlow.loading")} className="gap-4">
           <Skeleton height={82} radius={22} />
@@ -106,11 +109,13 @@ function Find({
   onQuery,
   matches,
   onPick,
+  onPhotos,
 }: {
   query: string;
   onQuery: (query: string) => void;
   matches: ReturnType<typeof useCatalogMatches>;
   onPick: (slug: string) => void;
+  onPhotos: () => void;
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -145,7 +150,24 @@ function Find({
 
       <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4" contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {matches.status === "idle" ? (
-          <Hint icon={{ ios: "text.magnifyingglass", android: "manage_search" }} text={t("market.listing.findHint")} />
+          <Pressable accessibilityRole="button" onPress={onPhotos}>
+            {({ pressed }) => (
+              <GlassSurface radius={16} className="p-4">
+                <View className="flex-row items-center gap-3.5" style={{ opacity: pressed ? 0.6 : 1 }}>
+                  <SymbolView name={{ ios: "camera", android: "photo_camera" }} size={26} weight="light" tintColor={colors.mark} />
+                  <View className="flex-1">
+                    <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
+                      {t("market.newProduct.fromPhotosTitle")}
+                    </Text>
+                    <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
+                      {t("market.newProduct.fromPhotosBody")}
+                    </Text>
+                  </View>
+                  <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={12} weight="semibold" tintColor={colors.foregroundSubtle} style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }} />
+                </View>
+              </GlassSurface>
+            )}
+          </Pressable>
         ) : matches.status === "error" ? (
           <Hint icon={{ ios: "wifi.exclamationmark", android: "wifi_off" }} text={t("market.listing.findFailed")} />
         ) : products === null ? (
@@ -160,38 +182,7 @@ function Find({
             <Text maxFontSizeMultiplier={1.2} className={`mb-2.5 px-2 text-left font-sans-semibold text-[13px] text-foreground-muted ${I18nManager.isRTL ? "" : "uppercase tracking-[0.6px]"}`}>
               {t("market.listing.isItOne")}
             </Text>
-            <GlassSurface radius={16} className="overflow-hidden">
-              {products.map((product, i) => (
-                <View key={product.slug}>
-                  {i > 0 && <View className="mx-4 bg-border" style={{ height: StyleSheet.hairlineWidth }} />}
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => (product.listed ? router.replace(offerHref(product.slug)) : onPick(product.slug))}
-                    className="flex-row items-center gap-3.5 px-3.5 py-3 active:opacity-70"
-                  >
-                    <ProductThumb imagePath={product.imagePath} icon={product.icon} size={54} />
-                    <View className="flex-1">
-                      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="text-left font-sans text-[12px] text-foreground-muted">
-                        {product.brand}
-                      </Text>
-                      <Text maxFontSizeMultiplier={1.2} numberOfLines={2} className="text-left font-sans-semibold text-[15px] leading-[20px] text-heading">
-                        {product.name}
-                      </Text>
-                      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="mt-0.5 text-left font-sans text-[12px]" style={{ color: product.listed ? colors.mark : colors.foregroundMuted }}>
-                        {product.listed ? t("market.listing.alreadyListed") : product.inReview ? t("market.listing.state.in_review") : product.sizes.join(" · ")}
-                      </Text>
-                    </View>
-                    <SymbolView
-                      name={{ ios: "chevron.right", android: "chevron_right" }}
-                      size={12}
-                      weight="semibold"
-                      tintColor={colors.foregroundSubtle}
-                      style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
-                    />
-                  </Pressable>
-                </View>
-              ))}
-            </GlassSurface>
+            <CatalogMatchList products={products} onPick={onPick} />
           </>
         )}
       </ScrollView>

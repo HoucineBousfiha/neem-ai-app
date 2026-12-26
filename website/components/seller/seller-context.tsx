@@ -6,7 +6,7 @@ import { type Notice, Notices } from "@/components/market/notices";
 import type { Category, City } from "@/lib/data/marketplace";
 import { type Locale, localeHref } from "@/lib/i18n";
 import { ApiError, type MyListing, type MyProductsResponse, type MyShop, type MyShopResponse, type OfferDraft, postInit } from "@/lib/seller/api";
-import { type Photo, uploadPhoto } from "@/lib/seller/photos";
+import { type Photo, uploadOnce } from "@/lib/seller/photos";
 import { type SellerStrings, translate } from "@/lib/seller/translate";
 import { type CleanNewProductForm, type CleanOfferForm, listingState } from "@/neem/shared/marketplace/listing";
 import { type CleanShopForm, statusAfterSave } from "@/neem/shared/marketplace/shop-form";
@@ -31,7 +31,7 @@ type Data = {
   products: Products;
   loadProducts: () => void;
   saveOffer: (draft: OfferDraft, form: CleanOfferForm) => void;
-  sendProduct: (form: CleanNewProductForm, ingredients: string, photos: Photo[], icon: string | null) => void;
+  sendProduct: (form: CleanNewProductForm, photos: Photo[], icon: string | null) => void;
   /** Takes a new product out of the list, once Neem turned out to have it. */
   dropListing: (slug: string) => void;
   /** New orders to confirm, for the sidebar; null until read. */
@@ -179,10 +179,8 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
   );
 
   const sendProduct = useCallback<Data["sendProduct"]>(
-    (form, ingredients, photos, icon) => {
+    (form, photos, icon) => {
       const key = `new:${crypto.randomUUID()}`;
-      // Photos sent on an earlier try aren't sent again.
-      const uploaded: string[] = [];
       const send = () => {
         putFirst({
           slug: key,
@@ -200,8 +198,9 @@ export function ShopData({ api, userId, initial, children }: { api: SellerApi; u
         });
         say({ id: key, tone: "good", title: t("alerts.productSent"), body: t("alerts.productSentBody") });
         sendTwice(async () => {
-          for (const photo of photos.slice(uploaded.length)) uploaded.push(await uploadPhoto(api, photo));
-          return api<{ slug: string }>("my-shop/products", postInit({ ...form, ingredients, photos: uploaded, locale }));
+          // Photos already sent (read by the AI, or on an earlier try) aren't sent again.
+          const uploaded = await Promise.all(photos.map((photo) => uploadOnce(api, photo)));
+          return api<{ slug: string }>("my-shop/products", postInit({ ...form, ingredients: form.ingredients.join(", "), benefits: form.benefits.join("\n"), photos: uploaded, locale }));
         })
           .then(({ slug }) => mark(key, { slug, sync: undefined }))
           .catch((err: unknown) => {

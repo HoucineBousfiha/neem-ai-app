@@ -52,3 +52,15 @@ export async function uploadPhoto(api: SellerApi, photo: Photo): Promise<string>
   if (!response.ok) throw new ApiError(response.status, "upload_failed");
   return ((await response.json()) as { fileId: string }).fileId;
 }
+
+const sent = new Map<string, Promise<string>>();
+
+/** The same photo, uploaded once: read by the AI, then sent with its product. A failed upload can be tried again. */
+export function uploadOnce(api: SellerApi, photo: Photo): Promise<string> {
+  const before = sent.get(photo.id);
+  if (before) return before;
+  const sending = uploadPhoto(api, photo);
+  sent.set(photo.id, sending);
+  sending.catch(() => sent.delete(photo.id));
+  return sending;
+}

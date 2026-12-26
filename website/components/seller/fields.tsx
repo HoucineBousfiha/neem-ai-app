@@ -73,7 +73,7 @@ export function Amount({ ids, value, onChange, placeholder, unit }: { ids: Field
  * One step of a longer form, over the whole page (no sidebar): where one is, the step, and what's
  * next always in view. Enter goes on.
  */
-export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNext, next, error, children }: {
+export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNext, next, quiet = false, error, children }: {
   step: number;
   total: number;
   title: string;
@@ -83,6 +83,8 @@ export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNex
   /** Left out where the step goes on by itself (picking from a list). */
   onNext?: () => void;
   next?: string;
+  /** `next` is a way out rather than the step's main action. */
+  quiet?: boolean;
   error?: string | false;
   children: React.ReactNode;
 }) {
@@ -128,7 +130,7 @@ export function StepFrame({ step, total, title, subtitle, onBack, onClose, onNex
                 <span />
               )}
               {onNext && (
-                <button type="submit" className={`${PRIMARY} min-w-[180px]`}>
+                <button type="submit" className={quiet ? SECONDARY : `${PRIMARY} min-w-[180px]`}>
                   {next ?? w.next}
                 </button>
               )}
