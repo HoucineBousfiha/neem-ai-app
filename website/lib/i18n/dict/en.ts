@@ -335,6 +335,7 @@ export const en = {
   },
   blog: {
     title: "The Neem Journal",
+    breadcrumb: "You are here",
     description:
       "Evidence-based skincare guides: ingredients, routines, skin concerns, sun care and how AI is changing the way we choose products.",
     metaTitle: "Skincare Blog: Ingredients, Routines and AI Skincare Guides",

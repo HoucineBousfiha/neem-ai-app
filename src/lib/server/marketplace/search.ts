@@ -4,7 +4,7 @@
 
 import { sql } from "drizzle-orm";
 
-import { db } from "@/db";
+import { db, withRequestDatabase } from "@/db";
 import { structuredResponse } from "@/lib/server/openai";
 import { overRateLimit, RATE_LIMITS } from "@/lib/server/public-access";
 import { reportServerError } from "@/lib/server/sentry";
@@ -51,6 +51,13 @@ async function understandQuery(request: Request, normalized: string): Promise<Un
     const understood = await toUnderstood(cached.rows[0].filters);
     return isEmpty(understood) ? null : understood;
   }
+  // Search runs over HTTP (see FEW_QUERIES in router.ts); a new sentence takes many more queries, so
+  // they share one connection.
+  return withRequestDatabase(() => readQuery(request, normalized));
+}
+
+/** Asks the AI for the filters in a sentence nobody has searched yet, and keeps them for the next buyer. */
+async function readQuery(request: Request, normalized: string): Promise<Understood | null> {
   if ((await overRateLimit(request, RATE_LIMITS.searchAi)).over) return null;
 
   const categories = await db.execute<{ id: string; name: string }>(sql`select id, names->>'en' as name from categories order by sort_order`);

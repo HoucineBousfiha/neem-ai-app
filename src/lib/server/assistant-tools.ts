@@ -4,22 +4,27 @@
 import { and, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { assistantActions, faceModels, productScans, simulationFrames, simulations, skinProfiles, users } from "@/db/schema";
+import { assistantActions, catalogProducts, faceModels, productScans, simulationFrames, simulations, skinProfiles, users } from "@/db/schema";
 import type { AssistantActionInput, AssistantAttachment } from "@/lib/assistant-types";
 import { normalizedProductKey } from "@/lib/product-analysis";
 import { addDays, canCompleteTask, dueTasks, isUuid, routineWeekdays } from "@/lib/routine-schedule";
 import { isPaused } from "@/lib/server/app-config";
-import { MAX_ATTACHMENTS, type ToolCall, untilWords } from "@/lib/server/assistant-prompts";
+import { MAX_ATTACHMENTS, MAX_LISTINGS, type ToolCall, untilWords } from "@/lib/server/assistant-prompts";
+import { memberOrders, orderDetail } from "@/lib/server/marketplace/orders";
+import { normalizeQuery, runSearch } from "@/lib/server/marketplace/search-read";
 import { canSimulate, findScan } from "@/lib/server/product-scans";
 import { findRoutine, listCompletions, listRoutines } from "@/lib/server/routines";
 import { findSimulation, plusAllowance } from "@/lib/server/simulations";
 import type { Locale } from "@/lib/server/simulation-prompts";
+import { formatMad, type OrderStatus } from "@/shared/marketplace";
 
 export type ToolContext = {
   userId: string;
   locale: Locale;
   /** The user's local day (YYYY-MM-DD). */
   today: string;
+  /** The city products are delivered to (the one picked in the app), or null for any. */
+  cityId: string | null;
   conversationId: string;
   /** The id the reply will be stored under: actions offered in it point to it. */
   messageId: string;
@@ -34,12 +39,20 @@ const clock = (minutes: number | null) =>
   minutes === null ? null : `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-/** Adds a card once. Action cards always fit; other cards stop at MAX_ATTACHMENTS. */
+/**
+ * Adds a card once, and says whether the reply shows it. Action cards always fit; products for sale
+ * stop at MAX_LISTINGS, and the other cards together at MAX_ATTACHMENTS.
+ */
 function attach(ctx: ToolContext, attachment: AssistantAttachment) {
   const key = JSON.stringify(attachment);
-  if (ctx.attachments.some((a) => JSON.stringify(a) === key)) return;
-  if (attachment.type !== "action" && ctx.attachments.filter((a) => a.type !== "action").length >= MAX_ATTACHMENTS) return;
+  if (ctx.attachments.some((a) => JSON.stringify(a) === key)) return true;
+  if (attachment.type === "listing") {
+    if (ctx.attachments.filter((a) => a.type === "listing").length >= MAX_LISTINGS) return false;
+  } else if (attachment.type !== "action" && ctx.attachments.filter((a) => a.type !== "action" && a.type !== "listing").length >= MAX_ATTACHMENTS) {
+    return false;
+  }
   ctx.attachments.push(attachment);
+  return true;
 }
 
 /** The latest confirmed skin profile: what new simulations start from. No side effects (unlike its DTO). */
@@ -283,6 +296,119 @@ async function getSimulationForTool(ctx: ToolContext, simulationId: string) {
   };
 }
 
+// ---- Shopping ---------------------------------------------------------------------------------------------
+
+/** Products for sale matching the request, each shown as a card: the only ones the reply may name. */
+async function searchListings(ctx: ToolContext, call: Extract<ToolCall, { name: "search_listings" }>) {
+  const search = async (concerns: string[]) =>
+    (
+      await runSearch(
+        {
+          q: call.query ?? "",
+          filters: {
+            category: null,
+            brands: [],
+            shops: [],
+            concerns,
+            ingredients: [],
+            minPrice: null,
+            maxPrice: call.maxPriceMad === null ? null : Math.round(call.maxPriceMad * 100),
+            deals: false,
+            simulatable: call.onlySimulatable,
+          },
+          sort: call.cheapestFirst ? "price_asc" : "relevance",
+          cityId: ctx.cityId,
+          understand: false,
+          page: 0,
+        },
+        normalizeQuery(call.query ?? ""),
+        null,
+      )
+    ).cards;
+  let cards = await search(call.concern ? [call.concern] : []);
+  // Many products say nothing about concerns: rather than nothing, the rest of the request, told apart.
+  const anyConcern = cards.length === 0 && call.concern !== null;
+  if (anyConcern) cards = await search([]);
+  const shown = cards.filter((card) => attach(ctx, { type: "listing", slug: card.slug, cityId: ctx.cityId })).slice(0, MAX_LISTINGS);
+  if (shown.length === 0) {
+    return {
+      products: [],
+      note: cards.length > 0 ? "This reply already shows as many products as it can." : "Nothing for sale matches. Try once with fewer words or without a filter; if there is still nothing, say so.",
+    };
+  }
+  const details = await db
+    .select({ slug: catalogProducts.slug, concerns: catalogProducts.concerns, ingredients: catalogProducts.ingredients })
+    .from(catalogProducts)
+    .where(inArray(catalogProducts.slug, shown.map((card) => card.slug)));
+  return {
+    deliveredTo: ctx.cityId ?? "any city",
+    ...(anyConcern && {
+      note: `No product for sale is listed for ${call.concern}. These match the rest of the request: recommend one only if its ingredients are generally known to help with that concern, and say it isn't listed for it. Otherwise say none is.`,
+    }),
+    products: shown.map((card) => {
+      const detail = details.find((d) => d.slug === card.slug);
+      return {
+        name: card.name,
+        brand: card.brand,
+        category: card.categoryId,
+        price: formatMad(card.price, ctx.locale),
+        ...(card.compareAtPrice && { usualPrice: formatMad(card.compareAtPrice, ctx.locale) }),
+        shop: card.shop.name,
+        shopVerifiedByNeem: card.shop.verified,
+        otherShopsSellingIt: card.shopCount - 1,
+        rating: card.ratingAvg === null ? null : `${(card.ratingAvg / 100).toFixed(1)}/5 from ${card.ratingCount} buyer(s)`,
+        listedForConcerns: detail?.concerns ?? [],
+        ingredients: detail?.ingredients?.inci.slice(0, 15) ?? "not known",
+        canSimulate: card.simulatable,
+      };
+    }),
+  };
+}
+
+const ORDER_MEANING: Record<OrderStatus, string> = {
+  placed: "waiting for the shop to call the buyer and confirm; not sent yet",
+  confirmed: "the shop confirmed it and is preparing it; not sent yet",
+  shipped: "on its way; the buyer pays in cash when it arrives",
+  delivered: "delivered",
+  cancelled: "cancelled; nothing to pay",
+  rejected: "the shop declined it; nothing to pay",
+  returned: "returned to the shop",
+};
+
+async function getOrderStatus(ctx: ToolContext, number: string) {
+  const orders = await memberOrders(ctx.userId);
+  const brief = (order: (typeof orders)[number]) => ({ number: order.number, shop: order.shop.name, status: order.status, placedOn: order.placedAt.slice(0, 10) });
+  if (orders.length === 0) {
+    return { error: "no_orders", hint: "No order on this account. One placed without signing in is in Profile, My orders, on the phone it was placed from." };
+  }
+  const summary = number === "latest" ? orders[0] : orders.find((order) => order.number === number || order.number === `NM-${number}`);
+  const order = summary && (await orderDetail({ userId: ctx.userId, number: summary.number }));
+  if (!order) return { error: "order_not_found", recentOrders: orders.slice(0, 5).map(brief) };
+  attach(ctx, { type: "order", number: order.number });
+  const on = (time: string | null) => time?.slice(0, 10) ?? null;
+  // The address and phone stay out: the answer doesn't need them.
+  return {
+    order: {
+      number: order.number,
+      status: order.status,
+      meaning: ORDER_MEANING[order.status],
+      shop: { name: order.shop.name, phone: order.shop.phone, whatsapp: order.shop.whatsapp },
+      items: order.items.map((item) => ({ name: item.name, brand: item.brand, size: item.variant, quantity: item.quantity })),
+      total: formatMad(order.total, ctx.locale),
+      placedOn: on(order.times.placed),
+      confirmedOn: on(order.times.confirmed),
+      shippedOn: on(order.times.shipped),
+      deliveredOn: on(order.times.delivered),
+      deliveryDate: order.status === "delivered" ? on(order.times.delivered) : "not known",
+      canCancel: order.canCancel,
+      canReturn: order.canReturn,
+      ...(order.returnUntil && { returnUntil: on(order.returnUntil) }),
+      ...(order.return && { returnStatus: order.return.status }),
+    },
+    otherRecentOrders: orders.filter((other) => other.number !== order.number).slice(0, 4).map(brief),
+  };
+}
+
 // ---- Proposals (nothing happens until the user confirms) -------------------------------------------------
 
 async function recordAction(ctx: ToolContext, input: AssistantActionInput, sameTarget: (existing: AssistantActionInput) => boolean) {
@@ -424,6 +550,10 @@ export async function runTool(ctx: ToolContext, call: ToolCall): Promise<unknown
       return proposeRoutineChange(ctx, call.routineId, call.change);
     case "propose_task_done":
       return proposeTaskDone(ctx, call.routineId, call.slot);
+    case "search_listings":
+      return searchListings(ctx, call);
+    case "get_order_status":
+      return getOrderStatus(ctx, call.number);
     case "suggest_scan":
       attach(ctx, { type: "scan_product" });
       return { status: "scan_button_shown" };

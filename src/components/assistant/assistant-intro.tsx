@@ -10,7 +10,7 @@ import { useMotion } from "@/theme/motion";
 
 import { NeemSays } from "./message-row";
 
-const SUGGESTIONS = ["today", "routine", "product", "simulation", "simulate", "report"] as const;
+const SUGGESTIONS = ["shop", "today", "routine", "simulation", "simulate", "order", "report"] as const;
 
 /**
  * A new conversation, kept simple: Neem's welcome as its first message, and a few things to ask

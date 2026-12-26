@@ -49,6 +49,23 @@ describe("parseToolCall", () => {
     assert.equal(parseToolCall("prepare_report", JSON.stringify({ kind: "yearly", days: "30" })), null);
   });
 
+  it("reads a product search, dropping what it can't use", () => {
+    assert.deepEqual(
+      parseToolCall("search_listings", JSON.stringify({ query: " serum ", concern: "dark_spots", max_price_mad: 200, only_simulatable: true, sort: "cheapest" })),
+      { name: "search_listings", query: "serum", concern: "dark_spots", maxPriceMad: 200, onlySimulatable: true, cheapestFirst: true },
+    );
+    assert.deepEqual(
+      parseToolCall("search_listings", JSON.stringify({ query: null, concern: "baldness", max_price_mad: -5, only_simulatable: "true", sort: "best_match" })),
+      { name: "search_listings", query: null, concern: null, maxPriceMad: null, onlySimulatable: false, cheapestFirst: false },
+    );
+  });
+
+  it("reads an order number however it was typed", () => {
+    assert.deepEqual(parseToolCall("get_order_status", '{"order_number":"#nm-abc234"}'), { name: "get_order_status", number: "NM-ABC234" });
+    assert.deepEqual(parseToolCall("get_order_status", '{"order_number":"Latest"}'), { name: "get_order_status", number: "latest" });
+    assert.equal(parseToolCall("get_order_status", "{}"), null);
+  });
+
   it("has a parser for every tool the model is offered", () => {
     for (const tool of ASSISTANT_TOOLS) {
       const args = Object.fromEntries(
@@ -94,6 +111,20 @@ describe("assistantInstructions", () => {
     assert.match(text, /Everything else is out of scope/);
     assert.match(text, /don't answer it, don't ask what they meant, don't call tools/);
     assert.match(text, /reply only with a short apology in French/);
+  });
+});
+
+describe("assistant and shopping", () => {
+  const text = assistantInstructions({ locale: "en", firstName: null, today: "2026-12-26", hasProfile: true, scans: 0, routines: 0, simulations: 0, allowance: null });
+
+  it("recommends only products the search returned, with no medical claims", () => {
+    assert.match(text, /Recommend only products it returned in this turn/);
+    assert.match(text, /Never say it treats, cures or heals anything/);
+    assert.match(text, /never a delivery date or a guess/);
+  });
+
+  it("leaves an order number as it is", () => {
+    assert.equal(cleanReply("Order NM-ABC234 is on its way."), "Order NM-ABC234 is on its way.");
   });
 });
 

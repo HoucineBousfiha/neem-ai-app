@@ -203,14 +203,15 @@ const en = {
     disclaimer: "General skincare information, not medical advice.",
     fromNeem: "Neem",
     fromYou: "You",
-    welcome: "Hi {{name}}, I’m Neem. I already know your skin profile, products, routines and simulations. What can I help you with today?",
-    welcomeNoName: "Hi, I’m Neem. I already know your skin profile, products, routines and simulations. What can I help you with today?",
+    welcome: "Hi {{name}}, I’m Neem. I already know your skin profile, products, routines, simulations and orders. What can I help you with today?",
+    welcomeNoName: "Hi, I’m Neem. I already know your skin profile, products, routines, simulations and orders. What can I help you with today?",
     suggestions: {
+      shop: "Find a product for my skin",
       today: "What do I need to do today?",
       routine: "Summarize my routine",
-      product: "What’s in my last scanned product?",
       simulation: "Explain my latest simulation",
       simulate: "Simulate a product I scanned",
+      order: "Where is my order?",
       report: "Make my skincare report",
     },
     failed: {
@@ -256,6 +257,7 @@ const en = {
     card: {
       simulation: "Simulation",
       product: "Scanned product",
+      order: "Order {{number}}",
       open: "Open",
       ready: "Ready",
       preparing: "Being prepared",

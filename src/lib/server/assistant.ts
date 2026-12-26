@@ -42,6 +42,9 @@ import {
 import { ACTION_TTL_MS, confirmedProfile, runTool, type ToolContext } from "@/lib/server/assistant-tools";
 import { getAppConfig, isPaused } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
+import type { ListingCard } from "@/lib/server/marketplace/catalog";
+import { cardsForSlugs } from "@/lib/server/marketplace/favorites";
+import { memberOrders } from "@/lib/server/marketplace/orders";
 import { signedImageUrl } from "@/lib/server/imagekit";
 import { functionCalls, outputText, ProviderError, type ResponseItem, toolTurn } from "@/lib/server/openai";
 import { findRoutine, setTaskCompleted } from "@/lib/server/routines";
@@ -191,7 +194,11 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
   const simulationIds = all.flatMap((a) => (a.type === "simulation" ? [a.simulationId] : []));
   const scanIds = all.flatMap((a) => (a.type === "product" ? [a.scanId] : []));
 
-  const [actions, sims, scans] = await Promise.all([
+  // Products for sale at today's price, grouped by the city they were found for (nearly always one).
+  const listings = all.flatMap((a) => (a.type === "listing" ? [a] : []));
+  const listingCities = [...new Set(listings.map((a) => a.cityId))];
+
+  const [actions, sims, scans, orders, listingGroups] = await Promise.all([
     actionIds.length
       ? db.select().from(assistantActions).where(and(eq(assistantActions.userId, userId), inArray(assistantActions.id, actionIds)))
       : [],
@@ -203,7 +210,10 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
           .where(and(eq(simulations.userId, userId), inArray(simulations.id, simulationIds)))
       : [],
     scanIds.length ? db.select().from(productScans).where(and(eq(productScans.userId, userId), inArray(productScans.id, scanIds))) : [],
+    all.some((a) => a.type === "order") ? memberOrders(userId) : [],
+    Promise.all(listingCities.map((cityId) => cardsForSlugs([...new Set(listings.filter((a) => a.cityId === cityId).map((a) => a.slug))], cityId))),
   ]);
+  const listingOf = (slug: string, cityId: string | null): ListingCard | undefined => listingGroups[listingCities.indexOf(cityId)]?.find((card) => card.slug === slug);
 
   return rows.map((row) => ({
     id: row.id,
@@ -235,6 +245,15 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
             },
           },
         ];
+      }
+      // No longer for sale there: its card goes, like a deleted simulation's.
+      if (a.type === "listing") {
+        const listing = listingOf(a.slug, a.cityId);
+        return listing ? [{ type: "listing", listing }] : [];
+      }
+      if (a.type === "order") {
+        const order = orders.find((x) => x.number === a.number);
+        return order ? [{ type: "order", order }] : [];
       }
       const scan = scans.find((x) => x.id === a.scanId);
       if (!scan) return [];
@@ -293,7 +312,7 @@ type ReplyError = "plus_required" | "daily_limit" | "reply_in_progress" | "accou
  */
 export async function replyTo(
   userId: string,
-  input: { requestId: string; text: string; locale: Locale; today: string },
+  input: { requestId: string; text: string; locale: Locale; today: string; cityId: string | null },
 ): Promise<AssistantReplyDto | { error: ReplyError }> {
   const [existing] = await db
     .select()
@@ -360,6 +379,7 @@ export async function replyTo(
     userId,
     locale: input.locale,
     today: input.today,
+    cityId: input.cityId,
     conversationId: message.conversationId,
     messageId: randomUUID(),
     attachments: [],
