@@ -65,3 +65,16 @@ export const promotionState = ({ from, to, stopped }: PromotionDays & { stopped:
 /** Whether a listing can join one: on Neem already, not hidden, not refused, and in no other. */
 export const canPromote = (listing: { state: string; promotion: ListingPromotion | null }) =>
   listing.promotion === null && !["in_review", "rejected", "hidden"].includes(listing.state);
+
+/** A shop page's Deals row holds this many; the rest are found among its other products. */
+export const MAX_SHOP_DEALS = 12;
+
+/** A shop's products for its page: those on sale (the biggest discounts first), and the others, so none shows twice. */
+export function splitDeals<T extends { price: number; compareAtPrice: number | null }>(products: readonly T[]): { deals: T[]; others: T[] } {
+  const share = ({ price, compareAtPrice }: T) => (compareAtPrice !== null && compareAtPrice > price ? 1 - price / compareAtPrice : 0);
+  const deals = products
+    .filter((product) => share(product) > 0)
+    .sort((a, b) => share(b) - share(a))
+    .slice(0, MAX_SHOP_DEALS);
+  return { deals, others: products.filter((product) => !deals.includes(product)) };
+}

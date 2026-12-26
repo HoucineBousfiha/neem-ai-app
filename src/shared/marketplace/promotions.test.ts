@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { canPromote, isDay, promoPrice, promotionLength, promotionProblem, promotionState } from "./promotions.ts";
+import { canPromote, isDay, MAX_SHOP_DEALS, promoPrice, promotionLength, promotionProblem, promotionState, splitDeals } from "./promotions.ts";
 
 const today = "2026-12-26";
 const form = { products: ["a"], percent: 20, from: today, to: "2027-01-01" };
@@ -44,5 +44,21 @@ describe("promotions", () => {
     assert.equal(canPromote({ state: "live", promotion: null }), true);
     assert.equal(canPromote({ state: "in_review", promotion: null }), false);
     assert.equal(canPromote({ state: "live", promotion: { percent: 10, from: today, to: today, running: true } }), false);
+  });
+});
+
+describe("a shop's deals", () => {
+  const item = (id: number, price: number, compareAtPrice: number | null) => ({ id, price, compareAtPrice });
+
+  it("puts the biggest discounts first and shows no product twice", () => {
+    const { deals, others } = splitDeals([item(1, 100, null), item(2, 90, 100), item(3, 50, 100), item(4, 100, 100)]);
+    assert.deepEqual(deals.map(({ id }) => id), [3, 2]);
+    assert.deepEqual(others.map(({ id }) => id), [1, 4]);
+  });
+
+  it("leaves what the row can't hold among the others", () => {
+    const { deals, others } = splitDeals(Array.from({ length: MAX_SHOP_DEALS + 3 }, (_, id) => item(id, 50, 100)));
+    assert.equal(deals.length, MAX_SHOP_DEALS);
+    assert.equal(others.length, 3);
   });
 });

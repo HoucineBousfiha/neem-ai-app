@@ -1,5 +1,5 @@
-import type { Href } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { type Href, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useApi } from "@/lib/api";
 import { useLive, useWatch } from "@/lib/live";
@@ -20,6 +20,11 @@ export type ShopDetail = MarketplaceShopResponse;
 // back to a page shows it at once; it is read again in the background each time it opens, and a pull
 // to refresh waits for the fresh copy.
 const cache = new Map<string, unknown>();
+const readAt = new Map<string, number>();
+function keep(path: string, value: unknown) {
+  cache.set(path, value);
+  readAt.set(path, Date.now());
+}
 // Pages read again from outside (refreshCatalog): their open screens take the fresh copy.
 const cacheListeners = new Set<(path: string) => void>();
 
@@ -35,7 +40,7 @@ export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: read
       .map(async (path) => {
         try {
           const response = await api(path, { headers: { "Cache-Control": "no-cache" } });
-          cache.set(path, await response.json());
+          keep(path, await response.json());
           cacheListeners.forEach((listener) => listener(path));
         } catch (err) {
           console.warn(`Reading ${path} again failed:`, err);
@@ -44,8 +49,20 @@ export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: read
   );
 }
 
-/** The public pages an open screen shows (a product and the shops selling it, a shop, a guest's order): what the live server tells it about. */
+/** Home's sections and the products found: lists of cards, each with a price that can change. */
+const LISTS = /^\/api\/marketplace\/(home|search)(\?|$)/;
+/** A list follows its first products, so Home and Categories together stay under MAX_WATCHED. */
+const MAX_LIST_WATCHED = 40;
+
+function listKeys(data: unknown): WatchKey[] {
+  const { cards, deals, popular, newest } = (data ?? {}) as Partial<Record<"cards" | "deals" | "popular" | "newest", ListingCard[]>>;
+  const slugs = [cards, deals, popular, newest].flatMap((list) => list?.map((card) => card.slug) ?? []);
+  return [...new Set(slugs)].slice(0, MAX_LIST_WATCHED).map((slug) => `product:${slug}` as const);
+}
+
+/** The public pages an open screen shows (a list of products, a product and the shops selling it, a shop, a guest's order): what the live server tells it about. */
 function liveKeys(path: string | null, data: unknown): WatchKey[] {
+  if (path && LISTS.test(path)) return listKeys(data);
   const [, kind, id] = path?.match(/^\/api\/marketplace\/(products|shops|orders)\/([^/?]+)/) ?? [];
   if (!kind || !id) return [];
   if (kind === "orders") return [`order:${id}`];
@@ -62,12 +79,12 @@ const LIVE_LISTS: [path: RegExp, scope: LiveChange["scope"], what: string][] = [
   [/^\/api\/my-shop\/(orders|sales)/, "shop", "orders"],
   [/^\/api\/my-shop\/promotions/, "shop", "products"],
 ];
-/** Not read again after a cut: a search shows what it found when it was asked. */
-const SEARCHES = /^\/api\/marketplace\/search/;
+/** Not read again after a cut: what is suggested while typing is gone by then. */
+const SUGGESTIONS = /^\/api\/marketplace\/search\/suggest/;
 
 /** A change told by the live server is about what this path shows. */
 function concerns(change: LiveChange | null, path: string, keys: readonly WatchKey[]) {
-  if (change === null) return !SEARCHES.test(path);
+  if (change === null) return !SUGGESTIONS.test(path);
   // A guest's order hears only about the ones this device follows: its message names none.
   if (change.scope === "order") return keys.some((key) => key.startsWith("order:"));
   return keys.includes(`${change.scope}:${change.id}` as WatchKey) || LIVE_LISTS.some(([list, scope, what]) => scope === change.scope && what === change.what && list.test(path));
@@ -78,10 +95,33 @@ const rereading = new Set<string>();
 function readSoon(api: ReturnType<typeof useApi>, path: `/api/${string}`) {
   if (rereading.has(path)) return;
   rereading.add(path);
+  // Many phones show the same list: they don't all ask for it at the same instant.
+  const wait = LISTS.test(path) ? 60 + Math.random() * 1000 : 60;
   setTimeout(() => {
     rereading.delete(path);
     void refreshCatalog(api, [path]);
-  }, 60);
+  }, wait);
+}
+
+const RETURN_FRESH_MS = 30_000;
+/**
+ * A tab stays open behind the pages opened from it: coming back to it reads its lists again when their
+ * copies are older than that (new products, ones gone, a promotion that began or ended). They show meanwhile.
+ */
+export function useFreshOnReturn(...paths: `/api/${string}`[]) {
+  const api = useApi();
+  const wanted = paths.join(" ");
+  // Read at the moment of coming back, so changing a filter isn't one.
+  const latest = useRef(wanted);
+  useLayoutEffect(() => {
+    latest.current = wanted;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      const old = (latest.current.split(" ") as `/api/${string}`[]).filter((path) => Date.now() - (readAt.get(path) ?? Date.now()) > RETURN_FRESH_MS);
+      if (old.length > 0) void refreshCatalog(api, old);
+    }, [api]),
+  );
 }
 
 /** Signed out: what was the account's or its shop's isn't kept for whoever signs in next. */
@@ -105,7 +145,7 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
     async (target: `/api/${string}`) => {
       const response = await api(target);
       const value = (await response.json()) as T;
-      cache.set(target, value);
+      keep(target, value);
       return value;
     },
     [api],
@@ -167,7 +207,11 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
 
 const cityQuery = (city: string) => `city=${encodeURIComponent(city)}`;
 
-export const useHomeFeed = (city: string) => useCatalog<HomeFeed>(`/api/marketplace/home?${cityQuery(city)}`);
+const homePath = (city: string) => `/api/marketplace/home?${cityQuery(city)}` as const;
+export function useHomeFeed(city: string) {
+  useFreshOnReturn(homePath(city));
+  return useCatalog<HomeFeed>(homePath(city));
+}
 
 export const useProduct = (slug: string | undefined, city: string) =>
   useCatalog<ProductDetail>(slug ? `/api/marketplace/products/${encodeURIComponent(slug)}?${cityQuery(city)}` : null);

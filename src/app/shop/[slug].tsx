@@ -9,11 +9,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { CartButton } from "@/components/market/cart-button";
+import { DealFlame } from "@/components/market/deal-flame";
 import { FollowButton } from "@/components/market/follow-button";
 import { LocationPin } from "@/components/market/location-pin";
-import { ProductGrid, ProductGridSkeleton } from "@/components/market/product-card";
+import { gridCardWidth, ProductGrid, ProductGridSkeleton, ProductRail } from "@/components/market/product-card";
 import { ReportFlag } from "@/components/market/report-flag";
 import { SearchButton } from "@/components/market/search-field";
+import { SectionTitle } from "@/components/market/section-title";
 import { BackButton, COLLAPSING_BAR_HEIGHT, CollapsingBar } from "@/components/page/collapsing-bar";
 import { PageBackdrop } from "@/components/page/page-backdrop";
 import { StickyActionBar } from "@/components/page/sticky-action-bar";
@@ -26,7 +28,7 @@ import { shopInitials, type ShopDetail, useShop } from "@/lib/marketplace/catalo
 import { noteShopViewed } from "@/lib/marketplace/history";
 import { useMarketCity } from "@/lib/marketplace/city";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
-import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, telUrl, whatsappUrl } from "@/shared/marketplace";
+import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, splitDeals, telUrl, whatsappUrl } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
@@ -36,7 +38,7 @@ const AVATAR = 84;
 /**
  * A shop's page (PLAN.md 7.6): who they are (logo, name, Verified badge, rating, city, bio), Call and
  * WhatsApp, where they deliver and for how much (the buyer's city first), the return policy, and
- * everything they sell at their own price. Open to guests.
+ * their deals, then everything else they sell at their own price. Open to guests.
  */
 export default function ShopScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -134,7 +136,9 @@ function ShopView({
     meta.status === "ready"
       ? meta.meta.categories.filter((entry) => shop.products.some((card) => card.categoryId === entry.id))
       : [];
-  const shown = category ? shop.products.filter((card) => card.categoryId === category) : shop.products;
+  const { deals, others } = splitDeals(shop.products);
+  // "All" leaves out the deals just above it; a category shows everything in it.
+  const shown = category ? shop.products.filter((card) => card.categoryId === category) : others;
   // Where Call / WhatsApp end in the scroll content: past that (under the top bar) they come back in
   // the sticky bar at the bottom, so the shop stays one tap away while the visitor browses.
   const hasContact = Boolean(shop.phone || shop.whatsapp);
@@ -350,35 +354,45 @@ function ShopView({
           </GlassSurface>
         </Animated.View>
 
-        <View className="mt-8 px-4">
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[18px] leading-[23px] text-heading">
-            {t("market.shopPage.products")}
-          </Text>
-          {categories.length > 1 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              directionalLockEnabled
-              alwaysBounceVertical={false}
-              className="-mx-4 mt-3"
-              contentContainerClassName="gap-2 px-4"
-            >
-              <FilterChip label={t("market.shopPage.all")} active={category === null} onPress={() => pickCategory(null)} />
-              {categories.map((entry) => (
-                <FilterChip key={entry.id} label={pickLocalized(entry.names, locale)} active={category === entry.id} onPress={() => pickCategory(entry.id)} />
-              ))}
-            </ScrollView>
-          )}
-          {shop.products.length === 0 ? (
-            <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
-              {t("market.shopPage.noProducts")}
-            </Text>
-          ) : (
-            <View className="mt-3">
-              <ProductGrid products={shown} width={viewport.width - GUTTER * 2} hideShop />
+        {deals.length > 0 && (
+          <View className="mt-8">
+            <View className="px-4">
+              <SectionTitle icon={<DealFlame size={18} />}>{t("market.explore.deals")}</SectionTitle>
             </View>
-          )}
-        </View>
+            <ProductRail products={deals} cardWidth={gridCardWidth(viewport.width - GUTTER * 2)} gutter={GUTTER} hideShop />
+          </View>
+        )}
+
+        {/* Everything on sale at once: the deals above are the whole shop. */}
+        {(others.length > 0 || deals.length === 0) && (
+          <View className="mt-8 px-4">
+            <SectionTitle>{t(deals.length > 0 && !category ? "market.shopPage.otherProducts" : "market.shopPage.products")}</SectionTitle>
+            {categories.length > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                directionalLockEnabled
+                alwaysBounceVertical={false}
+                className="-mx-4 mt-3"
+                contentContainerClassName="gap-2 px-4"
+              >
+                <FilterChip label={t("market.shopPage.all")} active={category === null} onPress={() => pickCategory(null)} />
+                {categories.map((entry) => (
+                  <FilterChip key={entry.id} label={pickLocalized(entry.names, locale)} active={category === entry.id} onPress={() => pickCategory(entry.id)} />
+                ))}
+              </ScrollView>
+            )}
+            {shop.products.length === 0 ? (
+              <Text maxFontSizeMultiplier={1.3} className="mt-2 text-left font-sans text-[15px] leading-[22px] text-foreground-muted">
+                {t("market.shopPage.noProducts")}
+              </Text>
+            ) : (
+              <View className="mt-3">
+                <ProductGrid products={shown} width={viewport.width - GUTTER * 2} hideShop />
+              </View>
+            )}
+          </View>
+        )}
       </Animated.ScrollView>
       {/* The refresh badge, over the cover that stretches with the pull. */}
       {children}

@@ -1624,6 +1624,7 @@ const ar: Translation = {
       returns: "الإرجاع",
       returnsBody: "يمكنك طلب الإرجاع خلال {{days}} أيام من التسليم. سياسة الإرجاع في نيم تسري على كل المتاجر.",
       products: "المنتجات",
+      otherProducts: "منتجات أخرى",
       noProducts: "لا يعرض هذا المتجر أي منتج للبيع حاليًا.",
       notFoundTitle: "هذا المتجر غير متاح",
       notFoundBody: "ربما أُغلق أو أوقف نشاطه مؤقتًا.",
