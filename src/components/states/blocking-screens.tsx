@@ -1,4 +1,3 @@
-import { reloadAppAsync } from "expo";
 import { Image } from "@/components/app-image";
 import * as SplashScreen from "expo-splash-screen";
 import { type ReactNode, useEffect } from "react";
@@ -7,6 +6,7 @@ import { Linking, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/states/error-state";
+import { useRestartAfterCrash } from "@/lib/app-updates";
 import { remoteImages } from "@/lib/remote-images";
 import { storeUrl } from "@/lib/support";
 import { useThemeColors } from "@/theme/colors";
@@ -40,16 +40,17 @@ function BlockingScreen({ children }: { children: ReactNode }) {
   );
 }
 
-/** Rendering crashed (the root error boundary; Sentry has the error). Try again restarts the JavaScript. */
+/** Rendering crashed (the root error boundary; Sentry has the error). Try again restarts the JavaScript, in a newer update if one is ready. */
 export function CrashScreen() {
   const { t } = useTranslation();
+  const restart = useRestartAfterCrash();
   return (
     <BlockingScreen>
       <ErrorState
         reason="error"
         title={t("states.crashTitle")}
         body={t("states.crashBody")}
-        onRetry={() => void reloadAppAsync("Crash screen: try again")}
+        onRetry={restart}
       />
     </BlockingScreen>
   );
