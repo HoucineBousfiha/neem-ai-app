@@ -280,20 +280,46 @@ export const routes: RouteTable<RouteModule> = [
 setAiCostRecorder(recordAiCost);
 
 /**
- * Shopping reads (and pricing a cart) that make a handful of queries: each goes over HTTP, one round
- * trip, instead of opening a connection first, which takes longer than the queries themselves. Only
- * for routes that stay well under the ~16 network calls a request may make (see src/db/index.ts).
+ * Requests that make a handful of queries: each query goes over HTTP, one round trip, instead of
+ * opening a connection first, which takes longer than the queries themselves. Only for handlers
+ * whose number of queries is small and fixed (not one per row), to stay well under the ~16 network
+ * calls a request may make, and that never call `db.transaction` (HTTP has none; src/db/index.ts).
  */
 const FEW_QUERIES = new Set<Handler>([
+  // Shopping.
   marketplaceCart.POST,
   marketplaceCartSuggestions.POST,
   marketplaceHome.GET,
   marketplaceMeta.GET,
+  marketplaceOrders.POST,
+  marketplaceOrdersToken.GET,
   marketplaceProductsSlug.GET,
   marketplaceProductsSlugReviews.GET,
   marketplaceSearch.GET,
   marketplaceSearchSuggest.GET,
   marketplaceShopsSlug.GET,
+  // A signed-in person's own things.
+  cart.GET,
+  cart.PUT,
+  faceModels.GET,
+  favorites.GET,
+  me.GET,
+  meSimulationAllowance.GET,
+  notifications.GET,
+  notifications.PATCH,
+  orders.GET,
+  ordersNumber.GET,
+  routines.GET,
+  // Their shop.
+  myShop.GET,
+  myShopOrders.GET,
+  myShopOrdersNumber.GET,
+  myShopProducts.GET,
+  myShopProductsSlug.GET,
+  myShopTeam.GET,
+  // The dashboard's first screen.
+  adminMe.GET,
+  adminOverview.GET,
 ]);
 
 /**
