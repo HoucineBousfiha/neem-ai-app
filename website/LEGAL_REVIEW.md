@@ -168,8 +168,8 @@ All in `lib/site.ts`; no bracketed placeholder remains on the pages.
   inappropriate" is always a choice. Reports go to Sentry user feedback (tags `report.*`) and to Neem's own database, read in the admin
   dashboard, with a copy of what was reported. Marketplace content can be reported without an account. **The policy must say so**
   (today it only mentions AI replies sent to Sentry), and the terms should state that abusive content and shops are removed. Reviews
-  are now shared between people, so blocking an abusive person applies: an admin can hide a review or suspend a shop, not yet stop a
-  buyer from reviewing. Make sure someone reviews these reports promptly (Apple expects about 24 hours).
+  are now shared between people, so blocking an abusive person applies: an admin can hide a review, suspend a shop, or stop a
+  buyer from writing reviews (`review_blocks`: their account, the order's phone number, the reason; the policy should mention it). Make sure someone reviews these reports promptly (Apple expects about 24 hours).
 - The privacy policy discloses the **Sentry session replay**. Make sure App Store privacy labels and the Google Play Data safety form match ("Diagnostics", "User content: photos", "Identifiers: user ID", no tracking). The Skincare Report adds no collected data type (the PDF is made and kept on the device, and only shared by the user), so it doesn't change these.
 
 ## 4. Keeping the documents accurate

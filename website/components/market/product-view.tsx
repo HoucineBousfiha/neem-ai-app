@@ -88,9 +88,12 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
       <div className="md:col-start-2 md:row-span-2">
         <div ref={side} className="space-y-5 md:sticky md:top-[calc(var(--bar)+16px)]">
           <section className={block}>
-            <Link href={`${href("/explore")}?brand=${product.brand.slug}`} className={`text-[14px] ${TEXT_LINK}`}>
-              {product.brand.name}
-            </Link>
+            <div className="flex items-center justify-between gap-3">
+              <Link href={`${href("/explore")}?brand=${product.brand.slug}`} className={`text-[14px] ${TEXT_LINK}`}>
+                {product.brand.name}
+              </Link>
+              <ReportButton target={{ kind: "product", subject: product.slug, label: product.name }} className="-my-2" />
+            </div>
             <h1 className="mt-1 text-[22px] leading-snug font-semibold text-heading lg:text-[26px] rtl:text-right" dir="auto">
               {product.name}
             </h1>
@@ -259,7 +262,6 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
         </section>
 
         <Reviews slug={product.slug} first={reviews} />
-        <ReportButton target={{ kind: "product", subject: product.slug, label: product.name }} />
       </div>
 
       {/* On a phone, the price and the button stay in reach. */}

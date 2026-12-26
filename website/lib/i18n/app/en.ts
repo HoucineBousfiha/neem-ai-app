@@ -740,7 +740,10 @@ const market = {
     "cardTitle": "Your review",
     "cardHint": "Tell other buyers how your products were.",
     "rate": "Rate your order",
-    "edit": "Edit review"
+    "edit": "Edit review",
+    "blockedTitle": "You can’t write reviews on Neem",
+    "blockedBody": "Your reviews broke our rules. You can still order as usual.",
+    "blockedMistake": "Is this a mistake? Tell us"
   },
   "sellerSales": {
     "title": "Sales",
@@ -1237,7 +1240,7 @@ export const report = {
   "anythingToAdd": "Anything to add? (optional)",
   "contentPlaceholder": "What did you see, and what did you expect?",
   "notTold": "We don’t tell the shop or the person who wrote it who reported it.",
-  "reviewLink": "Report",
+  "link": "Report",
   "reviewReported": "You reported this review.",
   "showReview": "Show it",
   "failedTitle": "Your report wasn’t sent",

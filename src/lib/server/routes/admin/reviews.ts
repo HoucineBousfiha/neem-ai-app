@@ -4,7 +4,7 @@ import { type AdminReview, adminReviews, isAdminReviewTab } from "@/lib/server/m
 
 export type AdminReviewsResponse = { reviews: AdminReview[] };
 
-/** The latest reviews: `?tab=visible|hidden&text=1` (text: only those with words). */
+/** The latest reviews: `?tab=visible|hidden|blocked&text=1` (text: only those with words). */
 export async function GET(request: Request) {
   const access = await requireAdmin(request);
   if ("response" in access) return access.response;

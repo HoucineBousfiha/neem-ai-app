@@ -10,18 +10,21 @@ import { db } from "@/db";
 import { canReview, checkReview, type OrderStatus } from "@/shared/marketplace";
 
 import { type OrderKey, whereOf } from "./orders";
+import { blockOf } from "./review-blocks";
+import { refreshShopRating } from "./reviews-rating";
 
 export { productReviews, type ProductReview, type ProductReviews } from "./product-reviews";
 
-export type SaveReviewResult = { status: "saved" } | { status: "not_found" } | { status: "closed" } | { status: "invalid"; problem: "shop_rating" | "item_rating" | "text" };
+export type SaveReviewResult = { status: "saved" } | { status: "not_found" } | { status: "closed" } | { status: "blocked" } | { status: "invalid"; problem: "shop_rating" | "item_rating" | "text" };
 
 export async function saveReview(key: OrderKey, body: unknown, locale: string): Promise<SaveReviewResult> {
   const where = await whereOf(key);
   return db.transaction(async (tx) => {
-    const { rows } = await tx.execute<{ id: string; status: OrderStatus; delivered_at: Date | string | null; shop_id: string; user_id: string | null }>(sql`
-      select o.id, o.status, o.delivered_at, o.shop_id, o.user_id from orders o where ${where} for update`);
+    const { rows } = await tx.execute<{ id: string; status: OrderStatus; delivered_at: Date | string | null; shop_id: string; user_id: string | null; blocked: boolean }>(sql`
+      select o.id, o.status, o.delivered_at, o.shop_id, o.user_id, exists (${blockOf}) as blocked from orders o where ${where} for update`);
     const order = rows[0];
     if (!order) return { status: "not_found" };
+    if (order.blocked) return { status: "blocked" };
     if (!canReview(order.status, order.delivered_at === null ? null : new Date(order.delivered_at), new Date())) return { status: "closed" };
 
     const { rows: items } = await tx.execute<{ id: string; product_id: string }>(sql`
@@ -42,25 +45,4 @@ export async function saveReview(key: OrderKey, body: unknown, locale: string): 
     await refreshShopRating(tx, order.shop_id);
     return { status: "saved" };
   });
-}
-
-type Executor = Pick<typeof db, "execute">;
-
-/**
- * Recomputes a shop's rating from its visible reviews: one vote per reviewed order (an order with
- * three products rates its shop once). Run in the transaction that changed a review.
- */
-export async function refreshShopRating(tx: Executor, shopId: string) {
-  await tx.execute(sql`
-    update shops s set rating_avg = agg.avg, rating_count = agg.count
-    from (
-      select round(avg(per_order.rating) * 100)::int as avg, count(*)::int as count
-      from (
-        select distinct on (oi.order_id) r.shop_rating as rating
-        from reviews r join order_items oi on oi.id = r.order_item_id
-        where r.shop_id = ${shopId}::uuid and r.status = 'visible'
-        order by oi.order_id
-      ) per_order
-    ) agg
-    where s.id = ${shopId}::uuid`);
 }

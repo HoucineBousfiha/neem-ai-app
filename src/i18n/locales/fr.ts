@@ -544,7 +544,7 @@ const fr: Translation = {
     anythingToAdd: "Autre chose à ajouter ? (facultatif)",
     contentPlaceholder: "Dites-nous ce que vous avez vu",
     notTold: "Nous ne disons ni à la boutique ni à l’auteur qui a fait le signalement.",
-    reviewLink: "Signaler",
+    link: "Signaler",
     reviewReported: "Vous avez signalé cet avis.",
     showReview: "L’afficher",
     failedTitle: "Votre signalement n’est pas parti",
@@ -2205,6 +2205,9 @@ const fr: Translation = {
       cardHint: "Dites aux autres acheteurs ce que vous pensez de vos produits.",
       rate: "Noter la commande",
       edit: "Modifier l’avis",
+      blockedTitle: "Vous ne pouvez plus écrire d’avis sur Neem",
+      blockedBody: "Vos avis n’ont pas respecté nos règles. Vous pouvez toujours commander comme d’habitude.",
+      blockedMistake: "C’est une erreur ? Dites-le-nous",
     },
     sellerSales: {
       title: "Ventes",

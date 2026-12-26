@@ -128,17 +128,17 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget | null;
 }
 
 /** The quiet way to report something, where it is shown. */
-export function ReportButton({ target, label, className = "" }: { target: ReportTarget; label?: string; className?: string }) {
+export function ReportButton({ target, className = "" }: { target: ReportTarget; className?: string }) {
   const { t, report } = useMarket();
   const name = t(target.kind === "general" ? "report.title" : `report.titles.${target.kind}`);
   return (
     <button
       type="button"
       onClick={() => report(target)}
-      aria-label={label && name}
+      aria-label={name}
       className={`-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13.5px] text-foreground-muted hover:text-heading hover:underline pointer-fine:min-h-9 ${className}`}>
       <FlagIcon size={14} />
-      {label ?? name}
+      {t("report.link")}
     </button>
   );
 }

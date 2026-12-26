@@ -54,6 +54,8 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 - **Whatever people see from someone else or from AI can be reported where it's shown**, in the app and on the website: a new kind of content needs its kind and reasons in `src/shared/marketplace/reports.ts` ("offensive" always among them), its reading in `src/lib/server/content-reports.ts`, its words under `report.*`, and an entry (`openReport` in `src/lib/report.ts`, `ReportButton` in `website/components/market/report.tsx`).
 - A report goes to Sentry and to `content_reports`, which the admin's Reports tab reads. Marketplace content needs no account to report; who reported is never told.
+- Report sits near the top of a page, beside the name (`ReportFlag` in the app), never at its end.
+- A person blocked from writing reviews (`review-blocks.ts`) is blocked by account and phone number, and can still order.
 
 ### Live updates (`realtime/`, PLAN.md 7.10)
 

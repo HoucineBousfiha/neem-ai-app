@@ -595,6 +595,7 @@ The App Store (guideline 1.2, content made by users) and Google Play (user conte
 
 **Decisions**
 - **One system:** every report, from the app or the website, goes to Sentry (with the device and, in the app, the screenshot) and is kept in Neem's database (`content_reports`), which the admin dashboard reads. Reading them back from Sentry instead would depend on its keys and on how long it keeps feedback.
+- **Report is easy to see:** a flag and the word "Report" near the top, on the product's brand line and the shop's city line, not at the end of the page.
 - **No account needed** to report a product, a shop or a review. AI results belong to an account, so they need it. The shop, or the person who wrote the review, is never told who reported it.
 - **What is reported is copied at that moment** by the server (never taken from the phone): a review edited or a simulation deleted later can still be judged.
 - **One tab, one decision:** Reports groups every report about the same thing; deciding closes them all. From there an admin hides the review, hides the product or suspends the shop. "Scan reports" is part of it: a scanned product is still held back until it is checked.
@@ -604,7 +605,7 @@ The App Store (guideline 1.2, content made by users) and Google Play (user conte
 - [ ] Website: the same on products, shops, reviews and simulations, and Report a problem in the footer and the settings. Built (Dec 2026), checked without an account in three languages. Left: the owner's check, signed in (a simulation, the settings)
 - [ ] Admin: the Reports tab (waiting and decided), with the count in the menu and on the overview. Built (Dec 2026), checked with sample data. Left: the owner's check, signed in
 - [x] Copy of my data and account deletion cover reports
-- [ ] Stop someone from writing reviews (guideline 1.2 also asks for a way to block abusive people; today an admin can hide a review and suspend a shop, not a buyer)
+- [ ] Stop someone from writing reviews (guideline 1.2 also asks for a way to block abusive people). Built (Dec 2026, `src/lib/server/marketplace/review-blocks.ts`, `review_blocks`): an admin blocks the writer from a review or from a report about it, with a reason, and can hide all their reviews at once; shop ratings follow. The block covers their account and the order's phone number, so a guest order doesn't get around it. They can still order; their order page says they can't write reviews and offers to tell Neem it's a mistake. Admins can undo it (hidden reviews stay hidden until shown again); both are in the activity log. Checked on the database with made-up buyers, and on the website with sample data. Left: the owner's check in the admin signed in, and a look in the app
 
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.

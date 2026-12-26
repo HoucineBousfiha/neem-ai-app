@@ -544,7 +544,7 @@ const ar: Translation = {
     anythingToAdd: "هل تريد إضافة شيء؟ (اختياري)",
     contentPlaceholder: "ماذا رأيت، وماذا كنت تتوقع؟",
     notTold: "لا نخبر المتجر ولا صاحب التقييم بمن أرسل البلاغ.",
-    reviewLink: "إبلاغ",
+    link: "إبلاغ",
     reviewReported: "أبلغت عن هذا التقييم.",
     showReview: "إظهاره",
     failedTitle: "لم يتم إرسال بلاغك",
@@ -2205,6 +2205,9 @@ const ar: Translation = {
       cardHint: "أخبر المشترين الآخرين برأيك في منتجاتك.",
       rate: "قيّم طلبك",
       edit: "تعديل التقييم",
+      blockedTitle: "لا يمكنك كتابة تقييمات على Neem",
+      blockedBody: "تقييماتك خالفت قواعدنا. ما زال بإمكانك الطلب كالمعتاد.",
+      blockedMistake: "هل هذا خطأ؟ أخبرنا",
     },
     sellerSales: {
       title: "المبيعات",

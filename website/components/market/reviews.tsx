@@ -112,7 +112,7 @@ function Review({ review }: { review: ProductReviews["reviews"][number] }) {
         <p className="text-[12.5px] text-foreground-muted">
           {t("reviews.verified")} · {t("reviews.meta", { variant: isolate(review.variant), shop: isolate(review.shop) })}
         </p>
-        {!reported && <ReportButton target={{ kind: "review", subject: review.id, label: review.author, content: review.text }} label={t("report.reviewLink")} />}
+        {!reported && <ReportButton target={{ kind: "review", subject: review.id, label: review.author, content: review.text }} />}
       </div>
     </li>
   );
