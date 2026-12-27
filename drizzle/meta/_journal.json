@@ -337,6 +337,13 @@
       "when": 1798320762991,
       "tag": "0047_see_it_first",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798332877397,
+      "tag": "0048_many_cities",
+      "breakpoints": true
     }
   ]
 }

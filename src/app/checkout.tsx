@@ -18,6 +18,7 @@ import { useApi } from "@/lib/api";
 import { imageKitUrl } from "@/lib/imagekit";
 import { type LocalLine, useCartLines, usePricedCart } from "@/lib/marketplace/cart";
 import { useMarketCity } from "@/lib/marketplace/city";
+import { openDeliveryCity } from "@/lib/marketplace/city-names";
 import { placeOrder, savedContact } from "@/lib/marketplace/checkout";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, normalizeMoroccanPhone, pickLocalized } from "@/shared/marketplace";
@@ -144,7 +145,7 @@ export default function Checkout() {
                 accessibilityRole="button"
                 accessibilityLabel={`${t("market.checkout.city")}: ${cityName}`}
                 accessibilityHint={t("market.shopPage.changeCity")}
-                onPress={() => router.push("/city" as Href)}
+                onPress={() => openDeliveryCity()}
                 className="mt-2 h-[50px] flex-row items-center gap-3 rounded-2xl border border-input/80 bg-surface/70 px-4 dark:bg-surface/50"
               >
                 {({ pressed }) => (

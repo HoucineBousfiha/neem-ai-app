@@ -21,7 +21,7 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
 import { useCatalog } from "@/lib/marketplace/catalog";
 import { chatsHref, useChats } from "@/lib/marketplace/chats";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useEveryCity, useShownCities } from "@/lib/marketplace/city";
 import type { SearchResults } from "@/lib/marketplace/explore";
 import { useMyShop } from "@/lib/marketplace/my-shop";
 import { type BuyerOrderTab, buyerTabOf, ordersHref, useOrders } from "@/lib/marketplace/orders";
@@ -52,8 +52,8 @@ export default function ProfileTab() {
   const { reload: reloadInbox } = inbox;
   const { refresh: refreshOrders } = orders;
   const chats = useChats("buyer", isSignedIn === true);
-  const city = useMarketCity();
-  const recent = useRecentCards(city, isSignedIn === true);
+  const city = useShownCities();
+  const recent = useRecentCards(useEveryCity(), isSignedIn === true);
   // More to explore under everything: the same products as Home's grid, read once and shared.
   const grid = useCatalog<SearchResults>(`/api/marketplace/search?ai=0&city=${encodeURIComponent(city)}`);
   const suggested = grid.state.status === "ready" ? grid.state.data.cards.filter((card) => !recent.some((seen) => seen.slug === card.slug)).slice(0, 10) : [];

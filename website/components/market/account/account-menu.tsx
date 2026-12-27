@@ -66,10 +66,10 @@ function Menu() {
 }
 
 function Panel({ guest, onSignIn }: { guest: boolean; onSignIn: () => void }) {
-  const { t, web, href, city, locale, requireAccount } = useMarket();
+  const { t, web, href, everyCityWord, locale, requireAccount } = useMarket();
   const places = usePlaces();
   const { signOut } = useClerk();
-  const recent = useBrowsingHistory(city);
+  const recent = useBrowsingHistory(everyCityWord);
   const cards = recent.products.slice(0, RECENT);
   // What a guest has without an account.
   const shown = guest ? places.filter((place) => ["/orders", "/account/history", "/seller"].includes(place.path)) : places;

@@ -7,6 +7,7 @@ import { users } from "@/db/schema";
 import { clerk, isNotFound } from "@/lib/server/clerk";
 import { readPlus } from "@/lib/server/entitlements";
 import { accountColumns, decidePendingFreeCredit, emailHash } from "@/lib/server/free-credit";
+import { parseArea, writeArea } from "@/shared/marketplace/area";
 
 export type ClerkSnapshot = {
   profile: { email: string | null; firstName: string | null; lastName: string | null; imageUrl: string };
@@ -40,6 +41,7 @@ const PENDING_ACCOUNT: MeResponse = {
   freeCreditStatus: "pending",
   freeCredits: 0,
   faceModelId: null,
+  area: null,
   cityId: null,
   freeSimulationCompletedAt: null,
   disclaimerAcceptedAt: null,
@@ -48,9 +50,10 @@ const PENDING_ACCOUNT: MeResponse = {
 
 function toAccount(user: AccountRow | undefined, isPro: boolean): MeResponse {
   if (!user || user.deletedAt) return PENDING_ACCOUNT;
-  const { deletedAt: _deletedAt, ...fields } = user;
+  const { deletedAt: _deletedAt, shownCities, ...fields } = user;
   return {
     ...fields,
+    area: user.cityId && writeArea(parseArea([user.cityId, ...(shownCities ?? [])].join("."))),
     freeSimulationCompletedAt: user.freeSimulationCompletedAt?.toISOString() ?? null,
     disclaimerAcceptedAt: user.disclaimerAcceptedAt?.toISOString() ?? null,
     isPro,

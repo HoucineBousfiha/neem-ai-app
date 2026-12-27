@@ -1,5 +1,5 @@
 import { publicBriefly } from "@/lib/server/http";
-import { cityParam, homeSections, type HomeSections } from "@/lib/server/marketplace/catalog";
+import { areaParam, homeSections, type HomeSections } from "@/lib/server/marketplace/catalog";
 import { RATE_LIMITS, withRateLimit } from "@/lib/server/public-access";
 
 export type MarketplaceHomeResponse = HomeSections;
@@ -10,7 +10,7 @@ export type MarketplaceHomeResponse = HomeSections;
  */
 export async function GET(request: Request) {
   return withRateLimit(request, RATE_LIMITS.catalog, async () => {
-    const body: MarketplaceHomeResponse = await homeSections(cityParam(request));
+    const body: MarketplaceHomeResponse = await homeSections(areaParam(request));
     return Response.json(body, { headers: publicBriefly });
   });
 }

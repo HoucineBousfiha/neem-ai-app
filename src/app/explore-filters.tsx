@@ -8,19 +8,20 @@ import { useExploreLabels } from "@/components/market/explore-labels";
 import { FilterChip } from "@/components/market/filter-chip";
 import { PriceRangeSlider } from "@/components/market/price-range-slider";
 import { PrimaryButton } from "@/components/welcome/primary-button";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { setMarketArea, useMarketArea, useShownCities } from "@/lib/marketplace/city";
+import { openCities, useCityNames } from "@/lib/marketplace/city-names";
 import {
   clearFilters,
   filterCount,
   PRICE_CEILINGS,
   type SearchSort,
-  setAllCities,
   setFilters,
   setSort,
   toggleFilter,
   useExplore,
   useSearchResults,
 } from "@/lib/marketplace/explore";
+import { everyCity, isOneCity, onlyCity } from "@/shared/marketplace/area";
 import { useThemeColors } from "@/theme/colors";
 
 const SORTS: SearchSort[] = ["relevance", "nearby", "price_asc", "price_desc", "newest"];
@@ -36,7 +37,9 @@ export default function ExploreFilters() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [footerHeight, setFooterHeight] = useState(96);
-  const city = useMarketCity();
+  const city = useShownCities();
+  const area = useMarketArea();
+  const places = useCityNames();
   const explore = useExplore();
   const labels = useExploreLabels();
   const { state } = useSearchResults(explore, city);
@@ -91,14 +94,19 @@ export default function ExploreFilters() {
           ))}
         </Section>
 
-        <Section title={t("market.explore.deliveryTitle")}>
+        <Section title={t("market.city.title")}>
+          {area.city && <FilterChip label={places.delivery} active={isOneCity(area)} onPress={() => setMarketArea(onlyCity(area.city!))} />}
+          <FilterChip label={t("market.city.all")} active={places.everywhere} onPress={() => setMarketArea(everyCity(area))} />
+          {/* Several: chosen in the cities sheet, which takes this one's place. */}
           <FilterChip
-            label={labels.cityName ? t("market.explore.deliversTo", { city: labels.cityName }) : t("market.explore.deliveryTitle")}
-            icon={{ ios: "shippingbox", android: "local_shipping" }}
-            active={!explore.allCities}
-            onPress={() => setAllCities(false)}
+            label={area.shown && !isOneCity(area) ? places.label : t("market.explore.chooseCity")}
+            icon={{ ios: "mappin.and.ellipse", android: "location_on" }}
+            active={area.shown !== null && !isOneCity(area)}
+            onPress={() => {
+              router.back();
+              openCities();
+            }}
           />
-          <FilterChip label={labels.allCities} active={explore.allCities} onPress={() => setAllCities(true)} />
         </Section>
 
         <Section title={t("market.explore.priceTitle")}>

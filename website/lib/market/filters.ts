@@ -1,7 +1,7 @@
 // Explore's address: the search words and every filter are in it, so a page can be shared, kept or
 // opened again, and Back undoes a filter. The parameters are the API's own (parseSearch).
 
-export const FILTER_KEYS = ["category", "brand", "shop", "concern", "ingredient", "min", "max", "deal", "sim", "sort", "all"] as const;
+export const FILTER_KEYS = ["category", "brand", "shop", "concern", "ingredient", "min", "max", "deal", "sim", "sort"] as const;
 export type ListKey = "brand" | "shop" | "concern" | "ingredient";
 
 /** Quick price ceilings, in centimes, as in the app. */

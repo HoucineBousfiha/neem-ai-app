@@ -3,6 +3,7 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import type { Area } from "@/shared/marketplace/area";
 
 import { type ListingCard, listingCards } from "./catalog";
 
@@ -43,25 +44,25 @@ export async function setFavorite(userId: string, slug: string, on: boolean): Pr
   return rows[0]?.added ?? false;
 }
 
-/** Cards for the account's favorites that can be bought (in the city, when given), newest first. */
-export function favoriteCards(userId: string, cityId: string | null): Promise<ListingCard[]> {
+/** Cards for the account's favorites that can be bought (in the cities shown), newest first. */
+export function favoriteCards(userId: string, area: Area): Promise<ListingCard[]> {
   return listingCards({
-    cityId,
+    area,
     where: sql`exists (select 1 from favorites f where f.user_id = ${userId} and f.product_id = p.id)`,
     order: sql`(select f.created_at from favorites f where f.user_id = ${userId} and f.product_id = p.id) desc`,
     limit: MAX_FAVORITES,
   });
 }
 
-/** Cards for these products that can be bought (in the city, when given), in the order given. */
-export function cardsForSlugs(slugs: string[], cityId: string | null): Promise<ListingCard[]> {
+/** Cards for these products that can be bought (in the cities shown), in the order given. */
+export function cardsForSlugs(slugs: string[], area: Area): Promise<ListingCard[]> {
   if (slugs.length === 0) return Promise.resolve([]);
   const list = sql.join(
     slugs.map((slug) => sql`${slug}`),
     sql`, `,
   );
   return listingCards({
-    cityId,
+    area,
     where: sql`p.slug in (${list})`,
     order: sql`array_position(array[${list}]::text[], p.slug::text)`,
     limit: slugs.length,

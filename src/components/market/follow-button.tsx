@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { useAccount } from "@/lib/account";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useEveryCity } from "@/lib/marketplace/city";
 import { useFollows, useSetFollow } from "@/lib/marketplace/follows";
 import { useThemeColors } from "@/theme/colors";
 
@@ -11,7 +11,7 @@ import { useThemeColors } from "@/theme/colors";
 export function FollowButton({ shop }: { shop: { slug: string; name: string } }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const city = useMarketCity();
+  const city = useEveryCity();
   const { state } = useAccount();
   const follows = useFollows(city, state.status === "ready");
   const setFollow = useSetFollow(city);

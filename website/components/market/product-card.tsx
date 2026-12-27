@@ -19,8 +19,10 @@ const WIDE = { card: "xl:flex-row", photo: "xl:w-[42%] xl:shrink-0", words: "xl:
  * beside it. Several sizes, or already in the cart: the cart opens quick add instead. `wide`: the
  * photo stands beside the words on a wide window, for a list of one or two.
  */
-export function ProductCard({ product, hideShop = false, preload = false, wide, deliversTo }: { product: ListingCard; hideShop?: boolean; preload?: boolean; wide?: boolean; /** Not delivered to the buyer's city: where it goes, in place of the cart. */ deliversTo?: string }) {
-  const { t, web, locale, href, quickAdd, notify } = useMarket();
+export function ProductCard({ product, hideShop = false, preload = false, wide }: { product: ListingCard; hideShop?: boolean; preload?: boolean; wide?: boolean; }) {
+  const { t, web, locale, href, quickAdd, notify, deliversTo: goesTo } = useMarket();
+  // Not delivered to the buyer's city: where it goes, in place of the rating and the cart.
+  const deliversTo = product.cities ? goesTo(product.cities) : null;
   const inCart = useCartQuantity(product.offerVariantId);
   const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
   const add = () => {

@@ -8,12 +8,14 @@ import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { categoryIcon } from "@/components/market/category-icon";
 import { DealFlame } from "@/components/market/deal-flame";
 import { useExploreLabels } from "@/components/market/explore-labels";
+import { LocationPin } from "@/components/market/location-pin";
 import { CARD_GAP } from "@/components/market/product-card";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { imageKitUrl } from "@/lib/imagekit";
 import { shopHref } from "@/lib/marketplace/catalog";
+import { useCityNames } from "@/lib/marketplace/city-names";
 import type { ShopResults, useShopResults } from "@/lib/marketplace/explore";
 import { pickLocalized } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -41,7 +43,7 @@ export function ShopList({
   onAllCities?: () => void;
 }) {
   const { t } = useTranslation();
-  const labels = useExploreLabels();
+  const { shownPlace } = useCityNames();
   const { state, stale } = results;
   if (state.status === "loading") return <ShopListSkeleton width={width} />;
   if (state.status === "error") return <ErrorState body={t("market.shops.loadFailed")} onRetry={state.retry} />;
@@ -52,11 +54,11 @@ export function ShopList({
           {t(narrowed ? "market.shops.noneTitle" : "market.shops.emptyTitle")}
         </Text>
         <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[14px] leading-[20px] text-foreground-muted">
-          {narrowed || !onAllCities ? t("market.shops.noneBody") : t("market.shops.emptyBody", { city: labels.cityName })}
+          {narrowed || !onAllCities ? t("market.shops.noneBody") : t("market.shops.emptyBody", { city: shownPlace })}
         </Text>
         {onAllCities && (
           <View className="mt-4">
-            <PrimaryButton compact label={labels.allCities} onPress={onAllCities} />
+            <PrimaryButton compact label={t("market.city.showAll")} onPress={onAllCities} />
           </View>
         )}
       </View>
@@ -74,6 +76,7 @@ function ShopListCard({ shop, width }: { shop: Listing; width: number }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const labels = useExploreLabels();
+  const { deliversTo } = useCityNames();
   const photo = photoSize(width);
   const rating = shop.ratingAvg !== null ? (shop.ratingAvg / 100).toFixed(1) : null;
   const city = shop.city ? pickLocalized(shop.city, labels.locale) : "";
@@ -81,7 +84,7 @@ function ShopListCard({ shop, width }: { shop: Listing; width: number }) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={[shop.name, shop.verified && t("market.shop.verified"), rating, products, city, shop.deals && labels.deals].filter(Boolean).join(", ")}
+      accessibilityLabel={[shop.name, shop.verified && t("market.shop.verified"), rating, products, city, shop.cities && deliversTo(shop.cities), shop.deals && labels.deals].filter(Boolean).join(", ")}
       onPress={() => router.push(shopHref(shop.slug))}
       style={{ width, padding: PADDING, backgroundColor: colors.marketCard, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}
       className="rounded-[14px] active:opacity-70"
@@ -116,6 +119,14 @@ function ShopListCard({ shop, width }: { shop: Listing; width: number }) {
           </View>
         </View>
       </View>
+      {shop.cities && (
+        <View className="mt-2 flex-row items-center gap-1">
+          <LocationPin size={13} color={colors.mark} />
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-medium text-[13px] text-mark">
+            {deliversTo(shop.cities)}
+          </Text>
+        </View>
+      )}
       {shop.products.length > 0 && (
         <View className="mt-3 flex-row" style={{ gap: PHOTO_GAP }}>
           {shop.products.slice(0, PHOTOS).map((product) => (

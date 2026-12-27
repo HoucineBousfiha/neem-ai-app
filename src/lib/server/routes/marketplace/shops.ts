@@ -1,5 +1,5 @@
 import { publicBriefly } from "@/lib/server/http";
-import { cityParam, parseShopList, shopList, type ShopList } from "@/lib/server/marketplace/catalog";
+import { areaParam, parseShopList, shopList, type ShopList } from "@/lib/server/marketplace/catalog";
 import { RATE_LIMITS, withRateLimit } from "@/lib/server/public-access";
 
 export type MarketplaceShopsResponse = ShopList;
@@ -10,7 +10,7 @@ export type MarketplaceShopsResponse = ShopList;
  */
 export async function GET(request: Request) {
   return withRateLimit(request, RATE_LIMITS.catalog, async () => {
-    const body: MarketplaceShopsResponse = await shopList(parseShopList(new URL(request.url).searchParams, cityParam(request)));
+    const body: MarketplaceShopsResponse = await shopList(parseShopList(new URL(request.url).searchParams, areaParam(request)));
     return Response.json(body, { headers: publicBriefly });
   });
 }

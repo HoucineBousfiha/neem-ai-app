@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExploreLabels } from "@/components/market/explore-labels";
 import { matchCategories, SEARCH_BAR_HEIGHT, SearchBar, Suggestions, VoicePanel } from "@/components/market/search-panel";
 import { productHref } from "@/lib/marketplace/catalog";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useShownCities } from "@/lib/marketplace/city";
 import { openExplore, restoreExplore, searchFor, showExplore, submitSearch, useExplore } from "@/lib/marketplace/explore";
 import { closeSearch, type SearchFrom, useSearchFrom } from "@/lib/marketplace/search-mode";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
@@ -54,7 +54,7 @@ function SearchOverlay({ from }: { from: SearchFrom }) {
   const insets = useSafeAreaInsets();
   const { width: screen } = useWindowDimensions();
   const explore = useExplore();
-  const city = useMarketCity();
+  const city = useShownCities();
   const labels = useExploreLabels();
   const meta = useMarketplaceMeta();
   const categories = meta.status === "ready" ? meta.meta.categories : [];

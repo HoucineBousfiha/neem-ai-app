@@ -8,6 +8,7 @@ import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { imageKitUrl } from "@/lib/imagekit";
 import { addFromCard, useCartQuantity } from "@/lib/marketplace/cart";
 import { type ListingCard, productHref } from "@/lib/marketplace/catalog";
+import { useCityNames } from "@/lib/marketplace/city-names";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { formatMad, isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -32,14 +33,11 @@ export function ProductCard({
   product,
   width,
   hideShop = false,
-  deliversTo,
 }: {
   product: ListingCard;
   width: number;
   /** On the shop's own page, where every card would repeat its name. */
   hideShop?: boolean;
-  /** Not delivered to the buyer's city: where it goes ("Delivers to Tangier"), in place of the cart. */
-  deliversTo?: string;
 }) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
@@ -48,6 +46,9 @@ export function ProductCard({
   const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
   const inCart = useCartQuantity(product.offerVariantId);
+  // Not delivered to the buyer's city: where it goes, in place of the rating and the cart.
+  const names = useCityNames();
+  const deliversTo = product.cities ? names.deliversTo(product.cities) : null;
   const open = () => router.push(productHref(product.slug));
 
   return (
@@ -57,7 +58,7 @@ export function ProductCard({
     >
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={t("market.card.open", { name: product.name, brand: product.brand, price: formatMad(product.price, locale), shop: product.shop.name })}
+        accessibilityLabel={t("market.card.open", { name: product.name, brand: product.brand, price: formatMad(product.price, locale), shop: product.shop.name }) + (deliversTo ? `, ${deliversTo}` : "")}
         onPress={open}
         className="active:opacity-80"
       >
@@ -189,12 +190,12 @@ export function ProductRail({ products, cardWidth, gutter, hideShop }: { product
 }
 
 /** Two columns of cards. `width` is the room the grid has. */
-export function ProductGrid<Card extends ListingCard>({ products, width, hideShop, deliversTo }: { products: Card[]; width: number; hideShop?: boolean; deliversTo?: (product: Card) => string }) {
+export function ProductGrid({ products, width, hideShop }: { products: ListingCard[]; width: number; hideShop?: boolean }) {
   const card = gridCardWidth(width);
   return (
     <View className="flex-row flex-wrap" style={{ gap: CARD_GAP }}>
       {products.map((product) => (
-        <ProductCard key={product.slug} product={product} width={card} hideShop={hideShop} deliversTo={deliversTo?.(product)} />
+        <ProductCard key={product.slug} product={product} width={card} hideShop={hideShop} />
       ))}
     </View>
   );

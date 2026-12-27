@@ -153,14 +153,16 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 );
 
 function City() {
-  const { t, web, cityName, chooseCity } = useMarket();
+  const { t, web, areaLabel, cityName, chooseCities } = useMarket();
   return (
     <section className={`${CARD} flex items-center justify-between gap-4 p-5 sm:px-6`}>
       <div>
-        <h2 className="text-[17px] font-semibold text-heading">{t("settings.city")}</h2>
-        <p className="mt-0.5 text-[14.5px] text-foreground-muted">{cityName}</p>
+        <h2 className="text-[17px] font-semibold text-heading">{t("city.title")}</h2>
+        <p className="mt-0.5 text-[14.5px] text-foreground-muted">
+          {areaLabel} · {t("city.ordersGoTo", { city: cityName })}
+        </p>
       </div>
-      <button type="button" onClick={chooseCity} className={SECONDARY}>
+      <button type="button" onClick={chooseCities} className={SECONDARY}>
         {web("cityChange")}
       </button>
     </section>

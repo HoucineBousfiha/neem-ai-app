@@ -1,12 +1,14 @@
 // Copied from src/lib/server/marketplace/catalog.ts by `npm run web:sync` in the app. Do not edit: change the app's file.
 // Server-only: public catalog reads for the marketplace (Home, product pages; PLAN.md 7.2). Only
-// published products with a live offer from an approved shop show, and when the buyer has picked a
-// city, only offers from shops that deliver there.
+// published products with a live offer from an approved shop show, and only offers from shops that
+// deliver to one of the cities the buyer looks at (their area, PLAN.md 7.17). Of a product's offers,
+// one delivered to where their orders go always comes before a cheaper one that isn't.
 
 import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@neem/db";
 import { brands, catalogProducts, categories, cities, offers, offerVariantsNow, productVariants, shopDeliveryZones, shops, type ProductImage } from "@neem/db/schema";
+import { type Area, EVERYWHERE, isCityId, isOneCity, parseArea, shownFirst } from "@neem/shared/marketplace/area";
 import { quoteDelivery, type DeliveryQuote, type LocalizedText } from "@neem/shared/marketplace";
 
 /** A listing as a card shows it: the product and its best (cheapest in-stock) offer. */
@@ -24,27 +26,54 @@ export type ListingCard = {
   /** The best offer's variant: what Add puts in the cart. */
   offerVariantId: string;
   shop: { slug: string; name: string; verified: boolean };
-  /** How many shops sell it (to the buyer's city, when given). */
+  /** How many shops sell it (to the cities shown). */
   shopCount: number;
   /** Its buyers' ratings, ×100 (4.8 ★ = 480); null until the first review. */
   ratingAvg: number | null;
   ratingCount: number;
   /** Its sizes: Add asks which one when there are several. */
   sizeCount: number;
+  /** Where its shop delivers (city ids), when that leaves out the buyer's delivery city; null when it can be ordered. */
+  cities: string[] | null;
 };
 
-const CITY = /^[a-z][a-z-]{1,39}$/;
-/** A city id sent by the app, when it looks like one; anything else means no city filter. */
-export const cityOf = (value: unknown) => (typeof value === "string" && CITY.test(value) ? value : null);
+/** A city id sent by the app, when it looks like one; anything else means no city. */
+export const cityOf = (value: unknown) => (isCityId(value) ? value : null);
 /** A category id, by the same rule. */
 const slugOf = cityOf;
-/** The `city` query parameter, as `cityOf`. */
-export const cityParam = (request: Request) => cityOf(new URL(request.url).searchParams.get("city"));
+/** The `city` query parameter: the cities shown and where orders go ("casablanca.rabat"), or every city. */
+export const areaParam = (request: Request) => parseArea(new URL(request.url).searchParams.get("city"));
 
-/** Shops whose offers can show: approved, listings not hidden by an admin, delivering to the city. */
-export const sellingShop = (cityId: string | null) => sql`
-  s.status = 'approved' and s.listings_hidden_at is null
-  ${cityId ? sql`and exists (select 1 from shop_delivery_zones z where z.shop_id = s.id and z.city_id = ${cityId})` : sql``}`;
+const cityList = (cities: readonly string[]) =>
+  sql.join(
+    cities.map((city) => sql`${city}`),
+    sql`, `,
+  );
+/** Whether the shop `s` delivers to one of these cities. */
+export const deliversTo = (cities: readonly string[]) => sql`exists (select 1 from shop_delivery_zones z where z.shop_id = s.id and z.city_id in (${cityList(cities)}))`;
+
+/** Shops whose offers can show: approved, listings not hidden by an admin, delivering to one of the cities (any, when null). */
+export const sellingShop = (cities: readonly string[] | null) => sql`
+  s.status = 'approved' and s.listings_hidden_at is null ${cities ? sql`and ${deliversTo(cities)}` : sql``}`;
+
+/** How many shops with something on sale deliver to a city (a column over `cities`, for the city picker). */
+export const shopsDeliveringTo = sql<number>`(
+  select count(*)::int from shop_delivery_zones z
+  join shops s on s.id = z.shop_id and ${sellingShop(null)}
+  where z.city_id = cities.id and exists (
+    select 1 from offers o
+    join catalog_products p on p.id = o.product_id and p.status = 'published'
+    join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+    where o.shop_id = s.id and o.status = 'live'))`;
+
+/** Whether the shop `s` delivers to where the buyer's orders go. Known without asking when only that city is shown. */
+export const deliversHere = (area: Area) => (area.city === null || isOneCity(area) ? sql`true` : deliversTo([area.city]));
+
+/** Where a shop delivers, in the cities' order, for what it doesn't deliver here (`here` and `shopId` are columns); null otherwise. */
+export const citiesUnless = (here: SQL, shopId: SQL) => sql`
+  case when ${here} then null else (
+    select coalesce(array_agg(z.city_id order by ci.sort_order), '{}') from shop_delivery_zones z join cities ci on ci.id = z.city_id and ci.active where z.shop_id = ${shopId}
+  ) end as cities`;
 
 export type CardRow = {
   offer_variant_id: string;
@@ -64,6 +93,7 @@ export type CardRow = {
   rating_avg: number | null;
   rating_count: number;
   size_count: number;
+  cities: string[] | null;
 };
 
 /** A product's rating and sizes for a card's query (`CardRow`), from its visible reviews. `id` is the product's id column. */
@@ -74,28 +104,28 @@ export const cardColumns = (id: SQL) => sql`
 
 /**
  * Cards for published products with a buyable offer. `where` and `order` are SQL over `p` (the
- * product), `best` (its cheapest offer) and `counts` (its shop count). `from` keeps the offers of some
+ * product), `best` (its cheapest offer, one delivered `here` first) and `counts` (its shop count). `from` keeps the offers of some
  * shops only (SQL over `o`, the offer): the card then shows one of theirs.
  */
-export async function listingCards({ cityId, from, where, order, limit }: { cityId: string | null; from?: SQL; where?: SQL; order: SQL; limit: number }): Promise<ListingCard[]> {
+export async function listingCards({ area, from, where, order, limit }: { area: Area; from?: SQL; where?: SQL; order: SQL; limit: number }): Promise<ListingCard[]> {
   const { rows } = await db.execute<CardRow>(sql`
     with best as (
-      select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified, o.created_at as offered_at
+      select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified, o.created_at as offered_at, s.id as shop_id, ${deliversHere(area)} as here
       from offers o
-      join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
+      join shops s on s.id = o.shop_id and ${sellingShop(area.shown)}
       join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
       where o.status = 'live' ${from ? sql`and ${from}` : sql``}
-      order by o.product_id, ov.price asc
+      order by o.product_id, here desc, ov.price asc
     ), counts as (
       select o.product_id, count(distinct o.shop_id)::int as shop_count
       from offers o
-      join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
+      join shops s on s.id = o.shop_id and ${sellingShop(area.shown)}
       where o.status = 'live'
       group by o.product_id
     )
     select best.offer_variant_id, c.id as category_id, p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable,
       best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count,
-      ${cardColumns(sql`p.id`)}
+      ${cardColumns(sql`p.id`)}, ${citiesUnless(sql`best.here`, sql`best.shop_id`)}
     from catalog_products p
     join brands b on b.id = p.brand_id
     join categories c on c.id = p.category_id
@@ -104,11 +134,11 @@ export async function listingCards({ cityId, from, where, order, limit }: { city
     where p.status = 'published' ${where ? sql`and ${where}` : sql``}
     order by ${order}
     limit ${limit}`);
-  return rows.map(toListingCard);
+  return rows.map((row) => toListingCard(row, area));
 }
 
 /** A card from a row of the listing query (`listingCards`, search). */
-export function toListingCard(row: CardRow): ListingCard {
+export function toListingCard(row: CardRow, area: Area): ListingCard {
   return {
     slug: row.slug,
     name: row.name,
@@ -125,6 +155,7 @@ export function toListingCard(row: CardRow): ListingCard {
     ratingAvg: row.rating_avg,
     ratingCount: row.rating_count,
     sizeCount: row.size_count,
+    cities: row.cities && shownFirst(row.cities, area),
   };
 }
 
@@ -139,11 +170,13 @@ export type ShopSummary = {
   city: LocalizedText | null;
   /** Products it sells live. */
   productCount: number;
+  /** Where it delivers, when that leaves out the buyer's delivery city; null when it delivers there. */
+  cities: string[] | null;
 };
 
-/** Approved shops for Home: verified and best rated first, delivering to the city when given. */
-export function shopSummaries(cityId: string | null, limit: number): Promise<ShopSummary[]> {
-  return summaries(sql`(s.verified_at is not null) desc, s.rating_avg desc nulls last, s.rating_count desc`, cityId, limit);
+/** Approved shops for Home, of the cities shown: those delivering to the buyer, then verified and best rated, first. */
+export function shopSummaries(area: Area, limit: number): Promise<ShopSummary[]> {
+  return summaries(sql`here desc, verified desc, s.rating_avg desc nulls last, s.rating_count desc`, area, limit);
 }
 
 /** The approved shops among these, in any city. */
@@ -153,10 +186,10 @@ export function shopsForSlugs(slugs: string[]): Promise<ShopSummary[]> {
     slugs.map((slug) => sql`${slug}`),
     sql`, `,
   );
-  return summaries(sql`s.name`, null, slugs.length, sql`s.slug in (${list})`);
+  return summaries(sql`s.name`, EVERYWHERE, slugs.length, sql`s.slug in (${list})`);
 }
 
-async function summaries(order: SQL, cityId: string | null, limit: number, where?: SQL): Promise<ShopSummary[]> {
+async function summaries(order: SQL, area: Area, limit: number, where?: SQL): Promise<ShopSummary[]> {
   const { rows } = await db.execute<{
     slug: string;
     name: string;
@@ -166,12 +199,13 @@ async function summaries(order: SQL, cityId: string | null, limit: number, where
     rating_count: number;
     city: LocalizedText | null;
     product_count: number;
+    cities: string[] | null;
   }>(sql`
-    select s.slug, s.name, s.logo_path, s.verified_at is not null as verified, s.rating_avg, s.rating_count, ci.names as city,
-      (select count(*)::int from offers o where o.shop_id = s.id and o.status = 'live') as product_count
+    select s.slug, s.name, s.logo_path, s.verified_at is not null as verified, s.rating_avg, s.rating_count, ci.names as city, ${deliversHere(area)} as here,
+      (select count(*)::int from offers o where o.shop_id = s.id and o.status = 'live') as product_count, ${citiesUnless(deliversHere(area), sql`s.id`)}
     from shops s
     left join cities ci on ci.id = s.city_id
-    where ${sellingShop(cityId)} ${where ? sql`and ${where}` : sql``}
+    where ${sellingShop(area.shown)} ${where ? sql`and ${where}` : sql``}
     order by ${order}
     limit ${limit}`);
   return rows.map((row) => ({
@@ -183,6 +217,7 @@ async function summaries(order: SQL, cityId: string | null, limit: number, where
     ratingCount: row.rating_count,
     city: row.city,
     productCount: row.product_count,
+    cities: row.cities && shownFirst(row.cities, area),
   }));
 }
 
@@ -197,26 +232,26 @@ export type ShopList = {
   /** How many each filter would leave, with the other one as it is. */
   facets: { deals: number; verified: number };
 };
-export type ShopListFilters = { cityId: string | null; category: string | null; deals: boolean; verified: boolean };
+export type ShopListFilters = { area: Area; category: string | null; deals: boolean; verified: boolean };
 
 const MAX_SHOPS = 100;
 /** Photos on a shop's card. */
 const SHOP_PHOTOS = 4;
 
 /** The shops list's filters in an address: `category`, `deal=1`, `verified=1`. */
-export const parseShopList = (params: URLSearchParams, cityId: string | null): ShopListFilters => ({
-  cityId,
+export const parseShopList = (params: URLSearchParams, area: Area): ShopListFilters => ({
+  area,
   category: slugOf(params.get("category")),
   deals: params.get("deal") === "1",
   verified: params.get("verified") === "1",
 });
 
 /**
- * Explore's Shops (PLAN.md 7.16): the approved shops delivering to the city, verified and best rated
- * first, those with nothing on sale last. With a category, the shops selling in it: their count and
+ * Explore's Shops (PLAN.md 7.16): the approved shops delivering to the cities shown: those
+ * delivering to the buyer first, then verified and best rated, those with nothing on sale last. With a category, the shops selling in it: their count and
  * photos are then of that category.
  */
-export async function shopList({ cityId, category, deals, verified }: ShopListFilters): Promise<ShopList> {
+export async function shopList({ area, category, deals, verified }: ShopListFilters): Promise<ShopList> {
   const { rows } = await db.execute<{
     shops: number;
     with_deals: number;
@@ -230,6 +265,7 @@ export async function shopList({ cityId, category, deals, verified }: ShopListFi
     city: LocalizedText | null;
     product_count: number;
     deals: boolean;
+    cities: string[] | null;
     products: ShopListing["products"] | null;
   }>(sql`
     with sold as (
@@ -239,7 +275,7 @@ export async function shopList({ cityId, category, deals, verified }: ShopListFi
       join categories c on c.id = p.category_id
       where o.status = 'live' ${category ? sql`and (p.category_id = ${category} or c.parent_id = ${category})` : sql``}
     ), listed as (
-      select s.id, s.slug, s.name, s.logo_path, s.verified_at is not null as verified, s.rating_avg, s.rating_count, ci.names as city,
+      select s.id, s.slug, s.name, s.logo_path, s.verified_at is not null as verified, s.rating_avg, s.rating_count, ci.names as city, ${deliversHere(area)} as here, ${citiesUnless(deliversHere(area), sql`s.id`)},
         (select count(*)::int from sold where sold.shop_id = s.id) as product_count,
         exists (
           select 1 from sold
@@ -248,7 +284,7 @@ export async function shopList({ cityId, category, deals, verified }: ShopListFi
         ) as deals
       from shops s
       left join cities ci on ci.id = s.city_id
-      where ${sellingShop(cityId)} ${category ? sql`and exists (select 1 from sold where sold.shop_id = s.id)` : sql``}
+      where ${sellingShop(area.shown)} ${category ? sql`and exists (select 1 from sold where sold.shop_id = s.id)` : sql``}
     ), counts as (
       select
         (count(*) filter (where (not ${deals}::boolean or deals) and (not ${verified}::boolean or verified)))::int as shops,
@@ -258,7 +294,7 @@ export async function shopList({ cityId, category, deals, verified }: ShopListFi
     ), page as (
       select * from listed
       where (not ${deals}::boolean or deals) and (not ${verified}::boolean or verified)
-      order by product_count > 0 desc, verified desc, rating_avg desc nulls last, rating_count desc, name
+      order by product_count > 0 desc, here desc, verified desc, rating_avg desc nulls last, rating_count desc, name
       limit ${MAX_SHOPS}
     )
     select counts.*, page.*, (
@@ -272,7 +308,7 @@ export async function shopList({ cityId, category, deals, verified }: ShopListFi
     ) as products
     from counts
     left join page on true
-    order by page.product_count > 0 desc, page.verified desc, page.rating_avg desc nulls last, page.rating_count desc, page.name`);
+    order by page.product_count > 0 desc, page.here desc, page.verified desc, page.rating_avg desc nulls last, page.rating_count desc, page.name`);
   const [counts] = rows;
   return {
     shops: rows.flatMap((row) =>
@@ -288,6 +324,7 @@ export async function shopList({ cityId, category, deals, verified }: ShopListFi
               ratingCount: row.rating_count,
               city: row.city,
               productCount: row.product_count,
+              cities: row.cities && shownFirst(row.cities, area),
               deals: row.deals,
               products: row.products ?? [],
             },
@@ -322,20 +359,21 @@ export type HomeSections = {
 };
 
 /**
- * Home's sections for a city: popular products (sold by the most shops until orders can rank them),
- * deals, new arrivals, shops and brands.
+ * Home's sections for the cities shown: popular products (sold by the most shops until orders can rank
+ * them), deals, new arrivals, shops and brands. What can be ordered to the buyer's city comes first,
+ * except among the new arrivals, which stay by date.
  */
-export async function homeSections(cityId: string | null): Promise<HomeSections> {
+export async function homeSections(area: Area): Promise<HomeSections> {
   const [popular, deals, newest, shops, brands] = await Promise.all([
-    listingCards({ cityId, order: sql`counts.shop_count desc, p.created_at desc`, limit: 10 }),
+    listingCards({ area, order: sql`best.here desc, counts.shop_count desc, p.created_at desc`, limit: 10 }),
     listingCards({
-      cityId,
+      area,
       where: sql`best.compare_at_price > best.price`,
-      order: sql`(best.compare_at_price - best.price)::float / best.compare_at_price desc`,
+      order: sql`best.here desc, (best.compare_at_price - best.price)::float / best.compare_at_price desc`,
       limit: 10,
     }),
-    listingCards({ cityId, order: sql`p.created_at desc`, limit: 8 }),
-    shopSummaries(cityId, 8),
+    listingCards({ area, order: sql`p.created_at desc`, limit: 8 }),
+    shopSummaries(area, 8),
     brandSummaries(12),
   ]);
   return { popular, deals, newest, shops, brands };
@@ -358,6 +396,8 @@ export type ProductOffer = {
   variants: { variantId: string; /** What a cart line points at. */ offerVariantId: string; price: number; compareAtPrice: number | null; /** The last day of its promotion ("2027-01-03"). */ promoUntil: string | null; inStock: boolean }[];
   /** Delivery to the buyer's city, for one unit of the cheapest variant; null without a city. */
   delivery: DeliveryQuote | null;
+  /** Every city it delivers to (ids), the ones the buyer looks at first. */
+  cities: string[];
 };
 
 export type ProductDetail = {
@@ -382,7 +422,8 @@ export type ProductDetail = {
 };
 
 /** A published product with its offers, or null when there is none at this slug. */
-export async function productDetail(slug: string, cityId: string | null): Promise<ProductDetail | null> {
+export async function productDetail(slug: string, area: Area): Promise<ProductDetail | null> {
+  const cityId = area.city;
   const [product] = await db
     .select({ product: catalogProducts, brand: { slug: brands.slug, name: brands.name }, category: { id: categories.id, names: categories.names, icon: categories.icon }, tryCode: sql<string>`product_try_code(${catalogProducts.id})` })
     .from(catalogProducts)
@@ -413,6 +454,7 @@ export async function productDetail(slug: string, cityId: string | null): Promis
           phone: shops.phone,
           whatsapp: shops.whatsapp,
           city: sql<LocalizedText | null>`(select names from cities where cities.id = ${shops.cityId})`,
+          cities: sql<string[]>`(select coalesce(array_agg(z.city_id order by ci.sort_order), '{}') from shop_delivery_zones z join cities ci on ci.id = z.city_id and ci.active where z.shop_id = ${shops.id})`,
         },
         zone: { cityId: shopDeliveryZones.cityId, fee: shopDeliveryZones.fee, freeOver: shopDeliveryZones.freeOver, etaDays: shopDeliveryZones.etaDays },
         variant: { offerVariantId: offerVariantsNow.id, variantId: offerVariantsNow.variantId, price: offerVariantsNow.price, compareAtPrice: offerVariantsNow.compareAtPrice, stock: offerVariantsNow.stock, reserved: offerVariantsNow.reserved, promoUntil: offerVariantsNow.promoUntil },
@@ -422,7 +464,7 @@ export async function productDetail(slug: string, cityId: string | null): Promis
       .innerJoin(offerVariantsNow, and(eq(offerVariantsNow.offerId, offers.id), eq(offerVariantsNow.active, true)))
       .leftJoin(shopDeliveryZones, and(eq(shopDeliveryZones.shopId, shops.id), eq(shopDeliveryZones.cityId, cityId ?? "")))
       .where(and(eq(offers.productId, id), eq(offers.status, "live"))),
-    listingCards({ cityId, where: sql`p.category_id = ${product.category.id} and p.id <> ${id}`, order: sql`counts.shop_count desc, p.created_at desc`, limit: 8 }),
+    listingCards({ area, where: sql`p.category_id = ${product.category.id} and p.id <> ${id}`, order: sql`best.here desc, counts.shop_count desc, p.created_at desc`, limit: 8 }),
   ]);
 
   // One row per offer variant: group them by offer.
@@ -430,8 +472,8 @@ export async function productDetail(slug: string, cityId: string | null): Promis
   for (const row of offerRows) {
     let offer = byOffer.get(row.offerId);
     if (!offer) {
-      const { verifiedAt, ...shop } = row.shop;
-      offer = { shop: { ...shop, verified: verifiedAt !== null }, note: row.note, variants: [], delivery: null };
+      const { verifiedAt, cities: places, ...shop } = row.shop;
+      offer = { shop: { ...shop, verified: verifiedAt !== null }, note: row.note, variants: [], delivery: null, cities: shownFirst(places, area) };
       byOffer.set(row.offerId, offer);
     }
     const { offerVariantId, variantId, price, compareAtPrice, promoUntil, stock, reserved } = row.variant;
@@ -573,6 +615,8 @@ export async function shopDetail(slug: string): Promise<ShopDetail | null> {
       ratingAvg: row.rating_avg,
       ratingCount: row.rating_count,
       sizeCount: row.size_count,
+      // The page itself says where the shop delivers.
+      cities: null,
     })),
   };
 }

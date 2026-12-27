@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from "expo";
 
 import type { MarketCity } from "@/lib/marketplace-meta";
 import { matchCity } from "@/shared/marketplace/city-match";
+import { nearestCity } from "@/shared/marketplace/nearest-city";
 
 type LocationModule = typeof import("expo-location");
 
@@ -27,7 +28,7 @@ export type Located =
   | { status: "failed" };
 
 /**
- * "Use my location" (Explore): asks once, reads an approximate position (city level is all Neem
+ * "Use my location": asks once, reads an approximate position (city level is all Neem
  * needs; a recent one is reused), and names the Neem city it is in. Nothing leaves the phone: the
  * place is named by the phone's own geocoder and only the city id is kept.
  */
@@ -43,9 +44,10 @@ export async function locateCity(cities: readonly MarketCity[]): Promise<Located
       (await Location.getLastKnownPositionAsync({ maxAge: 15 * 60_000, requiredAccuracy: 5_000 })) ??
       (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
     const [place] = await Location.reverseGeocodeAsync({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-    if (!place) return { status: "unmatched" };
-    const match = matchCity(place, cities);
-    if (match === "outside") return { status: "outside" };
+    const named = place ? matchCity(place, cities) : null;
+    if (named === "outside") return { status: "outside" };
+    // The phone has no name for the place, or one that is no Neem city: the nearest one.
+    const match = named ?? nearestCity(position.coords, cities);
     return match ? { status: "found", cityId: match } : { status: "unmatched" };
   } catch (err) {
     console.warn("Locating failed:", err);

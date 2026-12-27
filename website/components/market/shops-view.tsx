@@ -5,7 +5,7 @@ import type { ShopList, ShopListing } from "@neem/lib/server/marketplace/catalog
 import { useRouter } from "next/navigation";
 import { useMemo, useOptimistic, useTransition } from "react";
 
-import { DealFlame, VerifiedIcon } from "@/components/icons";
+import { DealFlame, MapPinIcon, VerifiedIcon } from "@/components/icons";
 import { withParam } from "@/lib/market/filters";
 
 import { useMarket } from "./context";
@@ -15,6 +15,7 @@ import { CategoryChips } from "./explore-view";
 import { useFollowScroll } from "./follow-scroll";
 import { CARD, Message, ProductImage, RatingStar, SECONDARY, ShopLogo, SHOP_GRID } from "./parts";
 import { ReadyLink } from "./product-link";
+import { ShowEveryCity, WhichCities } from "./show-every-city";
 
 /**
  * Explore's shops (PLAN.md 7.16), best first, each with a few of its products. The same page as the
@@ -22,7 +23,7 @@ import { ReadyLink } from "./product-link";
  * it on a phone.
  */
 export function ShopsView({ query, list }: { query: string; list: ShopList }) {
-  const { t, href, cityName, chooseCity, categories } = useMarket();
+  const { t, href, shownPlace, everywhere, categories } = useMarket();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [shownQuery, setShownQuery] = useOptimistic(query);
@@ -36,14 +37,12 @@ export function ShopsView({ query, list }: { query: string; list: ShopList }) {
 
   const { shops, total, facets } = list;
   const category = categories.find((entry) => entry.id === params.get("category"));
-  const everywhere = params.get("all") === "1";
   const narrowed = params.has("deal") || params.has("verified");
   const filters = [
     { key: "verified", label: t("shops.verified"), icon: <VerifiedIcon size={18} className="shrink-0 text-mark" />, count: facets.verified },
     { key: "deal", label: t("explore.deals"), icon: <DealFlame size={18} />, count: facets.deals },
   ].map((filter) => ({ ...filter, on: params.get(filter.key) === "1", set: (on: boolean) => go(withParam(params, { [filter.key]: on ? "1" : null })) }));
   const clear = () => go(withParam(params, { deal: null, verified: null }));
-  const placeStyle = (on: boolean) => `py-1 underline-offset-4 hover:underline ${on ? "font-semibold text-mark" : ""}`;
 
   return (
     <div>
@@ -54,14 +53,7 @@ export function ShopsView({ query, list }: { query: string; list: ShopList }) {
       <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.01em] text-heading sm:text-[34px] rtl:text-right rtl:tracking-normal">{category?.name ?? t("shops.all")}</h1>
       <p aria-live="polite" className="mt-1 text-[14.5px] leading-snug text-foreground-muted">
         {t(total === 1 ? "shops.countOne" : "shops.countMany", { count: total })}
-        {" · "}
-        <button type="button" onClick={everywhere ? () => go(withParam(params, { all: null })) : chooseCity} className={placeStyle(!everywhere)}>
-          {t("explore.deliversTo", { city: cityName })}
-        </button>
-        {" · "}
-        <button type="button" aria-pressed={everywhere} onClick={() => go(withParam(params, { all: everywhere ? null : "1" }))} className={placeStyle(everywhere)}>
-          {t("explore.allCities")}
-        </button>
+        <WhichCities />
       </p>
 
       <div className="mt-4 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8">
@@ -116,17 +108,13 @@ export function ShopsView({ query, list }: { query: string; list: ShopList }) {
                 ))}
               </ul>
             ) : (
-              <Message title={t(narrowed ? "shops.noneTitle" : "shops.emptyTitle")} body={narrowed || everywhere ? t("shops.noneBody") : t("shops.emptyBody", { city: cityName })}>
+              <Message title={t(narrowed ? "shops.noneTitle" : "shops.emptyTitle")} body={narrowed || everywhere ? t("shops.noneBody") : t("shops.emptyBody", { city: shownPlace })}>
                 {narrowed && (
                   <button type="button" onClick={clear} className={SECONDARY}>
                     {t("explore.clearAll")}
                   </button>
                 )}
-                {!everywhere && (
-                  <button type="button" onClick={() => go(withParam(params, { all: "1" }))} className={SECONDARY}>
-                    {t("explore.allCities")}
-                  </button>
-                )}
+                {!everywhere && <ShowEveryCity />}
               </Message>
             )}
           </div>
@@ -139,7 +127,7 @@ export function ShopsView({ query, list }: { query: string; list: ShopList }) {
 const PHOTOS = 4;
 
 function ShopListCard({ shop, preload }: { shop: ShopListing; preload: boolean }) {
-  const { t, href, locale } = useMarket();
+  const { t, href, locale, deliversTo } = useMarket();
   const products = t(shop.productCount === 1 ? "explore.resultsOne" : "explore.resultsMany", { count: shop.productCount });
   return (
     <ReadyLink href={href(`/shops/${shop.slug}`)} className={`${CARD} flex h-full flex-col gap-3.5 p-4 hover:border-mark/40`}>
@@ -168,6 +156,12 @@ function ShopListCard({ shop, preload }: { shop: ShopListing; preload: boolean }
             )}
             <span className="truncate">{[shop.city && pickLocalized(shop.city, locale), products].filter(Boolean).join(" · ")}</span>
           </span>
+          {shop.cities && (
+            <span className="mt-1 flex items-center gap-1 text-[13px] font-medium text-mark">
+              <MapPinIcon size={13} className="shrink-0" />
+              <span className="truncate">{deliversTo(shop.cities)}</span>
+            </span>
+          )}
         </span>
       </span>
       {shop.products.length > 0 && (

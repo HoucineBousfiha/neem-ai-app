@@ -2,8 +2,8 @@ import { ASSISTANT_MAX_MESSAGE } from "@/lib/assistant-types";
 import { isPlausibleToday, isUuid, utcDateKey } from "@/lib/routine-schedule";
 import { replyTo } from "@/lib/server/assistant";
 import { authenticate, unauthorized } from "@/lib/server/clerk";
-import { cityOf } from "@/lib/server/marketplace/catalog";
 import { error, jsonBody, localeOf, noStore, providerFailure } from "@/lib/server/http";
+import { parseArea } from "@/shared/marketplace/area";
 
 const STATUS: Record<string, number> = {
   plus_required: 402,
@@ -16,8 +16,8 @@ const STATUS: Record<string, number> = {
 /**
  * Sends one message to the Neem Assistant and returns its reply (a few seconds: the model reads the
  * user's data through its tools). `requestId` makes a resend safe: it returns the same reply.
- * `today` is the user's local day, for their routine's tasks; `city` is where they have products
- * delivered (older app versions don't send it: products from every city then).
+ * `today` is the user's local day, for their routine's tasks; `city` is the cities they look at
+ * and where they have products delivered (older app versions don't send it: products from every city then).
  */
 export async function POST(request: Request) {
   const userId = await authenticate(request);
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const today = isPlausibleToday(body.today) ? body.today : utcDateKey(new Date());
 
   try {
-    const result = await replyTo(userId, { requestId: body.requestId, text, locale: localeOf(body.locale), today, cityId: cityOf(body.city) });
+    const result = await replyTo(userId, { requestId: body.requestId, text, locale: localeOf(body.locale), today, area: parseArea(body.city) });
     if ("error" in result) return error(result.error, STATUS[result.error] ?? 422);
     return Response.json(result, { headers: noStore });
   } catch (err) {

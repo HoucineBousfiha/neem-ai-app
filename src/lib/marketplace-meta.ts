@@ -64,9 +64,11 @@ export function useMarketplaceMeta(): MetaState {
 export function useRefreshMarketplaceMeta() {
   const api = useApi();
   return useCallback(async () => {
-    const next = (await (await api("/api/marketplace/meta")).json()) as MarketplaceMeta;
+    // Past any cache on the way: whoever asks wants it as it is now.
+    const next = (await (await api(`/api/marketplace/meta?at=${Date.now()}`)).json()) as MarketplaceMeta;
     cached = next;
     inflight = Promise.resolve(next);
     listeners.forEach((listener) => listener(next));
+    return next;
   }, [api]);
 }

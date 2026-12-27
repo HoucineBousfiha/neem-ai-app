@@ -26,7 +26,7 @@ export function SearchBox() {
 }
 
 function Box({ initial }: { initial: string }) {
-  const { t, href, city } = useMarket();
+  const { t, href, shown: cities } = useMarket();
   const router = useRouter();
   const [text, setText] = useState(initial);
   const [open, setOpen] = useState(false);
@@ -40,7 +40,7 @@ function Box({ initial }: { initial: string }) {
     let stopped = false;
     const timer = setTimeout(
       () => {
-        marketFetch<SearchSuggestions>(`marketplace/search/suggest?q=${encodeURIComponent(query)}&city=${city}`, asGuest)
+        marketFetch<SearchSuggestions>(`marketplace/search/suggest?q=${encodeURIComponent(query)}&city=${cities}`, asGuest)
           .then((found) => !stopped && setSuggested({ for: query, found }))
           // Suggestions are a help: searching works without them.
           .catch(() => {});
@@ -51,7 +51,7 @@ function Box({ initial }: { initial: string }) {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [open, query, city]);
+  }, [open, query, cities]);
 
   useEffect(() => {
     if (!open) return;

@@ -9,7 +9,7 @@ export function ExploreTabs({ params, show }: { params: URLSearchParams; show: "
   const { t, href } = useMarket();
   const to = (tab: typeof show) => {
     const next = new URLSearchParams(tab === "shops" ? { show: tab } : undefined);
-    for (const key of ["category", "deal", "all"]) if (params.get(key)) next.set(key, params.get(key)!);
+    for (const key of ["category", "deal"]) if (params.get(key)) next.set(key, params.get(key)!);
     return `${href("/explore")}${next.size > 0 ? `?${next}` : ""}`;
   };
   return (

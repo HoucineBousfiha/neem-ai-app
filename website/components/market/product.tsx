@@ -10,7 +10,7 @@ import { readProduct, readReviews } from "@/lib/data/marketplace";
 import { localeHref, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { imageKitUrl } from "@/lib/imagekit";
-import { currentCity } from "@/lib/market/city";
+import { currentArea } from "@/lib/market/city";
 import { marketStrings } from "@/lib/market/strings";
 import { translators } from "@/lib/market/t";
 import { site } from "@/lib/site";
@@ -25,7 +25,7 @@ import { ProductView } from "./product-view";
 const inStock = (product: ProductDetail) => product.offers.flatMap((offer) => offer.variants.filter((variant) => variant.inStock).map((variant) => variant.price));
 
 export async function productMetadata(locale: Locale, slug: string): Promise<Metadata> {
-  const [product, strings] = await Promise.all([readProduct(slug, await currentCity()), marketStrings(locale)]);
+  const [product, strings] = await Promise.all([readProduct(slug, await currentArea()), marketStrings(locale)]);
   if (!product) return { robots: { index: false } };
   const { web } = translators(strings);
   const prices = inStock(product);
@@ -42,7 +42,7 @@ export async function productMetadata(locale: Locale, slug: string): Promise<Met
 }
 
 export async function ProductPage({ locale, slug }: { locale: Locale; slug: string }) {
-  const [product, reviews, strings] = await Promise.all([readProduct(slug, await currentCity()), readReviews(slug), marketStrings(locale)]);
+  const [product, reviews, strings] = await Promise.all([readProduct(slug, await currentArea()), readReviews(slug), marketStrings(locale)]);
   if (!product || !reviews) notFound();
   const { t, web } = translators(strings);
   const href = (path: string) => localeHref(locale, path);

@@ -1,4 +1,4 @@
-import { type Href, router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,12 +33,12 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic, successHaptic } from "@/lib/haptics";
 import { type ProductDetail, type ProductOffer, shopHref, shopInitials, useProduct } from "@/lib/marketplace/catalog";
 import { addToCart as addOfferToCart } from "@/lib/marketplace/cart";
-import { canSell, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
+import { awaySeller, canSell, citiesSelling, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
 import { flyToCart } from "@/lib/marketplace/cart-flight";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useShownCities } from "@/lib/marketplace/city";
+import { openDeliveryCity, useCityNames, useDeliverTo } from "@/lib/marketplace/city-names";
 import { useMessageShop } from "@/lib/marketplace/message-shop";
 import { openExplore } from "@/lib/marketplace/explore";
-import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { promoDay } from "@/lib/marketplace/promotions";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { noteProductViewed } from "@/lib/marketplace/history";
@@ -59,7 +59,8 @@ type Section = (typeof SECTIONS)[number];
 
 /**
  * A product page (PLAN.md 7.6, 7.9), in clear blocks: photos (a tap opens them full screen); price,
- * name, rating and sizes; delivery to the buyer's city and Simulate; the shops to compare; what the
+ * name, rating and sizes; delivery to the buyer's city (or, not delivered there, the cities it goes to
+ * and a way to have it sent to one) and Simulate; the shops to compare; what the
  * product is; its reviews; similar products. Past the photos, the bar at the top shows the blocks as
  * tabs: the one being read is underlined, a tap goes to another. Back, search, the heart and the cart
  * stay in the bar, and Add to cart stays at the bottom with the chosen shop and its delivery fee.
@@ -69,15 +70,14 @@ export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const city = useMarketCity();
-  const { state, refresh } = useProduct(slug, city);
+  const { state, refresh } = useProduct(slug, useShownCities());
   const { pull, refreshing, refreshControl } = useNeemRefresh(refresh);
 
   return (
     <View className="flex-1 bg-canvas">
       <PageBackdrop />
       {state.status === "ready" ? (
-        <ProductView product={state.data} city={city} pull={pull} refreshControl={refreshControl}>
+        <ProductView product={state.data} pull={pull} refreshControl={refreshControl}>
           <PullIndicator pull={pull} refreshing={refreshing} center={insets.top + COLLAPSING_BAR_HEIGHT + 40} over />
         </ProductView>
       ) : (
@@ -116,13 +116,11 @@ export default function ProductScreen() {
 
 function ProductView({
   product,
-  city,
   pull,
   refreshControl,
   children,
 }: {
   product: ProductDetail;
-  city: string;
   pull: SharedValue<number>;
   refreshControl: ReturnType<typeof useNeemRefresh>["refreshControl"];
   children: React.ReactNode;
@@ -132,11 +130,10 @@ function ProductView({
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const motion = useMotion();
-  const meta = useMarketplaceMeta();
   const startSimulation = useStartSimulation();
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
-  const cityNames = meta.status === "ready" ? meta.meta.cities.find((entry) => entry.id === city)?.names : undefined;
-  const cityName = cityNames ? pickLocalized(cityNames, locale) : "";
+  const names = useCityNames();
+  const cityName = names.delivery;
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useSharedValue(0);
@@ -201,8 +198,15 @@ function ProductView({
   // The shop Add to cart goes to: the buyer's pick, else the first (cheapest) that can sell this size here.
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = product.offers.find((offer) => offer.shop.slug === picked && buyable(offer)) ?? sellers[0] ?? null;
-  const messageShop = useMessageShop(chosen?.shop);
-  const chosenPrice = chosen?.variants.find((variant) => variant.variantId === variantId);
+  // Nobody delivers it here: its price still shows, with the cities it goes to.
+  const away = chosen ? null : awaySeller(product, variantId);
+  // The shop the page speaks of: its price, its page, a message to it.
+  const seller = chosen ?? away;
+  const messageShop = useMessageShop(seller?.shop);
+  const awayCities = away ? citiesSelling(product, variantId) : [];
+  const deliverTo = useDeliverTo();
+  const deliverThere = () => (awayCities.length === 1 ? deliverTo(awayCities[0]) : openDeliveryCity(awayCities.length > 0 ? awayCities : undefined));
+  const chosenPrice = seller?.variants.find((variant) => variant.variantId === variantId);
   const discount =
     chosenPrice?.compareAtPrice && chosenPrice.compareAtPrice > chosenPrice.price
       ? Math.round((1 - chosenPrice.price / chosenPrice.compareAtPrice) * 100)
@@ -215,7 +219,7 @@ function ProductView({
     noteProductViewed(product.slug);
   }, [product.slug]);
   const addToCart = () => {
-    if (!chosenPrice) return;
+    if (!chosen || !chosenPrice) return;
     successHaptic();
     flyToCart(product.images[0]?.path ?? null, { quiet: true });
     addOfferToCart(chosenPrice.offerVariantId);
@@ -257,11 +261,13 @@ function ProductView({
         : chosen.shop.name;
 
   const eta = delivery?.delivers && delivery.etaDays ? (delivery.etaDays <= 1 ? t("market.shopPage.etaOneShort") : t("market.shopPage.etaManyShort", { count: delivery.etaDays })) : null;
-  const deliveryLine = !delivery?.delivers
-    ? t("market.product.unavailable", { city: cityName })
-    : delivery.free
-      ? t("market.product.deliveryFree", { city: cityName })
-      : t("market.product.deliveryFee", { city: cityName, fee: formatMad(delivery.fee, locale) });
+  const deliveryLine = away
+    ? t("market.product.notHere", { city: cityName })
+    : !delivery?.delivers
+      ? t("market.product.outOfStock")
+      : delivery.free
+        ? t("market.product.deliveryFree", { city: cityName })
+        : t("market.product.deliveryFee", { city: cityName, fee: formatMad(delivery.fee, locale) });
   const facts = [
     { label: t("market.product.factBrand"), value: product.brand.name },
     { label: t("market.product.factCategory"), value: pickLocalized(product.category.names, locale) },
@@ -401,7 +407,7 @@ function ProductView({
               </>
             ) : (
               <Text maxFontSizeMultiplier={1.2} className="text-left font-sans text-[15px] text-foreground-muted">
-                {t("market.product.unavailable", { city: cityName })}
+                {t("market.product.outOfStock")}
               </Text>
             )}
           </View>
@@ -469,9 +475,9 @@ function ProductView({
             <InfoRow
               icon={{ ios: "shippingbox", android: "local_shipping" }}
               title={deliveryLine}
-              note={delivery?.delivers ? eta : null}
-              action={t("market.product.changeCity")}
-              onPress={() => router.push("/city" as Href)}
+              note={away ? names.deliversTo(awayCities) : delivery?.delivers ? eta : null}
+              action={awayCities.length === 1 ? t("market.product.deliverThere", { city: names.cityName(awayCities[0]) }) : t("market.product.changeCity")}
+              onPress={deliverThere}
             />
             <Divider className="my-4" />
             <TrustStrip />
@@ -500,6 +506,7 @@ function ProductView({
                   offer={offer}
                   variantId={variantId}
                   cityName={cityName}
+                  deliversTo={names.deliversTo(offer.cities)}
                   locale={locale}
                   best={offer === sellers[0] && sellers.length > 1}
                   selected={chosen?.shop.slug === offer.shop.slug}
@@ -514,12 +521,12 @@ function ProductView({
                 </Text>
               </Pressable>
             )}
-            {chosen && (
+            {seller && (
               <View className="mt-3 flex-row gap-2.5">
                 {messageShop && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t("market.chat.messageShop", { shop: chosen.shop.name })}
+                    accessibilityLabel={t("market.chat.messageShop", { shop: seller.shop.name })}
                     onPress={() => messageShop({ kind: "product", slug: product.slug, name: `${product.brand.name} ${product.name}`, imagePath: product.images[0]?.path ?? null, icon: product.category.icon })}
                     className={`h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full px-3 active:opacity-60 ${GLASS_LITE}`}
                   >
@@ -529,9 +536,9 @@ function ProductView({
                     </Text>
                   </Pressable>
                 )}
-                <Pressable accessibilityRole="button" onPress={() => router.push(shopHref(chosen.shop.slug))} className={`h-11 flex-1 flex-row items-center justify-center gap-1 rounded-full px-3 active:opacity-60 ${GLASS_LITE}`}>
+                <Pressable accessibilityRole="button" onPress={() => router.push(shopHref(seller.shop.slug))} className={`h-11 flex-1 flex-row items-center justify-center gap-1 rounded-full px-3 active:opacity-60 ${GLASS_LITE}`}>
                   <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="shrink text-left font-sans-medium text-[14px] text-heading">
-                    {t("market.product.visitShop", { shop: chosen.shop.name })}
+                    {t("market.product.visitShop", { shop: seller.shop.name })}
                   </Text>
                   <Chevron color={colors.mark} />
                 </Pressable>
@@ -648,23 +655,27 @@ function ProductView({
       <View className="absolute bottom-0 start-0 end-0">
         <View className="flex-row items-center gap-4 bg-canvas px-4 pt-3" style={{ paddingBottom: insets.bottom + 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
           <View className="flex-1">
-            {chosen && chosenPrice ? (
+            {chosenPrice ? (
               <>
                 <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[20px] text-heading">
                   {formatMad(chosenPrice.price, locale)}
                 </Text>
                 <Text numberOfLines={2} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[12px] leading-[16px] text-foreground-muted">
-                  {barNote}
+                  {away ? deliveryLine : barNote}
                 </Text>
               </>
             ) : (
               <Text numberOfLines={2} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted">
-                {t("market.product.unavailable", { city: cityName })}
+                {t("market.product.outOfStock")}
               </Text>
             )}
           </View>
           <View className="flex-[1.2]">
-            <CartStepperButton offerVariantId={chosenPrice?.offerVariantId} label={t("market.product.addToCart")} onAdd={addToCart} />
+            {away && awayCities.length > 0 ? (
+              <PrimaryButton label={awayCities.length === 1 ? t("market.product.deliverThere", { city: names.cityName(awayCities[0]) }) : t("market.product.chooseThere")} onPress={deliverThere} />
+            ) : (
+              <CartStepperButton offerVariantId={chosen ? chosenPrice?.offerVariantId : undefined} label={t("market.product.addToCart")} onAdd={addToCart} />
+            )}
           </View>
         </View>
       </View>
@@ -797,6 +808,7 @@ function OfferRow({
   offer,
   variantId,
   cityName,
+  deliversTo,
   locale,
   best,
   selected,
@@ -805,6 +817,8 @@ function OfferRow({
   offer: ProductOffer;
   variantId: string;
   cityName: string;
+  /** Where the shop delivers, said when that leaves out the buyer's city. */
+  deliversTo: string;
   locale: MarketLocale;
   best: boolean;
   selected: boolean;
@@ -818,7 +832,7 @@ function OfferRow({
   const deliveryText = !delivery
     ? null
     : !delivery.delivers
-      ? t("market.product.noDelivery", { city: cityName })
+      ? `${t("market.product.noDelivery", { city: cityName })} · ${deliversTo}`
       : delivery.free
         ? t("market.product.deliveryFree", { city: cityName })
         : t("market.product.deliveryFee", { city: cityName, fee: formatMad(delivery.fee, locale) });

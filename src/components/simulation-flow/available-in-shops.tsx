@@ -6,7 +6,7 @@ import Animated from "react-native-reanimated";
 
 import { GLASS_LITE } from "@/components/glass/glass-surface";
 import { type ListingCard, productHref, useCatalog } from "@/lib/marketplace/catalog";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useEveryCity } from "@/lib/marketplace/city";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 import { formatMad, isMarketLocale } from "@/shared/marketplace";
@@ -20,7 +20,7 @@ export function AvailableInShops({ scanId, className = "" }: { scanId: string | 
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const { fadeIn } = useMotion();
-  const city = useMarketCity();
+  const city = useEveryCity();
   const { state } = useCatalog<{ listing: ListingCard | null }>(scanId ? `/api/product-scans/${scanId}/listing?city=${city}` : null);
   const listing = state.status === "ready" ? state.data.listing : null;
   if (!listing) return null;

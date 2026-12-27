@@ -1,6 +1,6 @@
 import { authenticate, unauthorized } from "@/lib/server/clerk";
 import { noStore } from "@/lib/server/http";
-import { cityParam } from "@/lib/server/marketplace/catalog";
+import { areaParam } from "@/lib/server/marketplace/catalog";
 import { type Follows, follows } from "@/lib/server/marketplace/follows";
 
 export type FollowsResponse = Follows;
@@ -9,6 +9,6 @@ export type FollowsResponse = Follows;
 export async function GET(request: Request) {
   const userId = await authenticate(request);
   if (!userId) return unauthorized();
-  const body: FollowsResponse = await follows(userId, cityParam(request));
+  const body: FollowsResponse = await follows(userId, areaParam(request));
   return Response.json(body, { headers: noStore });
 }

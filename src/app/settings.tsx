@@ -1,8 +1,7 @@
-import { type Href, router } from "expo-router";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
-import { useExploreLabels } from "@/components/market/explore-labels";
 import { LanguageSelect } from "@/components/menu/language-select";
 import { ListGroup, ListRow } from "@/components/menu/list-group";
 import { LogOutButton } from "@/components/menu/log-out-button";
@@ -14,6 +13,7 @@ import { useNotificationPermission } from "@/lib/notifications/push";
 import { appVersion, rateApp, reviewUrl, shareApp } from "@/lib/support";
 import { useAccountLanguage } from "@/lib/use-account-language";
 import { useAppearanceSetting } from "@/theme/appearance";
+import { openCities, useCityNames } from "@/lib/marketplace/city-names";
 
 /**
  * Settings, behind Profile's gear: every choice about the app in one place, each row saying what is
@@ -27,7 +27,7 @@ export default function Settings() {
   const language = useAccountLanguage();
   const [appearance, setAppearance] = useAppearanceSetting();
   const notifications = useNotificationPermission();
-  const { cityName } = useExploreLabels();
+  const { label } = useCityNames();
 
   return (
     <Subpage title={t("market.settings.title")} backLabel={t("market.product.back")}>
@@ -46,7 +46,7 @@ export default function Settings() {
           label={t("menu.language")}
           control={<LanguageSelect value={language.language} disabled={language.busy} onChange={(next) => void language.change(next)} />}
         />
-        <ListRow label={t("market.settings.city")} value={cityName} onPress={() => router.push("/city" as Href)} />
+        <ListRow label={t("market.city.title")} value={label} onPress={openCities} />
         {member && (
           <ListRow
            

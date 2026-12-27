@@ -31,7 +31,9 @@ import { TabScrollMarker } from "@/components/tabs/tab-scroll-marker";
 import { TextTabs } from "@/components/text-tabs";
 import { useAccount } from "@/lib/account";
 import { shopHref, shopCardData, useCatalog, useFreshOnReturn, useHomeFeed } from "@/lib/marketplace/catalog";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useAskCity } from "@/lib/marketplace/ask-city";
+import { marketArea, setMarketArea, useEveryCity, useShownCities } from "@/lib/marketplace/city";
+import { openCities, useCityNames } from "@/lib/marketplace/city-names";
 import { openExplore, type SearchResults } from "@/lib/marketplace/explore";
 import { useMyShop } from "@/lib/marketplace/my-shop";
 import { useRecentCards } from "@/lib/marketplace/history";
@@ -42,6 +44,7 @@ import { usePlus } from "@/lib/purchases";
 import { useRequireAccount } from "@/lib/require-account";
 import { useReadyForRoutine } from "@/lib/routine-ready";
 import { useToTry } from "@/lib/to-try";
+import { everyCity } from "@/shared/marketplace/area";
 import { isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useTabEntrance } from "@/theme/motion";
@@ -80,13 +83,16 @@ export default function Home() {
   const entrance = useTabEntrance();
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
-  const city = useMarketCity();
+  const city = useShownCities();
+  const places = useCityNames();
+  // The first time here, and at the first sign-in: where they are.
+  useAskCity(revealed);
   const { state: feed, refresh: refreshFeed } = useHomeFeed(city);
   const [tab, setTab] = useState<GridTab>("all");
   const gridPath = `/api/marketplace/search?ai=0&city=${encodeURIComponent(city)}${GRID_QUERY[tab]}` as const;
   useFreshOnReturn(gridPath);
   const grid = useCatalog<SearchResults>(gridPath);
-  const recent = useRecentCards(city, isSignedIn === true);
+  const recent = useRecentCards(useEveryCity(), isSignedIn === true);
   // Read as the account, so once it's ready.
   const signedIn = useAccount().state.status === "ready";
   const waiting = useToTry(signedIn);
@@ -182,7 +188,7 @@ export default function Home() {
                   </Text>
                 </View>
                 <View className="flex-1" />
-                <CityButton city={labels.cityName} />
+                <CityButton label={places.label} delivery={places.delivery} />
                 {isSignedIn ? <NotificationsButton /> : <View className="w-3" />}
               </View>
 
@@ -298,7 +304,16 @@ export default function Home() {
                   ) : grid.state.data.cards.length > 0 ? (
                     <ProductGrid products={grid.state.data.cards} width={gridWidth} />
                   ) : tab === "all" ? (
-                    <Notice title={t("market.home.emptyTitle", { city: labels.cityName })} body={t("market.home.emptyBody")} />
+                    places.everywhere ? (
+                      <Notice title={t("market.explore.emptyCategory")} />
+                    ) : (
+                      <Notice
+                        title={t("market.home.emptyTitle", { city: places.shownPlace })}
+                        body={t("market.home.emptyBody")}
+                        action={t("market.city.showAll")}
+                        onAction={() => setMarketArea(everyCity(marketArea()))}
+                      />
+                    )
                   ) : (
                     <Text maxFontSizeMultiplier={1.3} className="py-10 text-center font-sans text-[15px] text-foreground-muted">
                       {t("market.home.gridEmpty")}
@@ -329,21 +344,21 @@ export default function Home() {
   );
 }
 
-/** Where orders are delivered; prices and shops follow it. */
-function CityButton({ city }: { city: string }) {
+/** The cities whose products show ("Casablanca", "3 cities", "All cities"): opens the sheet to choose them. */
+function CityButton({ label, delivery }: { label: string; delivery: string }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("market.home.deliverTo", { city })}
+      accessibilityLabel={`${t("market.city.title")}: ${label}. ${t("market.city.ordersGoTo", { city: delivery })}`}
       hitSlop={4}
-      onPress={() => router.push("/city" as Href)}
+      onPress={openCities}
       className="h-11 flex-row items-center gap-1 px-1 active:opacity-60"
     >
       <LocationPin size={17} color={colors.heading} />
       <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="text-left max-w-[130px] font-sans-medium text-[15px] text-heading">
-        {city}
+        {label}
       </Text>
       <SymbolView name={{ ios: "chevron.down", android: "expand_more" }} size={11} weight="semibold" tintColor={colors.foregroundMuted} />
     </Pressable>

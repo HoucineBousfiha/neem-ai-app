@@ -17,6 +17,7 @@ import { Scroller } from "./scroller";
 import { SearchBox } from "./search-box";
 import { hasTabs, TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+import { YourCity } from "./your-city";
 
 const ITEM = "flex h-11 items-center gap-2 rounded-full px-2.5 text-[14px] font-medium text-heading hover:bg-surface-muted";
 
@@ -26,14 +27,15 @@ const ITEM = "flex h-11 items-center gap-2 rounded-full px-2.5 text-[14px] font-
  * city scroll away, and search with the cart stays. The green bar above (`TopBar`) always scrolls away.
  */
 export function MarketHeader() {
-  const { t, web, href, cityName, chooseCity } = useMarket();
+  const { t, web, locale, href, cityName, areaLabel, chooseCities, chooseDelivery } = useMarket();
   const pathname = stripLocale(usePathname());
   // Paying is one straight line: nothing to wander into, only the way back to the cart.
   const focused = pathname.startsWith("/checkout");
+  // Which cities the products come from; while paying, only where the order goes.
   const city = (
-    <button type="button" onClick={chooseCity} aria-label={t("home.deliverTo", { city: cityName })} className={`${ITEM} min-w-0`}>
+    <button type="button" onClick={focused ? () => chooseDelivery() : chooseCities} aria-label={focused ? t("home.deliverTo", { city: cityName }) : `${t("city.title")}: ${areaLabel}. ${t("city.ordersGoTo", { city: cityName })}`} className={`${ITEM} min-w-0`}>
       <MapPinIcon size={18} className="shrink-0 text-mark" />
-      <span className="max-w-[130px] truncate">{cityName}</span>
+      <span className="max-w-[130px] truncate">{focused ? cityName : areaLabel}</span>
     </button>
   );
   return (
@@ -44,7 +46,8 @@ export function MarketHeader() {
           <div className={`flex items-center ${focused ? "" : "w-full md:w-auto"}`}>
           <Link href={href("/market")} aria-label={`Neem, ${web("home")}`} dir="ltr" className="flex h-14 shrink-0 items-center gap-2 md:me-2">
             <NeemMark size={36} />
-            <Wordmark className="text-[22px]" />
+            {/* French words are long: on a narrow phone the mark alone leaves room for "Toutes les villes". */}
+            <Wordmark className={`text-[22px] ${locale === "fr" && !focused ? "max-[429px]:hidden" : ""}`} />
           </Link>
           {!focused && (
             <div className="ms-auto flex min-w-0 items-center md:hidden">
@@ -89,6 +92,7 @@ export function MarketHeader() {
           <CategoryNav />
         </Suspense>
       )}
+      {!focused && <YourCity />}
     </>
   );
 }
