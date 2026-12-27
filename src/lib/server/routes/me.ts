@@ -9,8 +9,6 @@ export type MeResponse = {
   /** "pending" until the account exists and its email was checked for a free credit (POST /api/me does both). */
   freeCreditStatus: "pending" | "granted" | "ineligible";
   freeCredits: number;
-  /** True while the free credit is unused: the app opens the free simulation flow instead of Home. */
-  freeSimulation: boolean;
   faceModelId: string | null;
   /** The city they buy from (a cities.id), wherever they picked it; null until they do. */
   cityId: string | null;

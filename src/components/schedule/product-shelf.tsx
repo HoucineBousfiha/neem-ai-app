@@ -1,17 +1,16 @@
 import { Image } from "@/components/app-image";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryName, WEEK_ORDER } from "@/components/routine/routine-text";
-import { reminderOf, type Slot, SLOTS } from "@/lib/routine-schedule";
-import { useApi } from "@/lib/api";
-import { isLegacySample, type Routine, routineForProduct, routineImageSource, simulationProduct } from "@/lib/routines";
-import { listSimulations, type SimulationDto, useImageWidths } from "@/lib/simulation-client";
+import { journeyDay, reminderOf, type Slot, SLOTS, toDateKey } from "@/lib/routine-schedule";
+import { openExplore } from "@/lib/marketplace/explore";
+import { type ReadyProduct, setUpHref } from "@/lib/routine-ready";
+import { isLegacySample, type Routine, routineImageSource } from "@/lib/routines";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
 
@@ -32,19 +31,13 @@ const EDGE = 24;
  * "Your products": a shelf of product cards, not a list, so it never reads as more tasks. Each card
  * leads with the product's photo, then its name and how it's used: times of day, how often, and the
  * reminder. Cards snap as the shelf scrolls sideways; tapping one edits its routine. The shelf ends
- * with a card to add a product (set up the saved simulation's product, or scan a new one).
+ * with a card for the next one: a product delivered and not added yet, or where to find one.
  */
-export function ProductShelf({ routines }: { routines: Routine[] }) {
+export function ProductShelf({ routines, next }: { routines: Routine[]; /** Delivered and not in the routine yet. */ next: ReadyProduct | null }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const motion = useMotion();
-  const latest = useLatestSavedSimulation();
-
   const cardWidth = Math.round(Math.min(280, Math.max(210, width * 0.6)));
-  // The latest saved simulation's product, until it has a routine.
-  const product = latest ? simulationProduct(latest) : null;
-  const canSetUp =
-    latest !== null && product !== null && !routines.some((r) => r.simulationId === latest.id) && !routineForProduct(routines, product);
 
   return (
     <View>
@@ -77,33 +70,12 @@ export function ProductShelf({ routines }: { routines: Routine[] }) {
         ))}
         <AddProductCard
           width={cardWidth}
-          label={canSetUp ? t("schedule.setUpFor", { product: product.name }) : t("schedule.addProduct")}
-          onPress={() =>
-            canSetUp ? router.push({ pathname: "/routine-setup", params: { simulationId: latest.id } }) : router.push("/scan-product")
-          }
+          label={next ? t("routineReady.addAnother", { product: next.name }) : t("routineReady.shelfNext")}
+          onPress={() => (next ? router.push(setUpHref(next)) : openExplore())}
         />
       </ScrollView>
     </View>
   );
-}
-
-/** The newest simulation in History, refreshed whenever the screen comes back into focus. */
-export function useLatestSavedSimulation() {
-  const api = useApi();
-  const widths = useImageWidths();
-  const [latest, setLatest] = useState<SimulationDto | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      listSimulations(api, "saved", widths)
-        .then(([first]) => !cancelled && setLatest(first ?? null))
-        .catch((err) => console.warn("Loading the latest simulation failed:", err));
-      return () => {
-        cancelled = true;
-      };
-    }, [api, widths.full, widths.thumb]), // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  return latest;
 }
 
 function ProductCard({ routine, width }: { routine: Routine; width: number }) {
@@ -113,6 +85,8 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
   const image = routineImageSource(routine, imageSize);
   const paused = routine.status === "paused";
   const sample = isLegacySample(routine);
+  // The journey its simulation showed, counted from the first day of the routine.
+  const day = paused ? null : journeyDay(routine.startsOn, toDateKey(new Date()));
 
   const times = SLOTS.filter((slot) => routine[slot]);
   const frequency =
@@ -135,7 +109,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
       accessibilityLabel={[
         routine.productName,
         details,
-        paused ? t("schedule.paused") : null,
+        paused ? t("schedule.paused") : day !== null ? t("routineReady.dayOf", { day }) : null,
         times.map((slot) => t(`schedule.${slot}`)).join(", "),
         frequency,
         noReminder ? reminder : t("schedule.reminderOn", { time: reminder }),
@@ -182,6 +156,7 @@ function ProductCard({ routine, width }: { routine: Routine; width: number }) {
             <View className="absolute start-2.5 top-2.5 flex-row gap-1.5">
               {paused && <Badge label={t("schedule.paused")} />}
               {sample && <Badge label={t("schedule.sample")} />}
+              {day !== null && <Badge label={t("routineReady.dayOf", { day })} />}
             </View>
             <View className={`absolute end-2.5 top-2.5 h-8 w-8 items-center justify-center rounded-full ${GLASS_LITE}`}>
               <SymbolView

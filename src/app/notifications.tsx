@@ -12,7 +12,6 @@ import { Subpage } from "@/components/menu/subpage";
 import { SwipeToDelete } from "@/components/notifications/swipe-to-delete";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
-import { useAccount } from "@/lib/account";
 import { chatHref } from "@/lib/marketplace/chats";
 import { offerHref } from "@/lib/marketplace/my-products";
 import { orderHref } from "@/lib/marketplace/orders";
@@ -165,8 +164,6 @@ function whenOf(t: TFunction, language: string, iso: string) {
 export default function NotificationsScreen() {
   const { t } = useTranslation();
   const inbox = useInbox();
-  const { state: account } = useAccount();
-  const freeSimulation = account.status === "ready" && account.account.freeSimulation;
 
   // Fresh each time the screen shows (a reminder may have arrived since).
   const { reload } = inbox;
@@ -179,8 +176,8 @@ export default function NotificationsScreen() {
   const open = (n: InboxNotificationDto) => {
     inbox.markRead(n.id);
     if (n.data.kind === "routine_reminder") {
-      // Today's tasks; during the free simulation there is no schedule yet.
-      if (!freeSimulation) router.navigate("/home");
+      // Today's tasks.
+      router.navigate("/home");
       return;
     }
     if (n.data.kind === "shop_order" || n.data.kind === "shop_order_closed") {
@@ -212,7 +209,7 @@ export default function NotificationsScreen() {
       return;
     }
     router.navigate({
-      pathname: freeSimulation ? "/free-simulation/simulation" : "/simulate/simulation",
+      pathname: "/simulate/simulation",
       params: { simulationId: n.data.simulationId },
     });
   };

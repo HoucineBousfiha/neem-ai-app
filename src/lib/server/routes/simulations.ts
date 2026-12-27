@@ -5,7 +5,6 @@ import { error, jsonBody, localeOf, noStore } from "@/lib/server/http";
 import { createSimulation, getSimulation, listSimulations, parseWidths } from "@/lib/server/simulations";
 
 const STATUS: Record<string, number> = {
-  plus_required: 402,
   simulation_in_progress: 409,
   account_not_ready: 409,
   daily_limit: 429,
@@ -26,7 +25,8 @@ export async function GET(request: Request) {
 /**
  * "Continue" on the relevance screen: records the simulation, then queues its generation (Inngest
  * run-simulation) and returns at once; the app polls GET /api/simulations/<id>. Resending the same
- * `requestId` returns the same simulation and never queues a second run.
+ * `requestId` returns the same simulation and never queues a second run. With `answers` (how much of
+ * each thing the product is for: PLAN.md 7.15) no skin profile is needed.
  */
 export async function POST(request: Request) {
   const userId = await authenticate(request);
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
     requestId: body.requestId,
     skinProfileId: body.skinProfileId,
     productScanId: body.productScanId,
+    answers: body.answers,
     locale: localeOf(body.locale),
   });
   if ("error" in result) {

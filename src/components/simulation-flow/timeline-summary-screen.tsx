@@ -18,7 +18,7 @@ import { openReport } from "@/lib/report";
 import { productHref } from "@/lib/marketplace/catalog";
 import { usePlus } from "@/lib/purchases";
 import { isActive, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
-import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { flowPath } from "@/lib/simulation-flow";
 import { frameSources, lockedFrames, simulationGeometry, summaryFor } from "@/lib/simulation-frames";
 import { DAY_SUMMARY, DAYS, lockedTeaser } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
@@ -35,31 +35,22 @@ const MIN_ROW_GAP = 10;
 const DOT = 13;
 const RAIL_COLUMN = 18;
 
-/** Where routine setup lives for each flow; it receives the simulation to link the routine to. */
-const routineSetup = (flow: Flow, simulationId: string) =>
-  flow === "free"
-    ? ({ pathname: "/free-simulation/routine-setup", params: { simulationId } } as const)
-    : ({ pathname: "/routine-setup", params: { simulationId } } as const);
-
 /**
  * Simulation result, step 2: the four days at a glance (no slider), each with its face and the
- * simulation's own note for that day, then "Set up my routine" (always: the routine step ends every
- * simulation's flow, and edits the product's routine when it is on the schedule already). Once
- * that step is behind the user, the simulation is view-only: back (to its timeline) or "Back to
- * history", to the other simulations. There is nothing to save: every
- * simulation is kept in History as soon as its result exists (the server does it). Fits one screen: the timeline takes the space between the header and
+ * simulation's own note for that day, then what seeing it was for: buying it. A marketplace product
+ * leads to its page (shops and prices), a scanned one to the shops that sell it, else to another
+ * product. The routine starts later, once it is delivered (PLAN.md 7.15). There is nothing to save:
+ * every simulation is kept in History as soon as its result exists (the server does it). Fits one screen: the timeline takes the space between the header and
  * the note, rows spread evenly. Days locked behind Neem Plus (the free simulation's Day 30 and
  * 60) show blurred and lead to the paywall.
  */
-export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
+export function TimelineSummaryScreen() {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const motion = useMotion();
   const { simulationId } = useLocalSearchParams<{ simulationId: string }>();
   const { simulation, replace } = useSimulation(simulationId);
-  // The flow is finished (routine saved or skipped): only looked at, no routine step again.
-  const finished = flow === "plus" && !!simulation?.routineStepDone;
   useUnlockWithPlus(simulation, replace);
   const generating = !!simulation && isActive(simulation.status);
   const [timelineHeight, setTimelineHeight] = useState(0);
@@ -70,7 +61,7 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
 
   // Opened from a link or after a reload there is no history: go to the previous step instead.
   const goBack = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: flowPath(flow, "simulation"), params: { simulationId } });
+    router.canGoBack() ? router.back() : router.replace({ pathname: flowPath("simulation"), params: { simulationId } });
 
   const thumb = Math.max(MIN_THUMB, Math.min(MAX_THUMB, (timelineHeight - MIN_ROW_GAP * (DAYS.length - 1)) / DAYS.length));
 
@@ -87,7 +78,7 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + 12 }}>
       <LeafBackdrop />
 
-      <StepHeader title={t("timelineSummary.title")} subtitle={t("timelineSummary.subtitle")} onBack={flow === "plus" ? goBack : undefined} />
+      <StepHeader title={t("timelineSummary.title")} subtitle={t("timelineSummary.subtitle")} onBack={goBack} />
 
       <View className="mt-6 flex-1" style={{ paddingHorizontal: STEP_PADDING_X }}>
         <View className="flex-1 justify-between" onLayout={(e) => setTimelineHeight(e.nativeEvent.layout.height)}>
@@ -230,27 +221,6 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
           )}
           {/* A scanned product sold in the marketplace: its offers. */}
           {simulation && !simulation.listing && <AvailableInShops scanId={simulation.product.scanId} className="mt-2" />}
-          {/* Simulated from a marketplace product: back to it, to see its offers and buy it. */}
-          {simulation?.listing && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("timelineSummary.seeOffers")}
-              onPress={() => simulation.listing && router.push(productHref(simulation.listing.slug))}
-              className={`mt-2 h-11 flex-row items-center gap-2.5 rounded-full px-4 ${GLASS_LITE}`}
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            >
-              <SymbolView name={{ ios: "bag", android: "shopping_bag" }} size={18} tintColor={colors.mark} />
-              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} className="flex-1 text-left font-sans-medium text-[14px] text-heading">
-                {t("timelineSummary.seeOffers")}
-              </Text>
-              <SymbolView
-                name={{ ios: "chevron.right", android: "chevron_right" }}
-                size={13}
-                tintColor={colors.foregroundMuted}
-                style={{ transform: I18nManager.isRTL ? [{ scaleX: -1 }] : undefined }}
-              />
-            </Pressable>
-          )}
         </Animated.View>
         {/* The day lines are written by AI: they can be reported from here. */}
         {simulation && (
@@ -261,18 +231,13 @@ export function TimelineSummaryScreen({ flow }: { flow: Flow }) {
         )}
 
         <View className="mt-4">
-          {finished ? (
-            <SecondaryButton label={t("timelineSummary.backToHistory")} onPress={() => router.dismissTo("/history")} />
-          ) : flow === "plus" && !simulation ? (
+          {!simulation ? (
             // Loading (a moment): the right button appears, never the wrong one first.
-            <View style={{ height: 50 }} />
+            <View style={{ height: 52 }} />
+          ) : simulation.listing ? (
+            <PrimaryButton label={t("timelineSummary.seeOffers")} onPress={() => simulation.listing && router.push(productHref(simulation.listing.slug))} />
           ) : (
-            // The routine links to this simulation, so it waits for the result (Day 90) to exist.
-            <PrimaryButton
-              label={t("timelineSummary.setUpRoutine")}
-              onPress={() => simulation && router.push(routineSetup(flow, simulation.id))}
-              disabled={!simulation?.canSave}
-            />
+            <SecondaryButton label={t("seeOnMe.another")} onPress={() => router.dismissTo("/simulate")} />
           )}
         </View>
       </View>

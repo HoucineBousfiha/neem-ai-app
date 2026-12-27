@@ -377,9 +377,9 @@ const market = {
     },
     "invite": {
       "title": "Voyez-le d’abord sur votre peau",
-      "body": "{{shop}} vous invite à essayer {{product}} sur votre visage, du jour 0 au jour 90, avant d’acheter.",
-      "sent": "Vous avez invité cette personne à essayer {{product}} sur son visage.",
-      "action": "L’essayer sur mon visage",
+      "body": "{{shop}} vous invite à voir {{product}} sur vous, du jour 0 au jour 90, avant d’acheter.",
+      "sent": "Vous avez invité cette personne à voir {{product}} sur elle.",
+      "action": "Voir sur moi",
       "example": "Exemple, pas une promesse",
       "privacy": "Vous seul voyez votre simulation."
     },
@@ -560,10 +560,6 @@ const market = {
     "pickTitle": "Choisir un produit en boutique",
     "pickBody": "Tous les produits que Neem peut simuler",
     "title": "Simuler",
-    "subtitle": "Voyez comment un produit pourrait changer votre peau en 90 jours.",
-    "scanTitle": "Simulez n’importe quel produit",
-    "scanBody": "Scannez l’emballage d’un produit et Neem vous montre ses résultats possibles sur votre peau.",
-    "freeCredit": "Votre première simulation est offerte.",
     "scanCta": "Scanner un produit",
     "historyTitle": "Vos simulations",
     "historyBody": "Ouvrez, comparez et téléchargez vos résultats enregistrés",
@@ -1321,6 +1317,9 @@ export const skinConcerns = {
   "dryness": "Sécheresse",
   "uneven_texture": "Texture irrégulière",
   "large_pores": "Pores dilatés",
+  "dark_circles": "Cernes",
+  "puffiness": "Poches",
+  "fine_lines": "Rides et ridules",
   "flaking": "Desquamation",
   "dullness": "Teint terne"
 };
@@ -1620,7 +1619,7 @@ export const personal = {
     "orderUpdateBody": {
       "confirmed": "{{shop}} la prépare.",
       "shipped": "Payez {{total}} en espèces à la livraison.",
-      "delivered": "Nous espérons que vos produits vous plairont.",
+      "delivered": "Ouvrez-la pour ajouter vos produits à votre routine.",
       "rejected": "{{shop}} n’a pas pu la prendre. Vous n’avez rien à payer.",
       "cancelled": "{{shop}} l’a annulée. Vous n’avez rien à payer.",
       "timeout": "{{shop}} ne l’a pas confirmée à temps. Vous n’avez rien à payer.",
@@ -1882,7 +1881,6 @@ export const personal = {
     "taskFailedTitle": "Non enregistré",
     "ok": "OK",
     "productsTitle": "Vos produits",
-    "addProduct": "Ajouter un produit",
     "sample": "Exemple",
     "editLabel": "Modifier la routine de {{product}}",
     "paused": "En pause",
@@ -1894,10 +1892,6 @@ export const personal = {
     "reminderOff": "Pas de rappel",
     "emptyTitle": "Pas encore de routine",
     "emptyBody": "Indiquez comment vous utiliserez un produit, et ses étapes quotidiennes apparaîtront ici.",
-    "emptyNoSimulationBody": "Scannez un produit et découvrez sa simulation, puis indiquez comment vous l’utiliserez.",
-    "setUp": "Créer une routine",
-    "setUpFor": "Créer une routine pour {{product}}",
-    "scan": "Scanner un produit",
     "loadFailed": "Nous n’avons pas pu charger votre planning.",
     "retry": "Réessayer"
   },

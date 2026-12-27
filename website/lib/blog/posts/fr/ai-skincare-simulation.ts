@@ -123,6 +123,6 @@ Il y a deux avantages. Votre visage ne quitte jamais votre téléphone, puisqu�
 
 Une simulation de soins par IA ne rendra pas un produit plus efficace qu’il ne l’est. Ce qu’elle fait, c’est déplacer la partie la plus incertaine du soin, l’attente et le doute, avant l’achat. Fondée sur l’étiquette, honnête sur les preuves et présentée sur une chronologie réaliste de 90 jours, elle transforme « j’espère que ça marche » en une décision éclairée.
 
-Si vous voulez essayer, la première simulation Neem est gratuite : choisissez un visage, décrivez votre peau, scannez un produit et voyez le jour 0 et le jour 90.
+Si vous voulez essayer, une simulation Neem est gratuite chaque jour : choisissez un visage, scannez un produit et voyez le jour 0 et le jour 90.
 `,
 };

@@ -8,23 +8,12 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { productScans, type ProductScan } from "@/db/schema";
-import type { ProductCategory, ProductExtraction } from "@/lib/product-analysis";
+import type { ProductExtraction } from "@/lib/product-analysis";
+import { CATEGORY_OF } from "@/lib/simulation-focus";
+import { isSkinConcern } from "@/lib/skin-concerns";
 import { trackEvent } from "@/lib/server/events";
 import type { Locale } from "@/lib/server/simulation-prompts";
 import { type LocalizedText, pickLocalized } from "@/shared/marketplace";
-
-// The marketplace's categories, as the simulation engine names product types.
-const CATEGORY_OF: Record<string, ProductCategory> = {
-  cleansers: "cleanser",
-  toners: "toner",
-  serums: "serum",
-  moisturisers: "moisturizer",
-  sunscreen: "sunscreen",
-  exfoliants: "exfoliant",
-  masks: "mask",
-  "eye-care": "eye_cream",
-  treatments: "spot_treatment",
-};
 
 export type ListingScanResult = { scan: ProductScan } | { error: "not_found" | "not_simulatable" };
 
@@ -46,11 +35,12 @@ export async function createListingScan(userId: string, input: { requestId: stri
     category_id: string;
     ingredients: { inci: string[]; source: string } | null;
     benefits: LocalizedText[];
+    concerns: string[];
     images: { path: string }[];
     status: string;
     simulation: string;
   }>(sql`
-    select p.id, p.name, b.name as brand, p.category_id, p.ingredients, p.benefits, p.images, p.status, p.simulation
+    select p.id, p.name, b.name as brand, p.category_id, p.ingredients, p.benefits, p.concerns, p.images, p.status, p.simulation
     from catalog_products p join brands b on b.id = p.brand_id
     where p.slug = ${input.slug}`);
   const product = rows[0];
@@ -69,6 +59,8 @@ export async function createListingScan(userId: string, input: { requestId: stri
     // Only what a label states counts as an active; the catalog doesn't mark them, so none are claimed.
     actives: [],
     claims,
+    // Reviewed by an admin with the product: what its simulation is about (simulation-focus.ts).
+    concerns: product.concerns.filter(isSkinConcern),
     confidence: "high",
     source: "catalog",
     usage: null,

@@ -6,9 +6,7 @@ import { FreeSimulationDraftProvider, type ProductPhoto, useFreeSimulationDraft 
 import { SCREEN_TRANSITIONS } from "@/theme/transitions";
 
 /**
- * Simulations after the free one (Neem Plus), started from the Scan tab's camera or from Simulate on
- * a marketplace product: the same steps as the free simulation, from the product on (or from
- * describing the skin, the first time).
+ * A simulation's steps, the same for everyone (PLAN.md 7.15), from the camera or a marketplace product.
  * Also hosts saved simulations reopened from History.
  */
 export default function SimulateLayout() {
@@ -21,7 +19,7 @@ export default function SimulateLayout() {
   );
 }
 
-/** The Scan tab's camera hands its photo over in the URL; it becomes the flow's product photo. */
+/** The camera hands its photo over in the URL; it becomes the flow's product photo. */
 function PhotoFromCamera() {
   const { photoUri, photoWidth, photoHeight, photoSource } = useGlobalSearchParams<{
     photoUri?: string;

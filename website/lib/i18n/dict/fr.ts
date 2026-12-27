@@ -183,8 +183,8 @@ export const fr: Dict = {
     subtitle: "Commencez gratuitement. Passez à Plus quand vous voulez tout le parcours.",
     free: {
       name: "Gratuit",
-      tagline: "Votre première simulation, offerte.",
-      items: ["1 simulation de peau par IA", "Aperçu du jour 0 et du jour 90", "Profil de peau et analyse du produit", "Routines et rappels"],
+      tagline: "Une simulation par jour, offerte.",
+      items: ["1 simulation de peau par IA chaque jour", "Aperçu du jour 0 et du jour 90", "Profil de peau et analyse du produit", "Une routine pour les produits achetés"],
       cta: "Commencer",
     },
     plus: {
@@ -224,8 +224,8 @@ export const fr: Dict = {
         a: "Oui. L’app est disponible en anglais, en français et en arabe, et l’IA rédige votre profil, l’analyse du produit et les résumés dans la langue choisie.",
       },
       {
-        q: "Que se passe-t-il après ma simulation gratuite ?",
-        a: "Votre simulation gratuite reste enregistrée, avec le jour 0 et le jour 90. Neem Plus débloque les jours 30 et 60, l’analyse détaillée de chaque préoccupation, jusqu’à 5 simulations par jour, l’assistant Neem IA, votre rapport de soin et la comparaison de vos simulations côte à côte.",
+        q: "Qu’est-ce qui est gratuit ?",
+        a: "Une simulation chaque jour, enregistrée avec le jour 0 et le jour 90. Neem Plus débloque les jours 30 et 60, l’analyse détaillée de chaque préoccupation, jusqu’à 5 simulations par jour, l’assistant Neem IA, votre rapport de soin et la comparaison de vos simulations côte à côte.",
       },
       {
         q: "Qu’est-ce que le rapport de soin ?",
@@ -249,7 +249,7 @@ export const fr: Dict = {
   },
   download: {
     title: "Prêt à voir l’avenir possible de votre peau ?",
-    body: "Téléchargez Neem et faites votre première simulation gratuitement.",
+    body: "Téléchargez Neem et voyez un produit sur vous avant de l’acheter. Une simulation est gratuite chaque jour.",
     soon: "Bientôt sur l’App Store et Google Play.",
   },
   legal: {
@@ -331,7 +331,7 @@ export const fr: Dict = {
       },
       {
         title: "Calme, pas insistant",
-        body: "Un parcours clair de votre peau à une routine, des rappels en douceur, et une simulation gratuite avant tout abonnement.",
+        body: "Un parcours clair de votre peau à une routine, des rappels en douceur, et une simulation gratuite chaque jour, sans abonnement.",
       },
       {
         title: "Fait pour tous",
@@ -379,13 +379,13 @@ export const fr: Dict = {
     readGuide: "Lire le guide",
     cta: {
       title: "Voyez avant d’essayer.",
-      body: "Scannez un produit, décrivez votre peau et prévisualisez son évolution du jour 0 au jour 90 sur un visage IA réaliste. Votre première simulation est gratuite, et aucun selfie n’est nécessaire.",
+      body: "Scannez un produit, décrivez votre peau et prévisualisez son évolution du jour 0 au jour 90 sur un visage IA réaliste. Une simulation est gratuite chaque jour, et aucun selfie n’est nécessaire.",
     },
     home: "Accueil",
     blog: "Blog",
     by: "Par {name}",
     sideTitle: "Prévisualisez un produit sur votre type de peau",
-    sideBody: "Scannez-le, puis voyez les jours 0 à 90. La première simulation est gratuite.",
+    sideBody: "Scannez-le, puis voyez les jours 0 à 90. Une simulation est gratuite chaque jour.",
     getNeem: "Obtenir Neem",
     inShort: "En bref",
     faq: "Questions fréquentes",

@@ -23,7 +23,7 @@ import {
   type ProductScanDto,
   useImageWidths,
 } from "@/lib/simulation-client";
-import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { flowPath } from "@/lib/simulation-flow";
 import { useThemeColors } from "@/theme/colors";
 import { TextInput } from "@/components/text-input";
 import { useMotion } from "@/theme/motion";
@@ -46,7 +46,7 @@ export function matchLabel(score: number) {
  * photo is read, the screen is an illustrated loading step (AnalysisLoader); a successful reading
  * plays its success clip before the results appear.
  */
-export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
+export function ProductAnalysisScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -68,7 +68,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
   const [showResults, setShowResults] = useState(false);
   const started = useRef<string | null>(null);
 
-  const retake = () => (router.canGoBack() ? router.back() : router.replace(flowPath(flow, "scan")));
+  const retake = () => (router.canGoBack() ? router.back() : router.replace(flowPath("scan")));
 
   const analyze = useCallback(async () => {
     setFailure(null);
@@ -165,7 +165,7 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
           // Nothing to scroll while reading (and the leaves over the video stay lined up).
           bounces={!loadingStep}
         >
-          <StepHeader title={t("productAnalysis.title")} subtitle={t("productAnalysis.subtitle")} onBack={flow === "plus" ? retake : undefined} />
+          <StepHeader title={t("productAnalysis.title")} subtitle={t("productAnalysis.subtitle")} onBack={retake} />
 
           <View className={loadingStep ? "mt-5 flex-1 justify-center" : "mt-5"} style={{ paddingHorizontal: STEP_PADDING_X }}>
             {loadingStep && (
@@ -349,11 +349,16 @@ export function ProductAnalysisScreen({ flow }: { flow: Flow }) {
           ) : (
             <>
               <PrimaryButton
-                label={t("productAnalysis.seeRelevance")}
+                label={t(scan?.focus ? "seeOnMe.start" : "productAnalysis.seeRelevance")}
                 loading={busy}
-                disabled={!usable || !profileId || !resultsShown}
+                disabled={!usable || !resultsShown}
+                // It says what it is for: only that is asked about. Else the skin as described before
+                // (the next screen asks for it when it never was).
                 onPress={() =>
-                  scan && profileId && router.push({ pathname: flowPath(flow, "relevance"), params: { scanId: scan.id, profileId } })
+                  scan &&
+                  (scan.focus
+                    ? router.push({ pathname: flowPath("focus"), params: { scanId: scan.id } })
+                    : router.push({ pathname: flowPath("relevance"), params: profileId ? { scanId: scan.id, profileId } : { scanId: scan.id } }))
                 }
               />
               {resultsShown && usable && !scan.hasLabelPhoto && scan.product.ingredients.length === 0 && scan.product.source === "photo" && (

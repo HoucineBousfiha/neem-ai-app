@@ -174,6 +174,8 @@ export const routines = pgTable(
     productBrand: text("product_brand"),
     productCategory: text("product_category"),
     productImagePath: text("product_image_path"),
+    // The marketplace product, delivered to them, this routine is for (PLAN.md 7.15). Null on routines from before.
+    catalogProductId: uuid("catalog_product_id").references((): AnyPgColumn => catalogProducts.id, { onDelete: "set null" }),
     // The saved simulation this routine came from, when it was set up from one.
     simulationId: uuid("simulation_id").references(() => simulations.id),
     morning: boolean("morning").notNull(),
@@ -1451,6 +1453,24 @@ export const reviews = pgTable(
 
 export const favorites = pgTable(
   "favorites",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => catalogProducts.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.productId] })],
+);
+
+/**
+ * Products a person asked to see on themselves from the website (PLAN.md 7.15), waiting in the app
+ * until they simulate them or put them aside.
+ */
+export const productsToTry = pgTable(
+  "products_to_try",
   {
     userId: text("user_id")
       .notNull()

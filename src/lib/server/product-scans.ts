@@ -6,6 +6,7 @@ import { products, productScans, type ProductScan, type SkinProfileRow } from "@
 import {
   isVerified,
   normalizedProductKey,
+  overallScore,
   parseProductExtraction,
   parseRelevance,
   type ProductExtraction,
@@ -14,6 +15,8 @@ import {
   type UnverifiedField,
 } from "@/lib/product-analysis";
 import { isUuid } from "@/lib/routine-schedule";
+import { FOCUS_SOURCE, focusOf, focusRelevance, type SimulationFocus } from "@/lib/simulation-focus";
+import { concernNames, focusWords } from "@/lib/server/focus-words";
 import { trackEvent } from "@/lib/server/events";
 import { fileDetails, signedImageUrl, signedOriginalUrl, userFolder } from "@/lib/server/imagekit";
 import { type InputContent, structuredResponse } from "@/lib/server/openai";
@@ -40,6 +43,10 @@ export type ProductScanDto = {
   hasLabelPhoto: boolean;
   /** Signed, resized photo URL; null for a listing without images. */
   imageUrl: string | null;
+  /** What its simulation is about (PLAN.md 7.15); null: describe the skin first. */
+  focus: SimulationFocus | null;
+  /** The marketplace product it was made from. */
+  fromCatalog: boolean;
   /** Present when computed for `relevanceProfileId`. */
   relevance: Relevance | null;
   relevanceProfileId: string | null;
@@ -54,6 +61,8 @@ export function scanDto(row: ProductScan, imageWidth: number): ProductScanDto {
     unverified: unverifiedFields(row.extraction),
     hasLabelPhoto: row.labelImagePath !== null,
     imageUrl: row.frontImagePath ? signedImageUrl(row.frontImagePath, imageWidth) : null,
+    focus: canSimulate(row) ? focusOf(row.extraction) : null,
+    fromCatalog: row.catalogProductId !== null && row.extraction.source === "catalog",
     relevance: row.relevance,
     relevanceProfileId: row.relevanceProfileId,
   };
@@ -267,6 +276,12 @@ export const canSimulate = (scan: ProductScan) =>
 export async function ensureRelevance(scan: ProductScan, profile: SkinProfileRow, locale: Locale) {
   // Cached per profile and language (its notes are written in the user's language).
   if (scan.relevance && scan.relevanceProfileId === profile.id && scan.relevance.locale === locale) return scan;
+  // Answers about this very product: how it relates to them follows from its facts, in code.
+  if (profile.source === FOCUS_SOURCE) {
+    const relevance = { ...focusRelevance(scan.extraction, profile.concerns, focusWords(locale), concernNames(locale), overallScore), locale };
+    const [row] = await db.update(productScans).set({ relevance, relevanceProfileId: profile.id, updatedAt: new Date() }).where(eq(productScans.id, scan.id)).returning();
+    return row;
+  }
   const timing = stopwatch("relevance", { scanId: scan.id });
   const answer = await timing.stage("analyze", () =>
     structuredResponse({

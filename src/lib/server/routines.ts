@@ -15,12 +15,13 @@ import {
   type RoutineStatus,
   type ScheduledRoutine,
   type Slot,
-  parseNamedProduct,
 } from "@/lib/routine-schedule";
 
 /** A routine as the app receives it: the schedule fields plus the product to show. */
 export type RoutineDto = ScheduledRoutine & {
   productId: string | null;
+  /** The marketplace product it is for; null on routines from before (PLAN.md 7.15). */
+  catalogProductId: string | null;
   productName: string;
   productBrand: string | null;
   productCategory: string | null;
@@ -94,6 +95,7 @@ export type RoutinesResponse = {
 const routineColumns = {
   id: routines.id,
   productId: routines.productId,
+  catalogProductId: routines.catalogProductId,
   productName: routines.productName,
   productBrand: routines.productBrand,
   productCategory: routines.productCategory,
@@ -154,63 +156,6 @@ export async function listCompletions(userId: string, from: DateKey, to: DateKey
     .where(and(eq(routineCompletions.userId, userId), between(routineCompletions.date, from, to)));
 }
 
-// ---- Products ----------------------------------------------------------------------------------
-
-type ProductResult = { product: RoutineProduct; label: LabelDirections | null } | { error: "invalid_product" };
-
-/**
- * The product a new routine is for. An analyzed product comes from the catalog, with its verified
- * label directions; the app's copy is ignored. Without one (the simulation is still a mock), the
- * app sends the product's name: it gets no label directions and no image, since nothing verified it.
- * A reported product (or one no longer shared) goes by what the user's own scan of it read.
- */
-export async function resolveProduct(userId: string, input: unknown): Promise<ProductResult> {
-  if (typeof input !== "object" || input === null) return { error: "invalid_product" };
-  const body = input as Record<string, unknown>;
-
-  if (body.productId != null) {
-    if (!isUuid(body.productId)) return { error: "invalid_product" };
-    const [row] = await db.select().from(products).where(eq(products.id, body.productId));
-    if (!row) return { error: "invalid_product" };
-    if (row.sharing !== "on") {
-      const [own] = await db
-        .select({ extraction: productScans.extraction })
-        .from(productScans)
-        .where(and(eq(productScans.userId, userId), eq(productScans.productId, row.id)))
-        .orderBy(desc(productScans.createdAt))
-        .limit(1);
-      if (!own?.extraction.name) return { error: "invalid_product" };
-      const { name, brand, category } = own.extraction;
-      return { product: { productId: row.id, key: `catalog:${row.normalizedKey}`, name, brand, category, imagePath: null }, label: null };
-    }
-    return {
-      product: {
-        productId: row.id,
-        key: `catalog:${row.normalizedKey}`,
-        name: row.name,
-        brand: row.brand,
-        category: row.category,
-        imagePath: row.imagePath,
-      },
-      label: row.usageDirections ?? null,
-    };
-  }
-
-  const named = parseNamedProduct(body);
-  if (!named) return { error: "invalid_product" };
-  return {
-    product: {
-      productId: null,
-      key: named.key,
-      name: named.name,
-      brand: named.brand,
-      category: named.category,
-      imagePath: null,
-    },
-    label: null,
-  };
-}
-
 // ---- Writes (Inngest functions only) ------------------------------------------------------------
 
 /**
@@ -231,6 +176,7 @@ export async function upsertRoutine(data: {
   const fields = {
     usagePlan,
     productId: product.productId,
+    catalogProductId: product.catalogProductId ?? null,
     productName: product.name,
     productBrand: product.brand,
     productCategory: product.category,
@@ -252,13 +198,6 @@ export async function upsertRoutine(data: {
       },
     })
     .returning({ id: routines.id });
-  // Set up from a simulation: that simulation's flow is finished (the app says so too, see finishRoutineStep).
-  if (simulationId) {
-    await db
-      .update(simulations)
-      .set({ routineStepAt: sql`coalesce(${simulations.routineStepAt}, now())` })
-      .where(and(eq(simulations.id, simulationId), eq(simulations.userId, userId)));
-  }
   await trackEvent(userId, "routine_saved", { fromSimulation: simulationId !== null }, `routine_saved:${requestId}`);
   return row.id;
 }

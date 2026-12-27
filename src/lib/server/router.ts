@@ -93,8 +93,10 @@ import * as meCity from "./routes/me/city";
 import * as meDataCopy from "./routes/me/data-copy";
 import * as meDisclaimer from "./routes/me/disclaimer";
 import * as meFaceModel from "./routes/me/face-model";
-import * as meFreeSimulation from "./routes/me/free-simulation";
 import * as mePassword from "./routes/me/password";
+import * as meToTry from "./routes/me/to-try";
+import * as meToTrySlug from "./routes/me/to-try/[slug]";
+import * as marketplaceTry from "./routes/marketplace/try";
 import * as meSimulationAllowance from "./routes/me/simulation-allowance";
 import * as myShop from "./routes/my-shop";
 import * as myShopBulk from "./routes/my-shop/bulk";
@@ -139,6 +141,7 @@ import * as pushDevices from "./routes/push-devices";
 import * as report from "./routes/report";
 import * as reports from "./routes/reports";
 import * as routines from "./routes/routines";
+import * as routinesReady from "./routes/routines/ready";
 import * as routinesId from "./routes/routines/[id]";
 import * as routinesIdTasks from "./routes/routines/[id]/tasks";
 import * as shopInvitesToken from "./routes/shop-invites/[token]";
@@ -148,7 +151,6 @@ import * as simulationsId from "./routes/simulations/[id]";
 import * as simulationsIdInsights from "./routes/simulations/[id]/insights";
 import * as simulationsIdNotify from "./routes/simulations/[id]/notify";
 import * as simulationsIdRetry from "./routes/simulations/[id]/retry";
-import * as simulationsIdRoutineStep from "./routes/simulations/[id]/routine-step";
 import * as simulationsIdUnlock from "./routes/simulations/[id]/unlock";
 import * as skinProfiles from "./routes/skin-profiles";
 import * as skinProfilesId from "./routes/skin-profiles/[id]";
@@ -226,6 +228,7 @@ export const routes: RouteTable<RouteModule> = [
   ["face-models", faceModels],
   ["health", health],
   ["inngest", inngest],
+  ["marketplace/try", marketplaceTry],
   ["marketplace/cart", marketplaceCart],
   ["marketplace/cart/suggestions", marketplaceCartSuggestions],
   ["marketplace/home", marketplaceHome],
@@ -247,9 +250,10 @@ export const routes: RouteTable<RouteModule> = [
   ["me/data-copy", meDataCopy],
   ["me/disclaimer", meDisclaimer],
   ["me/face-model", meFaceModel],
-  ["me/free-simulation", meFreeSimulation],
   ["me/password", mePassword],
   ["me/simulation-allowance", meSimulationAllowance],
+  ["me/to-try", meToTry],
+  ["me/to-try/:slug", meToTrySlug],
   ["notifications", notifications],
   ["my-shop", myShop],
   ["my-shop/bulk", myShopBulk],
@@ -293,6 +297,7 @@ export const routes: RouteTable<RouteModule> = [
   ["report", report],
   ["reports", reports],
   ["routines", routines],
+  ["routines/ready", routinesReady],
   ["routines/:id", routinesId],
   ["routines/:id/tasks", routinesIdTasks],
   ["shop-invites/:token", shopInvitesToken],
@@ -302,7 +307,6 @@ export const routes: RouteTable<RouteModule> = [
   ["simulations/:id/insights", simulationsIdInsights],
   ["simulations/:id/notify", simulationsIdNotify],
   ["simulations/:id/retry", simulationsIdRetry],
-  ["simulations/:id/routine-step", simulationsIdRoutineStep],
   ["simulations/:id/unlock", simulationsIdUnlock],
   ["skin-profiles", skinProfiles],
   ["skin-profiles/:id", skinProfilesId],

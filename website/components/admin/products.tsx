@@ -6,6 +6,7 @@ import { type AdminProduct, type AdminProductsResponse, formatDay, formatMad, fo
 import { skinConcerns } from "@/lib/i18n/app/en";
 
 import { useAdminChange, useAdminData, useView } from "./data";
+import { SimulationShows } from "./focus";
 import { textOf } from "./labels";
 import { Actions, Block, Button, Choice, type Column, DataTable, Facts, failureText, Panel, Pill, ReasonForm, Thumb } from "./ui";
 
@@ -114,6 +115,7 @@ function ProductPanel({ product, onClose }: { product: AdminProduct; onClose: ()
                 ]}
               />
             </div>
+            {simulation === "eligible" && <SimulationShows name={product.name} categoryId={product.categoryId} ingredients={product.ingredients?.inci ?? []} concerns={product.concerns} hint="Send it back, or publish it and set what it is for under Catalog, Edit." />}
             <Actions>
               <Button kind="primary" onClick={() => decide({ decision: "published", simulation })}>
                 Publish

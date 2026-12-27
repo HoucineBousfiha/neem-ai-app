@@ -45,6 +45,7 @@ export function ProductScanner({
   onClose,
   onUsePhoto,
   accessory,
+  onCode,
 }: {
   photo: ProductPhoto | null;
   onPhotoChange: (photo: ProductPhoto | null) => void;
@@ -54,6 +55,8 @@ export function ProductScanner({
   onClose?: () => void;
   onUsePhoto: () => void;
   accessory?: ReactNode;
+  /** Reads QR codes in view (the website's hand-over). */
+  onCode?: (text: string) => void;
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
@@ -140,6 +143,8 @@ export function ProductScanner({
           facing="back"
           enableTorch={torch}
           mode="picture"
+          barcodeScannerSettings={onCode ? { barcodeTypes: ["qr"] } : undefined}
+          onBarcodeScanned={onCode ? ({ data }) => onCode(data) : undefined}
           onCameraReady={() => setCameraReady(true)}
           onMountError={(event) => Sentry.captureMessage(`Camera mount error: ${event.message}`)}
         />

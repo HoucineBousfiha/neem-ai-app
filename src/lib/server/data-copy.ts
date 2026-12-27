@@ -132,6 +132,7 @@ export async function readDataCopy(userId: string): Promise<DataCopy | null> {
       'reviews', ${list(sql`select p.name as "product", s.name as "shop", r.product_rating as "productRating", r.shop_rating as "shopRating", r.text, r.status, r.created_at as "createdAt" from reviews r join catalog_products p on p.id = r.product_id join shops s on s.id = r.shop_id where r.user_id = ${id} order by r.created_at`)},
       'reviewsStopped', ${list(sql`select created_at as "since", unblocked_at as "until" from review_blocks where user_id = ${id} order by created_at`)},
       'favorites', ${list(sql`select p.name as "product", f.created_at as "addedAt" from favorites f join catalog_products p on p.id = f.product_id where f.user_id = ${id} order by f.created_at`)},
+      'keptToTryInTheApp', ${list(sql`select p.name as "product", t.created_at as "addedAt" from products_to_try t join catalog_products p on p.id = t.product_id where t.user_id = ${id} order by t.created_at`)},
       'followedShops', ${list(sql`select s.name as "shop", f.created_at as "since" from followed_shops f join shops s on s.id = f.shop_id where f.user_id = ${id} order by f.created_at`)},
       'viewedProducts', ${list(sql`select p.name as "product", w.viewed_at as "viewedAt" from recently_viewed w join catalog_products p on p.id = w.product_id where w.user_id = ${id} order by w.viewed_at`)},
       'viewedShops', ${list(sql`select s.name as "shop", w.viewed_at as "viewedAt" from viewed_shops w join shops s on s.id = w.shop_id where w.user_id = ${id} order by w.viewed_at`)},

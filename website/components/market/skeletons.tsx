@@ -71,3 +71,20 @@ export function ShopSkeleton() {
     </div>
   );
 }
+
+/** One product on its way to the app: the picture, then the product, the code and the button. */
+export function TrySkeleton() {
+  return (
+    <div className={PAGE} aria-busy="true">
+      <div className="mx-auto grid max-w-[1040px] items-start gap-6 md:grid-cols-2 md:items-center md:gap-12">
+        <Skeleton className="aspect-[4/3] rounded-2xl md:aspect-square" />
+        <div>
+          <Skeleton className="h-8 w-4/5" />
+          <Skeleton className="mt-3 h-4 w-full" />
+          <Skeleton className="mt-5 h-20 rounded-xl" />
+          <Skeleton className="mt-5 h-12 rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}

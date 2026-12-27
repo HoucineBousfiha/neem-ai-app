@@ -25,6 +25,7 @@ export type AdminCatalogProduct = {
   category: string;
   description: LocalizedText;
   ingredients: ProductIngredients | null;
+  concerns: string[];
   simulation: "proposed_yes" | "proposed_no" | "eligible" | "ineligible";
   status: AdminCatalogTab;
   image: string | null;
@@ -56,6 +57,7 @@ export async function adminCatalog(tab: AdminCatalogTab, q: string): Promise<{ p
       category: LocalizedText | null;
       description: LocalizedText;
       ingredients: ProductIngredients | null;
+      concerns: string[] | null;
       simulation: AdminCatalogProduct["simulation"];
       status: AdminCatalogTab;
       images: { path: string }[];
@@ -65,7 +67,7 @@ export async function adminCatalog(tab: AdminCatalogTab, q: string): Promise<{ p
       review_note: string | null;
       updated_at: Date | string;
     }>(sql`
-      select p.id, p.slug, p.name, b.name as brand, p.category_id, c.names as category, p.description, p.ingredients, p.simulation, p.status, p.images,
+      select p.id, p.slug, p.name, b.name as brand, p.category_id, c.names as category, p.description, p.ingredients, p.concerns, p.simulation, p.status, p.images,
         (select array_agg(v.label order by v.sort_order, v.label) from product_variants v where v.product_id = p.id) as variants,
         (select count(*)::int from offers o where o.product_id = p.id and o.status = 'live') as live_offers,
         (select count(distinct oi.order_id)::int from order_items oi where oi.product_id = p.id) as orders,
@@ -89,6 +91,7 @@ export async function adminCatalog(tab: AdminCatalogTab, q: string): Promise<{ p
       category: row.category?.en ?? row.category_id,
       description: row.description ?? {},
       ingredients: row.ingredients,
+      concerns: row.concerns ?? [],
       simulation: row.simulation,
       status: row.status,
       image: row.images?.[0] ? publicImageUrl(row.images[0].path, "w-200,h-200,c-at_max,q-80") : null,
@@ -117,7 +120,7 @@ export async function editCatalogProduct(adminId: string, productId: string, edi
   if (same[0]) return { status: "name_taken", slug: same[0].slug };
   await db.execute(sql`
     update catalog_products set name = ${edit.name}, category_id = ${edit.categoryId}, description = ${JSON.stringify(edit.description)}::jsonb,
-      ingredients = ${edit.ingredients ? JSON.stringify(edit.ingredients) : null}::jsonb, simulation = ${edit.simulation}, updated_at = now()
+      ingredients = ${edit.ingredients ? JSON.stringify(edit.ingredients) : null}::jsonb, concerns = ${`{${edit.concerns.join(",")}}`}::text[], simulation = ${edit.simulation}, updated_at = now()
     where id = ${productId}::uuid`);
   await logAdminAction(adminId, "product.edit", { type: "catalog_product", id: productId }, { ...edit, ingredients: edit.ingredients ? { count: edit.ingredients.inci.length, source: edit.ingredients.source } : null });
   return { status: "saved" };
@@ -151,7 +154,7 @@ export type MergeResult =
 
 /**
  * Merges a duplicate into the product that stays. Sizes are matched by label (case ignored) and the
- * others moved over; offers, order lines, reviews, favorites, recently viewed, scans, simulations
+ * others moved over; offers, order lines, reviews, favorites, products to try, recently viewed, scans, simulations, routines
  * and corrections follow. The duplicate is then hidden, its note saying where it went, never deleted
  * (the audit trail and old orders keep pointing at a row). Refused when a shop sells both.
  */
@@ -200,6 +203,11 @@ export async function mergeCatalogProducts(adminId: string, sourceId: string, ta
       insert into favorites (user_id, product_id, created_at) select user_id, ${targetId}::uuid, created_at from favorites where product_id = ${sourceId}::uuid
       on conflict do nothing`);
     await tx.execute(sql`delete from favorites where product_id = ${sourceId}::uuid`);
+    await tx.execute(sql`update routines set catalog_product_id = ${targetId}::uuid where catalog_product_id = ${sourceId}::uuid`);
+    await tx.execute(sql`
+      insert into products_to_try (user_id, product_id, created_at) select user_id, ${targetId}::uuid, created_at from products_to_try where product_id = ${sourceId}::uuid
+      on conflict do nothing`);
+    await tx.execute(sql`delete from products_to_try where product_id = ${sourceId}::uuid`);
     await tx.execute(sql`
       insert into recently_viewed (user_id, product_id, viewed_at) select user_id, ${targetId}::uuid, viewed_at from recently_viewed where product_id = ${sourceId}::uuid
       on conflict (user_id, product_id) do update set viewed_at = greatest(recently_viewed.viewed_at, excluded.viewed_at)`);

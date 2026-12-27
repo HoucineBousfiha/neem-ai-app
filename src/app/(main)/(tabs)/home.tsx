@@ -22,8 +22,10 @@ import { ShopCard } from "@/components/market/shop-card";
 import { TrustStrip } from "@/components/market/trust-strip";
 import { HeaderButton } from "@/components/page/page-header";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
+import { FLOATING_TRY_SPACE, FloatingTry, useFloatingTry } from "@/components/simulate/floating-try";
 import { SkeletonGroup } from "@/components/skeleton/skeleton";
 import { useSplashDone } from "@/components/splash/animated-splash";
+import { ReadyCard } from "@/components/routine/ready-card";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScrollMarker } from "@/components/tabs/tab-scroll-marker";
 import { TextTabs } from "@/components/text-tabs";
@@ -35,8 +37,11 @@ import { useMyShop } from "@/lib/marketplace/my-shop";
 import { useRecentCards } from "@/lib/marketplace/history";
 import { useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { useInbox } from "@/lib/notifications/inbox";
+import { readPreferences, writePreferences } from "@/lib/preferences";
 import { usePlus } from "@/lib/purchases";
 import { useRequireAccount } from "@/lib/require-account";
+import { useReadyForRoutine } from "@/lib/routine-ready";
+import { useToTry } from "@/lib/to-try";
 import { isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 import { useTabEntrance } from "@/theme/motion";
@@ -82,6 +87,10 @@ export default function Home() {
   useFreshOnReturn(gridPath);
   const grid = useCatalog<SearchResults>(gridPath);
   const recent = useRecentCards(city, isSignedIn === true);
+  // Read as the account, so once it's ready.
+  const signedIn = useAccount().state.status === "ready";
+  const waiting = useToTry(signedIn);
+  const toTry = useFloatingTry(waiting.products);
 
   const refreshMeta = useRefreshMarketplaceMeta();
   const { refresh: refreshAccount } = useAccount();
@@ -159,7 +168,7 @@ export default function Home() {
               directionalLockEnabled
               refreshControl={refreshControl}
               stickyHeaderIndices={[1]}
-              contentContainerStyle={{ paddingBottom: tabBarSpace + 24 }}
+              contentContainerStyle={{ paddingBottom: tabBarSpace + 24 + (toTry.product ? FLOATING_TRY_SPACE : 0) }}
               showsVerticalScrollIndicator={false}
             >
               {/* [0] The brand, the delivery city and the bell, which scroll away. */}
@@ -205,7 +214,7 @@ export default function Home() {
                 <FeatureTile
                   icon={{ ios: "sparkles", android: "auto_awesome" }}
                   title={t("market.home.simulateTile")}
-                  body={t("market.home.simulateTileBody")}
+                  body={waiting.products.length > 0 && !toTry.product ? t("seeOnMe.waitingCount", { count: waiting.products.length }) : t("market.home.simulateTileBody")}
                   onPress={() => router.navigate("/simulate")}
                 />
                 <FeatureTile
@@ -215,6 +224,8 @@ export default function Home() {
                   onPress={askNeem}
                 />
               </View>
+
+              {signedIn && <JustDelivered />}
 
               {feed.status === "error" && (
                 <View className="mt-6 px-3">
@@ -309,6 +320,7 @@ export default function Home() {
           >
             {productTabs(false)}
           </Animated.View>
+          <FloatingTry product={toTry.product} count={waiting.products.length} bottom={tabBarSpace + 8} onClose={toTry.close} />
         </Animated.View>
       )}
     </View>
@@ -351,6 +363,28 @@ function NotificationsButton() {
       {unread > 0 && (
         <View pointerEvents="none" className="absolute end-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-canvas" style={{ backgroundColor: colors.danger }} />
       )}
+    </View>
+  );
+}
+
+const DELIVERED_LATELY_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Delivered these last two weeks and not in the routine yet: invited in, until it is or "Later". */
+function JustDelivered() {
+  const { products } = useReadyForRoutine();
+  const [later, setLater] = useState<readonly string[]>(() => readPreferences().routineLater ?? []);
+  const [openedAt] = useState(Date.now);
+  const lately = products.filter((product) => openedAt - Date.parse(product.deliveredAt) < DELIVERED_LATELY_MS && !later.includes(product.productId));
+  if (lately.length === 0) return null;
+  const putOff = () => {
+    // The last ones are enough: older deliveries no longer show here.
+    const next = [...lately.map((product) => product.productId), ...later].slice(0, 60);
+    setLater(next);
+    writePreferences({ routineLater: next });
+  };
+  return (
+    <View className="mt-3 px-3">
+      <ReadyCard products={lately} onLater={putOff} />
     </View>
   );
 }

@@ -294,7 +294,7 @@ function ProductUsed({ imageUrl, name }: { imageUrl: string | null; name: string
 }
 
 /**
- * The simulation still being made (Neem Plus can leave Preparing while it runs): the saved card's
+ * The simulation still being made (Preparing can be left while it runs): the saved card's
  * shape, its result still a skeleton, with what's happening, the days made so far and the product.
  * Opens Preparing, which follows the run (or offers to retry the missing days when it failed).
  */
@@ -307,9 +307,7 @@ function RunningSimulation({ simulation }: { simulation: SimulationDto }) {
   const generated = simulation.frames.filter((f) => f.day !== 0 && f.status !== "locked");
   const ready = generated.filter((f) => f.status === "completed").length;
   const progress = t("preparing.daysReady", { ready, total: generated.length });
-  // Only a free simulation has locked days.
-  const flow = simulation.locked ? "free" : "plus";
-  const open = () => router.push({ pathname: flowPath(flow, "preparing"), params: { simulationId: simulation.id } });
+  const open = () => router.push({ pathname: flowPath("preparing"), params: { simulationId: simulation.id } });
 
   return (
     <GlassSurface radius={16} className="px-4 pb-4 pt-4">

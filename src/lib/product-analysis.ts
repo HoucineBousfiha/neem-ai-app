@@ -39,6 +39,8 @@ export type ProductExtraction = {
   actives: { name: string; strength: string | null }[];
   /** Benefits the packaging states, in the user's language, phrased as the label's claims. */
   claims: string[];
+  /** Skin concerns it is stated to be for: the catalog's reviewed ones, or those the packaging names. Absent on older scans. */
+  concerns?: SkinConcern[];
   /** How sure the reading is: only "high" earns the Verified badge and the shared catalog. */
   confidence: "high" | "medium" | "low";
   /** Where the information came from (catalog: a marketplace listing's reviewed facts). */
@@ -126,6 +128,9 @@ export function parseProductExtraction(input: unknown, source: "photo" | "manual
     ingredients: status === "not_skincare" ? [] : ingredients,
     actives: status === "not_skincare" ? [] : actives,
     claims: status === "not_skincare" ? [] : claims,
+    // What a pack is for has to stand on something printed on it.
+    concerns:
+      status !== "not_skincare" && Array.isArray(raw.concerns) && (claims.length > 0 || ingredients.length > 0) ? [...new Set(raw.concerns.filter(isSkinConcern))].slice(0, 6) : [],
     confidence,
     source,
     usage: status === "identified" || status === "partial" ? parseUsagePlan(raw.usage) : null,

@@ -112,6 +112,14 @@ export function addDays(key: DateKey, days: number): DateKey {
   return date.toISOString().slice(0, 10);
 }
 
+/** How long a product's journey is: what its simulation shows. */
+export const JOURNEY_DAYS = 90;
+/** The day of the journey a routine is on (0 the day it starts); null before it and once it is over. */
+export function journeyDay(startsOn: DateKey, today: DateKey): number | null {
+  const day = Math.round((Date.parse(today) - Date.parse(startsOn)) / 86_400_000);
+  return day >= 0 && day <= JOURNEY_DAYS ? day : null;
+}
+
 export function weekdayOf(key: DateKey): Weekday {
   return utc(key).getUTCDay() as Weekday;
 }

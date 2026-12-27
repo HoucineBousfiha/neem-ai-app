@@ -12,6 +12,9 @@ export const SKIN_CONCERNS = [
   "dryness",
   "uneven_texture",
   "large_pores",
+  "dark_circles",
+  "puffiness",
+  "fine_lines",
 ] as const;
 
 /**
@@ -54,6 +57,9 @@ export const DEFAULT_AREAS: Record<SkinConcern, FacialArea[]> = {
   dryness: ["cheeks", "around_mouth"],
   uneven_texture: ["cheeks", "forehead"],
   large_pores: ["nose", "cheeks"],
+  dark_circles: ["under_eyes"],
+  puffiness: ["under_eyes"],
+  fine_lines: ["under_eyes", "forehead"],
   flaking: ["around_mouth", "nose"],
   dullness: ["whole_face"],
 };

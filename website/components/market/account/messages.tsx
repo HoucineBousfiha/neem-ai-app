@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatProduct } from "@neem/marketplace";
+import Link from "next/link";
 import { Suspense, useCallback, useState } from "react";
 
 import { ChatDesk } from "@/components/chat/desk";
@@ -10,7 +11,7 @@ import type { ChatStrings } from "@/lib/chat/strings";
 import { useMarket } from "../context";
 import { DialogFrame } from "../dialog";
 import { FaceExample } from "../face-example";
-import { PRIMARY, SECONDARY, Skeleton } from "../parts";
+import { PRIMARY, Skeleton } from "../parts";
 import { AccountFrame, SignInCard } from "./account-frame";
 import { useMember } from "./member";
 
@@ -38,7 +39,7 @@ export function MessagesPage({ strings }: { strings: ChatStrings }) {
   );
 }
 
-/** The simulation stays in the app (PLAN.md 7.2): what it does, and the way there on this product. */
+/** The simulation stays in the app (PLAN.md 7.15): what it does, and the way there on this product. */
 function TryInApp({ product, onClose }: { product: ChatProduct | null; onClose: () => void }) {
   const { t, web, href } = useChatKit();
   return (
@@ -48,14 +49,9 @@ function TryInApp({ product, onClose }: { product: ChatProduct | null; onClose: 
       closeLabel={t("market.chat.closeAdd")}
       title={t("market.chat.invite.title")}
       footer={
-        <div className="flex flex-col gap-2.5">
-          <a href={`neemaiapp://product/${product?.slug ?? ""}`} className={`${PRIMARY} w-full pointer-fine:hidden`}>
-            {web("openApp")}
-          </a>
-          <a href={href("/#download")} className={`${SECONDARY} w-full`}>
-            {web("getApp")}
-          </a>
-        </div>
+        <Link href={href(`/try/${product?.slug ?? ""}`)} className={`${PRIMARY} w-full`}>
+          {web("simulate")}
+        </Link>
       }>
       <FaceExample className="aspect-[5/4] rounded-xl" />
       {product && (

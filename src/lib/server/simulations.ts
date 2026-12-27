@@ -7,23 +7,27 @@ import {
   faceModels,
   personalizedFaces,
   productScans,
+  productsToTry,
   referenceInventories,
   simulationFrames,
   simulations,
   skinProfiles,
   users,
+  type ProductScan,
   type Simulation,
   type SimulationFrame,
+  type SkinProfileRow,
 } from "@/db/schema";
 import { type FaceFraming, parseFaceFraming } from "@/lib/face-framing";
 import { WIDTH_BUCKETS } from "@/lib/image-widths";
 import { cropOf, parseInventory, type ReferenceInventory } from "@/lib/reference-inventory";
 import { type Relevance, unverifiedFields } from "@/lib/product-analysis";
 import { isUuid, type LabelDirections } from "@/lib/routine-schedule";
-import { buildSimulationPlan, type GeneratedDay, GENERATED_DAYS, type SimulationPlan } from "@/lib/simulation-plan";
+import { FOCUS_SOURCE, focusInventory, focusSummaries, parseFocusAnswers, focusOf } from "@/lib/simulation-focus";
+import { buildSimulationPlan, concernLooks, type GeneratedDay, GENERATED_DAYS, type SimulationPlan } from "@/lib/simulation-plan";
 import type { ProfileConcern } from "@/lib/skin-profile";
 import { buildTimelineInsights } from "@/lib/timeline-insights";
-import { getAppConfig, isPaused } from "@/lib/server/app-config";
+import { aiDay, getAppConfig, isPaused } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
 import { trackEvent } from "@/lib/server/events";
 import {
@@ -43,8 +47,8 @@ import {
 } from "@/lib/server/face-crop";
 import { alignment, blendPng, decodePng } from "@/lib/server/frame-blend";
 import { logTiming, stopwatch } from "@/lib/server/timing";
-import { ALLOWANCE_WINDOW_MS, allowanceFrom, type SimulationAllowance } from "@/lib/simulation-allowance";
-import { downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
+import { ALLOWANCE_WINDOW_MS, allowanceFrom, freeAllowanceFrom, type SimulationAllowance } from "@/lib/simulation-allowance";
+import { copyFile, downloadImage, publicImageUrl, signedImageUrl, signedOriginalUrl, uploadPrivateFile, userFolder } from "@/lib/server/imagekit";
 import {
   EDIT_INPUT,
   editImage,
@@ -58,7 +62,8 @@ import {
 } from "@/lib/server/openai";
 import { canSimulate, ensureRelevance, findScan } from "@/lib/server/product-scans";
 import { faceKey, referenceCrop, requestPersonalizedFace } from "@/lib/server/personalized-faces";
-import { findSkinProfile } from "@/lib/server/skin-profiles";
+import { concernNames, focusWords } from "@/lib/server/focus-words";
+import { findSkinProfile, saveFocusProfile } from "@/lib/server/skin-profiles";
 import {
   type Correction,
   editPrompt,
@@ -144,12 +149,6 @@ export type SimulationDto = {
    * flow never waits on, or gets stuck behind, the extra days.
    */
   canSave: boolean;
-  /**
-   * The flow is finished: the routine step is behind the user (saved or skipped), or this is the
-   * free simulation (its own flow ends with routine setup). Until then, opening it goes on to that
-   * step; after, History stops at the timeline.
-   */
-  routineStepDone: boolean;
   faceModel: { id: string; gender: "female" | "male"; imagePath: string; framing: FaceFraming | null };
   frames: FrameDto[];
   /** The skin profile it was made with: a new simulation (another product) can start from it. */
@@ -253,7 +252,6 @@ export function simulationDto(loaded: Loaded, widths: Widths): SimulationDto {
     locked: loaded.frames.some((f) => f.status === "locked"),
     notifyWhenReady: sim.notifyWhenReady,
     canSave: hasFinalDay(loaded.frames),
-    routineStepDone: sim.usedFreeCredit || sim.routineStepAt !== null,
     faceModel: { id: face.id, gender: face.gender, imagePath: sim.referenceImagePath, framing: parseFaceFraming(face.framing) },
     frames: [
       // Day 0: the user's personalized face (the face model's own photo if it couldn't be made).
@@ -370,11 +368,12 @@ export async function listSimulations(userId: string, which: "saved" | "open", w
 
 type CreateError =
   | "invalid_profile"
+  | "invalid_answers"
+  | "nothing_to_show"
   | "profile_not_confirmed"
   | "invalid_scan"
   | "product_not_usable"
   | "no_face_model"
-  | "plus_required"
   | "daily_limit"
   | "simulation_in_progress"
   | "account_not_ready"
@@ -408,20 +407,60 @@ export async function plusAllowance(userId: string, now = new Date()): Promise<S
   );
 }
 
+/**
+ * The free simulations left today, for an account without Neem Plus: one a day for everyone, with a
+ * Neem product or a photo (PLAN.md 7.15). A failed one doesn't count.
+ */
+export async function freeAllowance(userId: string, now = new Date()): Promise<SimulationAllowance> {
+  const usedToday = await db.$count(
+    simulations,
+    and(
+      eq(simulations.userId, userId),
+      eq(simulations.usedFreeCredit, true),
+      ne(simulations.status, "failed"),
+      sql`(${simulations.createdAt} at time zone 'Africa/Casablanca')::date = ${aiDay}`,
+    ),
+  );
+  return freeAllowanceFrom(usedToday, now, (await getAppConfig()).freeDailySimulations);
+}
+
 const isUniqueViolation = (err: unknown) => {
   const e = err as { code?: string; cause?: { code?: string } };
   return e?.code === "23505" || e?.cause?.code === "23505";
 };
 
 /**
- * "Continue" on the relevance screen. Checks ownership, the confirmed profile, the product and
+ * Their own finished simulation of this marketplace product, same answers and same face: opened
+ * again as it is, rather than spending today's simulation on the same picture.
+ */
+async function sameResult(userId: string, profile: SkinProfileRow, scan: ProductScan, faceModelId: string | null) {
+  if (!scan.catalogProductId || !faceModelId) return null;
+  const [seen] = await db
+    .select()
+    .from(simulations)
+    .where(
+      and(
+        eq(simulations.userId, userId),
+        eq(simulations.skinProfileId, profile.id),
+        eq(simulations.catalogProductId, scan.catalogProductId),
+        eq(simulations.faceModelId, faceModelId),
+        eq(simulations.status, "completed"),
+      ),
+    )
+    .orderBy(desc(simulations.createdAt))
+    .limit(1);
+  return seen ?? null;
+}
+
+/**
+ * "Continue" on the relevance screen, or "See it on me" with the answers. Checks ownership, the confirmed profile, the product and
  * the user's right to a new simulation (Plus, or the unused free credit), then records the
  * simulation and its frames. The same `requestId` always returns the same simulation, and the
  * database refuses a second simulation in progress, so repeated taps never start two.
  */
 export async function createSimulation(
   userId: string,
-  input: { requestId: string; skinProfileId: unknown; productScanId: unknown; locale: Locale },
+  input: { requestId: string; skinProfileId: unknown; productScanId: unknown; answers?: unknown; locale: Locale },
 ): Promise<CreateResult> {
   const [existing] = await db
     .select()
@@ -434,20 +473,31 @@ export async function createSimulation(
   const [user] = await db
     .select({
       faceModelId: users.faceModelId,
-      freeCreditStatus: users.freeCreditStatus,
-      freeCredits: users.freeCredits,
-      freeSimulationCompletedAt: users.freeSimulationCompletedAt,
     })
     .from(users)
     .where(and(eq(users.id, userId), isNull(users.deletedAt)));
   if (!user) return { error: "account_not_ready" };
 
-  const profile = await findSkinProfile(userId, input.skinProfileId);
-  if (!profile) return { error: "invalid_profile" };
-  if (!profile.confirmedAt) return { error: "profile_not_confirmed" };
   const scan = await findScan(userId, input.productScanId);
   if (!scan) return { error: "invalid_scan" };
   if (!canSimulate(scan)) return { error: "product_not_usable" };
+  // The answers about this product (PLAN.md 7.15), or the skin the person described.
+  let profile: SkinProfileRow | null;
+  if (input.answers !== undefined) {
+    const focus = focusOf(scan.extraction);
+    const answers = focus && parseFocusAnswers(input.answers, focus);
+    if (!answers) return { error: "invalid_answers" };
+    const saved = await saveFocusProfile(userId, focus, answers, input.locale);
+    if (saved === "account_not_ready") return { error: saved };
+    if (!saved) return { error: "nothing_to_show" };
+    profile = saved;
+    const seen = await sameResult(userId, saved, scan, user.faceModelId);
+    if (seen) return { simulation: seen, created: false };
+  } else {
+    profile = await findSkinProfile(userId, input.skinProfileId);
+  }
+  if (!profile) return { error: "invalid_profile" };
+  if (!profile.confirmedAt) return { error: "profile_not_confirmed" };
 
   // The face picked on the account now; Day 0 is its base image, as stored right now.
   const faceModelId = user.faceModelId ?? profile.faceModelId;
@@ -464,8 +514,7 @@ export async function createSimulation(
     .where(and(eq(simulations.userId, userId), inArray(simulations.status, [...ACTIVE])));
   if (active) return { error: "simulation_in_progress", simulationId: active.id };
 
-  // Who pays: Plus (within fair use), or the free credit while it is unused and no other free
-  // simulation is open or finished (a failed one gives the credit back).
+  // Neem Plus's simulations for the last 24 hours, or the day's free one.
   const pro = await hasPlus(userId);
   let usedFreeCredit = false;
   if (pro) {
@@ -476,13 +525,8 @@ export async function createSimulation(
     const allowance = await plusAllowance(userId);
     if (allowance.remaining === 0) return { error: "daily_limit", nextAt: allowance.nextAt };
   } else {
-    const creditOpen = user.freeCreditStatus === "granted" && user.freeCredits > 0 && user.freeSimulationCompletedAt === null;
-    if (!creditOpen) return { error: "plus_required" };
-    const [freeSim] = await db
-      .select({ id: simulations.id })
-      .from(simulations)
-      .where(and(eq(simulations.userId, userId), eq(simulations.usedFreeCredit, true), ne(simulations.status, "failed")));
-    if (freeSim) return { error: "plus_required" };
+    const allowance = await freeAllowance(userId);
+    if (allowance.remaining === 0) return { error: "daily_limit", nextAt: allowance.nextAt };
     usedFreeCredit = true;
   }
 
@@ -546,6 +590,8 @@ export async function createSimulation(
       })),
     )
     .onConflictDoNothing();
+  // It no longer waits to be tried (products kept on the website for the app).
+  if (scan.catalogProductId) await db.delete(productsToTry).where(and(eq(productsToTry.userId, userId), eq(productsToTry.productId, scan.catalogProductId)));
   await trackEvent(userId, "simulation_started", { tier: usedFreeCredit ? "free" : "plus" }, `simulation_started:${simulation.id}`);
   return { simulation, created: true };
 }
@@ -568,9 +614,9 @@ export async function retrySimulation(userId: string, id: unknown): Promise<Retr
   if (frames.some((f) => days.includes(f.day as GeneratedDay) && f.attempts >= MAX_FRAME_ATTEMPTS)) {
     return { error: "attempt_limit" };
   }
-  // A failed Plus simulation gave its slot back; retrying it within the day takes one again.
-  if (!sim.usedFreeCredit && sim.createdAt.getTime() > Date.now() - ALLOWANCE_WINDOW_MS) {
-    const allowance = await plusAllowance(userId);
+  // A failed simulation gave its slot back; retrying it within the day takes one again.
+  if (sim.createdAt.getTime() > Date.now() - ALLOWANCE_WINDOW_MS) {
+    const allowance = await (sim.usedFreeCredit ? freeAllowance(userId) : plusAllowance(userId));
     if (allowance.remaining === 0) return { error: "daily_limit", nextAt: allowance.nextAt };
   }
   try {
@@ -639,29 +685,6 @@ const hasFinalDay = (frames: Pick<SimulationFrame, "day" | "status">[]) => frame
 export async function findSavableSimulation(userId: string, id: unknown) {
   const sim = await findSimulation(userId, id);
   return sim && (await isSavable(sim.id)) ? sim : null;
-}
-
-/**
- * The routine step is behind the user (its routine saved, or skipped): History then stops at the
- * timeline. Only once its result exists; the first time stays. False when it isn't theirs.
- */
-export async function finishRoutineStep(userId: string, id: unknown) {
-  const sim = await findSavableSimulation(userId, id);
-  if (!sim) return false;
-  await db
-    .update(simulations)
-    .set({ routineStepAt: sql`coalesce(${simulations.routineStepAt}, now())` })
-    .where(eq(simulations.id, sim.id));
-  return true;
-}
-
-/** The usage plan product analysis worked out for a simulation's product; null when it has none. */
-export async function simulationUsagePlan(sim: Pick<Simulation, "productScanId">) {
-  const [scan] = await db
-    .select({ extraction: productScans.extraction })
-    .from(productScans)
-    .where(eq(productScans.id, sim.productScanId));
-  return scan?.extraction.usage ?? null;
 }
 
 async function isSavable(simulationId: string) {
@@ -772,8 +795,9 @@ export async function planSimulation(simulationId: string) {
   const timing = stopwatch("plan", { simulationId, relevanceCached: scanRow.relevance !== null && scanRow.relevanceProfileId === profile.id });
   const [scan, inventory] = await Promise.all([
     timing.stage("relevance", () => ensureRelevance(scanRow, profile, locale)),
-    timing.stage("inventory", () =>
-      withRetries(() => ensureInventory(read.key, read.url)).catch((err) => {
+    timing.stage("inventory", async () =>
+      // Made from the answers about this product: Day 0 shows just those, so nothing needs reading.
+      profile.source === FOCUS_SOURCE && dayZero !== sim.referenceImagePath ? focusInventory(profile.concerns, concernLooks) : withRetries(() => ensureInventory(read.key, read.url)).catch((err) => {
         console.warn("Reference inventory unavailable; planning without it:", err instanceof Error ? err.message : err);
         return null;
       }),
@@ -798,9 +822,14 @@ export async function planSimulation(simulationId: string) {
 export async function writeSummaries(simulationId: string) {
   const [sim] = await db.select().from(simulations).where(eq(simulations.id, simulationId));
   if (!sim?.plan || sim.summaries) return;
-  const [profile] = await db.select({ concerns: skinProfiles.concerns }).from(skinProfiles).where(eq(skinProfiles.id, sim.skinProfileId));
+  const [profile] = await db.select({ concerns: skinProfiles.concerns, source: skinProfiles.source }).from(skinProfiles).where(eq(skinProfiles.id, sim.skinProfileId));
   if (!profile) return;
   const locale: Locale = isLocale(sim.locale) ? sim.locale : "en";
+  if (profile.source === FOCUS_SOURCE) {
+    const summaries = focusSummaries(profile.concerns, sim.plan, focusWords(locale), concernNames(locale));
+    await db.update(simulations).set({ summaries, updatedAt: new Date() }).where(and(eq(simulations.id, sim.id), isNull(simulations.summaries)));
+    return;
+  }
   try {
     const answer = await structuredResponse({
       name: "timeline_summaries",
@@ -835,6 +864,93 @@ export async function settleUnchangedDays(simulationId: string, days: GeneratedD
     await completeFrame(simulationId, day, dayZeroOf(sim), { skipped: "no_planned_change" }, null);
   }
   return unchanged;
+}
+
+// ---- The same simulation, already made ----------------------------------------------------------------
+
+/**
+ * Another finished simulation of this same marketplace product, on the same model face, with the
+ * same answers and the same image settings: it is the same picture, so it is copied instead of paid
+ * for again (that is what lets everyone have one free a day). Only for answers about a product
+ * (never a skin someone described in their own words) and only on model faces. Null when there is none.
+ */
+export async function findTwin(simulationId: string): Promise<string | null> {
+  const [sim] = await db.select().from(simulations).where(eq(simulations.id, simulationId));
+  if (!sim?.catalogProductId || sim.dayZeroImagePath || sim.plan) return null;
+  const [[profile], [scan]] = await Promise.all([
+    db.select().from(skinProfiles).where(eq(skinProfiles.id, sim.skinProfileId)),
+    db.select().from(productScans).where(eq(productScans.id, sim.productScanId)),
+  ]);
+  if (profile?.source !== FOCUS_SOURCE) return null;
+  const locale: Locale = isLocale(sim.locale) ? sim.locale : "en";
+  const relevance = (await ensureRelevance(scan, profile, locale)).relevance!;
+  const facts = (r: Relevance) => JSON.stringify(r.concerns.map((c) => [c.concern, c.match, c.evidence]));
+  const key = faceKey(sim.referenceImagePath, profile.concerns);
+  const others = await db
+    .select({ id: simulations.id, relevance: simulations.relevance, concerns: skinProfiles.concerns })
+    .from(simulations)
+    .innerJoin(skinProfiles, eq(skinProfiles.id, simulations.skinProfileId))
+    .innerJoin(simulationFrames, and(eq(simulationFrames.simulationId, simulations.id), eq(simulationFrames.day, 90), eq(simulationFrames.status, "completed")))
+    .where(
+      and(
+        ne(simulations.id, sim.id),
+        eq(simulations.catalogProductId, sim.catalogProductId),
+        eq(simulations.referenceImagePath, sim.referenceImagePath),
+        eq(skinProfiles.source, FOCUS_SOURCE),
+        eq(simulations.status, "completed"),
+        eq(simulations.imageModel, sim.imageModel),
+        eq(simulations.imageQuality, sim.imageQuality),
+        eq(simulations.imageSize, sim.imageSize),
+        // A Day 0 that shows the answers (not the untouched photo), and a result that hit its plan.
+        isNotNull(simulations.dayZeroImagePath),
+        ne(simulations.dayZeroImagePath, simulations.referenceImagePath),
+        ne(simulationFrames.imagePath, simulations.dayZeroImagePath),
+        sql`coalesce(${simulationFrames.check}->>'accepted_off_target', 'false') <> 'true'`,
+      ),
+    )
+    .orderBy(desc(simulations.createdAt))
+    .limit(30);
+  const twin = others.find((other) => other.relevance && facts(other.relevance) === facts(relevance) && faceKey(sim.referenceImagePath, other.concerns) === key);
+  return twin?.id ?? null;
+}
+
+/** Copies one image into this simulation's own folder, with the edited face kept beside a placed one. */
+async function copyInto(sim: Simulation, path: string) {
+  const folder = `${userFolder(sim.userId)}/simulations/${sim.id}`;
+  const copy = await copyFile(path, folder);
+  if (isPlaced(path)) await copyFile(editedFaceOf(path), folder);
+  return copy;
+}
+
+/** Takes the twin's Day 0. False when it can't be copied: the simulation is then made as usual. */
+export async function copyTwinDayZero(simulationId: string, twinId: string): Promise<boolean> {
+  const [sim] = await db.select().from(simulations).where(eq(simulations.id, simulationId));
+  const [twin] = await db.select().from(simulations).where(eq(simulations.id, twinId));
+  if (!sim || !twin?.dayZeroImagePath || sim.dayZeroImagePath) return false;
+  try {
+    await settleDayZero(sim.id, await copyInto(sim, twin.dayZeroImagePath), { ...(twin.dayZeroCheck ?? {}), copied_from: twin.id });
+    return true;
+  } catch (err) {
+    console.warn("Copying a finished simulation failed; making it:", err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
+/** Takes one of the twin's days; false when it has none (or can't be copied): the day is then generated. */
+export async function copyTwinDay(simulationId: string, twinId: string, day: GeneratedDay): Promise<boolean> {
+  const [sim] = await db.select().from(simulations).where(eq(simulations.id, simulationId));
+  const [frame] = await db
+    .select()
+    .from(simulationFrames)
+    .where(and(eq(simulationFrames.simulationId, twinId), eq(simulationFrames.day, day), eq(simulationFrames.status, "completed")));
+  if (!sim || !frame?.imagePath) return false;
+  try {
+    await completeFrame(sim.id, day, await copyInto(sim, frame.imagePath), { ...(frame.check ?? {}), copied_from: twinId }, null);
+    return true;
+  } catch (err) {
+    console.warn("Copying a finished day failed; making it:", err instanceof Error ? err.message : err);
+    return false;
+  }
 }
 
 // ---- Personalized Day 0 ---------------------------------------------------------------------------------

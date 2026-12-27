@@ -17,6 +17,7 @@ import {
   dueReminders,
   isRoutineDue,
   isTimeZone,
+  journeyDay,
   labelWeekdays,
   overdueTasks,
   localClock,
@@ -364,4 +365,11 @@ describe("overdueTasks", () => {
   it("only applies to today", () => {
     assert.deepEqual(overdueTasks(routines, tasks, "2026-10-18", day, 23 * 60, new Set()), []);
   });
+});
+
+it("the journey counts from the first day, up to day 90", () => {
+  assert.equal(journeyDay("2026-03-01", "2026-03-01"), 0);
+  assert.equal(journeyDay("2026-03-01", "2026-05-30"), 90);
+  assert.equal(journeyDay("2026-03-01", "2026-05-31"), null);
+  assert.equal(journeyDay("2026-03-01", "2026-02-28"), null);
 });

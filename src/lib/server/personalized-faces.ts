@@ -11,6 +11,7 @@ import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle
 import { db } from "@/db";
 import { faceModels, personalizedFaces, referenceInventories, skinProfiles, users, type PersonalizedFace, type SkinProfileRow } from "@/db/schema";
 import type { ProfileConcern } from "@/lib/skin-profile";
+import { FOCUS_SOURCE } from "@/lib/simulation-focus";
 import { inngest, personalizedFaceRequested } from "@/inngest/client";
 import { getAppConfig } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
@@ -362,6 +363,12 @@ export async function failPersonalizedFace(faceId: string, errorCode: string) {
     .update(personalizedFaces)
     .set({ status: "failed", errorCode, updatedAt: new Date() })
     .where(and(eq(personalizedFaces.id, faceId), eq(personalizedFaces.status, "pending")));
+}
+
+/** Made from the answers about one product: it shows just those, so nothing on it needs reading (focusInventory). */
+export async function fromAnswers(profileId: string) {
+  const [profile] = await db.select({ source: skinProfiles.source }).from(skinProfiles).where(eq(skinProfiles.id, profileId));
+  return profile?.source === FOCUS_SOURCE;
 }
 
 export async function findPersonalizedFace(faceId: string) {

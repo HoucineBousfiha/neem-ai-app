@@ -5,16 +5,16 @@ import { users } from "@/db/schema";
 import { inngest, routineCreateRequested } from "@/inngest/client";
 import {
   addDays,
+  categoryUsagePlan,
   isDateKey,
   isPlausibleToday,
   isUuid,
-  type LabelDirections,
   parseRoutineConfig,
   validateRoutineConfig,
 } from "@/lib/routine-schedule";
 import { authenticate, unauthorized } from "@/lib/server/clerk";
-import { findSavableSimulation, simulationUsagePlan } from "@/lib/server/simulations";
-import { listCompletions, listRoutines, resolveProduct, type RoutinesResponse } from "@/lib/server/routines";
+import { deliveredProduct } from "@/lib/server/routine-products";
+import { listCompletions, listRoutines, type RoutinesResponse } from "@/lib/server/routines";
 
 // My Schedule asks for a week or two at a time.
 const MAX_RANGE_DAYS = 62;
@@ -60,20 +60,10 @@ export async function POST(request: Request) {
   const config = parseRoutineConfig(body.config);
   if (!config) return Response.json({ error: "invalid_config" }, { status: 400 });
   if (!isPlausibleToday(body.startsOn)) return Response.json({ error: "invalid_start" }, { status: 400 });
-  // The routine may come from one of the user's own finished simulations; never a made-up one.
-  let simulationId: string | null = null;
-  let usagePlan: LabelDirections | null = null;
-  if (body.simulationId != null) {
-    const simulation = await findSavableSimulation(userId, body.simulationId);
-    if (!simulation) return Response.json({ error: "unknown_simulation" }, { status: 422 });
-    simulationId = simulation.id;
-    usagePlan = await simulationUsagePlan(simulation);
-  }
-
-  const resolved = await resolveProduct(userId, body.product);
-  if ("error" in resolved) return Response.json({ error: resolved.error }, { status: 422 });
-  // The plan "Follow product recommendations" schedules: the product analysis's, else the catalog's.
-  usagePlan ??= resolved.label;
+  // Only what was bought on Neem and delivered goes in a routine (PLAN.md 7.15).
+  const delivered = await deliveredProduct(userId, body.product);
+  if (!delivered) return Response.json({ error: "not_delivered" }, { status: 422 });
+  const { product, simulationId } = delivered;
 
   const errors = validateRoutineConfig(config);
   if (errors.length > 0) return Response.json({ error: "invalid_config", details: errors }, { status: 422 });
@@ -86,7 +76,7 @@ export async function POST(request: Request) {
 
   await inngest.send(
     routineCreateRequested.create(
-      { userId, requestId, product: resolved.product, simulationId, config, startsOn: body.startsOn, usagePlan },
+      { userId, requestId, product, simulationId, config, startsOn: body.startsOn, usagePlan: categoryUsagePlan(product.category) },
       { id: `routine-create-${requestId}` },
     ),
   );

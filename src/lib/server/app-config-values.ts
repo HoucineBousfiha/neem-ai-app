@@ -12,6 +12,8 @@ export type AppConfig = {
   assistantPaused: boolean;
   /** Neem Plus's new simulations per rolling 24 hours. The paywall, website and Terms say 5. */
   plusDailySimulations: number;
+  /** Every account's free simulations per day (Morocco's day). The app and the website say one. */
+  freeDailySimulations: number;
   /** Product and skin readings per rolling 24 hours (usage-limits.ts). */
   readLimits: ReadLimits;
   /** Personalized Day 0 faces made per user per rolling 24 hours; 0 pauses them. */
@@ -34,6 +36,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   readingsPaused: false,
   assistantPaused: false,
   plusDailySimulations: 5,
+  freeDailySimulations: 1,
   // Generous next to real use (finding one product to simulate, a few description changes), small
   // next to what a loop could cost.
   readLimits: { product: { free: 15, plus: 40 }, skin: { free: 5, plus: 20 } },

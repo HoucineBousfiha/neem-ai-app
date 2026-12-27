@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useMemo, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,9 +6,10 @@ import { ScrollView, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { ReadyCard } from "@/components/routine/ready-card";
 import { FIRST_WEEKDAY } from "@/components/routine/routine-text";
 import { DaySummaryCard } from "@/components/schedule/day-summary-card";
-import { ProductShelf, useLatestSavedSimulation } from "@/components/schedule/product-shelf";
+import { ProductShelf } from "@/components/schedule/product-shelf";
 import { RoutineSlots } from "@/components/schedule/routine-slots";
 import { ScheduleSkeleton, SlotsSkeleton } from "@/components/schedule/schedule-skeleton";
 import { WeekStrip } from "@/components/schedule/week-strip";
@@ -18,7 +18,8 @@ import { PageFrame } from "@/components/page/page-frame";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { ErrorState } from "@/components/states/error-state";
 import { alerts } from "@/lib/alerts";
-import { useAccount } from "@/lib/account";
+import { openExplore } from "@/lib/marketplace/explore";
+import { type ReadyProduct, useReadyForRoutine } from "@/lib/routine-ready";
 import { clearTaskReminders } from "@/lib/notifications/reminders";
 import {
   addDays,
@@ -32,7 +33,7 @@ import {
   toDateKey,
   weekOf,
 } from "@/lib/routine-schedule";
-import { simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
+import { useRoutineActions, useRoutines } from "@/lib/routines";
 import { useMinuteClock } from "@/lib/use-minute-clock";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -60,6 +61,7 @@ export default function MyRoutine() {
   const range = { from: week[0], to: week[6] };
   const { state, reload, patchCompletion } = useRoutines(range);
   const { setTask } = useRoutineActions();
+  const ready = useReadyForRoutine();
   // Ticks shown before the server has them: the user's latest choice per task (instant buttons).
   const [intents, setIntents] = useState<ReadonlyMap<string, boolean>>(new Map());
   // The latest choice per task for the saving loop, and the tasks whose loop is running.
@@ -165,7 +167,7 @@ export default function MyRoutine() {
   } else if (state.status === "error") {
     content = <LoadError onRetry={() => void reload()} />;
   } else if (routines.length === 0) {
-    content = <EmptySchedule />;
+    content = <EmptySchedule ready={ready.products} />;
   } else {
     content = (
       <View className="gap-6">
@@ -203,7 +205,13 @@ export default function MyRoutine() {
           </Animated.View>
         ) : null}
         <Animated.View entering={rise(260)}>
-          <ProductShelf routines={routines} />
+          {/* Delivered and not added yet: invited in before the ones already here. */}
+          {ready.products.length > 0 && (
+            <View className="mb-6">
+              <ReadyCard products={ready.products} />
+            </View>
+          )}
+          <ProductShelf routines={routines} next={ready.products[0] ?? null} />
         </Animated.View>
       </View>
     );
@@ -234,41 +242,25 @@ export default function MyRoutine() {
 }
 
 /**
- * No routine yet: set one up for the latest saved simulation's product (named on the button), or scan
- * a product first. While that simulation is still loading, the button waits rather than guessing.
+ * No routine yet: the products delivered to them are invited in, else what can join a routine and
+ * where to find one (PLAN.md 7.15: only products bought on Neem and delivered).
  */
-function EmptySchedule() {
+function EmptySchedule({ ready }: { ready: readonly ReadyProduct[] }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const { savedSimulationAt } = useAccount();
-  const hasSimulation = savedSimulationAt !== null;
-  const latest = useLatestSavedSimulation();
-  const product = latest ? simulationProduct(latest) : null;
+  if (ready.length > 0) return <ReadyCard products={ready} />;
 
   return (
     <GlassSurface radius={16} className="items-center px-6 py-8">
       <SymbolView name={{ ios: "calendar", android: "calendar_month" }} size={28} tintColor={colors.mark} />
-      <Text
-        maxFontSizeMultiplier={1.2}
-        className="mt-3 text-center font-sans-semibold text-[18px] leading-[23px] text-heading"
-      >
+      <Text maxFontSizeMultiplier={1.2} className="mt-3 text-center font-sans-semibold text-[18px] leading-[23px] text-heading">
         {t("schedule.emptyTitle")}
       </Text>
-      <Text
-        maxFontSizeMultiplier={1.3}
-        className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted"
-      >
-        {t(hasSimulation ? "schedule.emptyBody" : "schedule.emptyNoSimulationBody")}
+      <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
+        {t("routineReady.emptyNone")}
       </Text>
       <View className="mt-5">
-        <PrimaryButton
-          compact
-          label={latest && product?.name ? t("schedule.setUpFor", { product: product.name }) : t(hasSimulation ? "schedule.setUp" : "schedule.scan")}
-          disabled={hasSimulation && !latest}
-          onPress={() =>
-            latest ? router.push({ pathname: "/routine-setup", params: { simulationId: latest.id } }) : router.push("/scan-product")
-          }
-        />
+        <PrimaryButton compact label={t("routineReady.find")} onPress={() => openExplore()} />
       </View>
     </GlassSurface>
   );

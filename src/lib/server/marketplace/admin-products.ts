@@ -20,6 +20,7 @@ export type PendingProduct = {
   slug: string;
   name: string;
   brand: { name: string; isNew: boolean };
+  categoryId: string;
   category: string;
   description: LocalizedText;
   ingredients: ProductIngredients | null;
@@ -47,6 +48,7 @@ export async function pendingProducts(): Promise<PendingProduct[]> {
     name: string;
     brand_name: string;
     brand_status: "active" | "hidden";
+    category_id: string;
     category: LocalizedText | null;
     description: LocalizedText;
     ingredients: ProductIngredients | null;
@@ -62,7 +64,7 @@ export async function pendingProducts(): Promise<PendingProduct[]> {
     variants: PendingProduct["variants"] | null;
     similar: PendingProduct["similar"] | null;
   }>(sql`
-    select p.id, p.slug, p.name, b.name as brand_name, b.status as brand_status, c.names as category, p.description, p.ingredients, p.benefits, p.concerns, p.usage,
+    select p.id, p.slug, p.name, b.name as brand_name, b.status as brand_status, p.category_id, c.names as category, p.description, p.ingredients, p.benefits, p.concerns, p.usage,
       p.images, p.simulation, p.created_at, s.name as shop_name, s.slug as shop_slug, o.note as offer_note,
       (select json_agg(json_build_object('label', v.label, 'price', ov.price, 'compareAtPrice', ov.compare_at_price, 'stock', ov.stock) order by v.sort_order)
         from product_variants v left join offer_variants ov on ov.variant_id = v.id and ov.offer_id = o.id where v.product_id = p.id) as variants,
@@ -86,6 +88,7 @@ export async function pendingProducts(): Promise<PendingProduct[]> {
     slug: row.slug,
     name: row.name,
     brand: { name: row.brand_name, isNew: row.brand_status === "hidden" },
+    categoryId: row.category_id,
     category: row.category?.en ?? "",
     description: row.description ?? {},
     ingredients: row.ingredients,

@@ -29,7 +29,7 @@ import { PulseDots, Skeleton, SkeletonGroup } from "@/components/skeleton/skelet
 import { ErrorState } from "@/components/states/error-state";
 import { useApi } from "@/lib/api";
 import { isActive, retrySimulation, useImageWidths, useSimulation, useUnlockWithPlus } from "@/lib/simulation-client";
-import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { flowPath } from "@/lib/simulation-flow";
 import { frameSources, lockedFrames, simulationGeometry } from "@/lib/simulation-frames";
 import { DAYS, LAST_FRAME } from "@/lib/simulation-timeline";
 import { useThemeColors } from "@/theme/colors";
@@ -51,7 +51,7 @@ const PANEL_ESTIMATE = 156;
  * part of Neem Plus: they show blurred with the way to subscribe, and are generated as soon as the
  * user has Plus (a status under the header says so while they're made).
  */
-export function SimulationScreen({ flow }: { flow: Flow }) {
+export function SimulationScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -67,7 +67,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
   const [panelHeight, setPanelHeight] = useState(PANEL_ESTIMATE);
 
   // Opened from a link or after a reload there is no history: go to the previous step instead.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace(flow === "free" ? "/free-simulation" : "/history"));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/history"));
 
   // Labels and buttons follow the day nearest the thumb, including mid-drag.
   useAnimatedReaction(
@@ -164,17 +164,12 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
         className="flex-row items-center justify-between"
         style={{ position: "absolute", left: 0, right: 0, top: insets.top + 6, height: HEADER_HEIGHT, paddingHorizontal: SIDE_PADDING + 2 }}
       >
-        {flow === "plus" ? (
-          <GlassIconButton
-            icon={{ ios: "chevron.left", android: "arrow_back" }}
-            label={t("freeSimulation.back")}
-            onPress={goBack}
-            directional
-          />
-        ) : (
-          // The free simulation goes one way; the space keeps the badge centered.
-          <View style={{ width: 40 }} />
-        )}
+        <GlassIconButton
+          icon={{ ios: "chevron.left", android: "arrow_back" }}
+          label={t("freeSimulation.back")}
+          onPress={goBack}
+          directional
+        />
         <GlassSurface radius={999} className="h-[40px] flex-row items-center gap-2 px-4">
           <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={16} weight="semibold" tintColor={colors.mark} />
           <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[15px] text-heading">
@@ -184,8 +179,8 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
         <GlassIconButton icon={{ ios: "info", android: "info" }} label={t("simulation.about")} onPress={() => setAboutOpen(true)} />
       </View>
 
-      {/* Under the info button: compare this simulation with another one (not in the one-way free flow). */}
-      {flow === "plus" && simulation && !isActive(simulation.status) && (
+      {/* Under the info button: compare this simulation with another one. */}
+      {simulation && !isActive(simulation.status) && (
         <Animated.View
           entering={reduceMotion ? undefined : FadeIn.duration(220)}
           className="absolute"
@@ -313,7 +308,7 @@ export function SimulationScreen({ flow }: { flow: Flow }) {
             <PrimaryButton
               label={t("simulation.seeSummary")}
               disabled={!simulation}
-              onPress={() => simulation && router.push({ pathname: flowPath(flow, "summary"), params: { simulationId: simulation.id } })}
+              onPress={() => simulation && router.push({ pathname: flowPath("summary"), params: { simulationId: simulation.id } })}
             />
           )}
         </View>

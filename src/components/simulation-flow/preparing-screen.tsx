@@ -10,7 +10,7 @@ import { useApi } from "@/lib/api";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import { remoteImages } from "@/lib/remote-images";
 import { isActive, retrySimulation, type SimulationDto, useImageWidths, useSimulation } from "@/lib/simulation-client";
-import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { flowPath } from "@/lib/simulation-flow";
 
 import { alertFlowError } from "./flow-errors";
 import type { JourneyKey, JourneyState } from "./journey-steps";
@@ -44,12 +44,11 @@ function stepsOf(simulation: SimulationDto | null) {
 /**
  * Preparing your simulation (design/ai-simulation-screen): the user's face and the product in their
  * neon rings, the pipeline's real steps as a timeline (polled every 2 s, and right away when the app
- * comes back to the foreground), and Notify me. Moves on to the timeline once the three days exist
- * (Neem Plus: once Day 90 does; the others fill in there), so nothing here costs a model call. Neem
- * Plus can go home while it runs. A failure keeps the finished days and offers to retry only the
+ * comes back to the foreground), and Notify me. Moves on to the timeline once Day 90 exists (Neem
+ * Plus's other days fill in there), so nothing here costs a model call. They can go home while it runs. A failure keeps the finished days and offers to retry only the
  * missing ones.
  */
-export function PreparingScreen({ flow }: { flow: Flow }) {
+export function PreparingScreen() {
   const { t } = useTranslation();
   // The skin-profile step loaded the face at full card width: the same URL comes from the cache.
   const viewport = useWindowDimensions();
@@ -64,12 +63,11 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
 
   // No going back while it runs: the step back would leave a run behind that the screen no longer
   // shows. No swipe-back (here, and on the flow around it when this is its first screen) and no
-  // Android back button; Go home (Neem Plus) or leaving the app are the ways out.
+  // Android back button; Go home or leaving the app are the ways out.
   const navigation = useNavigation();
   useFocusEffect(
     useCallback(() => {
-      // The free flow already turns swipe-back off for all its screens; only /simulate needs it here.
-      const parent = flow === "plus" ? navigation.getParent() : undefined;
+      const parent = navigation.getParent();
       navigation.setOptions({ gestureEnabled: false });
       parent?.setOptions({ gestureEnabled: false });
       const back = BackHandler.addEventListener("hardwareBackPress", () => true);
@@ -77,23 +75,21 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
         back.remove();
         parent?.setOptions({ gestureEnabled: true });
       };
-    }, [navigation, flow]),
+    }, [navigation]),
   );
   // Back to Home, closing the simulation flow; the run carries on and its result lands in History.
   const goHome = () => router.dismissTo("/home");
 
-  // The free simulation goes one way: a missing simulation starts the flow over instead.
-  const goBack = () =>
-    flow === "free" ? router.replace("/free-simulation") : router.canGoBack() ? router.back() : router.replace(flowPath(flow, "relevance"));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/simulate"));
 
   // On to the timeline (replacing this screen, so Back from the timeline skips the wait). Neem Plus
   // goes as soon as the result (Day 90) exists: Day 30 and 60 follow it and fill in on the viewer,
   // which says they're being made, so the wait here is one frame instead of the whole timeline.
   const resultReady =
-    simulation?.status === "completed" || (flow === "plus" && !!simulation?.canSave && simulation.status !== "failed");
+    simulation?.status === "completed" || (!!simulation?.canSave && simulation.status !== "failed");
   useEffect(() => {
-    if (resultReady && simulationId) router.replace({ pathname: flowPath(flow, "simulation"), params: { simulationId } });
-  }, [resultReady, simulationId, flow]);
+    if (resultReady && simulationId) router.replace({ pathname: flowPath("simulation"), params: { simulationId } });
+  }, [resultReady, simulationId]);
 
   const retry = async () => {
     if (!simulation) return;
@@ -134,8 +130,8 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
       steps={simulation ? steps : null}
       detail={running && ready > 0 && total > 1 ? t("preparing.daysReady", { ready, total }) : null}
       working={!failed && error !== "not_found"}
-      // Neem Plus can go home while it runs (it lands in History); the free simulation goes one way.
-      onGoHome={flow === "plus" ? goHome : undefined}
+      // They can go home while it runs: the result lands in History.
+      onGoHome={goHome}
       bottom={
         failed ? (
           <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(220)} className="gap-3">
@@ -148,7 +144,7 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
             {ready > 0 && (
               <SecondaryButton
                 label={t("preparing.seeReadyDays")}
-                onPress={() => router.replace({ pathname: flowPath(flow, "simulation"), params: { simulationId: simulation.id } })}
+                onPress={() => router.replace({ pathname: flowPath("simulation"), params: { simulationId: simulation.id } })}
               />
             )}
             {!simulation.canRetry && ready === 0 && (
@@ -158,11 +154,7 @@ export function PreparingScreen({ flow }: { flow: Flow }) {
                 label={t("preparing.tryAnotherProduct")}
                 onPress={() => {
                   draft.setProductPhoto(null);
-                  if (flow === "free") {
-                    router.replace({ pathname: flowPath(flow, "scan"), params: { profileId: simulation.skinProfileId } });
-                  } else {
-                    router.replace("/scan-product");
-                  }
+                  router.replace("/scan-product");
                 }}
               />
             )}

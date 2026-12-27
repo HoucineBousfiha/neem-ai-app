@@ -1,5 +1,5 @@
 // Server-only: import from API routes and Inngest functions, never from app screens.
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 
 import { db } from "@/db";
 import { simulations, skinProfiles, users, type SkinProfileRow } from "@/db/schema";
@@ -12,6 +12,7 @@ import {
   type ProfileConcern,
   type ProfileEdit,
 } from "@/lib/skin-profile";
+import { FOCUS_SOURCE, type FocusAnswers, focusProfile, type SimulationFocus } from "@/lib/simulation-focus";
 import { hasPlus } from "@/lib/server/entitlements";
 import { trackEvent } from "@/lib/server/events";
 import { structuredResponse } from "@/lib/server/openai";
@@ -21,6 +22,9 @@ import { paidRead } from "@/lib/server/usage-limits";
 import { type Locale, SKIN_PROFILE_SCHEMA, skinProfileInput, skinProfileInstructions } from "@/lib/server/simulation-prompts";
 
 const MAX_DESCRIPTION = 500;
+
+/** Their own skin, as they described it: not the answers about one product (saveFocusProfile). */
+export const described = ne(skinProfiles.source, FOCUS_SOURCE);
 
 export type SkinProfileDto = {
   id: string;
@@ -93,7 +97,7 @@ export async function createSkinProfile(
   if (!user) return { error: "account_not_ready" };
 
   if (!(await hasPlus(userId))) {
-    const [existing] = await db.select().from(skinProfiles).where(eq(skinProfiles.userId, userId)).orderBy(desc(skinProfiles.createdAt)).limit(1);
+    const [existing] = await db.select().from(skinProfiles).where(and(eq(skinProfiles.userId, userId), described)).orderBy(desc(skinProfiles.createdAt)).limit(1);
     if (existing) return { profile: await toDto(userId, existing, await isLocked(existing.id)) };
   }
 
@@ -101,7 +105,7 @@ export async function createSkinProfile(
   const [latest] = await db
     .select()
     .from(skinProfiles)
-    .where(and(eq(skinProfiles.userId, userId), isNull(skinProfiles.confirmedAt)))
+    .where(and(eq(skinProfiles.userId, userId), described, isNull(skinProfiles.confirmedAt)))
     .orderBy(desc(skinProfiles.createdAt))
     .limit(1);
   if (
@@ -156,6 +160,27 @@ export async function createSkinProfile(
   return { profile: await toDto(userId, row, false) };
 }
 
+/**
+ * The answers about one product ("dark circles: strong"), as the skin its simulation starts from
+ * (PLAN.md 7.15). No model reads anything. The same answers on the same face are the same row, so
+ * trying another product about the same thing starts from the same Day 0. Null: they have none of it.
+ */
+export async function saveFocusProfile(userId: string, focus: SimulationFocus, answers: FocusAnswers, locale: Locale): Promise<SkinProfileRow | "account_not_ready" | null> {
+  const concerns = focusProfile(focus, answers);
+  if (concerns.length === 0) return null;
+  const [user] = await db.select({ faceModelId: users.faceModelId }).from(users).where(and(eq(users.id, userId), isNull(users.deletedAt)));
+  if (!user) return "account_not_ready";
+  const earlier = await db.select().from(skinProfiles).where(and(eq(skinProfiles.userId, userId), eq(skinProfiles.source, FOCUS_SOURCE))).orderBy(desc(skinProfiles.createdAt)).limit(20);
+  const key = JSON.stringify(concerns.map((c) => [c.concern, c.severity, c.areas]));
+  const same = earlier.find((row) => row.faceModelId === user.faceModelId && JSON.stringify(row.concerns.map((c) => [c.concern, c.severity, c.areas])) === key);
+  if (same) return same;
+  const [row] = await db
+    .insert(skinProfiles)
+    .values({ userId, faceModelId: user.faceModelId, selectedConcerns: concerns.map((c) => c.concern), locale, concerns, source: FOCUS_SOURCE, confirmedAt: new Date() })
+    .returning();
+  return row;
+}
+
 /** One of the user's profiles, or null when it doesn't exist or belongs to someone else. */
 export async function findSkinProfile(userId: string, id: unknown) {
   if (!isUuid(id)) return null;
@@ -181,7 +206,7 @@ export async function latestConfirmedProfile(userId: string, includeUnconfirmed 
   const [row] = await db
     .select()
     .from(skinProfiles)
-    .where(includeUnconfirmed ? eq(skinProfiles.userId, userId) : and(eq(skinProfiles.userId, userId), isNotNull(skinProfiles.confirmedAt)))
+    .where(and(eq(skinProfiles.userId, userId), described, includeUnconfirmed ? undefined : isNotNull(skinProfiles.confirmedAt)))
     .orderBy(desc(includeUnconfirmed ? skinProfiles.createdAt : skinProfiles.confirmedAt))
     .limit(1);
   return row ? await toDto(userId, row, await isLocked(row.id)) : null;

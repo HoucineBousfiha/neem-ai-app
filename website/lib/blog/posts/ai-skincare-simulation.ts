@@ -130,6 +130,6 @@ This has two benefits. Your face never leaves your phone because it is never cap
 
 An AI skincare simulation will not make a product work better than it does. What it does is move the most uncertain part of skincare, the waiting and wondering, to before you buy. Grounded in the label, honest about evidence and shown over a realistic 90-day timeline, it turns "I hope this works" into an informed decision.
 
-If you want to try it, Neem's first simulation is free: pick a face, describe your skin, scan a product and see Day 0 and Day 90.
+If you want to try it, one simulation in Neem is free every day: pick a face, scan a product and see Day 0 and Day 90.
 `,
 };

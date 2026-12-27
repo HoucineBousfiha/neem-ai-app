@@ -6,7 +6,6 @@ import type { MeResponse } from "@/lib/server/routes/me";
 import i18n, { currentLanguage } from "@/i18n";
 import { useApi } from "@/lib/api";
 import { aboutMe, useLive } from "@/lib/live";
-import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
 
 export type Account = MeResponse;
 
@@ -27,13 +26,6 @@ type AccountContextValue = {
   patch: (changes: Partial<Account>) => void;
   /** Starts over after an error: sync, then wait for the decision again. */
   retry: () => void;
-  /** When the user saved their free simulation (null if they haven't). */
-  savedSimulationAt: number | null;
-  /**
-   * Saves the free simulation and leaves the flow for Home right away. The server records it (and
-   * uses the credit) once, so the flow never comes back: not after a relaunch, nor when Plus ends.
-   */
-  finishFreeSimulation: () => void;
 };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -151,46 +143,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  const [saved, setSaved] = useState<{ userId: string; at: number } | null>(null);
-  const finishFreeSimulation = useCallback(() => {
-    if (!userId) return;
-    setSaved({ userId, at: Date.now() });
-    // Leave for Home now; record it on the server in the background. The call is idempotent, so
-    // retrying is safe. If it still fails, the flow reopens on the next launch to be saved again.
-    void (async () => {
-      for (const delay of [0, 1000, 3000, 8000]) {
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        try {
-          await api("/api/me/free-simulation", { method: "POST" });
-          // Recorded: the flow won't open again, so there's no place in it to come back to. (Until
-          // then the checkpoint stays, so a flow that reopens lands back on routine setup.)
-          clearCheckpoint(userId);
-          return;
-        } catch (err) {
-          if (delay === 8000) Sentry.captureException(err, { tags: { area: "free-simulation" } });
-        }
-      }
-    })();
-  }, [userId, api]);
-  const completedAt =
-    result && result.userId === userId && result.status === "ready" ? result.account.freeSimulationCompletedAt : null;
-  const serverCompletedAt = completedAt ? Date.parse(completedAt) : null;
-  const savedSimulationAt = saved && saved.userId === userId ? saved.at : serverCompletedAt;
-
   const value: AccountContextValue = {
     state:
       !isSignedIn || !userId
         ? { status: "signed-out" }
         : result?.userId === userId && result.attempt === attempt
-          ? result.status === "ready" && saved !== null && saved.userId === userId
-            ? { ...result, account: { ...result.account, freeSimulation: false } }
-            : result
+          ? result
           : { userId, status: "loading" },
     refresh,
     patch,
     retry,
-    savedSimulationAt,
-    finishFreeSimulation,
   };
 
   return <AccountContext value={value}>{children}</AccountContext>;

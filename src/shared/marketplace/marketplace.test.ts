@@ -642,10 +642,10 @@ describe("team", () => {
 
 describe("catalog edit", () => {
   const categories = new Set(["serums", "cleansers"]);
-  const base = { name: "  Hydra   Calm Gel ", categoryId: "serums", description: { fr: " Légère ", en: "" }, ingredients: "Aqua, Glycerin;\nNiacinamide.", ingredientSource: "label", simulation: "eligible" };
+  const base = { name: "  Hydra   Calm Gel ", categoryId: "serums", description: { fr: " Légère ", en: "" }, ingredients: "Aqua, Glycerin;\nNiacinamide.", ingredientSource: "label", concerns: ["dryness", "dark_circles", "dryness"], simulation: "eligible" };
   it("tidies the name, keeps written languages and reads the INCI text", () => {
     const result = checkCatalogEdit(base, categories);
-    assert.deepEqual(result, { ok: true, edit: { name: "Hydra Calm Gel", categoryId: "serums", description: { fr: "Légère" }, ingredients: { inci: ["Aqua", "Glycerin", "Niacinamide"], source: "label" }, simulation: "eligible" } });
+    assert.deepEqual(result, { ok: true, edit: { name: "Hydra Calm Gel", categoryId: "serums", description: { fr: "Légère" }, ingredients: { inci: ["Aqua", "Glycerin", "Niacinamide"], source: "label" }, concerns: ["dryness", "dark_circles"], simulation: "eligible" } });
   });
   it("allows no ingredient list, and then needs no source", () => {
     const result = checkCatalogEdit({ ...base, ingredients: "", ingredientSource: undefined }, categories);
@@ -656,6 +656,8 @@ describe("catalog edit", () => {
     assert.deepEqual(checkCatalogEdit({ ...base, categoryId: "tools" }, categories), { ok: false, problem: "category" });
     assert.deepEqual(checkCatalogEdit({ ...base, description: { fr: "a".repeat(1501) } }, categories), { ok: false, problem: "description" });
     assert.deepEqual(checkCatalogEdit({ ...base, ingredientSource: "ai" }, categories), { ok: false, problem: "ingredients" });
+    assert.deepEqual(checkCatalogEdit({ ...base, concerns: ["cancer"] }, categories), { ok: false, problem: "concerns" });
+    assert.deepEqual(checkCatalogEdit({ ...base, concerns: undefined }, categories), { ok: false, problem: "concerns" });
     assert.deepEqual(checkCatalogEdit({ ...base, simulation: "proposed_yes" }, categories), { ok: false, problem: "simulation" });
     assert.deepEqual(checkCatalogEdit(null, categories), { ok: false, problem: "name" });
   });
