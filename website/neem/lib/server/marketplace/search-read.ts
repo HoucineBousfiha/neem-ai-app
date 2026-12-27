@@ -9,9 +9,10 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@neem/db";
 import { PROFILE_CONCERNS } from "@neem/lib/skin-concerns";
+import { type Area, EVERYWHERE } from "@neem/shared/marketplace/area";
 import { INCI_ROOTS, readSearchWords } from "@neem/shared/marketplace/search-words";
 
-import { type CardRow, type ListingCard, cardColumns, sellingShop, toListingCard } from "./catalog";
+import { type CardRow, type ListingCard, cardColumns, citiesUnless, deliversHere, sellingShop, toListingCard } from "./catalog";
 
 /** `nearby`: shops in the buyer's city first, then the fastest and cheapest delivery to it. */
 export const SEARCH_SORTS = ["relevance", "nearby", "price_asc", "price_desc", "newest"] as const;
@@ -36,8 +37,8 @@ export type SearchInput = {
   q: string;
   filters: SearchFilters;
   sort: SearchSort;
-  /** Only shops delivering to this city (the buyer's), or every city when null. */
-  cityId: string | null;
+  /** Only shops delivering to one of its cities, those delivering to the buyer first. */
+  area: Area;
   /** Let the AI read a natural-language search (the app sends 0 while the buyer types). */
   understand: boolean;
   /** Which run of PAGE products, from 0 ("Load more"). Later ones come without facets. */
@@ -75,13 +76,13 @@ export type SearchFacets = {
 
 export const HISTOGRAM_BARS = 16;
 
-/** A product that matches but isn't delivered to the buyer's city, with the cities (ids) it goes to. */
+/** A product that matches but isn't delivered to any city shown, with the cities (ids) it goes to. */
 export type ElsewhereCard = ListingCard & { cities: string[] };
 
 export type SearchResult = {
   cards: ListingCard[];
   total: number;
-  /** Matches no shop delivers to the buyer's city, so a search never says a product doesn't exist when it does. First page only. */
+  /** Matches no shop delivers to the cities shown, so a search never says a product doesn't exist when it does. First page only. */
   elsewhere: ElsewhereCard[];
   understood: Understood | null;
   facets: SearchFacets;
@@ -104,7 +105,7 @@ const slugs = (values: string[]) => [...new Set(values.filter((value) => SLUG.te
  * A search from Explore's query string: `q`, `category`, `brand`*, `shop`*, `concern`*, `ingredient`*,
  * `min`, `max` (centimes), `deal=1`, `sim=1`, `sort`, `ai=0`, `page` (from 0).
  */
-export function parseSearch(url: URL, cityId: string | null): SearchInput {
+export function parseSearch(url: URL, area: Area): SearchInput {
   const params = url.searchParams;
   const sort = params.get("sort");
   const category = params.get("category");
@@ -122,7 +123,7 @@ export function parseSearch(url: URL, cityId: string | null): SearchInput {
       simulatable: params.get("sim") === "1",
     },
     sort: (SEARCH_SORTS as readonly string[]).includes(sort ?? "") ? (sort as SearchSort) : "relevance",
-    cityId,
+    area,
     understand: params.get("ai") !== "0",
     page: /^\d{1,2}$/.test(params.get("page") ?? "") ? Number(params.get("page")) : 0,
   };
@@ -193,7 +194,7 @@ export async function understandWords(normalized: string): Promise<{ understood:
 export const isEmpty = (understood: Understood) =>
   !understood.category && understood.concerns.length === 0 && understood.ingredients.length === 0 && !understood.brand && !understood.minPrice && !understood.maxPrice;
 
-const list = (values: string[]) =>
+const list = (values: readonly string[]) =>
   sql.join(
     values.map((value) => sql`${value}`),
     sql`, `,
@@ -237,21 +238,21 @@ const textMatch = sql`(
 const categoryMatch = (category: string | null) =>
   category ? sql`and (p.category_id = ${category} or p.category_id in (select id from categories where parent_id = ${category}))` : sql``;
 
-/** The cheapest in-stock offer per product (from the given shops, when some are picked) and the shop count. */
-const offerCtes = (cityId: string | null, shops: string[]) => {
+/** The cheapest in-stock offer per product, one delivered `here` first (from the given shops, when some are picked), and the shop count. */
+const offerCtes = (area: Area, shops: string[]) => {
   const shopOnly = shops.length > 0 ? sql`and s.slug in (${list(shops)})` : sql``;
   return sql`
   best as (
-    select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified
+    select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price, s.slug as shop_slug, s.name as shop_name, s.verified_at is not null as verified, s.id as shop_id, ${deliversHere(area)} as here
     from offers o
-    join shops s on s.id = o.shop_id and ${sellingShop(cityId)} ${shopOnly}
+    join shops s on s.id = o.shop_id and ${sellingShop(area.shown)} ${shopOnly}
     join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
     where o.status = 'live'
-    order by o.product_id, ov.price asc
+    order by o.product_id, here desc, ov.price asc
   ), counts as (
     select o.product_id, count(distinct o.shop_id)::int as shop_count
     from offers o
-    join shops s on s.id = o.shop_id and ${sellingShop(cityId)} ${shopOnly}
+    join shops s on s.id = o.shop_id and ${sellingShop(area.shown)} ${shopOnly}
     where o.status = 'live'
     group by o.product_id
   )`;
@@ -266,7 +267,7 @@ const nearCte = (cityId: string | null) =>
     ? sql`near as (
     select o.product_id, bool_or(s.city_id = ${cityId}) as local, min(z.eta_days) as eta, min(z.fee) as fee
     from offers o
-    join shops s on s.id = o.shop_id and ${sellingShop(cityId)}
+    join shops s on s.id = o.shop_id and ${sellingShop(null)}
     join shop_delivery_zones z on z.shop_id = s.id and z.city_id = ${cityId}
     where o.status = 'live'
     group by o.product_id
@@ -274,7 +275,7 @@ const nearCte = (cityId: string | null) =>
     : sql`near as (select null::uuid as product_id, false as local, null::int as eta, null::int as fee where false)`;
 
 const SORTS: Record<SearchSort, SQL> = {
-  relevance: sql`m.score desc, counts.shop_count desc, m.created_at desc`,
+  relevance: sql`m.score desc, best.here desc, counts.shop_count desc, m.created_at desc`,
   nearby: sql`near.local desc nulls last, near.eta asc nulls last, near.fee asc nulls last, m.score desc`,
   price_asc: sql`best.price asc, m.score desc`,
   price_desc: sql`best.price desc, m.score desc`,
@@ -305,11 +306,12 @@ export async function runSearch(input: SearchInput, normalized: string, understo
   const dealMatch = filters.deals ? sql`and best.compare_at_price > best.price` : sql``;
   const conditions = sql`${categoryMatch(filters.category)} ${brandMatch} ${concernMatch} ${filters.simulatable ? sql`and p.simulation = 'eligible'` : sql``} ${ingredientMatch}`;
 
-  // Only when the buyer looks for something: browsing everything stays about their city.
+  // Only when the buyer looks for something: browsing everything stays about the cities they chose.
   const looking = text !== "" || filters.category !== null || filters.brands.length + filters.shops.length + filters.concerns.length + filters.ingredients.length > 0;
+  const { shown } = input.area;
   const [results, elsewhere, facets] = await Promise.all([
     db.execute<CardRow & { total: number }>(sql`
-      with ${textCtes(text)}, ${offerCtes(input.cityId, filters.shops)}, ${nearCte(input.cityId)},
+      with ${textCtes(text)}, ${offerCtes(input.area, filters.shops)}, ${nearCte(input.area.city)},
       matched as (
         select p.id, p.slug, p.name, p.brand_id, p.category_id, p.images, p.simulation, p.created_at,
           case when qry.t = '' then 0 else coalesce(ts_rank(p.search_vector, tsq.q), 0) * 2 + word_similarity(qry.t, p.search_text) end as score
@@ -318,7 +320,7 @@ export async function runSearch(input: SearchInput, normalized: string, understo
       )
       select best.offer_variant_id, c.id as category_id, m.slug, m.name, b.name as brand, c.icon, m.images, m.simulation = 'eligible' as simulatable,
         best.price, best.compare_at_price, best.shop_slug, best.shop_name, best.verified, counts.shop_count, count(*) over ()::int as total,
-        ${cardColumns(sql`m.id`)}
+        ${cardColumns(sql`m.id`)}, ${citiesUnless(sql`best.here`, sql`best.shop_id`)}
       from matched m
       join brands b on b.id = m.brand_id
       join categories c on c.id = m.category_id
@@ -328,8 +330,8 @@ export async function runSearch(input: SearchInput, normalized: string, understo
       where true ${priceMatch} ${dealMatch}
       order by ${SORTS[input.sort]}, m.id
       limit ${PAGE} offset ${input.page * PAGE}`),
-    !input.cityId || !looking || input.page > 0 ? null : db.execute<CardRow & { cities: string[] }>(sql`
-      with ${textCtes(text)}, ${offerCtes(null, filters.shops)}, places as (
+    !shown || !looking || input.page > 0 ? null : db.execute<CardRow & { cities: string[] }>(sql`
+      with ${textCtes(text)}, ${offerCtes(EVERYWHERE, filters.shops)}, places as (
         select o.product_id, array_agg(distinct z.city_id) as cities
         from offers o
         join shops s on s.id = o.shop_id and ${sellingShop(null)}
@@ -345,7 +347,7 @@ export async function runSearch(input: SearchInput, normalized: string, understo
       join categories c on c.id = p.category_id
       join best on best.product_id = p.id
       join counts on counts.product_id = p.id
-      join places on places.product_id = p.id and not ${input.cityId} = any(places.cities), qry, tsq
+      join places on places.product_id = p.id and not places.cities && array[${list(shown)}]::text[], qry, tsq
       where p.status = 'published' and ${textMatch} ${conditions} ${priceMatch} ${dealMatch}
       order by case when qry.t = '' then 0 else coalesce(ts_rank(p.search_vector, tsq.q), 0) * 2 + word_similarity(qry.t, p.search_text) end desc, p.created_at desc, p.id
       limit ${MAX_ELSEWHERE}`),
@@ -356,16 +358,16 @@ export async function runSearch(input: SearchInput, normalized: string, understo
     input.page > 0 ? null : db.execute<{ facets: SearchFacets }>(sql`
       with ${textCtes(text)},
       stock as (
-        select distinct on (o.product_id, s.id) o.product_id, s.slug, s.name, ov.price, ov.compare_at_price
+        select distinct on (o.product_id, s.id) o.product_id, s.slug, s.name, ov.price, ov.compare_at_price, ${deliversHere(input.area)} as here
         from offers o
-        join shops s on s.id = o.shop_id and ${sellingShop(input.cityId)}
+        join shops s on s.id = o.shop_id and ${sellingShop(shown)}
         join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
         where o.status = 'live'
         order by o.product_id, s.id, ov.price asc
       ), best as (
         select distinct on (product_id) product_id, price, compare_at_price from stock
         ${filters.shops.length > 0 ? sql`where slug in (${list(filters.shops)})` : sql``}
-        order by product_id, price asc
+        order by product_id, here desc, price asc
       ), texted as (
         select p.id, p.brand_id, p.category_id, p.concerns, p.ingredients, best.price,
           (true ${categoryMatch(filters.category)}) as in_category,
@@ -418,9 +420,9 @@ export async function runSearch(input: SearchInput, normalized: string, understo
   ]);
 
   return {
-    cards: results.rows.map(toListingCard),
+    cards: results.rows.map((row) => toListingCard(row, input.area)),
     total: results.rows[0]?.total ?? 0,
-    elsewhere: elsewhere?.rows.map((row) => ({ ...toListingCard(row), cities: row.cities })) ?? [],
+    elsewhere: elsewhere?.rows.map((row) => ({ ...toListingCard(row, input.area), cities: row.cities })) ?? [],
     understood,
     facets: facets?.rows[0]?.facets ?? { categories: [], brands: [], shops: [], concerns: [], ingredients: [], deals: 0, simulatable: 0, price: null, histogram: [] },
   };
@@ -435,8 +437,8 @@ export async function cachedReading(normalized: string): Promise<Understood | nu
 }
 
 export type SearchSuggestions = {
-  /** Products whose name matches what is typed, the ones delivered to the city first. */
-  products: { slug: string; name: string; brand: string; imagePath: string | null; icon: string | null; /** No shop delivers it to the city. */ elsewhere: boolean }[];
+  /** Products whose name matches what is typed, the ones delivered to the buyer first. */
+  products: { slug: string; name: string; brand: string; imagePath: string | null; icon: string | null; /** No shop delivers it to the buyer's city. */ elsewhere: boolean }[];
   /** Brands whose name matches, with how many products they have for sale. */
   brands: { slug: string; name: string; count: number }[];
   /** With nothing typed: what buyers search most. */
@@ -447,17 +449,17 @@ const MAX_SUGGESTED_PRODUCTS = 5;
 const MAX_SUGGESTED_BRANDS = 3;
 
 /**
- * Suggestions while the buyer types in Explore's search: matching products and brands that can be
- * bought in the city. With nothing typed, the searches buyers make most, and the brands with the most
+ * Suggestions while the buyer types in Explore's search: matching products, and brands that can be
+ * bought in the cities shown. With nothing typed, the searches buyers make most, and the brands with the most
  * products for sale.
  */
-export async function suggestSearch(q: string, cityId: string | null): Promise<SearchSuggestions> {
+export async function suggestSearch(q: string, area: Area): Promise<SearchSuggestions> {
   const normalized = normalizeQuery(q);
-  const buyableIn = (city: string | null) => sql`exists (
-    select 1 from offers o join shops s on s.id = o.shop_id and ${sellingShop(city)}
+  const buyableIn = (cities: readonly string[] | null) => sql`exists (
+    select 1 from offers o join shops s on s.id = o.shop_id and ${sellingShop(cities)}
     join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
     where o.product_id = p.id and o.status = 'live')`;
-  const buyable = buyableIn(cityId);
+  const buyable = buyableIn(area.shown);
 
   if (normalized === "") {
     const [trending, brands] = await Promise.all([
@@ -474,7 +476,7 @@ export async function suggestSearch(q: string, cityId: string | null): Promise<S
   const [products, brands] = await Promise.all([
     db.execute<{ slug: string; name: string; brand: string; images: { path: string }[]; icon: string | null; here: boolean }>(sql`
       with qry as (select catalog_search_normalize(${normalized}) as t)
-      select p.slug, p.name, b.name as brand, p.images, c.icon, ${buyable} as here
+      select p.slug, p.name, b.name as brand, p.images, c.icon, ${buyableIn(area.city ? [area.city] : null)} as here
       from catalog_products p join brands b on b.id = p.brand_id join categories c on c.id = p.category_id, qry
       where p.status = 'published' and ${buyableIn(null)}
         and (catalog_search_normalize(p.name) like '%' || qry.t || '%' or qry.t <% p.search_text)

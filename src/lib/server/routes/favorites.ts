@@ -1,6 +1,6 @@
 import { authenticate, unauthorized } from "@/lib/server/clerk";
 import { noStore } from "@/lib/server/http";
-import { cityParam, type ListingCard } from "@/lib/server/marketplace/catalog";
+import { areaParam, type ListingCard } from "@/lib/server/marketplace/catalog";
 import { favoriteCards, favoriteSlugs } from "@/lib/server/marketplace/favorites";
 
 export type FavoritesResponse = {
@@ -14,7 +14,7 @@ export type FavoritesResponse = {
 export async function GET(request: Request) {
   const userId = await authenticate(request);
   if (!userId) return unauthorized();
-  const [slugs, cards] = await Promise.all([favoriteSlugs(userId), favoriteCards(userId, cityParam(request))]);
+  const [slugs, cards] = await Promise.all([favoriteSlugs(userId), favoriteCards(userId, areaParam(request))]);
   const body: FavoritesResponse = { slugs, cards };
   return Response.json(body, { headers: noStore });
 }

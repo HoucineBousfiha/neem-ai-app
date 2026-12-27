@@ -3,10 +3,11 @@
 import { useMarket } from "./context";
 import { TEXT_LINK } from "./parts";
 
-export function ChangeCity() {
-  const { t, chooseCity } = useMarket();
+/** Sends orders to another city, among those a shop delivers to when given. */
+export function ChangeCity({ among }: { among?: string[] }) {
+  const { t, chooseDelivery } = useMarket();
   return (
-    <button type="button" onClick={chooseCity} className={`py-1 text-[14px] ${TEXT_LINK}`}>
+    <button type="button" onClick={() => chooseDelivery(among)} className={`py-1 text-[14px] ${TEXT_LINK}`}>
       {t("shopPage.changeCity")}
     </button>
   );

@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { shareByCategory } from "@/shared/marketplace";
+import { onlyCity } from "@/shared/marketplace/area";
 
 import { type ListingCard, listingCards } from "./catalog";
 
@@ -35,7 +36,7 @@ export async function cartRecommendations(offerVariantIds: readonly string[], ci
     + case when best.shop_slug = any(${list(inCart.map((row) => row.shop_slug))}) then 3 else 0 end
     + coalesce((select avg(r.product_rating) - 3 from reviews r where r.product_id = p.id and r.status = 'visible'), 0))`;
   const ranked = await listingCards({
-    cityId,
+    area: onlyCity(cityId),
     where: sql`p.id::text <> all(${list(inCart.map((row) => row.product_id))})`,
     order: sql`${score} desc, counts.shop_count desc, p.created_at desc`,
     limit: LIMIT * 3,

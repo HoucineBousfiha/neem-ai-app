@@ -12,7 +12,7 @@ import { TextTabs } from "@/components/text-tabs";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
 import { shopCardData, shopHref } from "@/lib/marketplace/catalog";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useEveryCity } from "@/lib/marketplace/city";
 import { openExplore } from "@/lib/marketplace/explore";
 import { clearHistory, useBrowsingHistory } from "@/lib/marketplace/history";
 import { isMarketLocale, type MarketLocale } from "@/shared/marketplace";
@@ -29,7 +29,7 @@ export default function BrowsingHistory() {
   const { width } = useWindowDimensions();
   const api = useApi();
   const { isSignedIn } = useUser();
-  const history = useBrowsingHistory(useMarketCity(), isSignedIn === true);
+  const history = useBrowsingHistory(useEveryCity(), isSignedIn === true);
   const [kind, setKind] = useState<Kind>("products");
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const room = width - 32;

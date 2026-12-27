@@ -25,7 +25,7 @@ export type AssistantAttachment =
   | { type: "simulation"; simulationId: string }
   | { type: "product"; scanId: string }
   | { type: "scan_product" }
-  /** A product for sale, found for the city the buyer had picked then. */
+  /** A product for sale, found for the cities the buyer looked at then (`cityId`: an area's word, src/shared/marketplace/area.ts). */
   | { type: "listing"; slug: string; cityId: string | null }
   | { type: "order"; number: string }
   | ({ type: "report" } & AssistantReportCard);

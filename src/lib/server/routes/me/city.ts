@@ -1,19 +1,18 @@
-import { sql } from "drizzle-orm";
-
-import { db } from "@/db";
 import { authenticate, unauthorized } from "@/lib/server/clerk";
-import { error } from "@/lib/server/http";
+import { error, jsonBody } from "@/lib/server/http";
 import { cityOf } from "@/lib/server/marketplace/catalog";
+import { saveArea, saveDeliveryCity } from "@/lib/server/user-area";
+import { parseArea } from "@/shared/marketplace/area";
 
-/** The city this person buys from, for every device they use (PLAN.md 7.13). */
+/**
+ * The cities this person looks at and where their orders go, for every device they use (PLAN.md 7.13,
+ * 7.17): `{ area }`, one word. Apps from before several cities send `{ cityId }`, the delivery city alone.
+ */
 export async function PUT(request: Request) {
   const userId = await authenticate(request);
   if (!userId) return unauthorized();
-  const cityId = cityOf(((await request.json().catch(() => null)) as { cityId?: unknown } | null)?.cityId);
-  if (!cityId) return error("invalid_city", 400);
-  const { rows } = await db.execute<{ known: boolean }>(sql`
-    with city as (select id from cities where id = ${cityId} and active),
-    saved as (update users set city_id = city.id, updated_at = now() from city where users.id = ${userId} and users.deleted_at is null and users.city_id is distinct from city.id)
-    select exists (select 1 from city) as known`);
-  return rows[0]?.known ? new Response(null, { status: 204 }) : error("invalid_city", 400);
+  const body = await jsonBody(request);
+  const cityId = cityOf(body?.cityId);
+  const saved = body?.area !== undefined ? await saveArea(userId, parseArea(body.area)) : cityId !== null && (await saveDeliveryCity(userId, cityId));
+  return saved ? new Response(null, { status: 204 }) : error("invalid_city", 400);
 }

@@ -11,6 +11,7 @@ import { categoryIcon } from "@/components/market/category-icon";
 import { activeFilters, useExploreLabels } from "@/components/market/explore-labels";
 import { CLEAR_FILTERS_SPACE, ClearFiltersButton } from "@/components/market/clear-filters-button";
 import { FilterChip } from "@/components/market/filter-chip";
+import { locationMessage } from "@/components/market/location-message";
 import { ProductGrid, ProductGridSkeleton } from "@/components/market/product-card";
 import { ShopList } from "@/components/market/shop-list";
 import { SearchField } from "@/components/market/search-field";
@@ -22,7 +23,8 @@ import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScrollMarker } from "@/components/tabs/tab-scroll-marker";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic } from "@/lib/haptics";
-import { setMarketCity, useMarketCity } from "@/lib/marketplace/city";
+import { marketArea, setMarketArea, setMarketCity, useShownCities } from "@/lib/marketplace/city";
+import { openCities, useCityNames } from "@/lib/marketplace/city-names";
 import {
   applyExploreLink,
   clearExplore,
@@ -30,7 +32,6 @@ import {
   clearShopFilters,
   filterCount,
   searchExactWords,
-  setAllCities,
   setFilters,
   setShow,
   setSort,
@@ -46,6 +47,7 @@ import { type Located, locateCity } from "@/lib/marketplace/locate";
 import { useMyProducts } from "@/lib/marketplace/my-products";
 import { type MarketCategory, useMarketplaceMeta, useRefreshMarketplaceMeta } from "@/lib/marketplace-meta";
 import { pickLocalized, unfoundListing } from "@/shared/marketplace";
+import { everyCity } from "@/shared/marketplace/area";
 import { useThemeColors } from "@/theme/colors";
 import { useTabEntrance } from "@/theme/motion";
 
@@ -57,7 +59,7 @@ const QUICK_CEILING = 20_000;
 const SORTS: SearchSort[] = ["relevance", "nearby", "price_asc", "price_desc", "newest"];
 
 /**
- * Categories (PLAN.md 7.2): every product the buyer's city can receive, open to guests.
+ * Categories (PLAN.md 7.2): the products of the cities the buyer chose (PLAN.md 7.17), open to guests.
  * - The search and the quick filters stay at the top.
  * - The categories stand in a rail at the start; tapping one changes the products beside it in
  *   place, so a buyer moves between categories without ever going back.
@@ -76,7 +78,8 @@ export default function Explore() {
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
-  const city = useMarketCity();
+  const city = useShownCities();
+  const places = useCityNames();
   const explore = useExplore();
   const labels = useExploreLabels();
   const meta = useMarketplaceMeta();
@@ -112,7 +115,6 @@ export default function Explore() {
     setLocated(result);
     if (result.status === "found") {
       setMarketCity(result.cityId);
-      setAllCities(false);
       setSort("nearby");
     }
   };
@@ -162,7 +164,7 @@ export default function Explore() {
   // While browsing, the rail shows the category; the quick chips stand for their own filters; the
   // rest of what is on shows as removable chips.
   const quickPrice = explore.filters.maxPrice === QUICK_CEILING && explore.filters.minPrice === null;
-  const chips = activeFilters(explore, labels, { setFilters, toggleFilter, setSort, setAllCities }).filter(
+  const chips = activeFilters(explore, labels, { setFilters, toggleFilter, setSort }).filter(
     (chip) =>
       !(
         chip.key === "deals" ||
@@ -183,13 +185,27 @@ export default function Explore() {
     setLocated(null);
   };
 
-  const shopFiltersOn = (explore.filters.deals ? 1 : 0) + (explore.verifiedShops ? 1 : 0) + (explore.allCities ? 1 : 0);
+  const shopFiltersOn = (explore.filters.deals ? 1 : 0) + (explore.verifiedShops ? 1 : 0);
   const clearOn = inShops ? shopFiltersOn > 0 : filtersOn > 0;
   const title = browsing ? (category ? labels.category(category) : t(inShops ? "market.shops.all" : "market.explore.allProducts")) : null;
   const total = inShops ? (shops.state.status === "ready" ? shops.state.data.total : 0) : (results?.total ?? 0);
   const totalLabel = inShops
     ? t(total === 1 ? "market.shops.countOne" : "market.shops.countMany", { count: total })
     : t(total === 1 ? "market.explore.resultsOne" : "market.explore.resultsMany", { count: total });
+
+  // Which cities the products come from, always in sight: a tap changes them.
+  const citiesChip = (
+    <FilterChip
+      label={places.label}
+      icon={{ ios: "mappin.and.ellipse", android: "location_on" }}
+      active={false}
+      onPress={() => {
+        setSorting(false);
+        openCities();
+      }}
+    />
+  );
+  const showEveryCity = places.everywhere ? undefined : () => setMarketArea(everyCity(marketArea()));
 
   return (
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
@@ -216,9 +232,9 @@ export default function Explore() {
           <ScrollView key={inShops ? "shops" : "products"} horizontal showsHorizontalScrollIndicator={false} contentContainerClassName={`gap-2 px-3 pb-2.5 ${browsing ? "pt-2.5" : ""}`} keyboardShouldPersistTaps="handled">
             {inShops ? (
               <>
+                {citiesChip}
                 <FilterChip label={t("market.shops.verified")} active={explore.verifiedShops} onPress={() => setVerifiedShops(!explore.verifiedShops)} />
                 <FilterChip label={labels.deals} flame active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
-                <FilterChip label={labels.allCities} active={explore.allCities} onPress={() => setAllCities(!explore.allCities)} />
               </>
             ) : (
               <>
@@ -232,6 +248,7 @@ export default function Explore() {
                   }}
                 />
                 <FilterChip label={labels.sort(explore.sort)} active={false} expanded={sorting} onPress={() => setSorting((open) => !open)} />
+                {citiesChip}
                 {chips.map((chip) => (
                   <FilterChip key={chip.key} label={chip.label} active={false} removable onPress={chip.remove} />
                 ))}
@@ -300,8 +317,8 @@ export default function Explore() {
                   <ShopList
                     results={shops}
                     width={pane}
-                    narrowed={shopFiltersOn > (explore.allCities ? 1 : 0)}
-                    onAllCities={explore.allCities ? undefined : () => setAllCities(true)}
+                    narrowed={shopFiltersOn > 0}
+                    onAllCities={showEveryCity}
                   />
                 ) : state.status === "loading" ? (
                   <ProductGridSkeleton width={pane} count={6} />
@@ -313,8 +330,17 @@ export default function Explore() {
                       {browsing && filtersOn === 0 ? t("market.explore.emptyCategory") : t("market.explore.noResultsTitle")}
                     </Text>
                     <Text maxFontSizeMultiplier={1.3} className="mt-1.5 text-center font-sans text-[14px] leading-[20px] text-foreground-muted">
-                      {browsing && filtersOn === 0 ? t("market.explore.emptyCategoryBody", { city: labels.cityName }) : t("market.explore.noResultsBody")}
+                      {browsing && filtersOn === 0
+                        ? places.everywhere
+                          ? t("market.explore.emptyAll")
+                          : t("market.explore.emptyCategoryBody", { city: places.shownPlace })
+                        : t("market.explore.noResultsBody")}
                     </Text>
+                    {filtersOn === 0 && browsing && showEveryCity && (
+                      <View className="mt-4">
+                        <PrimaryButton compact label={t("market.city.showAll")} onPress={showEveryCity} />
+                      </View>
+                    )}
                     {filtersOn === 0 && !browsing && (
                       <View className="mt-4">
                         <PrimaryButton compact label={t("market.explore.clearAll")} onPress={clearAll} />
@@ -330,17 +356,17 @@ export default function Explore() {
                 {!inShops && results && results.elsewhere.length > 0 && (
                   <View className={results.cards.length > 0 ? "mt-8" : ""} style={{ opacity: stale ? 0.5 : 1 }}>
                     <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[23px] text-heading">
-                      {t("market.explore.elsewhereTitle", { city: labels.cityName })}
+                      {t("market.explore.elsewhereTitle", { city: places.shownPlace })}
                     </Text>
                     <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
                       {t("market.explore.elsewhereBody")}
                     </Text>
-                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/city" as Href)} className="mb-3 mt-1.5 self-start active:opacity-60">
+                    <Pressable accessibilityRole="button" hitSlop={8} onPress={showEveryCity} className="mb-3 mt-1.5 self-start active:opacity-60">
                       <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
-                        {t("market.shopPage.changeCity")}
+                        {t("market.city.showAll")}
                       </Text>
                     </Pressable>
-                    <ProductGrid products={results.elsewhere} width={pane} deliversTo={(product) => labels.deliversTo(product.cities)} />
+                    <ProductGrid products={results.elsewhere} width={pane} />
                   </View>
                 )}
               </Animated.ScrollView>
@@ -436,22 +462,12 @@ const RAIL_ITEM = 74;
 function LocationNotice({ located, onDismiss }: { located: Located; onDismiss: () => void }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const message =
-    located.status === "denied"
-      ? t("market.explore.locationDenied")
-      : located.status === "outside"
-        ? t("market.explore.locationOutside")
-        : located.status === "unmatched"
-          ? t("market.explore.locationUnmatched")
-          : located.status === "unavailable"
-            ? t("market.explore.locationUnavailable")
-            : t("market.explore.locationFailed");
   return (
     <GlassSurface radius={16} elevated={false} className="px-4 py-3">
       <View className="flex-row gap-2.5">
         <SymbolView name={{ ios: "location.slash", android: "location_off" }} size={16} tintColor={colors.mark} style={{ marginTop: 2 }} />
         <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans text-[14px] leading-[20px] text-foreground">
-          {message}
+          {locationMessage(t, located)}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t("market.explore.dismiss")} hitSlop={10} onPress={onDismiss} className="active:opacity-60">
           <SymbolView name={{ ios: "xmark", android: "close" }} size={11} weight="bold" tintColor={colors.foregroundSubtle} />
@@ -463,7 +479,7 @@ function LocationNotice({ located, onDismiss }: { located: Located; onDismiss: (
           hitSlop={8}
           onPress={() => {
             onDismiss();
-            router.push("/city" as Href);
+            openCities();
           }}
           className="active:opacity-60"
         >

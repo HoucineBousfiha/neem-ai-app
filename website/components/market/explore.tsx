@@ -5,7 +5,7 @@ import { listCategories, readSearch, readShops } from "@/lib/data/marketplace";
 import type { Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { listKeys, shopKeys } from "@/lib/market/list-keys";
-import { currentCity } from "@/lib/market/city";
+import { currentArea } from "@/lib/market/city";
 import { FEW } from "@/lib/market/filters";
 import { marketStrings } from "@/lib/market/strings";
 import { translators } from "@/lib/market/t";
@@ -44,9 +44,9 @@ export async function exploreMetadata(locale: Locale, searchParams: SearchParams
 }
 
 export async function ExplorePage({ locale, searchParams }: { locale: Locale; searchParams: SearchParams }) {
-  const [params, city] = await Promise.all([queryOf(searchParams), currentCity()]);
+  const [params, area] = await Promise.all([queryOf(searchParams), currentArea()]);
   if (showsShops(params)) {
-    const [list, categories] = await Promise.all([readShops(params.toString(), params.get("all") === "1" ? null : city), listCategories(locale)]);
+    const [list, categories] = await Promise.all([readShops(params.toString(), area), listCategories(locale)]);
     const wanted = params.get("category");
     if (wanted && !categories.some((entry) => entry.id === wanted)) notFound();
     return (
@@ -56,11 +56,11 @@ export async function ExplorePage({ locale, searchParams }: { locale: Locale; se
       </div>
     );
   }
-  const [result, categories] = await Promise.all([readSearch(params.toString(), params.get("all") === "1" ? null : city), listCategories(locale)]);
+  const [result, categories] = await Promise.all([readSearch(params.toString(), area), listCategories(locale)]);
   const wanted = params.get("category");
   if (wanted && !categories.some((entry) => entry.id === wanted)) notFound();
-  // A short list is followed by other products for the same city, so the visit goes on.
-  const others = result.total <= FEW ? (await readSearch("ai=0", city)).cards : [];
+  // A short list is followed by other products for the same cities, so the visit goes on.
+  const others = result.total <= FEW ? (await readSearch("ai=0", area)).cards : [];
   const had = new Set([...result.cards, ...result.elsewhere].map((card) => card.slug));
   return (
     <div className={PAGE}>

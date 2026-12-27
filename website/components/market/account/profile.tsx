@@ -24,8 +24,8 @@ const SHOP_WORDS = { draft: "statusPending", pending: "statusPending", approved:
 
 /** Profile, as the app's tab: who they are, their orders by where they stand, their places, then what they viewed. */
 export function ProfilePage({ more }: { more?: React.ReactNode }) {
-  const { t, href, city } = useMarket();
-  const recent = useBrowsingHistory(city).products.slice(0, RECENT);
+  const { t, href, everyCityWord } = useMarket();
+  const recent = useBrowsingHistory(everyCityWord).products.slice(0, RECENT);
   return (
     <>
       <AccountFrame title={t("profile.title")}>

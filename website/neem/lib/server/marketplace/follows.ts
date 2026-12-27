@@ -4,6 +4,7 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "@neem/db";
+import type { Area } from "@neem/shared/marketplace/area";
 
 import { type ListingCard, listingCards, type ShopSummary, shopsForSlugs } from "./catalog";
 
@@ -18,11 +19,11 @@ export type Follows = {
   slugs: string[];
   /** Those open now, in the same order. */
   shops: ShopSummary[];
-  /** What they put on sale lately, newest first, delivered to the city when given. */
+  /** What they put on sale lately, newest first, in the cities shown. */
   newest: ListingCard[];
 };
 
-export async function follows(userId: string, cityId: string | null): Promise<Follows> {
+export async function follows(userId: string, area: Area): Promise<Follows> {
   const { rows } = await db.execute<{ slug: string }>(sql`
     select s.slug from followed_shops f join shops s on s.id = f.shop_id
     where f.user_id = ${userId} order by f.created_at desc`);
@@ -31,7 +32,7 @@ export async function follows(userId: string, cityId: string | null): Promise<Fo
   const [shops, newest] = await Promise.all([
     shopsForSlugs(slugs),
     listingCards({
-      cityId,
+      area,
       from: sql`o.shop_id in (select shop_id from followed_shops where user_id = ${userId}) and o.created_at > now() - make_interval(days => ${NEW_FOR_DAYS})`,
       order: sql`best.offered_at desc`,
       limit: MAX_NEW,

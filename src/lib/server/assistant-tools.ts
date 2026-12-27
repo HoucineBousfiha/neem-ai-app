@@ -18,14 +18,15 @@ import { findRoutine, listCompletions, listRoutines } from "@/lib/server/routine
 import { findSimulation, plusAllowance } from "@/lib/server/simulations";
 import type { Locale } from "@/lib/server/simulation-prompts";
 import { formatMad, type OrderStatus } from "@/shared/marketplace";
+import { type Area, writeArea } from "@/shared/marketplace/area";
 
 export type ToolContext = {
   userId: string;
   locale: Locale;
   /** The user's local day (YYYY-MM-DD). */
   today: string;
-  /** The city products are delivered to (the one picked in the app), or null for any. */
-  cityId: string | null;
+  /** The cities whose products they look at, and where their orders go (picked in the app). */
+  area: Area;
   conversationId: string;
   /** The id the reply will be stored under: actions offered in it point to it. */
   messageId: string;
@@ -318,7 +319,7 @@ async function searchListings(ctx: ToolContext, call: Extract<ToolCall, { name: 
             simulatable: call.onlySimulatable,
           },
           sort: call.cheapestFirst ? "price_asc" : "relevance",
-          cityId: ctx.cityId,
+          area: ctx.area,
           understand: false,
           page: 0,
         },
@@ -330,7 +331,7 @@ async function searchListings(ctx: ToolContext, call: Extract<ToolCall, { name: 
   // Many products say nothing about concerns: rather than nothing, the rest of the request, told apart.
   const anyConcern = cards.length === 0 && call.concern !== null;
   if (anyConcern) cards = await search([]);
-  const shown = cards.filter((card) => attach(ctx, { type: "listing", slug: card.slug, cityId: ctx.cityId })).slice(0, MAX_LISTINGS);
+  const shown = cards.filter((card) => attach(ctx, { type: "listing", slug: card.slug, cityId: writeArea(ctx.area) })).slice(0, MAX_LISTINGS);
   if (shown.length === 0) {
     return {
       products: [],
@@ -342,7 +343,7 @@ async function searchListings(ctx: ToolContext, call: Extract<ToolCall, { name: 
     .from(catalogProducts)
     .where(inArray(catalogProducts.slug, shown.map((card) => card.slug)));
   return {
-    deliveredTo: ctx.cityId ?? "any city",
+    deliveredTo: ctx.area.city ?? "any city",
     ...(anyConcern && {
       note: `No product for sale is listed for ${call.concern}. These match the rest of the request: recommend one only if its ingredients are generally known to help with that concern, and say it isn't listed for it. Otherwise say none is.`,
     }),
@@ -357,6 +358,7 @@ async function searchListings(ctx: ToolContext, call: Extract<ToolCall, { name: 
         shop: card.shop.name,
         shopVerifiedByNeem: card.shop.verified,
         otherShopsSellingIt: card.shopCount - 1,
+        ...(card.cities && { notDeliveredToTheUser: true, deliveredOnlyTo: card.cities }),
         rating: card.ratingAvg === null ? null : `${(card.ratingAvg / 100).toFixed(1)}/5 from ${card.ratingCount} buyer(s)`,
         listedForConcerns: detail?.concerns ?? [],
         ingredients: detail?.ingredients?.inci.slice(0, 15) ?? "not known",

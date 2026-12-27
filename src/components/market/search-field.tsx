@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { SEARCH_BAR_HEIGHT } from "@/components/market/search-panel";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useShownCities } from "@/lib/marketplace/city";
 import { setSearchText, useSuggestions } from "@/lib/marketplace/explore";
 import { openSearch, useSearchFrom } from "@/lib/marketplace/search-mode";
 import { useThemeColors } from "@/theme/colors";
@@ -22,7 +22,7 @@ export function SearchField({ words = "" }: { /** What was searched (Categories)
   const hidden = useSearchFrom() !== null;
   const label = t("market.explore.searchPlaceholder");
   // Read before it's needed, so the search page opens complete instead of filling in.
-  useSuggestions("", useMarketCity(), true);
+  useSuggestions("", useShownCities(), true);
   const open = (voice: boolean) => box.current?.measureInWindow((x, y, width, height) => openSearch({ x, y, width, height, voice }, { keepWords: words !== "" }));
   return (
     <Pressable accessibilityRole="search" accessibilityLabel={words || label} onPress={() => open(false)}>

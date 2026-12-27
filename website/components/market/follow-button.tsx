@@ -9,9 +9,9 @@ import { PRIMARY, SECONDARY } from "./parts";
 
 /** Follow a shop, or stop. As wide in both states, and blank until it is known, so nothing moves. */
 export function FollowButton({ shop }: { shop: { slug: string; name: string; logoPath: string | null } }) {
-  const { t, href, city, notify, requireAccount } = useMarket();
+  const { t, href, everyCityWord, notify, requireAccount } = useMarket();
   const { isLoaded, isSignedIn } = useAuth();
-  const { list, has } = useFollows(city);
+  const { list, has } = useFollows(everyCityWord);
   const known = has(shop.slug);
   const on = isSignedIn === true && known === true;
   const waiting = !isLoaded || (isSignedIn && known === null && list.status === "loading");

@@ -42,7 +42,7 @@ export function CheckoutPage() {
 }
 
 function CheckoutForm({ priced }: { priced: ReturnType<typeof usePricedCart> }) {
-  const { t, locale, href, city, cityName, chooseCity } = useMarket();
+  const { t, locale, href, city, cityName, chooseDelivery } = useMarket();
   const { getToken } = useAuth();
   const router = useRouter();
   const lines = useCartLines();
@@ -98,7 +98,7 @@ function CheckoutForm({ priced }: { priced: ReturnType<typeof usePricedCart> }) 
                 <span className="block text-[13px] font-normal text-foreground-muted">{t("checkout.city")}</span>
                 {cityName}
               </p>
-              <button type="button" onClick={chooseCity} className={`min-h-11 text-[14px] ${TEXT_LINK}`}>
+              <button type="button" onClick={() => chooseDelivery()} className={`min-h-11 text-[14px] ${TEXT_LINK}`}>
                 {t("checkout.change")}
               </button>
             </div>

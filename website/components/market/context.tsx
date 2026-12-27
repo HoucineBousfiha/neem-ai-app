@@ -1,39 +1,56 @@
 "use client";
 
 import { useAuth, useUser } from "@clerk/nextjs";
+import { type Area, deliverTo, everyCity, isComplete, parseArea, writeArea } from "@neem/shared/marketplace/area";
 import { useRouter } from "next/navigation";
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import type { AuthStrings } from "@/lib/auth-strings";
 import type { Category, City } from "@/lib/data/marketplace";
 import { type Locale, localeHref } from "@/lib/i18n";
-import { useAccountCity } from "@/lib/market/account-city";
+import { useAccountArea } from "@/lib/market/account-area";
+import { areaNames } from "@/lib/market/area-names";
 import { useCartSync } from "@/lib/market/cart-store";
 import { useFavorites } from "@/lib/market/favorites-store";
 import { forgetHistory } from "@/lib/market/history-store";
 import { setOwner } from "@/lib/market/resource";
 import { readStored, writeStored } from "@/lib/market/storage";
-import { keepCity } from "@/lib/market/city-cookie";
+import { keepArea } from "@/lib/market/city-cookie";
 import type { MarketPageStrings } from "@/lib/market/strings";
 import { translators } from "@/lib/market/t";
 
-import { CityDialog } from "./city-dialog";
+import { CityDialog, type CityRequest } from "./city-dialog";
 import { LiveAccount } from "./live";
 import { type QuickAddProduct, QuickAdd } from "./quick-add";
 import { type Notice, Notices } from "./notices";
 import { ReportDialog, type ReportTarget } from "./report";
 import { SignInDialog, type SignInReason } from "./sign-in-dialog";
 
-type Value = ReturnType<typeof translators> & {
+type Value = ReturnType<typeof translators> & Pick<ReturnType<typeof areaNames>, "cityName" | "areaLabel" | "everywhere" | "shownPlace" | "deliversTo" | "nameOf"> & {
   locale: Locale;
   href: (path: string) => string;
+  /** Where orders go (PLAN.md 7.17): fees, the cart, the checkout. */
   city: string;
-  cityName: string;
+  /** The cities shown and the delivery city. */
+  area: Area;
+  /** The same as the word a read of products sends as `city`. */
+  shown: string;
+  /** With every city, for what is the person's own (favorites, history, follows): nothing they kept is hidden. */
+  everyCityWord: string;
   cities: City[];
   categories: Category[];
   concerns: { id: string; name: string }[];
+  setArea: (area: Area) => void;
+  /** Sends orders to a city; the cities shown stay (it joins them). */
   setCity: (id: string) => void;
-  chooseCity: () => void;
+  /** The same, from something not delivered to the present city: said, with a way back. */
+  deliverHere: (id: string) => void;
+  /** Which cities to see products from. */
+  chooseCities: () => void;
+  /** Only where orders go, among some cities when given (those a product is delivered to). */
+  chooseDelivery: (among?: readonly string[]) => void;
+  /** Whether the first question about the city still needs asking, here and on the account. */
+  cityQuestion: { picked: boolean; closed: boolean; unknownToAccount: boolean };
   quickAdd: (product: QuickAddProduct) => void;
   /** Opens the report form about what the person sees, or about Neem itself. */
   report: (target: ReportTarget) => void;
@@ -57,19 +74,21 @@ const KeptContext = createContext<ReadonlySet<string>>(new Set());
 export const useKept = () => useContext(KeptContext);
 
 /** What every marketplace page shares in the browser: its language, the city, the cart, the notices. */
-export function MarketProvider({ locale, strings, city, cities, categories, children }: { locale: Locale; strings: MarketPageStrings; city: string; cities: City[]; categories: Category[]; children: React.ReactNode }) {
+export function MarketProvider({ locale, strings, area: served, question, cities, categories, children }: { locale: Locale; strings: MarketPageStrings; /** `currentArea` */ area: string; question: { picked: boolean; closed: boolean }; cities: City[]; categories: Category[]; children: React.ReactNode }) {
   const router = useRouter();
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<CityRequest | null>(null);
   const [adding, setAdding] = useState<QuickAddProduct | null>(null);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [notices, setNotices] = useState<Notice[]>([]);
-  // The new city shows at once; the prices for it follow from the server.
-  const [picked, setPicked] = useState<string | null>(null);
+  // The new cities show at once; the products and prices for them follow from the server.
+  const [chosen, setChosen] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const current = picked ?? city;
+  const word = chosen ?? served;
+  const area = useMemo(() => parseArea(word), [word]);
+  const everyCityWord = writeArea(everyCity(area));
   useCartSync();
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
-  const { slugs: kept } = useFavorites(current);
+  const { slugs: kept } = useFavorites(everyCityWord);
   useEffect(() => {
     if (!isLoaded) return;
     setOwner(isSignedIn ? userId : null, getToken);
@@ -117,48 +136,66 @@ export function MarketProvider({ locale, strings, city, cities, categories, chil
     setGreet(false);
     notify({ id: "account", tone: "good", title: strings.auth.web.welcome.replace("{{name}}", name ? `\u2068${name}\u2069` : "Neem"), body: strings.auth.web.welcomeBody });
   }, [greet, user, name, notify, strings]);
-  const showCity = useCallback(
-    (id: string) => {
-      keepCity(id);
-      setPicked(id);
+  const showArea = useCallback(
+    (next: string) => {
+      keepArea(next);
+      setChosen(next);
       startTransition(() => router.refresh());
     },
     [router],
   );
-  const pickCity = useAccountCity(current, showCity);
-  const setCity = useCallback(
-    (id: string) => {
-      setPicking(false);
-      pickCity(id);
+  const cityIds = useMemo(() => cities.map((entry) => entry.id), [cities]);
+  const { pick, unknown } = useAccountArea(word, cityIds, showArea);
+  const picked = question.picked || chosen !== null;
+  const setArea = useCallback<Value["setArea"]>(
+    (next) => {
+      if (isComplete(next) && !(picked && writeArea(next) === word)) pick(writeArea(next));
     },
-    [pickCity],
+    [pick, picked, word],
   );
+  const latestArea = useRef(setArea);
+  useEffect(() => {
+    latestArea.current = setArea;
+  });
 
-  const value = useMemo<Value>(
-    () => ({
-      ...translators(strings),
+  const value = useMemo<Value>(() => {
+    const say = translators(strings);
+    const names = areaNames(say.t, cities, area);
+    const setCity = (id: string) => setArea(deliverTo(area, id));
+    return {
+      ...say,
+      ...names,
       locale,
       href: (path) => localeHref(locale, path),
-      city: current,
-      cityName: cities.find((entry) => entry.id === current)?.name ?? "",
+      city: area.city ?? "",
+      area,
+      shown: word,
+      everyCityWord,
       cities,
       categories,
       concerns: Object.entries(strings.concerns).map(([id, name]) => ({ id, name })),
+      setArea,
       setCity,
-      chooseCity: () => setPicking(true),
+      deliverHere: (id) => {
+        if (id === area.city) return;
+        setCity(id);
+        notify({ id: "delivery-city", tone: "good", title: say.t("city.nowTitle", { city: names.nameOf(id) }), body: say.t("city.nowBody"), action: { label: say.t("alerts.undo"), run: () => latestArea.current(area) } });
+      },
+      chooseCities: () => setPicking({ mode: "cities" }),
+      chooseDelivery: (among) => setPicking({ mode: "delivery", among }),
+      cityQuestion: { picked, closed: question.closed, unknownToAccount: unknown },
       quickAdd: setAdding,
       report: setReporting,
       notify,
       requireAccount,
       auth: strings.auth,
-    }),
-    [strings, locale, current, cities, categories, setCity, notify, requireAccount],
-  );
+    };
+  }, [strings, locale, area, word, everyCityWord, cities, categories, setArea, notify, requireAccount, picked, question.closed, unknown]);
   return (
     <MarketContext.Provider value={value}>
       <KeptContext.Provider value={kept}>{children}</KeptContext.Provider>
       <LiveAccount />
-      <CityDialog open={picking} onClose={() => setPicking(false)} />
+      <CityDialog request={picking} onClose={() => setPicking(null)} />
       <QuickAdd product={adding} onClose={() => setAdding(null)} />
       <ReportDialog target={reporting} onClose={() => setReporting(null)} />
       <Suspense>

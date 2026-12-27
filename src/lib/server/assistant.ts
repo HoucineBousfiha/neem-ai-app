@@ -44,6 +44,7 @@ import { ACTION_TTL_MS, confirmedProfile, runTool, type ToolContext } from "@/li
 import { getAppConfig, isPaused } from "@/lib/server/app-config";
 import { hasPlus } from "@/lib/server/entitlements";
 import type { ListingCard } from "@/lib/server/marketplace/catalog";
+import { type Area, parseArea } from "@/shared/marketplace/area";
 import { cardsForSlugs } from "@/lib/server/marketplace/favorites";
 import { memberOrders } from "@/lib/server/marketplace/orders";
 import { signedImageUrl } from "@/lib/server/imagekit";
@@ -195,7 +196,7 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
   const simulationIds = all.flatMap((a) => (a.type === "simulation" ? [a.simulationId] : []));
   const scanIds = all.flatMap((a) => (a.type === "product" ? [a.scanId] : []));
 
-  // Products for sale at today's price, grouped by the city they were found for (nearly always one).
+  // Products for sale at today's price, grouped by the cities they were found for (nearly always one).
   const listings = all.flatMap((a) => (a.type === "listing" ? [a] : []));
   const listingCities = [...new Set(listings.map((a) => a.cityId))];
 
@@ -212,7 +213,7 @@ async function toDtos(userId: string, rows: AssistantMessage[]): Promise<Assista
       : [],
     scanIds.length ? db.select().from(productScans).where(and(eq(productScans.userId, userId), inArray(productScans.id, scanIds))) : [],
     all.some((a) => a.type === "order") ? memberOrders(userId) : [],
-    Promise.all(listingCities.map((cityId) => cardsForSlugs([...new Set(listings.filter((a) => a.cityId === cityId).map((a) => a.slug))], cityId))),
+    Promise.all(listingCities.map((cityId) => cardsForSlugs([...new Set(listings.filter((a) => a.cityId === cityId).map((a) => a.slug))], parseArea(cityId)))),
   ]);
   const listingOf = (slug: string, cityId: string | null): ListingCard | undefined => listingGroups[listingCities.indexOf(cityId)]?.find((card) => card.slug === slug);
 
@@ -313,7 +314,7 @@ type ReplyError = "plus_required" | "daily_limit" | "reply_in_progress" | "accou
  */
 export async function replyTo(
   userId: string,
-  input: { requestId: string; text: string; locale: Locale; today: string; cityId: string | null },
+  input: { requestId: string; text: string; locale: Locale; today: string; area: Area },
 ): Promise<AssistantReplyDto | { error: ReplyError }> {
   const [existing] = await db
     .select()
@@ -380,7 +381,7 @@ export async function replyTo(
     userId,
     locale: input.locale,
     today: input.today,
-    cityId: input.cityId,
+    area: input.area,
     conversationId: message.conversationId,
     messageId: randomUUID(),
     attachments: [],

@@ -9,7 +9,9 @@ import { listCategories, listCities, readShop } from "@/lib/data/marketplace";
 import { localeHref, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { imageKitUrl } from "@/lib/imagekit";
-import { currentCity } from "@/lib/market/city";
+import { parseArea } from "@neem/shared/marketplace/area";
+import { areaNames } from "@/lib/market/area-names";
+import { currentArea } from "@/lib/market/city";
 import { marketStrings } from "@/lib/market/strings";
 import { translators } from "@/lib/market/t";
 import { site } from "@/lib/site";
@@ -37,12 +39,16 @@ export async function shopMetadata(locale: Locale, slug: string): Promise<Metada
 
 /** A shop's public page: who it is, how to reach it, where it delivers, what it sells. */
 export async function ShopPage({ locale, slug }: { locale: Locale; slug: string }) {
-  const [shop, strings, categories, cities, city] = await Promise.all([readShop(slug), marketStrings(locale), listCategories(locale), listCities(locale), currentCity()]);
+  const [shop, strings, categories, cities, area] = await Promise.all([readShop(slug), marketStrings(locale), listCategories(locale), listCities(locale), currentArea()]);
   if (!shop) notFound();
   const { t } = translators(strings);
   const bio = pickLocalized(shop.bio, locale);
-  const cityName = cities.find((entry) => entry.id === city)?.name ?? "";
-  const here = shop.zones.find((zone) => zone.cityId === city);
+  const buyer = parseArea(area);
+  const { cityName } = areaNames(t, cities, buyer);
+  const here = shop.zones.find((zone) => zone.cityId === buyer.city);
+  const zones = shop.zones.map((zone) => zone.cityId);
+  // Not delivered here: its cards say where they go, in place of the cart.
+  const products = here ? shop.products : shop.products.map((product) => ({ ...product, cities: zones }));
   const eta = (days: number | null) => (days ? (days <= 1 ? t("product.etaOne") : t("product.etaMany", { count: days })) : null);
   const termsIn = (zone: { fee: number; etaDays: number | null }, name: string) =>
     [zone.fee === 0 ? t("product.deliveryFree", { city: name }) : t("product.deliveryFee", { city: name, fee: formatMad(zone.fee, locale) }), eta(zone.etaDays)].filter(Boolean).join(" · ");
@@ -129,7 +135,7 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
                 {here ? termsIn(here, cityName) : t("product.noDelivery", { city: cityName })}
                 {here && here.freeOver !== null && here.fee > 0 && <span className="text-foreground-muted"> · {t("shopPage.freeOverLine", { amount: formatMad(here.freeOver, locale) })}</span>}
               </p>
-              <ChangeCity />
+              <ChangeCity among={zones} />
               {shop.zones.length > 1 && (
                 <ShopCities
                   label={t("shopPage.zonesMany", { count: shop.zones.length })}
@@ -144,7 +150,7 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
           </p>
         </div>
       </section>
-      <ShopProducts products={shop.products} categories={categories.filter((category) => shop.products.some((product) => product.categoryId === category.id))} />
+      <ShopProducts products={products} categories={categories.filter((category) => shop.products.some((product) => product.categoryId === category.id))} />
     </div>
   );
 }

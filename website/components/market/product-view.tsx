@@ -1,6 +1,6 @@
 "use client";
 
-import { firstSize, sellersOf } from "@neem/lib/marketplace/offer-choice";
+import { awaySeller, citiesSelling, firstSize, sellersOf } from "@neem/lib/marketplace/offer-choice";
 import type { ProductDetail, ProductOffer } from "@neem/lib/server/marketplace/catalog";
 import type { ProductReviews } from "@neem/lib/server/marketplace/product-reviews";
 import { formatMad, MAX_QUANTITY_PER_LINE, pickLocalized } from "@neem/marketplace";
@@ -12,6 +12,7 @@ import { addToCart, setCartQuantity, useCartQuantity } from "@/lib/market/cart-s
 import { wholeDay } from "@/lib/whole-day";
 
 import { useMarket } from "./context";
+import { DeliverThere } from "./deliver-there";
 import { Heart } from "./heart";
 import { useFollowScroll } from "./follow-scroll";
 import { Gallery } from "./gallery";
@@ -29,7 +30,7 @@ const SHOPS_SHOWN = 4;
 
 /** The product: photos, the buying box (size, shop, cart), the shops, the details, the reviews. */
 export function ProductView({ product, reviews, similar }: { product: ProductDetail; reviews: ProductReviews; similar: boolean }) {
-  const { t, locale, href, cityName, chooseCity, notify, web, concern } = useMarket();
+  const { t, locale, href, cityName, deliversTo, chooseDelivery, notify, web, concern } = useMarket();
   const [size, setSize] = useState(() => firstSize(product));
   const [shopSlug, setShopSlug] = useState<string | null>(null);
   const [allShops, setAllShops] = useState(false);
@@ -38,16 +39,22 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
 
   const sellers = size ? sellersOf(product, size) : [];
   // The shop picked, while it sells this size here; else the cheapest.
-  const seller = sellers.find((offer) => offer.shop.slug === shopSlug) ?? sellers[0];
+  const chosen = sellers.find((offer) => offer.shop.slug === shopSlug) ?? sellers[0];
+  // Nobody delivers it here: its price still shows, with the cities it goes to.
+  const away = size ? awaySeller(product, size) : null;
+  const awayCities = away ? citiesSelling(product, size!) : [];
+  const seller = chosen ?? away ?? undefined;
   const line = seller?.variants.find((variant) => variant.variantId === size);
   const inCart = useCartQuantity(line?.offerVariantId);
   const discount = line?.compareAtPrice ? Math.round((1 - line.price / line.compareAtPrice) * 100) : 0;
   const add = () => {
-    if (!line) return;
+    if (!line || !chosen) return;
     addToCart(line.offerVariantId);
     notify({ id: "cart", tone: "good", title: web("addedToCart"), action: { label: t("quickAdd.viewCart"), href: href("/cart") } });
   };
-  const buy = !line ? (
+  const buy = awayCities.length > 0 ? (
+    <DeliverThere cities={awayCities} />
+  ) : !line || !chosen ? (
     <button type="button" disabled className={`${PRIMARY} w-full`}>
       {t("product.outOfStock")}
     </button>
@@ -132,8 +139,10 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
 
             <div className="mt-5 flex items-start gap-3 border-t border-line pt-4 text-[14px]">
               <TruckIcon size={20} className="mt-px shrink-0 text-mark" />
-              <p className="flex-1 text-foreground">{seller ? delivery(seller) : t("product.unavailable", { city: cityName })}</p>
-              <button type="button" onClick={chooseCity} className={TEXT_LINK}>
+              <p className="flex-1 text-foreground">
+                {chosen ? delivery(chosen) : away ? `${t("product.notHere", { city: cityName })} · ${deliversTo(awayCities)}` : t("product.outOfStock")}
+              </p>
+              <button type="button" onClick={() => chooseDelivery(away ? awayCities : undefined)} className={TEXT_LINK}>
                 {t("product.changeCity")}
               </button>
             </div>
@@ -190,7 +199,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
                           {(offer.shop.ratingAvg / 100).toFixed(1)}
                         </span>
                       )}
-                      <span>{offer.delivery?.delivers ? eta(offer.delivery.etaDays) : t("product.noDelivery", { city: cityName })}</span>
+                      <span>{offer.delivery?.delivers ? eta(offer.delivery.etaDays) : `${t("product.noDelivery", { city: cityName })} · ${deliversTo(offer.cities)}`}</span>
                     </p>
                     {note && <p className="mt-1 text-foreground">{note}</p>}
                   </div>
@@ -278,7 +287,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
       {/* On a phone, the price and the button stay in reach. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
         <div className="mx-auto flex max-w-[640px] items-center gap-4">
-          {line && inCart === 0 && (
+          {line && (away || inCart === 0) && (
             <p className="min-w-0 shrink-0 text-[17px] leading-tight font-semibold text-heading">
               {formatMad(line.price, locale)}
               <span className="block max-w-[130px] truncate text-[12.5px] font-normal text-foreground-muted">{seller?.shop.name}</span>

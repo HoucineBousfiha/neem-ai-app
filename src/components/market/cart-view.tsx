@@ -25,6 +25,7 @@ import { setCartOnScreen } from "@/lib/marketplace/cart-flight";
 import { productHref, shopHref, shopInitials, useHomeFeed } from "@/lib/marketplace/catalog";
 import { openExplore } from "@/lib/marketplace/explore";
 import { useMarketCity } from "@/lib/marketplace/city";
+import { openDeliveryCity } from "@/lib/marketplace/city-names";
 import { useCartSuggestions } from "@/lib/marketplace/suggestions";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, isMarketLocale, type MarketLocale, pickLocalized } from "@/shared/marketplace";
@@ -219,7 +220,7 @@ function DeliveringTo() {
       accessibilityRole="button"
       accessibilityLabel={t("market.cart.deliveringTo", { city: name })}
       accessibilityHint={t("market.shopPage.changeCity")}
-      onPress={() => router.push("/city" as Href)}
+      onPress={() => openDeliveryCity()}
       className={`flex-row items-center gap-2 self-start rounded-full px-3.5 py-2 ${GLASS_LITE}`}
     >
       {({ pressed }) => (
@@ -511,7 +512,7 @@ function NoDelivery() {
           {t("market.product.noDelivery", { city: names ? pickLocalized(names, locale) : "" })}
         </Text>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => router.push("/city" as Href)} hitSlop={8}>
+      <Pressable accessibilityRole="button" onPress={() => openDeliveryCity()} hitSlop={8}>
         <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[14px] text-mark">
           {t("market.shopPage.changeCity")}
         </Text>

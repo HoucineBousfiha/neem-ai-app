@@ -17,10 +17,10 @@ type Tab = "products" | "shops";
 
 /** The products an account keeps, and the shops it follows with what is new in them. The tab lives in the address. */
 export function FavoritesPage() {
-  const { t, web, city } = useMarket();
+  const { t, web, everyCityWord } = useMarket();
   const member = useMember();
-  const favorites = useFavorites(city);
-  const follows = useFollows(city);
+  const favorites = useFavorites(everyCityWord);
+  const follows = useFollows(everyCityWord);
   const tab: Tab = useSearchParams().get("tab") === "shops" ? "shops" : "products";
   const shops = follows.list.data?.shops.filter((shop) => follows.has(shop.slug));
   const open = (next: Tab) => window.history.replaceState(null, "", next === "shops" ? "?tab=shops" : window.location.pathname);
@@ -46,9 +46,9 @@ export function FavoritesPage() {
   );
 }
 
-/** Those that can be bought in the city, newest first. A heart let go leaves at once. */
+/** Those for sale in any city, newest first: a card says where it goes when it doesn't come here. A heart let go leaves at once. */
 function Products({ list, slugs }: ReturnType<typeof useFavorites>) {
-  const { t, href, cityName } = useMarket();
+  const { t, href } = useMarket();
   if (list.status === "error") return <LoadFailed title={t("favorites.loadFailed")} retry={() => void list.reload()} />;
   if (list.status === "loading") return <CardSkeletons count={5} className={GRID_BESIDE} />;
   if (slugs.size === 0) return <Nothing title={t("favorites.emptyTitle")} body={t("favorites.emptyBody")} to={href("/explore")} action={t("cart.explore")} />;
@@ -61,7 +61,7 @@ function Products({ list, slugs }: ReturnType<typeof useFavorites>) {
           <ProductCard key={card.slug} product={card} />
         ))}
       </div>
-      {away > 0 && <p className="mt-5 text-[14px] text-foreground-muted">{t(away === 1 ? "favorites.awayOne" : "favorites.awayMany", { count: away, city: cityName })}</p>}
+      {away > 0 && <p className="mt-5 text-[14px] text-foreground-muted">{t(away === 1 ? "favorites.awayOne" : "favorites.awayMany", { count: away })}</p>}
     </>
   );
 }

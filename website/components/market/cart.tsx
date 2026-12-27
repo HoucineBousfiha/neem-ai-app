@@ -15,7 +15,7 @@ import { Quantity } from "./quantity";
 
 /** The cart: one group per shop, its delivery, then what to pay and Checkout. */
 export function CartPage({ more }: { more?: React.ReactNode }) {
-  const { t, web, href, city, cityName, chooseCity, locale } = useMarket();
+  const { t, web, href, city, cityName, chooseDelivery, locale } = useMarket();
   const mounted = useMounted();
   const priced = usePricedCart(city);
   const suggested = useSuggestions(city);
@@ -45,7 +45,7 @@ export function CartPage({ more }: { more?: React.ReactNode }) {
       <h1 className={TITLE}>{t("cart.title")}</h1>
       <p className="mt-1 text-[14px] text-foreground-muted">
         {t(cart.itemCount === 1 ? "cart.itemsOne" : "cart.itemsMany", { count: cart.itemCount })} ·{" "}
-        <button type="button" onClick={chooseCity} className={TEXT_LINK}>
+        <button type="button" onClick={() => chooseDelivery()} className={TEXT_LINK}>
           {t("cart.deliveringTo", { city: cityName })}
         </button>
       </p>

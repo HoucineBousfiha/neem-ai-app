@@ -21,7 +21,7 @@ type Shown = { cards: ListingCard[]; total: number; pages: number };
 
 /** Every product on Home, switched in place by tabs that stay under the header. */
 export function HomeFeed({ first, categories }: { first: { cards: ListingCard[]; total: number }; categories: Category[] }) {
-  const { t, web, city, notify } = useMarket();
+  const { t, web, shown: cities, notify } = useMarket();
   const [tab, setTab] = useState("");
   const [read, setRead] = useState<Record<string, Shown>>({});
   const [failed, setFailed] = useState<string | null>(null);
@@ -33,11 +33,11 @@ export function HomeFeed({ first, categories }: { first: { cards: ListingCard[];
     { query: "sort=newest", label: t("home.tabNew") },
     ...categories.map((category) => ({ query: `category=${category.id}`, label: category.name })),
   ];
-  // The city's own products: another city starts again (the page brings its first ones).
-  const key = (query: string) => `${city}|${query}`;
+  // The chosen cities' own products: another choice starts again (the page brings its first ones).
+  const key = (query: string) => `${cities}|${query}`;
   const shown: Shown | undefined = read[key(tab)] ?? (tab === "" ? { ...first, pages: 1 } : undefined);
 
-  const feedPath = (query: string, page: number) => `marketplace/search?ai=0&city=${city}&page=${page}${query && `&${query}`}`;
+  const feedPath = (query: string, page: number) => `marketplace/search?ai=0&city=${cities}&page=${page}${query && `&${query}`}`;
   const load = async (query: string, before?: Shown) => {
     const at = key(query);
     setLoading(at);

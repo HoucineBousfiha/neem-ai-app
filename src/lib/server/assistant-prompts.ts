@@ -158,7 +158,7 @@ export const ASSISTANT_TOOLS: FunctionTool[] = [
   {
     name: "search_listings",
     description:
-      "Products for sale on Neem now, in stock and delivered to the user's city: name, brand, price, shop, buyers' rating, listed concerns and ingredients. Shows each one as a card. Every filter is optional (null).",
+      "Products for sale on Neem now, in stock, from the cities the user chose: name, brand, price, shop, buyers' rating, listed concerns and ingredients. One marked notDeliveredToTheUser can't be ordered to their city: say so if you name it, with where it is delivered. Shows each one as a card. Every filter is optional (null).",
     parameters: obj({
       query: { type: ["string", "null"], description: "One to three words, in English or French whatever language the user writes in: a product type, brand, product name or ingredient. Not a sentence." },
       concern: { type: ["string", "null"], enum: [...PROFILE_CONCERNS, null], description: "Only products listed for this skin concern." },

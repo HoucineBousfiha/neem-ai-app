@@ -17,11 +17,11 @@ import { LineTabs, LoadFailed, Nothing } from "./states";
 
 /** Every product and shop opened, by day, newest first, to find one again. For guests too, in this browser. */
 export function HistoryPage() {
-  const { t, href, city, locale, notify } = useMarket();
+  const { t, href, everyCityWord, locale, notify } = useMarket();
   const { isSignedIn } = useAuth();
   const [kind, setKind] = useState<HistoryKind>("products");
   const [asking, setAsking] = useState(false);
-  const history = useBrowsingHistory(city);
+  const history = useBrowsingHistory(everyCityWord);
   const visits = history[kind];
 
   const clear = async () => {

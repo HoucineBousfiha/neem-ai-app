@@ -13,7 +13,7 @@ import { TabScreen } from "@/components/tabs/tab-screen";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
 import { useCatalog, useFreshOnReturn } from "@/lib/marketplace/catalog";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useShownCities } from "@/lib/marketplace/city";
 import { openExplore, type SearchResults } from "@/lib/marketplace/explore";
 import { usePlus } from "@/lib/purchases";
 import { useRequireAccount } from "@/lib/require-account";
@@ -37,7 +37,7 @@ export default function Simulate() {
   const plus = usePlus();
   const requireAccount = useRequireAccount();
   const startSimulation = useStartSimulation();
-  const city = useMarketCity();
+  const city = useShownCities();
   const signedIn = state.status === "ready";
   const [visits, setVisits] = useState(0);
   useFocusEffect(useCallback(() => setVisits((n) => n + 1), []));

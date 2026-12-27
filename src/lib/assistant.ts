@@ -9,7 +9,7 @@ import type {
   AssistantMessageDto,
   AssistantReplyDto,
 } from "@/lib/assistant-types";
-import { marketCity } from "@/lib/marketplace/city";
+import { shownCities } from "@/lib/marketplace/city";
 import { toDateKey } from "@/lib/routine-schedule";
 import { newRequestId } from "@/lib/simulation-client";
 import { requestWidgetRefresh } from "@/lib/widgets/refresh";
@@ -89,7 +89,7 @@ export function useAssistant(enabled: boolean) {
           try {
             const response = await api("/api/assistant/messages", {
               method: "POST",
-              json: { requestId, text, locale: currentLanguage(), today: toDateKey(new Date()), city: marketCity() },
+              json: { requestId, text, locale: currentLanguage(), today: toDateKey(new Date()), city: shownCities() },
               // A reply takes a few model turns; the server gives it up to 2 minutes.
               timeoutMs: REPLY_TIMEOUT_MS,
             });

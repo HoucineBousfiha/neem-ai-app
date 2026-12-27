@@ -24,6 +24,7 @@ import { LoadMore } from "./load-more";
 import { GRID, GRID_BESIDE, Message, PRIMARY, SECONDARY, TEXT_LINK } from "./parts";
 import { ProductCard } from "./product-card";
 import { Scroller } from "./scroller";
+import { ShowEveryCity, WhichCities } from "./show-every-city";
 import { useFollowScroll } from "./follow-scroll";
 
 const SORTS = ["relevance", "nearby", "price_asc", "price_desc", "newest"] as const;
@@ -38,11 +39,7 @@ const LARGE = 2;
  * address holds the search).
  */
 export function ExploreView({ query, result, others }: { query: string; result: WebSearch; others: ListingCard[] }) {
-  const { t, web, locale, href, city, cityName, cities, chooseCity, categories, concern, notify } = useMarket();
-  const deliversTo = (ids: string[]) => {
-    const first = cities.find((entry) => entry.id === ids[0])?.name ?? "";
-    return ids.length > 1 ? t("explore.deliversToMore", { cities: first, count: ids.length - 1 }) : t("explore.deliversToCities", { cities: first });
-  };
+  const { t, web, locale, href, shown: cityWord, shownPlace, everywhere, categories, concern, notify } = useMarket();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [shownQuery, setShownQuery] = useOptimistic(query);
@@ -61,8 +58,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
     });
   };
 
-  // Every city: the API is asked for none.
-  const place = new URLSearchParams(query).get("all") === "1" ? "" : `&city=${city}`;
+  const place = `&city=${cityWord}`;
   // A sentence nobody searched before: the API reads it once for everyone, then the page has it.
   useEffect(() => {
     if (!result.unread) return;
@@ -81,7 +77,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
   const q = params.get("q")?.trim() ?? "";
   const category = categories.find((entry) => entry.id === params.get("category"));
   // The category row shows its own choice; the button counts the rest.
-  const count = filterCount(params) - (category && !q ? 1 : 0) - (params.has("sort") ? 1 : 0) - (params.has("all") ? 1 : 0);
+  const count = filterCount(params) - (category && !q ? 1 : 0) - (params.has("sort") ? 1 : 0);
   const { understood, total, cards } = result;
   const names = (list: { slug: string; name: string }[], slug: string) => list.find((entry) => entry.slug === slug)?.name ?? slug;
   const min = Number(params.get("min")) || null;
@@ -114,7 +110,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
     </li>
   );
   // The category stays: it is the page, not a filter on it.
-  const clear = () => go(withParam(cleared(params), { category: q ? null : params.get("category"), sort: params.get("sort"), all: params.get("all") }));
+  const clear = () => go(withParam(cleared(params), { category: q ? null : params.get("category"), sort: params.get("sort") }));
   const read = understood && [
     understood.category && categories.find((entry) => entry.id === understood.category)?.name,
     ...understood.concerns.map(concern),
@@ -125,7 +121,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
   ].filter(Boolean);
 
   // "Load more": the runs after the page's own, dropped when the search changes (`key` below).
-  const listKey = `${query}|${city}`;
+  const listKey = `${query}|${cityWord}`;
   const [more, setMore] = useState<{ key: string; cards: ListingCard[]; pages: number }>({ key: listKey, cards: [], pages: 1 });
   const extra = more.key === listKey ? more : { key: listKey, cards: [], pages: 1 };
   const [loadingMore, setLoadingMore] = useState(false);
@@ -152,23 +148,16 @@ export function ExploreView({ query, result, others }: { query: string; result: 
 
   // Nothing sold here at all: no filter could help, so the page keeps its whole width.
   const beside = result.facets.brands.length > 0 || count > 0;
+  // Nothing asked for and still nothing: no shop delivers to the cities chosen.
+  const nothingHere = !q && !category && count === 0 && !everywhere;
   const cardGrid = beside ? GRID_BESIDE : GRID;
   const large = total <= LARGE;
   const grid = large ? "grid grid-cols-2 gap-2.5 sm:gap-4" : cardGrid;
-  const everywhere = params.get("all") === "1";
-  const placeStyle = (on: boolean) => `py-1 underline-offset-4 hover:underline ${on ? "font-semibold text-mark" : ""}`;
   const countLabel = t(total === 1 ? "explore.resultsOne" : "explore.resultsMany", { count: total });
   const summary = (className: string) => (
     <p aria-live="polite" className={`text-[14.5px] leading-snug text-foreground-muted ${className}`}>
       {countLabel}
-      {" · "}
-      <button type="button" onClick={everywhere ? () => go(withParam(params, { all: null })) : chooseCity} className={placeStyle(!everywhere)}>
-        {t("explore.deliversTo", { city: cityName })}
-      </button>
-      {" · "}
-      <button type="button" aria-pressed={everywhere} onClick={() => go(withParam(params, { all: everywhere ? null : "1" }))} className={placeStyle(everywhere)}>
-        {t("explore.allCities")}
-      </button>
+      <WhichCities />
     </p>
   );
 
@@ -262,32 +251,35 @@ export function ExploreView({ query, result, others }: { query: string; result: 
               </>
             ) : elsewhere.length > 0 ? null : (
               <Message
-                title={category && count === 0 && !q ? t("explore.emptyCategory") : t("explore.noResultsTitle")}
-                body={category && count === 0 && !q ? t("explore.emptyCategoryBody", { city: cityName }) : t("explore.noResultsBody")}>
+                title={nothingHere ? t("home.emptyTitle", { city: shownPlace }) : category && count === 0 && !q ? t("explore.emptyCategory") : t("explore.noResultsTitle")}
+                body={nothingHere ? t("home.emptyBody") : category && count === 0 && !q ? everywhere ? t("explore.emptyAll") : t("explore.emptyCategoryBody", { city: shownPlace }) : t("explore.noResultsBody")}>
                 {count > 0 ? (
                   <button type="button" onClick={clear} className={SECONDARY}>
                     {t("explore.clearAll")}
                   </button>
                 ) : (
-                  <Link href={href("/explore")} className={SECONDARY}>
-                    {t("explore.allProducts")}
-                  </Link>
+                  <>
+                    {!everywhere && <ShowEveryCity />}
+                    {!nothingHere && (
+                      <Link href={href("/explore")} className={SECONDARY}>
+                        {t("explore.allProducts")}
+                      </Link>
+                    )}
+                  </>
                 )}
               </Message>
             )}
           </div>
           {elsewhere.length > 0 && (
             <section className={cards.length > 0 ? "mt-12" : "mt-3 lg:mt-0"}>
-              <h2 className="text-[20px] font-semibold text-heading sm:text-[22px]">{t("explore.elsewhereTitle", { city: cityName })}</h2>
+              <h2 className="text-[20px] font-semibold text-heading sm:text-[22px]">{t("explore.elsewhereTitle", { city: shownPlace })}</h2>
               <p className="mt-1 mb-4 text-[14.5px] text-foreground-muted">
                 {t("explore.elsewhereBody")}{" "}
-                <button type="button" onClick={chooseCity} className={`py-1 text-[14.5px] ${TEXT_LINK}`}>
-                  {t("shopPage.changeCity")}
-                </button>
+                <ShowEveryCity className={`py-1 text-[14.5px] ${TEXT_LINK}`} />
               </p>
               <div className={cardGrid}>
                 {elsewhere.map((product) => (
-                  <ProductCard key={product.slug} product={product} deliversTo={deliversTo(product.cities)} />
+                  <ProductCard key={product.slug} product={product} />
                 ))}
               </div>
             </section>

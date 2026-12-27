@@ -1,5 +1,5 @@
 import { noStore } from "@/lib/server/http";
-import { cityParam } from "@/lib/server/marketplace/catalog";
+import { areaParam } from "@/lib/server/marketplace/catalog";
 import { type SearchSuggestions, suggestSearch } from "@/lib/server/marketplace/search";
 import { RATE_LIMITS, withRateLimit } from "@/lib/server/public-access";
 
@@ -12,7 +12,7 @@ export type MarketplaceSuggestResponse = SearchSuggestions;
 export async function GET(request: Request) {
   return withRateLimit(request, RATE_LIMITS.catalog, async () => {
     const q = (new URL(request.url).searchParams.get("q") ?? "").slice(0, 120);
-    const body: MarketplaceSuggestResponse = await suggestSearch(q, cityParam(request));
+    const body: MarketplaceSuggestResponse = await suggestSearch(q, areaParam(request));
     return Response.json(body, { headers: noStore });
   });
 }

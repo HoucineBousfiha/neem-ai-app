@@ -701,6 +701,26 @@ The owner's ask: visitors can also explore the shops, from a See all beside Home
 - [x] The shops list on the website (`/explore?show=shops`), with See all on the Shop page
 - [ ] The shops list in the app (Categories, Shops tab), with See all on Home. Built (Dec 2026). Left: seen on a phone in Light, Dark and Arabic
 
+### 7.17 Many cities, one delivery address (Dec 2026)
+
+The owner's ask: a visitor isn't held to one city. They can see the products of one city, of several, or of all of them, start from where they are, and always understand where their order goes.
+
+- **Browsing and delivery are two things.** A parcel goes to one place, so there is one delivery city: it sets the fees, the cart, the checkout and the chat's delivery answers, exactly as before. What is shown is a choice beside it: that city, several, or all.
+- **What isn't delivered here is never a dead end.** Its card says "Delivers to Tangier" in place of the cart button; its page says "Not delivered to Casablanca" and its main button sends orders to a city it goes to, with Undo. When several shops sell a product, the one that delivers here comes before a cheaper one that doesn't.
+- **One word everywhere** (`src/shared/marketplace/area.ts`): the delivery city, then what else is shown: `casablanca`, `casablanca.rabat.tangier`, `casablanca.all`. The API's `city` parameter, the website's cookie and the account (`users.city_id` + `users.shown_cities`, migration 0048) all use it. A city alone is what older apps send, and still works.
+- **The first question is where they are:** a page in the app over Home, a band under the header on the website, once as a guest and once at the first sign-in. The location only finds the nearest city, on the phone or in the browser, and is never sent. Refused, or outside Morocco: choose by hand. Until then, every city shows and orders go to Casablanca.
+- Favorites, follows and browsing history show whatever the city: nothing a person kept is hidden.
+- The choice belongs to the account, live on the phone and the website, like the city before it (7.13). A city an admin takes off leaves the choice by itself.
+
+**Checklist**
+
+- [x] The rules, the API, the account and the database
+- [x] The website: the cities dialog, Shop, Explore, shops, product, quick add, shop page
+- [ ] The website asks where the visitor is. Built (Dec 2026). Left: the question at the first sign-in, seen with a real new account
+- [x] The app: the cities sheet, the first question, Home, Categories, product, quick add, shop, cart
+- [ ] "Use my location" in the app finds the city. Built (Dec 2026). Left: seen with the location allowed (only the refusal was seen)
+- [ ] The same cities on the phone and the website, live. Built (Dec 2026). Left: seen with one account on both
+
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.
 2. Drizzle ORM + `@neondatabase/serverless` for DB access and migrations.

@@ -23,9 +23,13 @@ type Preferences = {
   started?: boolean;
   /** This install's random guest id: groups a guest's cart and orders (src/lib/guest-id.ts). */
   guestId?: string;
-  /** The city the marketplace delivers to (a cities.id): prices and shops follow it. */
+  /** The delivery city, from before several cities could be shown (read once, then `marketArea`). */
   marketCity?: string;
-  /** Picked on this device and not saved to the account yet (src/lib/marketplace/city.ts). */
+  /** The cities whose products show, and where orders go: an area's word (src/shared/marketplace/area.ts). */
+  marketArea?: string;
+  /** Neem asked where they are (the first time on this device, then at the first sign-in). */
+  cityAsked?: "guest" | "account";
+  /** The cities were picked on this device and not saved to the account yet (src/lib/marketplace/city.ts). */
   marketCityUnsaved?: boolean;
   /**
    * The cart (src/lib/marketplace/cart.ts): its lines, the account they belong to (null for a guest's

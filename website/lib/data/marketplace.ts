@@ -5,9 +5,10 @@
 import "server-only";
 
 import { pickLocalized, type LocalizedText, type MarketLocale } from "@neem/marketplace";
-import { homeSections, parseShopList, productDetail, shopDetail, shopList } from "@neem/lib/server/marketplace/catalog";
+import { homeSections, parseShopList, productDetail, shopDetail, shopList, shopsDeliveringTo } from "@neem/lib/server/marketplace/catalog";
 import { productReviews } from "@neem/lib/server/marketplace/product-reviews";
 import { cachedReading, looksNatural, normalizeQuery, parseSearch, runSearch, type SearchResult, understandWords } from "@neem/lib/server/marketplace/search-read";
+import { parseArea } from "@neem/shared/marketplace/area";
 import { asc, eq, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { cache } from "react";
@@ -40,7 +41,7 @@ const changedAt = cache(async () => {
 });
 
 type Meta = {
-  cities: { id: string; names: LocalizedText }[];
+  cities: { id: string; names: LocalizedText; shops: number }[];
   categories: { id: string; parentId: string | null; names: LocalizedText; icon: string | null }[];
 };
 
@@ -49,7 +50,7 @@ const readMeta = cache(() =>
   keep<Meta>("meta", async () => {
     const { cities, categories } = schema;
     const [cityRows, categoryRows] = await Promise.all([
-      readDb().select({ id: cities.id, names: cities.names }).from(cities).where(eq(cities.active, true)).orderBy(asc(cities.sortOrder)),
+      readDb().select({ id: cities.id, names: cities.names, shops: shopsDeliveringTo }).from(cities).where(eq(cities.active, true)).orderBy(asc(cities.sortOrder)),
       readDb()
         .select({ id: categories.id, parentId: categories.parentId, names: categories.names, icon: categories.icon })
         .from(categories)
@@ -60,24 +61,27 @@ const readMeta = cache(() =>
   }),
 );
 
-export type City = { id: string; name: string };
+/** `shops`: how many deliver there with something to sell. */
+export type City = { id: string; name: string; shops: number };
 export type Category = { id: string; parentId: string | null; name: string; icon: string | null };
 
 export async function listCities(locale: MarketLocale): Promise<City[]> {
-  return (await readMeta()).cities.map((city) => ({ id: city.id, name: pickLocalized(city.names, locale) }));
+  return (await readMeta()).cities.map((city) => ({ id: city.id, name: pickLocalized(city.names, locale), shops: city.shops }));
 }
 
 export async function listCategories(locale: MarketLocale): Promise<Category[]> {
   return (await readMeta()).categories.map((category) => ({ ...category, names: undefined, name: pickLocalized(category.names, locale) }));
 }
 
-export const readHome = cache(async (cityId: string) => keep(`home:${cityId}`, () => homeSections(cityId), await changedAt()));
+// `area`: the visitor's cities in one word (`currentArea`), so React shares a read between the parts of a page.
+export const readHome = cache(async (area: string) => keep(`home:${area}`, () => homeSections(parseArea(area)), await changedAt()));
 // Once per page even when nothing is kept: the page and its metadata both ask.
-export const readProduct = cache(async (slug: string, cityId: string) => keep(`product:${cityId}:${slug}`, () => productDetail(slug, cityId), await changedAt()));
+// Only the delivery city changes a product's page.
+export const readProduct = cache(async (slug: string, area: string) => keep(`product:${parseArea(area).city}:${slug}`, () => productDetail(slug, parseArea(area)), await changedAt()));
 export const readShop = cache(async (slug: string) => keep(`shop:${slug}`, () => shopDetail(slug), await changedAt()));
 /** Explore's shops for this address (`category`, `deal`, `verified`). */
-export const readShops = cache(async (query: string, cityId: string | null) => {
-  const filters = parseShopList(new URLSearchParams(query), cityId);
+export const readShops = cache(async (query: string, area: string) => {
+  const filters = parseShopList(new URLSearchParams(query), parseArea(area));
   return keep(`shops:${JSON.stringify(filters)}`, () => shopList(filters), await changedAt());
 });
 export const readReviews = cache(async (slug: string) => keep(`reviews:${slug}`, () => productReviews(slug, null), await changedAt()));
@@ -91,8 +95,8 @@ export type WebSearch = SearchResult & {
  * Explore's results, as the app's API gives them. The website never calls the AI itself: a sentence
  * uses the reading kept from an earlier search, or what its words say, until the API reads the rest.
  */
-export const readSearch = cache(async (query: string, cityId: string | null): Promise<WebSearch> => {
-  const input = parseSearch(new URL(`http://site/?${query}`), cityId);
+export const readSearch = cache(async (query: string, area: string): Promise<WebSearch> => {
+  const input = parseSearch(new URL(`http://site/?${query}`), parseArea(area));
   const normalized = normalizeQuery(input.q);
   if (!input.understand || normalized === "") return { ...(await runSearch(input, normalized, null)), unread: false };
   let plain = looksNatural(normalized) ? null : await runSearch(input, normalized, null);

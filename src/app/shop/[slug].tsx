@@ -1,5 +1,5 @@
 import { Image } from "@/components/app-image";
-import { type Href, router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +28,7 @@ import { shopInitials, type ShopDetail, useShop } from "@/lib/marketplace/catalo
 import { noteShopViewed } from "@/lib/marketplace/history";
 import { useMessageShop } from "@/lib/marketplace/message-shop";
 import { useMarketCity } from "@/lib/marketplace/city";
+import { openDeliveryCity } from "@/lib/marketplace/city-names";
 import { useMarketplaceMeta } from "@/lib/marketplace-meta";
 import { formatMad, isMarketLocale, type MarketLocale, pickLocalized, RETURN_WINDOW_DAYS, splitDeals, telUrl, whatsappUrl } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -137,9 +138,11 @@ function ShopView({
     meta.status === "ready"
       ? meta.meta.categories.filter((entry) => shop.products.some((card) => card.categoryId === entry.id))
       : [];
-  const { deals, others } = splitDeals(shop.products);
+  // Not delivered here: its cards say where they go, in place of the cart.
+  const cards = here ? shop.products : shop.products.map((card) => ({ ...card, cities: shop.zones.map((zone) => zone.cityId) }));
+  const { deals, others } = splitDeals(cards);
   // "All" leaves out the deals just above it; a category shows everything in it.
-  const shown = category ? shop.products.filter((card) => card.categoryId === category) : others;
+  const shown = category ? cards.filter((card) => card.categoryId === category) : others;
   // Where Call / WhatsApp end in the scroll content: past that (under the top bar) they come back in
   // the sticky bar at the bottom, so the shop stays one tap away while the visitor browses.
   const message = useMessageShop(shop);
@@ -307,7 +310,7 @@ function ShopView({
                   <Text maxFontSizeMultiplier={1.3} className="text-left font-sans text-[14px] leading-[20px] text-foreground">
                     {t("market.product.noDelivery", { city: buyerCity })}
                   </Text>
-                  <Pressable accessibilityRole="button" hitSlop={6} onPress={() => router.push("/city" as Href)} className="self-start">
+                  <Pressable accessibilityRole="button" hitSlop={6} onPress={() => openDeliveryCity(shop.zones.map((zone) => zone.cityId))} className="self-start">
                     {({ pressed }) => (
                       <View className="flex-row items-center gap-1" style={{ opacity: pressed ? 0.6 : 1 }}>
                         <LocationPin size={13} color={colors.mark} />

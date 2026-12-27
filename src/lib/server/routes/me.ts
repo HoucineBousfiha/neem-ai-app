@@ -10,7 +10,12 @@ export type MeResponse = {
   freeCreditStatus: "pending" | "granted" | "ineligible";
   freeCredits: number;
   faceModelId: string | null;
-  /** The city they buy from (a cities.id), wherever they picked it; null until they do. */
+  /**
+   * The cities they look at and where their orders go, as one word (src/shared/marketplace/area.ts),
+   * wherever they picked them; null until they do.
+   */
+  area: string | null;
+  /** Just where their orders go: all that apps from before PLAN.md 7.17 read. */
   cityId: string | null;
   /** When the user saved their free simulation (ISO date), or null. */
   freeSimulationCompletedAt: string | null;

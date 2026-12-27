@@ -1,6 +1,6 @@
 import { authenticate } from "@/lib/server/clerk";
 import { error, jsonBody, noStore } from "@/lib/server/http";
-import { cityParam, type ListingCard, type ShopSummary, shopsForSlugs } from "@/lib/server/marketplace/catalog";
+import { areaParam, type ListingCard, type ShopSummary, shopsForSlugs } from "@/lib/server/marketplace/catalog";
 import { cardsForSlugs } from "@/lib/server/marketplace/favorites";
 import { clearVisits, recordVisits } from "@/lib/server/marketplace/history";
 import { parseVisits, type Visit } from "@/lib/server/marketplace/visits";
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const [cards, shopCards] = await Promise.all([
       cardsForSlugs(
         products.map((visit) => visit.slug),
-        cityParam(request),
+        areaParam(request),
       ),
       shopsForSlugs(shops.map((visit) => visit.slug)),
     ]);

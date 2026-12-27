@@ -14,8 +14,9 @@ import { selectionHaptic, successHaptic } from "@/lib/haptics";
 import { imageKitUrl } from "@/lib/imagekit";
 import { addToCart } from "@/lib/marketplace/cart";
 import { productHref, useProduct } from "@/lib/marketplace/catalog";
-import { useMarketCity } from "@/lib/marketplace/city";
-import { canSell, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
+import { useShownCities } from "@/lib/marketplace/city";
+import { useCityNames } from "@/lib/marketplace/city-names";
+import { awaySeller, canSell, citiesSelling, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
 import { quickAddCard, quickAddOverCart } from "@/lib/marketplace/quick-add";
 import { formatMad, isMarketLocale, type MarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
@@ -32,10 +33,10 @@ export default function QuickAdd() {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const city = useMarketCity();
+  const names = useCityNames();
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
   const card = quickAddCard(slug ?? "");
-  const { state } = useProduct(slug, city);
+  const { state } = useProduct(slug, useShownCities());
   const found = state.status === "ready" ? state.data : null;
   const product = useMemo(() => {
     const own = from ? found?.offers.filter((offer) => offer.shop.slug === from) : undefined;
@@ -45,8 +46,10 @@ export default function QuickAdd() {
   const [picked, setPicked] = useState<string | null>(null);
   const sizeId = picked ?? (product ? firstSize(product, card?.offerVariantId) : null);
   const seller = product && sizeId ? (sellersOf(product, sizeId)[0] ?? null) : null;
+  // In stock, only not delivered here: say that, and where it goes.
+  const away = product && sizeId ? awaySeller(product, sizeId) : null;
   const offered = seller?.variants.find((variant) => variant.variantId === sizeId);
-  const price = offered?.price ?? card?.price;
+  const price = offered?.price ?? away?.variants.find((variant) => variant.variantId === sizeId)?.price ?? card?.price;
   const compareAt = offered ? offered.compareAtPrice : card?.compareAtPrice;
   const shop = seller?.shop.name ?? card?.shop.name;
   const name = product?.name ?? card?.name ?? "";
@@ -123,14 +126,16 @@ export default function QuickAdd() {
               />
             </View>
           )}
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[14px] leading-[18px] text-foreground-muted">
+          <Text numberOfLines={2} maxFontSizeMultiplier={1.2} className="text-left font-sans text-[14px] leading-[18px] text-foreground-muted">
             {offered && shop
               ? delivery?.delivers
                 ? delivery.free
                   ? t("market.product.barDeliveryFree", { shop })
                   : t("market.product.barDeliveryFee", { shop, fee: formatMad(delivery.fee, locale) })
                 : shop
-              : t("market.product.outOfStock")}
+              : away && product && sizeId
+                ? `${t("market.product.notHere", { city: names.delivery })} · ${names.deliversTo(citiesSelling(product, sizeId))}`
+                : t("market.product.outOfStock")}
           </Text>
         </View>
       )}

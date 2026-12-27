@@ -15,12 +15,11 @@ import { TextTabs } from "@/components/text-tabs";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
 import { shopCardData, shopHref, type ShopSummary } from "@/lib/marketplace/catalog";
-import { useMarketCity } from "@/lib/marketplace/city";
+import { useEveryCity } from "@/lib/marketplace/city";
 import { openExplore } from "@/lib/marketplace/explore";
 import { useFavoriteCards, useFavorites } from "@/lib/marketplace/favorites";
 import { useFollows } from "@/lib/marketplace/follows";
-import { useMarketplaceMeta } from "@/lib/marketplace-meta";
-import { isMarketLocale, pickLocalized } from "@/shared/marketplace";
+import { isMarketLocale } from "@/shared/marketplace";
 import { useThemeColors } from "@/theme/colors";
 
 /** Subpage's side padding. */
@@ -33,7 +32,7 @@ export default function Favorites() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === "shops" ? "shops" : "products");
-  const city = useMarketCity();
+  const city = useEveryCity();
   const { state: account } = useAccount();
   const signedIn = account.status === "ready";
   const products = useFavoriteCards(city, signedIn);
@@ -59,20 +58,16 @@ export default function Favorites() {
         />
       }
     >
-      {tab === "products" ? <Products state={products.state} city={city} /> : <Shops state={follows.state} shops={shops ?? []} />}
+      {tab === "products" ? <Products state={products.state} /> : <Shops state={follows.state} shops={shops ?? []} />}
     </Subpage>
   );
 }
 
-/** Newest first, as cards that can be bought in the delivery city. A heart taken off here takes the card away at once. */
-function Products({ state, city }: { state: ReturnType<typeof useFavoriteCards>["state"]; city: string }) {
-  const { t, i18n } = useTranslation();
+/** Newest first, as cards; the count below is of those no shop sells now. A heart taken off here takes the card away at once. */
+function Products({ state }: { state: ReturnType<typeof useFavoriteCards>["state"] }) {
+  const { t } = useTranslation();
   const viewport = useWindowDimensions();
-  const meta = useMarketplaceMeta();
   const favourites = useFavorites();
-  const locale = isMarketLocale(i18n.language) ? i18n.language : "en";
-  const cityNames = meta.status === "ready" ? meta.meta.cities.find((entry) => entry.id === city)?.names : undefined;
-  const cityName = cityNames ? pickLocalized(cityNames, locale) : "";
   const cardWidth = gridCardWidth(viewport.width - GUTTER * 2);
 
   // Hearts taken off since the list was read leave at once; added ones come with the next read.
@@ -102,7 +97,7 @@ function Products({ state, city }: { state: ReturnType<typeof useFavoriteCards>[
           </View>
           {away > 0 && (
             <Text maxFontSizeMultiplier={1.3} className="mt-4 px-2 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
-              {t(away === 1 ? "market.favorites.awayOne" : "market.favorites.awayMany", { count: away, city: cityName })}
+              {t(away === 1 ? "market.favorites.awayOne" : "market.favorites.awayMany", { count: away })}
             </Text>
           )}
         </View>

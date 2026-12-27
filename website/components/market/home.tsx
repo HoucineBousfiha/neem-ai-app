@@ -6,7 +6,9 @@ import { ArrowRightIcon, CategoryIcon, VerifiedIcon } from "@/components/icons";
 import { listCategories, listCities, readHome, readSearch } from "@/lib/data/marketplace";
 import { localeHref, type Locale } from "@/lib/i18n";
 import { listKeys } from "@/lib/market/list-keys";
-import { currentCity } from "@/lib/market/city";
+import { parseArea } from "@neem/shared/marketplace/area";
+import { areaNames } from "@/lib/market/area-names";
+import { currentArea } from "@/lib/market/city";
 import { marketStrings } from "@/lib/market/strings";
 import { translators } from "@/lib/market/t";
 
@@ -16,28 +18,29 @@ import { LivePage } from "./live";
 import { CARD, Message, PAGE, RatingStar, SECONDARY, ShopLogo } from "./parts";
 import { ProductRail } from "./product-card";
 import { Scroller } from "./scroller";
+import { ShowEveryCity } from "./show-every-city";
 
 /** Prices "to start with", in centimes. */
 const START_PRICE = 15000;
 
 /**
- * The marketplace's Home for the visitor's city, one question at a time: what is this, which kind,
+ * The marketplace's Home for the visitor's cities, one question at a time: what is this, which kind,
  * what is cheaper now, what does my skin need, who sells, everything, will it work on me, how do I pay.
  */
 export async function MarketHome({ locale }: { locale: Locale }) {
-  const city = await currentCity();
+  const area = await currentArea();
   const [strings, home, all, cheap, categories, cities] = await Promise.all([
     marketStrings(locale),
-    readHome(city),
-    readSearch("ai=0", city),
-    readSearch(`ai=0&max=${START_PRICE}`, city),
+    readHome(area),
+    readSearch("ai=0", area),
+    readSearch(`ai=0&max=${START_PRICE}`, area),
     listCategories(locale),
     listCities(locale),
   ]);
   const say = translators(strings);
   const { t, web } = say;
   const href = (path: string) => localeHref(locale, path);
-  const cityName = cities.find((entry) => entry.id === city)?.name ?? "";
+  const { everywhere, shownPlace } = areaNames(t, cities, parseArea(area));
   const main = categories.filter((category) => category.parentId === null);
   const sold = new Set(all.facets.categories.map((entry) => entry.id));
   // The largest cut really on sale, rounded as the cards round it.
@@ -50,7 +53,7 @@ export async function MarketHome({ locale }: { locale: Locale }) {
       <Opening
         web={web}
         href={href}
-        under={cheap.total > 1 ? { price: formatMad(START_PRICE, locale), body: web("underBody", { count: cheap.total, city: cityName }), query: `max=${START_PRICE}` } : null}
+        under={cheap.total > 1 ? { price: formatMad(START_PRICE, locale), body: everywhere ? web("underBodyAll", { count: cheap.total }) : web("underBody", { count: cheap.total, city: shownPlace }), query: `max=${START_PRICE}` } : null}
       />
 
       <nav aria-label={web("categories")}>
@@ -90,9 +93,11 @@ export async function MarketHome({ locale }: { locale: Locale }) {
       )}
 
       {all.total > 0 ? (
-        <HomeFeed key={city} first={{ cards: all.cards, total: all.total }} categories={main.filter((category) => sold.has(category.id))} />
+        <HomeFeed key={area} first={{ cards: all.cards, total: all.total }} categories={main.filter((category) => sold.has(category.id))} />
       ) : (
-        <Message title={t("home.emptyTitle", { city: cityName })} body={t("home.emptyBody")} />
+        <Message title={everywhere ? t("explore.emptyCategory") : t("home.emptyTitle", { city: shownPlace })} body={everywhere ? undefined : t("home.emptyBody")}>
+          {!everywhere && <ShowEveryCity />}
+        </Message>
       )}
 
       <TryBand web={web} href={href} />

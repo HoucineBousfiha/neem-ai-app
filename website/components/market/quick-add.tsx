@@ -1,7 +1,7 @@
 "use client";
 
 import { formatMad, MAX_QUANTITY_PER_LINE } from "@neem/marketplace";
-import { canSell, firstSize, sellersOf } from "@neem/lib/marketplace/offer-choice";
+import { awaySeller, canSell, citiesSelling, firstSize, sellersOf } from "@neem/lib/marketplace/offer-choice";
 import type { ListingCard, ProductDetail } from "@neem/lib/server/marketplace/catalog";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { asGuest, marketFetch } from "@/lib/market/api";
 import { addToCart, setCartQuantity, useCartQuantity } from "@/lib/market/cart-store";
 
 import { useMarket } from "./context";
+import { DeliverThere } from "./deliver-there";
 import { Dialog } from "./dialog";
 import { PRIMARY, Skeleton, TEXT_LINK, Thumb } from "./parts";
 import { Quantity } from "./quantity";
@@ -28,7 +29,7 @@ export function QuickAdd({ product, onClose }: { product: QuickAddProduct | null
 }
 
 function Choose({ product, onClose }: { product: QuickAddProduct; onClose: () => void }) {
-  const { t, city, href, locale } = useMarket();
+  const { t, shown: cities, cityName, deliversTo, href, locale } = useMarket();
   const [found, setDetail] = useState<ProductDetail | null>(null);
   const detail = useMemo(() => {
     const own = product.from ? found?.offers.filter((offer) => offer.shop.slug === product.from) : undefined;
@@ -40,17 +41,21 @@ function Choose({ product, onClose }: { product: QuickAddProduct; onClose: () =>
 
   useEffect(() => {
     let stopped = false;
-    marketFetch<ProductDetail>(`marketplace/products/${encodeURIComponent(product.slug)}?city=${city}`, asGuest)
+    marketFetch<ProductDetail>(`marketplace/products/${encodeURIComponent(product.slug)}?city=${cities}`, asGuest)
       .then((read) => !stopped && setDetail(read))
       .catch(() => !stopped && setFailed(true));
     return () => {
       stopped = true;
     };
-  }, [product.slug, city, attempt]);
+  }, [product.slug, cities, attempt]);
 
   const size = detail ? (picked ?? firstSize(detail, product.offerVariantId)) : null;
   const seller = detail && size ? sellersOf(detail, size)[0] : undefined;
   const line = seller?.variants.find((variant) => variant.variantId === size);
+  // In stock, only not delivered here: say that, and where it goes.
+  const away = detail && size ? awaySeller(detail, size) : null;
+  const awayCities = away ? citiesSelling(detail!, size!) : [];
+  const price = line?.price ?? away?.variants.find((variant) => variant.variantId === size)?.price;
   const inCart = useCartQuantity(line?.offerVariantId);
 
   return (
@@ -63,9 +68,9 @@ function Choose({ product, onClose }: { product: QuickAddProduct; onClose: () =>
           </p>
           <p className="text-[13.5px] text-foreground-muted">
             {product.brand}
-            {seller && ` · ${seller.shop.name}`}
+            {(seller ?? away) && ` · ${(seller ?? away)!.shop.name}`}
           </p>
-          {line ? <p className="mt-1 text-[17px] font-semibold text-heading">{formatMad(line.price, locale)}</p> : !detail && !failed && <Skeleton className="mt-2 h-5 w-24" />}
+          {price !== undefined ? <p className="mt-1 text-[17px] font-semibold text-heading">{formatMad(price, locale)}</p> : !detail && !failed && <Skeleton className="mt-2 h-5 w-24" />}
         </div>
       </div>
 
@@ -88,7 +93,7 @@ function Choose({ product, onClose }: { product: QuickAddProduct; onClose: () =>
         <>
           <h3 className="mt-6 mb-2.5 text-[14px] font-semibold text-heading">{t("product.size")}</h3>
           <SizeChips product={detail} value={size} onPick={setPicked} />
-          {!line && <p className="mt-4 text-[14px] text-foreground-muted">{t("product.outOfStock")}</p>}
+          {!line && <p className="mt-4 text-[14px] text-foreground-muted">{away ? `${t("product.notHere", { city: cityName })} · ${deliversTo(awayCities)}` : t("product.outOfStock")}</p>}
         </>
       )}
 
@@ -100,6 +105,8 @@ function Choose({ product, onClose }: { product: QuickAddProduct; onClose: () =>
               {t("quickAdd.viewCart")}
             </Link>
           </>
+        ) : awayCities.length > 0 ? (
+          <DeliverThere cities={awayCities} />
         ) : (
           <button type="button" disabled={!line} onClick={() => line && addToCart(line.offerVariantId)} className={`${PRIMARY} w-full`}>
             {t("card.addToCart")}

@@ -42,8 +42,6 @@ export type ExploreState = {
   exact: boolean;
   filters: ExploreFilters;
   sort: SearchSort;
-  /** Every city's shops, not only those delivering to the buyer's. */
-  allCities: boolean;
 };
 
 export const NO_FILTERS: ExploreFilters = {
@@ -57,7 +55,7 @@ export const NO_FILTERS: ExploreFilters = {
   deals: false,
   simulatable: false,
 };
-const INITIAL: ExploreState = { show: "products", verifiedShops: false, text: "", submitted: false, exact: false, filters: NO_FILTERS, sort: "relevance", allCities: false };
+const INITIAL: ExploreState = { show: "products", verifiedShops: false, text: "", submitted: false, exact: false, filters: NO_FILTERS, sort: "relevance" };
 
 let state = INITIAL;
 const listeners = new Set<() => void>();
@@ -94,11 +92,10 @@ export const searchExactWords = () => set({ exact: true });
 export const setShow = (show: ExploreState["show"]) => set({ show });
 export const setVerifiedShops = (verifiedShops: boolean) => set({ verifiedShops });
 /** The shops list's Clear all: the category stays, it is where the buyer is. */
-export const clearShopFilters = () => set({ verifiedShops: false, allCities: false, filters: { ...state.filters, deals: false } });
+export const clearShopFilters = () => set({ verifiedShops: false, filters: { ...state.filters, deals: false } });
 export const setSort = (sort: SearchSort) => set({ sort });
-export const setAllCities = (allCities: boolean) => set({ allCities });
 export const setFilters = (patch: Partial<ExploreFilters>) => set({ filters: { ...state.filters, ...patch } });
-export const clearFilters = () => set({ filters: NO_FILTERS, sort: "relevance", allCities: false });
+export const clearFilters = () => set({ filters: NO_FILTERS, sort: "relevance" });
 /** The search as it was when the search page opened, put back if the buyer goes back without searching. */
 let kept: ExploreState = INITIAL;
 /** The search page opens: from the words already searched, or on a fresh search (no words, no filters). */
@@ -129,8 +126,7 @@ export const filterCount = (explore: ExploreState) =>
   (explore.filters.minPrice !== null || explore.filters.maxPrice !== null ? 1 : 0) +
   (explore.filters.deals ? 1 : 0) +
   (explore.filters.simulatable ? 1 : 0) +
-  (explore.sort !== "relevance" ? 1 : 0) +
-  (explore.allCities ? 1 : 0);
+  (explore.sort !== "relevance" ? 1 : 0);
 
 /** Opens Explore from elsewhere (Home) with a fresh search: a category, a brand or a sort, or its shops. */
 export function openExplore(start: { shops?: boolean; category?: string; brand?: string; deals?: boolean; simulatable?: boolean; sort?: SearchSort } = {}) {
@@ -188,7 +184,7 @@ function searchPath(explore: ExploreState, text: string, city: string): `/api/${
   if (filters.deals) params.set("deal", "1");
   if (filters.simulatable) params.set("sim", "1");
   if (explore.sort !== "relevance") params.set("sort", explore.sort);
-  if (!explore.allCities) params.set("city", city);
+  params.set("city", city);
   // The AI reads a search only once it's sent, and not when the buyer asked for the exact words.
   if (!explore.submitted || explore.exact) params.set("ai", "0");
   return `/api/marketplace/search?${params.toString()}`;
@@ -232,9 +228,8 @@ export function useShopResults(explore: ExploreState, city: string, active: bool
   if (explore.filters.category) params.set("category", explore.filters.category);
   if (explore.filters.deals) params.set("deal", "1");
   if (explore.verifiedShops) params.set("verified", "1");
-  if (!explore.allCities) params.set("city", city);
-  const query = params.toString();
-  const path = active ? (`/api/marketplace/shops${query ? `?${query}` : ""}` as const) : null;
+  params.set("city", city);
+  const path = active ? (`/api/marketplace/shops?${params.toString()}` as const) : null;
   useFreshOnReturn(...(path ? [path] : []));
   const { state: current, refresh } = useCatalog<ShopResults>(path);
   const [last, setLast] = useState<ShopResults | null>(null);
