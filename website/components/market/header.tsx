@@ -131,7 +131,8 @@ function CategoryNav() {
   const { t, web, href, categories } = useMarket();
   const pathname = stripLocale(usePathname());
   const params = useSearchParams();
-  const exploring = pathname === "/explore";
+  // These lead to products: none of them is on while Explore lists shops.
+  const exploring = pathname === "/explore" && params.get("show") !== "shops";
   const chosen = exploring ? params.get("category") : null;
   const link = "flex h-11 shrink-0 items-center border-b-2 px-2.5 text-[14px] whitespace-nowrap";
   const state = (on: boolean) => (on ? "border-mark font-semibold text-heading" : "border-transparent font-medium text-foreground-muted hover:text-heading");

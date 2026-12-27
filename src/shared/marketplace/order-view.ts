@@ -75,6 +75,8 @@ export type OrderDetail = OrderSummary & {
   canReview: boolean;
   /** Neem stopped this person from writing reviews: said where the review would be asked. */
   reviewBlocked: boolean;
+  /** The order comes from the shop's own team, who can't review it: said in the same place. */
+  ownShop: boolean;
   /** The buyer's rating of the shop for this order, once reviewed. */
   shopRating: number | null;
   /** The order's return, once asked for (one per order). */

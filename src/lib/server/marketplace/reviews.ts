@@ -2,7 +2,7 @@
 // guest by their order link): a rating and optional text per product, and one rating of the shop.
 // Saving again changes the review. The shop's rating (shops.rating_avg ×100, rating_count) is the
 // average of its reviewed orders' shop ratings, kept up to date in the same transaction. Hidden
-// reviews (by an admin) count nowhere.
+// reviews (by an admin) count nowhere. A shop's own team can't review it.
 
 import { sql } from "drizzle-orm";
 
@@ -10,21 +10,23 @@ import { db } from "@/db";
 import { canReview, checkReview, type OrderStatus } from "@/shared/marketplace";
 
 import { type OrderKey, whereOf } from "./orders";
+import { fromOwnShop } from "./own-shop";
 import { blockOf } from "./review-blocks";
 import { refreshShopRating } from "./reviews-rating";
 
 export { productReviews, type ProductReview, type ProductReviews } from "./product-reviews";
 
-export type SaveReviewResult = { status: "saved" } | { status: "not_found" } | { status: "closed" } | { status: "blocked" } | { status: "invalid"; problem: "shop_rating" | "item_rating" | "text" };
+export type SaveReviewResult = { status: "saved" } | { status: "not_found" } | { status: "closed" } | { status: "blocked" } | { status: "own_shop" } | { status: "invalid"; problem: "shop_rating" | "item_rating" | "text" };
 
 export async function saveReview(key: OrderKey, body: unknown, locale: string): Promise<SaveReviewResult> {
   const where = await whereOf(key);
   return db.transaction(async (tx) => {
-    const { rows } = await tx.execute<{ id: string; status: OrderStatus; delivered_at: Date | string | null; shop_id: string; user_id: string | null; blocked: boolean }>(sql`
-      select o.id, o.status, o.delivered_at, o.shop_id, o.user_id, exists (${blockOf}) as blocked from orders o where ${where} for update`);
+    const { rows } = await tx.execute<{ id: string; status: OrderStatus; delivered_at: Date | string | null; shop_id: string; user_id: string | null; blocked: boolean; own_shop: boolean }>(sql`
+      select o.id, o.status, o.delivered_at, o.shop_id, o.user_id, exists (${blockOf}) as blocked, ${fromOwnShop} as own_shop from orders o where ${where} for update`);
     const order = rows[0];
     if (!order) return { status: "not_found" };
     if (order.blocked) return { status: "blocked" };
+    if (order.own_shop) return { status: "own_shop" };
     if (!canReview(order.status, order.delivered_at === null ? null : new Date(order.delivered_at), new Date())) return { status: "closed" };
 
     const { rows: items } = await tx.execute<{ id: string; product_id: string }>(sql`

@@ -17,6 +17,7 @@ import { cleared, filterCount, toggled, withParam } from "@/lib/market/filters";
 import { useMarket } from "./context";
 import { Dialog } from "./dialog";
 import { ExploreFilters } from "./explore-filters";
+import { ExploreTabs } from "./explore-tabs";
 import { barHeight, once } from "./home-feed";
 import { useChanged } from "./live";
 import { LoadMore } from "./load-more";
@@ -177,6 +178,7 @@ export function ExploreView({ query, result, others }: { query: string; result: 
         <div className="mb-4 md:hidden">
           <CategoryChips params={params} go={go} />
         </div>
+        {!q && <ExploreTabs params={params} show="products" />}
         <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.01em] text-heading sm:text-[34px] rtl:text-right rtl:tracking-normal" dir="auto">
           {q ? `“${q}”` : (category?.name ?? (params.get("deal") === "1" ? t("home.deals") : web("exploreTitle")))}
         </h1>
@@ -342,7 +344,7 @@ function OwnProduct({ words }: { words: string }) {
 }
 
 /** The categories across the top on a phone, where the header has no room for them. */
-function CategoryChips({ params, go }: { params: URLSearchParams; go: (next: URLSearchParams) => void }) {
+export function CategoryChips({ params, go }: { params: URLSearchParams; go: (next: URLSearchParams) => void }) {
   const { t, web, categories } = useMarket();
   const chosen = params.get("category");
   const chip = (id: string | null, name: string) => (

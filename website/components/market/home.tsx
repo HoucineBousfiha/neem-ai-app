@@ -77,7 +77,7 @@ export async function MarketHome({ locale }: { locale: Locale }) {
       {all.facets.concerns.length > 2 && <ConcernPicker concerns={all.facets.concerns.slice(0, 9)} say={say} href={href} />}
 
       {home.shops.length > 0 && (
-        <Section title={t("home.shops")}>
+        <Section title={t("home.shops")} more={{ label: t("home.seeAll"), href: `${href("/explore")}?show=shops` }}>
           {/* A few shops share the row; more of them scroll. */}
           <Scroller className={`-mx-4 snap-x scroll-px-4 gap-2.5 px-4 sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-0 ${few ? "lg:grid lg:auto-cols-fr lg:grid-flow-col" : ""}`}>
             {home.shops.map((shop) => (

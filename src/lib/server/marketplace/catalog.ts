@@ -35,6 +35,8 @@ export type ListingCard = {
 const CITY = /^[a-z][a-z-]{1,39}$/;
 /** A city id sent by the app, when it looks like one; anything else means no city filter. */
 export const cityOf = (value: unknown) => (typeof value === "string" && CITY.test(value) ? value : null);
+/** A category id, by the same rule. */
+const slugOf = cityOf;
 /** The `city` query parameter, as `cityOf`. */
 export const cityParam = (request: Request) => cityOf(new URL(request.url).searchParams.get("city"));
 
@@ -181,6 +183,118 @@ async function summaries(order: SQL, cityId: string | null, limit: number, where
     city: row.city,
     productCount: row.product_count,
   }));
+}
+
+/** A shop in Explore's Shops list: also a few of its products, and whether some are on sale. */
+export type ShopListing = ShopSummary & {
+  deals: boolean;
+  products: { slug: string; imagePath: string | null; icon: string | null }[];
+};
+export type ShopList = {
+  shops: ShopListing[];
+  total: number;
+  /** How many each filter would leave, with the other one as it is. */
+  facets: { deals: number; verified: number };
+};
+export type ShopListFilters = { cityId: string | null; category: string | null; deals: boolean; verified: boolean };
+
+const MAX_SHOPS = 100;
+/** Photos on a shop's card. */
+const SHOP_PHOTOS = 4;
+
+/** The shops list's filters in an address: `category`, `deal=1`, `verified=1`. */
+export const parseShopList = (params: URLSearchParams, cityId: string | null): ShopListFilters => ({
+  cityId,
+  category: slugOf(params.get("category")),
+  deals: params.get("deal") === "1",
+  verified: params.get("verified") === "1",
+});
+
+/**
+ * Explore's Shops (PLAN.md 7.16): the approved shops delivering to the city, verified and best rated
+ * first, those with nothing on sale last. With a category, the shops selling in it: their count and
+ * photos are then of that category.
+ */
+export async function shopList({ cityId, category, deals, verified }: ShopListFilters): Promise<ShopList> {
+  const { rows } = await db.execute<{
+    shops: number;
+    with_deals: number;
+    with_verified: number;
+    slug: string | null;
+    name: string;
+    logo_path: string | null;
+    verified: boolean;
+    rating_avg: number | null;
+    rating_count: number;
+    city: LocalizedText | null;
+    product_count: number;
+    deals: boolean;
+    products: ShopListing["products"] | null;
+  }>(sql`
+    with sold as (
+      select o.id as offer_id, o.shop_id, p.id as product_id, p.slug, p.images -> 0 ->> 'path' as image_path, p.created_at, c.icon
+      from offers o
+      join catalog_products p on p.id = o.product_id and p.status = 'published'
+      join categories c on c.id = p.category_id
+      where o.status = 'live' ${category ? sql`and (p.category_id = ${category} or c.parent_id = ${category})` : sql``}
+    ), listed as (
+      select s.id, s.slug, s.name, s.logo_path, s.verified_at is not null as verified, s.rating_avg, s.rating_count, ci.names as city,
+        (select count(*)::int from sold where sold.shop_id = s.id) as product_count,
+        exists (
+          select 1 from sold
+          join offer_variants_now ov on ov.offer_id = sold.offer_id and ov.active and ov.stock > ov.reserved
+          where sold.shop_id = s.id and ov.compare_at_price > ov.price
+        ) as deals
+      from shops s
+      left join cities ci on ci.id = s.city_id
+      where ${sellingShop(cityId)} ${category ? sql`and exists (select 1 from sold where sold.shop_id = s.id)` : sql``}
+    ), counts as (
+      select
+        (count(*) filter (where (not ${deals}::boolean or deals) and (not ${verified}::boolean or verified)))::int as shops,
+        (count(*) filter (where deals and (not ${verified}::boolean or verified)))::int as with_deals,
+        (count(*) filter (where verified and (not ${deals}::boolean or deals)))::int as with_verified
+      from listed
+    ), page as (
+      select * from listed
+      where (not ${deals}::boolean or deals) and (not ${verified}::boolean or verified)
+      order by product_count > 0 desc, verified desc, rating_avg desc nulls last, rating_count desc, name
+      limit ${MAX_SHOPS}
+    )
+    select counts.*, page.*, (
+      select json_agg(json_build_object('slug', few.slug, 'imagePath', few.image_path, 'icon', few.icon) order by few.image_path is null, few.created_at desc)
+      from (
+        select sold.slug, sold.image_path, sold.icon, sold.created_at from sold
+        where sold.shop_id = page.id
+        order by sold.image_path is null, sold.created_at desc
+        limit ${SHOP_PHOTOS}
+      ) few
+    ) as products
+    from counts
+    left join page on true
+    order by page.product_count > 0 desc, page.verified desc, page.rating_avg desc nulls last, page.rating_count desc, page.name`);
+  const [counts] = rows;
+  return {
+    shops: rows.flatMap((row) =>
+      row.slug === null
+        ? []
+        : [
+            {
+              slug: row.slug,
+              name: row.name,
+              logoPath: row.logo_path,
+              verified: row.verified,
+              ratingAvg: row.rating_avg,
+              ratingCount: row.rating_count,
+              city: row.city,
+              productCount: row.product_count,
+              deals: row.deals,
+              products: row.products ?? [],
+            },
+          ],
+    ),
+    total: counts?.shops ?? 0,
+    facets: { deals: counts?.with_deals ?? 0, verified: counts?.with_verified ?? 0 },
+  };
 }
 
 export type BrandSummary = { slug: string; name: string; logoPath: string | null };

@@ -137,6 +137,20 @@ const market = {
     "verified": "متجر موثّق",
     "products": "{{count}} منتج"
   },
+  "shops": {
+    "products": "المنتجات",
+    "shops": "المتاجر",
+    "all": "كل المتاجر",
+    "countOne": "متجر واحد",
+    "countMany": "{{count}} متاجر",
+    "verified": "الموثّقة",
+    "loading": "جارٍ تحميل المتاجر",
+    "loadFailed": "تعذّر تحميل المتاجر.",
+    "emptyTitle": "لا متاجر هنا بعد",
+    "emptyBody": "لا يوجد متجر يوصل إلى {{city}} يبيع هذا بعد. جرّب فئة أخرى.",
+    "noneTitle": "لا متجر مطابق",
+    "noneBody": "جرّب فلاتر أقل، أو اعرض كل المدن."
+  },
   "shopPage": {
     "statNew": "جديد",
     "statTo": "إلى {{city}}",
@@ -887,7 +901,9 @@ const market = {
     "edit": "تعديل التقييم",
     "blockedTitle": "لا يمكنك كتابة تقييمات على Neem",
     "blockedBody": "تقييماتك خالفت قواعدنا. ما زال بإمكانك الطلب كالمعتاد.",
-    "blockedMistake": "هل هذا خطأ؟ أخبرنا"
+    "blockedMistake": "هل هذا خطأ؟ أخبرنا",
+    "ownShopTitle": "لا يمكنك تقييم متجرك",
+    "ownShopBody": "تم هذا الطلب من أحد أفراد فريق المتجر، أو بأحد أرقام هاتفه."
   },
   "promotions": {
     "title": "التخفيضات",

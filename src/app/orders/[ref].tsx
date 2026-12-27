@@ -94,7 +94,7 @@ export default function OrderScreen() {
         </View>
       )}
       {(order.canReview || order.shopRating !== null) && <ReviewCard order={order} quiet={delivered.length > 0} />}
-      {order.reviewBlocked && <ReviewsStopped />}
+      {(order.reviewBlocked || order.ownShop) && <CantReview ownShop={order.ownShop} />}
       {(order.canReturn || order.return) && <ReturnCard order={order} locale={locale} />}
       <ShopCard order={order} />
       <ItemsCard order={order} locale={locale} />
@@ -254,16 +254,16 @@ function ReviewCard({ order, quiet }: { order: OrderDetail; /** Another card has
   );
 }
 
-/** In place of asking for a review, for someone Neem stopped from writing them. */
-function ReviewsStopped() {
+/** In place of asking for a review, for someone Neem stopped from writing them, or on the shop's own team. */
+function CantReview({ ownShop }: { ownShop: boolean }) {
   const { t } = useTranslation();
   return (
     <Card>
       <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
-        {t("market.reviews.blockedTitle")}
+        {t(ownShop ? "market.reviews.ownShopTitle" : "market.reviews.blockedTitle")}
       </Text>
       <Text maxFontSizeMultiplier={1.3} className="mt-1 text-left font-sans text-[14px] leading-[20px] text-foreground-muted">
-        {t("market.reviews.blockedBody")}
+        {t(ownShop ? "market.reviews.ownShopBody" : "market.reviews.blockedBody")}
       </Text>
       <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/report-problem")} className="mt-2.5 self-start active:opacity-60">
         <Text maxFontSizeMultiplier={1.3} className="text-left font-sans-semibold text-[14px] text-mark">

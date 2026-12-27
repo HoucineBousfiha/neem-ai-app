@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { readPreferences, writePreferences } from "@/lib/preferences";
 import type { SearchFacets, SearchSort, SearchSuggestions, Understood } from "@/lib/server/marketplace/search";
 import type { MarketplaceSearchResponse } from "@/lib/server/routes/marketplace/search";
+import type { MarketplaceShopsResponse } from "@/lib/server/routes/marketplace/shops";
 
 import { type CatalogState, useCatalog, useFreshOnReturn } from "./catalog";
 
@@ -30,6 +31,10 @@ export type ExploreFilters = {
 };
 
 export type ExploreState = {
+  /** What the page lists while no words are searched: words always look for products. */
+  show: "products" | "shops";
+  /** Only verified shops, in the shops list. */
+  verifiedShops: boolean;
   text: string;
   /** The buyer pressed Search: the AI may read the words (not while they type). */
   submitted: boolean;
@@ -52,7 +57,7 @@ export const NO_FILTERS: ExploreFilters = {
   deals: false,
   simulatable: false,
 };
-const INITIAL: ExploreState = { text: "", submitted: false, exact: false, filters: NO_FILTERS, sort: "relevance", allCities: false };
+const INITIAL: ExploreState = { show: "products", verifiedShops: false, text: "", submitted: false, exact: false, filters: NO_FILTERS, sort: "relevance", allCities: false };
 
 let state = INITIAL;
 const listeners = new Set<() => void>();
@@ -85,6 +90,11 @@ export function searchFor(text: string) {
   set({ text: words, submitted: words !== "", exact: false });
 }
 export const searchExactWords = () => set({ exact: true });
+/** Products or shops, in the same category. */
+export const setShow = (show: ExploreState["show"]) => set({ show });
+export const setVerifiedShops = (verifiedShops: boolean) => set({ verifiedShops });
+/** The shops list's Clear all: the category stays, it is where the buyer is. */
+export const clearShopFilters = () => set({ verifiedShops: false, allCities: false, filters: { ...state.filters, deals: false } });
 export const setSort = (sort: SearchSort) => set({ sort });
 export const setAllCities = (allCities: boolean) => set({ allCities });
 export const setFilters = (patch: Partial<ExploreFilters>) => set({ filters: { ...state.filters, ...patch } });
@@ -122,10 +132,11 @@ export const filterCount = (explore: ExploreState) =>
   (explore.sort !== "relevance" ? 1 : 0) +
   (explore.allCities ? 1 : 0);
 
-/** Opens Explore from elsewhere (Home) with a fresh search: a category, a brand or a sort. */
-export function openExplore(start: { category?: string; brand?: string; deals?: boolean; simulatable?: boolean; sort?: SearchSort } = {}) {
+/** Opens Explore from elsewhere (Home) with a fresh search: a category, a brand or a sort, or its shops. */
+export function openExplore(start: { shops?: boolean; category?: string; brand?: string; deals?: boolean; simulatable?: boolean; sort?: SearchSort } = {}) {
   set({
     ...INITIAL,
+    show: start.shops ? "shops" : "products",
     sort: start.sort ?? "relevance",
     filters: { ...NO_FILTERS, category: start.category ?? null, brands: start.brand ? [start.brand] : [], deals: start.deals ?? false, simulatable: start.simulatable ?? false },
   });
@@ -147,11 +158,12 @@ function rememberNames(facets: SearchFacets) {
  * A search from a link (`neemaiapp://explore?q=serum&category=serums&sort=newest`, from the website or
  * a notification): starts a fresh search with what the link names, sent as if the buyer pressed Search.
  */
-export function applyExploreLink(link: { q?: string; category?: string; brand?: string; concern?: string; sort?: string }) {
+export function applyExploreLink(link: { show?: string; q?: string; category?: string; brand?: string; concern?: string; sort?: string }) {
   const sort = (["relevance", "nearby", "price_asc", "price_desc", "newest"] as const).find((value) => value === link.sort) ?? "relevance";
   const text = (link.q ?? "").slice(0, 120);
   set({
     ...INITIAL,
+    show: link.show === "shops" ? "shops" : "products",
     text,
     submitted: text.trim() !== "",
     sort,
@@ -185,8 +197,9 @@ function searchPath(explore: ExploreState, text: string, city: string): `/api/${
 /**
  * The results for the current search, read again as it changes (the words once typing pauses).
  * While a new answer comes, the last one stays on screen (`stale`), so the grid doesn't flash.
+ * Not `active` (the page lists shops): nothing is read.
  */
-export function useSearchResults(explore: ExploreState, city: string): { state: CatalogState<SearchResults>; stale: boolean; refresh: () => Promise<void> } {
+export function useSearchResults(explore: ExploreState, city: string, active = true): { state: CatalogState<SearchResults>; stale: boolean; refresh: () => Promise<void> } {
   // Typing waits for a pause; a sent search (or a cleared field) goes at once.
   const [paused, setPaused] = useState(explore.text);
   useEffect(() => {
@@ -195,8 +208,8 @@ export function useSearchResults(explore: ExploreState, city: string): { state: 
   }, [explore.text]);
   const typed = explore.submitted || explore.text === "" ? explore.text : paused;
 
-  const path = searchPath(explore, typed, city);
-  useFreshOnReturn(path);
+  const path = active ? searchPath(explore, typed, city) : null;
+  useFreshOnReturn(...(path ? [path] : []));
   const { state: current, refresh } = useCatalog<SearchResults>(path);
   const ready = current.status === "ready" ? current.data : null;
   useEffect(() => {
@@ -206,6 +219,25 @@ export function useSearchResults(explore: ExploreState, city: string): { state: 
   }, [ready]);
   // The last answer shown (React's "store information from previous renders" pattern).
   const [last, setLast] = useState<SearchResults | null>(null);
+  if (current.status === "ready" && current.data !== last) setLast(current.data);
+  if (current.status === "loading" && last) return { state: { status: "ready", data: last }, stale: true, refresh };
+  return { state: current, stale: false, refresh };
+}
+
+export type ShopResults = MarketplaceShopsResponse;
+
+/** The shops for the category and the filters on, best first (`stale` as in useSearchResults). Not `active`: nothing is read. */
+export function useShopResults(explore: ExploreState, city: string, active: boolean): { state: CatalogState<ShopResults>; stale: boolean; refresh: () => Promise<void> } {
+  const params = new URLSearchParams();
+  if (explore.filters.category) params.set("category", explore.filters.category);
+  if (explore.filters.deals) params.set("deal", "1");
+  if (explore.verifiedShops) params.set("verified", "1");
+  if (!explore.allCities) params.set("city", city);
+  const query = params.toString();
+  const path = active ? (`/api/marketplace/shops${query ? `?${query}` : ""}` as const) : null;
+  useFreshOnReturn(...(path ? [path] : []));
+  const { state: current, refresh } = useCatalog<ShopResults>(path);
+  const [last, setLast] = useState<ShopResults | null>(null);
   if (current.status === "ready" && current.data !== last) setLast(current.data);
   if (current.status === "loading" && last) return { state: { status: "ready", data: last }, stale: true, refresh };
   return { state: current, stale: false, refresh };

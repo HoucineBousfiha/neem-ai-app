@@ -25,6 +25,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - **Profile and Settings are separate.** Profile holds the person's things (orders, messages, favorites with the shops followed, browsing history, routine, simulations, their shop). `src/app/settings.tsx` holds appearance, language, notifications, account and legal.
 - **Neem Plus** (the assistant) opens from "Ask Neem" tiles and rows, never from a floating button. It names only products its search returned, shown with the shop's own `ProductCard`.
 - **Search** is one page, opened from any search bar: the bar moves up into place (`SearchField`, `src/components/market/search-overlay.tsx`). Don't add a second search screen.
+- **Explore lists products or shops** (PLAN.md 7.16): the Products and Shops tabs of the one page (`openExplore({ shops: true })`, `/explore?show=shops`), keeping the category from one to the other. Shops have no tab or header entry of their own; Home's "Shops you can trust" opens them with See all. Searching words always finds products.
 - **Buying is short:** a card's cart button opens the quick-add sheet (`src/app/quick-add.tsx`: size and quantity) without leaving the page, then Cart, then one checkout page. Payment is cash on delivery only. The cart shows similar products (`src/lib/server/marketplace/recommend.ts`).
 - **The product page** is full-width blocks set apart by the canvas. Past the photos, its bar shows the blocks as tabs that follow the scroll (`SectionTabs`, `src/components/market/section-tabs.tsx`); a new block gets a tab. The bottom bar (price, shop, Add to cart) always stays. Photos open full screen (`PhotoGallery`). In Arabic a sideways pager's offsets run from the left edge: convert them as that file does.
 - **Pull to refresh** is one look everywhere (`src/components/refresh/neem-refresh.tsx`): the mark in a round badge whose ring fills with the pull. A page with a photo at the top wraps it in `PullStretch` and puts `PullIndicator over` after the scroll view, so no gap opens above the photo.
@@ -58,6 +59,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - A report goes to Sentry and to `content_reports`, which the admin's Reports tab reads. Marketplace content needs no account to report; who reported is never told.
 - Report sits near the top of a page, beside the name (`ReportFlag` in the app), never at its end.
 - A person blocked from writing reviews (`review-blocks.ts`) is blocked by account and phone number, and can still order.
+- A shop's own team can't review it, by account or by a phone number of theirs (`own-shop.ts`).
 
 ### Chat between buyers and shops (PLAN.md 7.12)
 

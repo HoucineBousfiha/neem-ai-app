@@ -209,9 +209,9 @@ function OrderView({ order, send, guest }: { order: OrderDetail; send: Send; gue
                 </Card>
               )}
 
-          {order.reviewBlocked && (
-            <Card title={t("reviews.blockedTitle")}>
-              <p className="-mt-2 text-[14px] text-foreground-muted">{t("reviews.blockedBody")}</p>
+          {(order.reviewBlocked || order.ownShop) && (
+            <Card title={t(order.ownShop ? "reviews.ownShopTitle" : "reviews.blockedTitle")}>
+              <p className="-mt-2 text-[14px] text-foreground-muted">{t(order.ownShop ? "reviews.ownShopBody" : "reviews.blockedBody")}</p>
               <button type="button" onClick={() => report({ kind: "general", subject: null })} className={`mt-1 min-h-11 text-[14px] ${TEXT_LINK}`}>
                 {t("reviews.blockedMistake")}
               </button>

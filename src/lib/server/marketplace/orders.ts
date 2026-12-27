@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { hashOrderToken } from "@/lib/server/public-access";
 
 import { type OrderKey, whereOf } from "./order-key";
+import { fromOwnShop } from "./own-shop";
 import { blockOf } from "./review-blocks";
 import { buyerReturn } from "./returns";
 import { buyerCanCancel, canReview, checkMove, type LocalizedText, type OrderDetail, type OrderItem, type OrderStatus, type OrderSummary, TIMEOUT_REASON } from "@/shared/marketplace";
@@ -98,9 +99,10 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
       delivered_at: Date | string | null;
       closed_at: Date | string | null;
       review_blocked: boolean;
+      own_shop: boolean;
     }
   >(sql`
-    select exists (${blockOf}) as review_blocked, o.id, o.number, o.status, o.created_at as placed_at, o.total, o.subtotal, o.delivery_fee, o.contact_name, o.phone,
+    select exists (${blockOf}) as review_blocked, ${fromOwnShop} as own_shop, o.id, o.number, o.status, o.created_at as placed_at, o.total, o.subtotal, o.delivery_fee, o.contact_name, o.phone,
       ci.names as city, o.address, o.cancel_reason, o.confirmed_at, o.shipped_at, o.delivered_at, o.closed_at,
       s.slug as shop_slug, s.name as shop_name, s.logo_path as shop_logo, s.phone as shop_phone, s.whatsapp as shop_whatsapp
     from orders o join shops s on s.id = o.shop_id join cities ci on ci.id = o.city_id
@@ -167,8 +169,9 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
       closed: iso(row.closed_at),
     },
     canCancel: buyerCanCancel(row.status),
-    canReview: reviewable && !row.review_blocked,
+    canReview: reviewable && !row.review_blocked && !row.own_shop,
     reviewBlocked: reviewable && row.review_blocked,
+    ownShop: reviewable && row.own_shop && !row.review_blocked,
     shopRating: items.find((item) => item.shop_rating !== null)?.shop_rating ?? null,
   };
 }
