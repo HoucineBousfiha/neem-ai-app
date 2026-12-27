@@ -54,6 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const market = [
     ...entry("/market", LOCALES, { changeFrequency: "daily", priority: 0.9 }),
     ...entry("/explore", LOCALES, { changeFrequency: "daily", priority: 0.8 }),
+    ...entry("/explore?show=shops", LOCALES, { changeFrequency: "daily", priority: 0.7 }),
     ...productCategories.flatMap((c) => entry(`/explore?category=${c.id}`, LOCALES, { changeFrequency: "daily", priority: 0.7 })),
     ...slugs.products.flatMap((p) => entry(`/products/${p.slug}`, LOCALES, { lastModified: new Date(p.updated_at), changeFrequency: "daily", priority: 0.8 })),
     ...slugs.shops.flatMap((s) => entry(`/shops/${s.slug}`, LOCALES, { lastModified: new Date(s.updated_at), changeFrequency: "weekly", priority: 0.6 })),

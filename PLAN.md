@@ -688,6 +688,19 @@ What makes Neem different from every other skincare marketplace: a person sees a
 - [ ] Links that open the app by themselves, and that survive installing it (needs the domain and the stores)
 - [ ] Use my own face
 
+### 7.16 Explore the shops (Dec 2026)
+
+The owner's ask: visitors can also explore the shops, from a See all beside Home's shops, in the same Explore page and without a new place in the navigation.
+
+- Explore has two tabs, Products and Shops. The category stays from one to the other: Serums shows the shops selling serums, with how many and a few of them.
+- Best first: verified, then best rated. Filters: Verified, Deals, and every city.
+- `GET /api/marketplace/shops` and the website read the same query (`shopList` in `src/lib/server/marketplace/catalog.ts`).
+
+**Checklist**
+
+- [x] The shops list on the website (`/explore?show=shops`), with See all on the Shop page
+- [ ] The shops list in the app (Categories, Shops tab), with See all on Home. Built (Dec 2026). Left: seen on a phone in Light, Dark and Arabic
+
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.
 2. Drizzle ORM + `@neondatabase/serverless` for DB access and migrations.

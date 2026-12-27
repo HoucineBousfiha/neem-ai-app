@@ -258,7 +258,9 @@ export default function Home() {
               {listings && listings.shops.length > 0 && (
                 <View className="mt-6">
                   <View className="px-3">
-                    <SectionTitle>{t("market.home.shops")}</SectionTitle>
+                    <SectionTitle action={t("market.home.seeAll")} onAction={() => openExplore({ shops: true })}>
+                      {t("market.home.shops")}
+                    </SectionTitle>
                   </View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled alwaysBounceVertical={false} contentContainerStyle={{ gap: CARD_GAP, paddingHorizontal: GUTTER, paddingTop: 8 }}>
                     {listings.shops.map((shop) => (

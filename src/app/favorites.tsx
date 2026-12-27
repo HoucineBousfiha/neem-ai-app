@@ -129,7 +129,7 @@ function Shops({ state, shops }: { state: ReturnType<typeof useFollows>["state"]
       </View>
     );
   if (shops.length === 0)
-    return <Empty title={t("market.follows.emptyTitle")} body={t("market.follows.emptyBody")} icon={{ ios: "storefront", android: "storefront" }} onExplore={() => openExplore()} />;
+    return <Empty title={t("market.follows.emptyTitle")} body={t("market.follows.emptyBody")} icon={{ ios: "storefront", android: "storefront" }} onExplore={() => openExplore({ shops: true })} />;
   return (
     <View className="mt-4 gap-6">
       <View className="gap-2.5">

@@ -29,6 +29,10 @@ export function HomeSkeleton() {
 export function ExploreSkeleton() {
   return (
     <div className={PAGE} aria-busy="true">
+      <div className="mb-4 flex h-11 items-center gap-6 border-b border-line sm:mb-5">
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-4 w-16" />
+      </div>
       <Skeleton className="h-9 w-64 max-w-full" />
       <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8">
         <Skeleton className="mt-4 hidden h-[560px] rounded-xl lg:block" />

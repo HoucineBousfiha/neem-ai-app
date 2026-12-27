@@ -12,10 +12,12 @@ import { activeFilters, useExploreLabels } from "@/components/market/explore-lab
 import { CLEAR_FILTERS_SPACE, ClearFiltersButton } from "@/components/market/clear-filters-button";
 import { FilterChip } from "@/components/market/filter-chip";
 import { ProductGrid, ProductGridSkeleton } from "@/components/market/product-card";
+import { ShopList } from "@/components/market/shop-list";
 import { SearchField } from "@/components/market/search-field";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
+import { TextTabs } from "@/components/text-tabs";
 import { useTabBarSpace } from "@/components/tabs/tab-bar-space";
 import { TabScrollMarker } from "@/components/tabs/tab-scroll-marker";
 import { PrimaryButton } from "@/components/welcome/primary-button";
@@ -25,16 +27,20 @@ import {
   applyExploreLink,
   clearExplore,
   clearFilters,
+  clearShopFilters,
   filterCount,
   searchExactWords,
   setAllCities,
   setFilters,
+  setShow,
   setSort,
+  setVerifiedShops,
   toggleFilter,
   type SearchSort,
   type Understood,
   useExplore,
   useSearchResults,
+  useShopResults,
 } from "@/lib/marketplace/explore";
 import { type Located, locateCity } from "@/lib/marketplace/locate";
 import { useMyProducts } from "@/lib/marketplace/my-products";
@@ -58,6 +64,8 @@ const SORTS: SearchSort[] = ["relevance", "nearby", "price_asc", "price_desc", "
  * - Searching gives the products the whole width. Suggestions come while typing; a sentence that is
  *   sent ("serum for dark spots under 200") is read by Neem into filters, shown with a way back, and
  *   the microphone searches by voice in English, French or Arabic.
+ * - Products or Shops (PLAN.md 7.16): the same page lists the shops, those selling in the category
+ *   the rail is on. Home's "Shops you can trust" opens it there.
  * - "Near you" finds the buyer's city (approximate location, asked once) and puts the shops that
  *   deliver there fastest first.
  * - Words, filters and sort are kept while the buyer opens products.
@@ -73,9 +81,14 @@ export default function Explore() {
   const labels = useExploreLabels();
   const meta = useMarketplaceMeta();
   const refreshMeta = useRefreshMarketplaceMeta();
-  const { state, stale, refresh } = useSearchResults(explore, city);
+  const words = explore.text.trim();
+  // Words search every category: the rail steps aside for the results.
+  const browsing = words === "";
+  const inShops = browsing && explore.show === "shops";
+  const { state, stale, refresh } = useSearchResults(explore, city, !inShops);
+  const shops = useShopResults(explore, city, inShops);
   const entrance = useTabEntrance();
-  const { pull, refreshing, refreshControl } = useNeemRefresh(() => Promise.all([refresh(), refreshMeta()]));
+  const { pull, refreshing, refreshControl } = useNeemRefresh(() => Promise.all([inShops ? shops.refresh() : refresh(), refreshMeta()]));
 
   const scrollRef = useRef<ScrollView>(null);
   useScrollToTop(scrollRef);
@@ -125,12 +138,12 @@ export default function Explore() {
     }
   };
 
-  // A link with a search (`?q=`, `category`, `brand`, `concern`, `sort`) starts it once it arrives.
-  const link = useLocalSearchParams<{ q?: string; category?: string; brand?: string; concern?: string; sort?: string }>();
-  const linkKey = [link.q, link.category, link.brand, link.concern, link.sort].join("|");
+  // A link with a search (`?q=`, `category`, `brand`, `concern`, `sort`), or to the shops (`show=shops`), starts it once it arrives.
+  const link = useLocalSearchParams<{ q?: string; category?: string; brand?: string; concern?: string; sort?: string; show?: string }>();
+  const linkKey = [link.q, link.category, link.brand, link.concern, link.sort, link.show].join("|");
   useEffect(() => {
-    if (linkKey === "||||") return;
-    applyExploreLink({ q: link.q, category: link.category, brand: link.brand, concern: link.concern, sort: link.sort });
+    if (linkKey === "|||||") return;
+    applyExploreLink({ q: link.q, category: link.category, brand: link.brand, concern: link.concern, sort: link.sort, show: link.show });
     // Only when the link itself changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkKey]);
@@ -139,12 +152,9 @@ export default function Explore() {
   const { category } = explore.filters;
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [category, explore.submitted]);
+  }, [category, explore.submitted, inShops]);
 
   const categories = meta.status === "ready" ? meta.meta.categories.filter((entry) => !entry.parentId) : [];
-  const words = explore.text.trim();
-  // Words search every category: the rail steps aside for the results.
-  const browsing = words === "";
   const pane = width - (browsing ? RAIL : 0) - GUTTER * 2;
   const results = state.status === "ready" ? state.data : null;
   const understood = results?.understood && explore.submitted && !explore.exact ? results.understood : null;
@@ -173,7 +183,13 @@ export default function Explore() {
     setLocated(null);
   };
 
-  const title = browsing ? (category ? labels.category(category) : t("market.explore.allProducts")) : null;
+  const shopFiltersOn = (explore.filters.deals ? 1 : 0) + (explore.verifiedShops ? 1 : 0) + (explore.allCities ? 1 : 0);
+  const clearOn = inShops ? shopFiltersOn > 0 : filtersOn > 0;
+  const title = browsing ? (category ? labels.category(category) : t(inShops ? "market.shops.all" : "market.explore.allProducts")) : null;
+  const total = inShops ? (shops.state.status === "ready" ? shops.state.data.total : 0) : (results?.total ?? 0);
+  const totalLabel = inShops
+    ? t(total === 1 ? "market.shops.countOne" : "market.shops.countMany", { count: total })
+    : t(total === 1 ? "market.explore.resultsOne" : "market.explore.resultsMany", { count: total });
 
   return (
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
@@ -182,34 +198,57 @@ export default function Explore() {
       </View>
 
       <Animated.View style={[{ flex: 1 }, entrance]}>
+        {browsing && (
+          <TextTabs
+            tabs={[
+              { value: "products", label: t("market.shops.products") },
+              { value: "shops", label: t("market.shops.shops") },
+            ]}
+            value={explore.show}
+            onChange={(show) => {
+              setSorting(false);
+              setShow(show);
+            }}
+          />
+        )}
         {/* Filters, the quick ones, then what else is on: each chip takes its filter off. */}
         <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.cardEdge }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-3 pb-2.5" keyboardShouldPersistTaps="handled">
-            <FilterChip
-              label={filtersOn > 0 ? `${t("market.explore.filters")} · ${filtersOn}` : t("market.explore.filters")}
-              icon={{ ios: "slider.horizontal.3", android: "tune" }}
-              active={false}
-              onPress={() => {
-                setSorting(false);
-                router.push("/explore-filters" as Href);
-              }}
-            />
-            <FilterChip label={labels.sort(explore.sort)} active={false} expanded={sorting} onPress={() => setSorting((open) => !open)} />
-            {chips.map((chip) => (
-              <FilterChip key={chip.key} label={chip.label} active={false} removable onPress={chip.remove} />
-            ))}
-            <FilterChip label={labels.deals} flame active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
-            <FilterChip
-              label={locating ? t("market.explore.locating") : t("market.explore.nearYou")}
-              active={explore.sort === "nearby"}
-              onPress={() => void toggleNearby()}
-            />
-            <FilterChip label={labels.canSimulate} active={explore.filters.simulatable} onPress={() => setFilters({ simulatable: !explore.filters.simulatable })} />
-            <FilterChip
-              label={labels.under(QUICK_CEILING)}
-              active={quickPrice}
-              onPress={() => setFilters(quickPrice ? { minPrice: null, maxPrice: null } : { minPrice: null, maxPrice: QUICK_CEILING })}
-            />
+          <ScrollView key={inShops ? "shops" : "products"} horizontal showsHorizontalScrollIndicator={false} contentContainerClassName={`gap-2 px-3 pb-2.5 ${browsing ? "pt-2.5" : ""}`} keyboardShouldPersistTaps="handled">
+            {inShops ? (
+              <>
+                <FilterChip label={t("market.shops.verified")} active={explore.verifiedShops} onPress={() => setVerifiedShops(!explore.verifiedShops)} />
+                <FilterChip label={labels.deals} flame active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
+                <FilterChip label={labels.allCities} active={explore.allCities} onPress={() => setAllCities(!explore.allCities)} />
+              </>
+            ) : (
+              <>
+                <FilterChip
+                  label={filtersOn > 0 ? `${t("market.explore.filters")} · ${filtersOn}` : t("market.explore.filters")}
+                  icon={{ ios: "slider.horizontal.3", android: "tune" }}
+                  active={false}
+                  onPress={() => {
+                    setSorting(false);
+                    router.push("/explore-filters" as Href);
+                  }}
+                />
+                <FilterChip label={labels.sort(explore.sort)} active={false} expanded={sorting} onPress={() => setSorting((open) => !open)} />
+                {chips.map((chip) => (
+                  <FilterChip key={chip.key} label={chip.label} active={false} removable onPress={chip.remove} />
+                ))}
+                <FilterChip label={labels.deals} flame active={explore.filters.deals} onPress={() => setFilters({ deals: !explore.filters.deals })} />
+                <FilterChip
+                  label={locating ? t("market.explore.locating") : t("market.explore.nearYou")}
+                  active={explore.sort === "nearby"}
+                  onPress={() => void toggleNearby()}
+                />
+                <FilterChip label={labels.canSimulate} active={explore.filters.simulatable} onPress={() => setFilters({ simulatable: !explore.filters.simulatable })} />
+                <FilterChip
+                  label={labels.under(QUICK_CEILING)}
+                  active={quickPrice}
+                  onPress={() => setFilters(quickPrice ? { minPrice: null, maxPrice: null } : { minPrice: null, maxPrice: QUICK_CEILING })}
+                />
+              </>
+            )}
           </ScrollView>
         </View>
 
@@ -224,7 +263,7 @@ export default function Explore() {
                 onScroll={onScroll}
                 scrollEventThrottle={16}
                 refreshControl={refreshControl}
-                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: tabBarSpace + 24 + (filtersOn > 0 ? CLEAR_FILTERS_SPACE : 0) }}
+                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: tabBarSpace + 24 + (clearOn ? CLEAR_FILTERS_SPACE : 0) }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
@@ -250,14 +289,21 @@ export default function Explore() {
                       {title}
                     </Text>
                   )}
-                  {results && results.total > 0 && (
+                  {total > 0 && (
                     <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} className="text-left font-sans text-[13px] text-foreground-muted">
-                      {t(results.total === 1 ? "market.explore.resultsOne" : "market.explore.resultsMany", { count: results.total })}
+                      {totalLabel}
                     </Text>
                   )}
                 </View>
 
-                {state.status === "loading" ? (
+                {inShops ? (
+                  <ShopList
+                    results={shops}
+                    width={pane}
+                    narrowed={shopFiltersOn > (explore.allCities ? 1 : 0)}
+                    onAllCities={explore.allCities ? undefined : () => setAllCities(true)}
+                  />
+                ) : state.status === "loading" ? (
                   <ProductGridSkeleton width={pane} count={6} />
                 ) : state.status === "error" ? (
                   <ErrorState body={t("market.explore.loadFailed")} onRetry={state.retry} />
@@ -281,7 +327,7 @@ export default function Explore() {
                     <ProductGrid products={results.cards} width={pane} />
                   </View>
                 ) : null}
-                {results && results.elsewhere.length > 0 && (
+                {!inShops && results && results.elsewhere.length > 0 && (
                   <View className={results.cards.length > 0 ? "mt-8" : ""} style={{ opacity: stale ? 0.5 : 1 }}>
                     <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[17px] leading-[23px] text-heading">
                       {t("market.explore.elsewhereTitle", { city: labels.cityName })}
@@ -299,7 +345,7 @@ export default function Explore() {
                 )}
               </Animated.ScrollView>
             </TabScrollMarker>
-            <ClearFiltersButton visible={filtersOn > 0} bottom={tabBarSpace + 12} onPress={clearAll} />
+            <ClearFiltersButton visible={clearOn} bottom={tabBarSpace + 12} onPress={inShops ? clearShopFilters : clearAll} />
           </View>
           {sorting && <SortMenu value={explore.sort} label={labels.sort} onPick={pickSort} onClose={() => setSorting(false)} />}
         </View>

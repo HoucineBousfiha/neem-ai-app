@@ -12,6 +12,8 @@ const web = {
     chatGuestBody: "Sign in to ask a shop anything. Its answers are here and in the app.",
     metaTitle: "Skincare marketplace in Morocco",
     metaDescription: "Compare prices from Moroccan shops for serums, cleansers, sunscreens and more. Pay in cash when your order arrives.",
+    shopsTitle: "Skincare shops in Morocco",
+    shopsDescription: "Skincare shops across Morocco: what each one sells, its rating and its deals. Pay cash on delivery.",
     exploreTitle: "All skincare products",
     exploreDescription: "Search and filter skincare from shops across Morocco by price, brand, skin concern and ingredient.",
     categoryDescription: "{{category}} from shops across Morocco. Compare prices and delivery, and pay in cash when your order arrives.",
@@ -165,6 +167,8 @@ const web = {
     chatGuestBody: "Connectez-vous pour poser vos questions à une boutique. Ses réponses arrivent ici et dans l’app.",
     metaTitle: "Marketplace de soins de la peau au Maroc",
     metaDescription: "Comparez les prix des boutiques marocaines : sérums, nettoyants, protections solaires et plus. Payez en espèces à la livraison.",
+    shopsTitle: "Boutiques de soins de la peau au Maroc",
+    shopsDescription: "Les boutiques de soins de la peau du Maroc : ce que chacune vend, sa note et ses promotions. Paiement à la livraison.",
     exploreTitle: "Tous les soins de la peau",
     exploreDescription: "Cherchez et filtrez les soins des boutiques du Maroc par prix, marque, préoccupation et ingrédient.",
     categoryDescription: "{{category}} dans les boutiques du Maroc. Comparez les prix et la livraison, et payez en espèces à la réception.",
@@ -318,6 +322,8 @@ const web = {
     chatGuestBody: "سجّل الدخول لتسأل أي متجر. تصلك إجاباته هنا وفي التطبيق.",
     metaTitle: "سوق العناية بالبشرة في المغرب",
     metaDescription: "قارن أسعار المتاجر المغربية: سيروم وغسول وواقي شمس وأكثر. ادفع نقداً عند وصول طلبك.",
+    shopsTitle: "متاجر العناية بالبشرة في المغرب",
+    shopsDescription: "متاجر العناية بالبشرة في المغرب: ما يبيعه كل متجر وتقييمه وعروضه. الدفع عند الاستلام.",
     exploreTitle: "كل منتجات العناية بالبشرة",
     exploreDescription: "ابحث في منتجات متاجر المغرب وصفِّها حسب السعر والعلامة ومشكلة البشرة والمكوّن.",
     categoryDescription: "{{category}} من متاجر المغرب. قارن الأسعار والتوصيل وادفع نقداً عند الاستلام.",
@@ -469,7 +475,7 @@ const web = {
 } as const satisfies Record<Locale, unknown>;
 
 /** The parts of the app's strings a buyer reads: the seller's ones stay off these pages. */
-const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews", "profile", "favorites", "follows", "history", "settings", "simulate"] as const;
+const BUYER_PARTS = ["home", "card", "quickAdd", "product", "shop", "shops", "shopPage", "city", "explore", "orders", "checkout", "placed", "cart", "join", "returns", "reviews", "profile", "favorites", "follows", "history", "settings", "simulate"] as const;
 /** The seller's few words a buyer meets: their own shop on their profile. */
 const SHOP_WORDS = ["open", "openHint", "title", "statusPending", "statusApproved", "statusRejected", "statusSuspended"] as const;
 /** The way into a chat, from a shop, a product or an order; the chat's own words are its page's (lib/chat/strings.ts). */

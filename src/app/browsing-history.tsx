@@ -92,7 +92,7 @@ export default function BrowsingHistory() {
             {t(kind === "products" ? "market.history.emptyProductsBody" : "market.history.emptyShopsBody")}
           </Text>
           <View>
-            <PrimaryButton compact label={t("market.cart.explore")} onPress={() => (kind === "products" ? openExplore() : router.navigate("/home"))} />
+            <PrimaryButton compact label={t("market.cart.explore")} onPress={() => openExplore({ shops: kind === "shops" })} />
           </View>
         </View>
       ) : kind === "products" ? (

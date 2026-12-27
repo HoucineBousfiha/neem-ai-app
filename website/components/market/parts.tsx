@@ -80,6 +80,8 @@ export function Skeleton({ className = "" }: { className?: string }) {
 }
 
 export const GRID = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5 min-[1400px]:grid-cols-6";
+/** Explore's shops, beside its filters. */
+export const SHOP_GRID = "grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 min-[1400px]:grid-cols-3";
 /** Beside a column of filters or a shop's card. */
 export const GRID_BESIDE = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 min-[1400px]:grid-cols-5";
 

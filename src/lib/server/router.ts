@@ -87,6 +87,7 @@ import * as marketplaceSearch from "./routes/marketplace/search";
 import * as marketplaceSearchSuggest from "./routes/marketplace/search/suggest";
 import * as marketplaceProductsSlug from "./routes/marketplace/products/[slug]";
 import * as marketplaceProductsSlugReviews from "./routes/marketplace/products/[slug]/reviews";
+import * as marketplaceShops from "./routes/marketplace/shops";
 import * as marketplaceShopsSlug from "./routes/marketplace/shops/[slug]";
 import * as me from "./routes/me";
 import * as meCity from "./routes/me/city";
@@ -244,6 +245,7 @@ export const routes: RouteTable<RouteModule> = [
   ["marketplace/history", marketplaceHistory],
   ["marketplace/search", marketplaceSearch],
   ["marketplace/search/suggest", marketplaceSearchSuggest],
+  ["marketplace/shops", marketplaceShops],
   ["marketplace/shops/:slug", marketplaceShopsSlug],
   ["me", me],
   ["me/city", meCity],
@@ -338,6 +340,7 @@ const FEW_QUERIES = new Set<Handler>([
   marketplaceProductsSlugReviews.GET,
   marketplaceSearch.GET,
   marketplaceSearchSuggest.GET,
+  marketplaceShops.GET,
   marketplaceShopsSlug.GET,
   // A signed-in person's own things.
   cart.GET,

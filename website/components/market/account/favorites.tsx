@@ -71,7 +71,7 @@ function Shops({ list, shops }: { list: ReturnType<typeof useFollows>["list"]; s
   const { t, href } = useMarket();
   if (list.status === "error") return <LoadFailed title={t("follows.loadFailed")} retry={() => void list.reload()} />;
   if (list.status === "loading") return <CardSkeletons count={5} className={GRID_BESIDE} />;
-  if (shops.length === 0) return <Nothing title={t("follows.emptyTitle")} body={t("follows.emptyBody")} to={href("/explore")} action={t("cart.explore")} />;
+  if (shops.length === 0) return <Nothing title={t("follows.emptyTitle")} body={t("follows.emptyBody")} to={`${href("/explore")}?show=shops`} action={t("cart.explore")} />;
   return (
     <>
       <ShopCards shops={shops} />

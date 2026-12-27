@@ -6,6 +6,7 @@ import { useLive, useWatch } from "@/lib/live";
 import type { ListingCard, ShopSummary } from "@/lib/server/marketplace/catalog";
 import type { MarketplaceHomeResponse } from "@/lib/server/routes/marketplace/home";
 import type { MarketplaceProductResponse } from "@/lib/server/routes/marketplace/products/[slug]";
+import type { MarketplaceShopsResponse } from "@/lib/server/routes/marketplace/shops";
 import type { MarketplaceShopResponse } from "@/lib/server/routes/marketplace/shops/[slug]";
 import { CATALOG, type LiveChange, type WatchKey } from "@/shared/live/protocol";
 import { type MarketLocale, pickLocalized } from "@/shared/marketplace";
@@ -52,8 +53,8 @@ export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: read
   );
 }
 
-/** Home's sections and the products found: lists of cards, each with a price that can change. */
-const LISTS = /^\/api\/marketplace\/(home|search)(\?|$)/;
+/** Home's sections, the products found and the shops: lists that change as the catalog does. */
+const LISTS = /^\/api\/marketplace\/(home|search|shops)(\?|$)/;
 /** A list follows its first products, so Home and Categories together stay under MAX_WATCHED. */
 const MAX_LIST_WATCHED = 40;
 
@@ -64,9 +65,12 @@ function listKeys(data: unknown): WatchKey[] {
   return [CATALOG, ...[...new Set(slugs)].slice(0, MAX_LIST_WATCHED).map((slug) => `product:${slug}` as const)];
 }
 
+/** Explore's shops: each one's products, deals and rating, and the catalog for the ones it doesn't hold yet. */
+const shopListKeys = (data: unknown): WatchKey[] => [CATALOG, ...((data as Partial<MarketplaceShopsResponse> | null)?.shops ?? []).slice(0, MAX_LIST_WATCHED).map((shop) => `storefront:${shop.slug}` as const)];
+
 /** The public pages an open screen shows (a list of products, a product and the shops selling it, a shop, a guest's order): what the live server tells it about. */
 function liveKeys(path: string | null, data: unknown): WatchKey[] {
-  if (path && LISTS.test(path)) return listKeys(data);
+  if (path && LISTS.test(path)) return path.startsWith("/api/marketplace/shops") ? shopListKeys(data) : listKeys(data);
   const [, kind, id] = path?.match(/^\/api\/marketplace\/(products|shops|orders)\/([^/?]+)/) ?? [];
   if (!kind || !id) return [];
   if (kind === "orders") return [`order:${id}`];

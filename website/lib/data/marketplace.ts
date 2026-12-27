@@ -5,7 +5,7 @@
 import "server-only";
 
 import { pickLocalized, type LocalizedText, type MarketLocale } from "@neem/marketplace";
-import { homeSections, productDetail, shopDetail } from "@neem/lib/server/marketplace/catalog";
+import { homeSections, parseShopList, productDetail, shopDetail, shopList } from "@neem/lib/server/marketplace/catalog";
 import { productReviews } from "@neem/lib/server/marketplace/product-reviews";
 import { cachedReading, looksNatural, normalizeQuery, parseSearch, runSearch, type SearchResult, understandWords } from "@neem/lib/server/marketplace/search-read";
 import { asc, eq, sql } from "drizzle-orm";
@@ -75,6 +75,11 @@ export const readHome = cache(async (cityId: string) => keep(`home:${cityId}`, (
 // Once per page even when nothing is kept: the page and its metadata both ask.
 export const readProduct = cache(async (slug: string, cityId: string) => keep(`product:${cityId}:${slug}`, () => productDetail(slug, cityId), await changedAt()));
 export const readShop = cache(async (slug: string) => keep(`shop:${slug}`, () => shopDetail(slug), await changedAt()));
+/** Explore's shops for this address (`category`, `deal`, `verified`). */
+export const readShops = cache(async (query: string, cityId: string | null) => {
+  const filters = parseShopList(new URLSearchParams(query), cityId);
+  return keep(`shops:${JSON.stringify(filters)}`, () => shopList(filters), await changedAt());
+});
 export const readReviews = cache(async (slug: string) => keep(`reviews:${slug}`, () => productReviews(slug, null), await changedAt()));
 
 export type WebSearch = SearchResult & {

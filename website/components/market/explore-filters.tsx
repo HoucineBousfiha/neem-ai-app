@@ -172,7 +172,7 @@ function PriceSlider({ bounds, histogram, min, max, onApply }: { bounds: { min: 
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+export function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={title}>
       <h2 className="mb-2 text-[15px] font-semibold text-heading">{title}</h2>
@@ -181,7 +181,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Check({ label, icon, count, checked, radio = false, onChange }: { label: string; icon?: React.ReactNode; count?: number; checked: boolean; radio?: boolean; onChange: (on: boolean) => void }) {
+export function Check({ label, icon, count, checked, radio = false, onChange }: { label: string; icon?: React.ReactNode; count?: number; checked: boolean; radio?: boolean; onChange: (on: boolean) => void }) {
   const none = count === 0 && !checked;
   return (
     <label className={`flex min-h-10 items-center gap-3 text-[14.5px] ${none ? "cursor-default text-foreground-muted opacity-60" : "cursor-pointer text-foreground hover:text-heading"}`}>

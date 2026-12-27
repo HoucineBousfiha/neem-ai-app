@@ -137,6 +137,20 @@ const market = {
     "verified": "Verified shop",
     "products": "{{count}} products"
   },
+  "shops": {
+    "products": "Products",
+    "shops": "Shops",
+    "all": "All shops",
+    "countOne": "{{count}} shop",
+    "countMany": "{{count}} shops",
+    "verified": "Verified",
+    "loading": "Loading shops",
+    "loadFailed": "Shops couldn't load.",
+    "emptyTitle": "No shops here yet",
+    "emptyBody": "No shop delivering to {{city}} sells this yet. Try another category.",
+    "noneTitle": "No shop matches",
+    "noneBody": "Try fewer filters, or see every city."
+  },
   "shopPage": {
     "statNew": "New",
     "statTo": "to {{city}}",
