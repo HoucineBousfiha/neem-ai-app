@@ -901,7 +901,9 @@ const market = {
     "edit": "Modifier l’avis",
     "blockedTitle": "Vous ne pouvez plus écrire d’avis sur Neem",
     "blockedBody": "Vos avis n’ont pas respecté nos règles. Vous pouvez toujours commander comme d’habitude.",
-    "blockedMistake": "C’est une erreur ? Dites-le-nous"
+    "blockedMistake": "C’est une erreur ? Dites-le-nous",
+    "ownShopTitle": "Vous ne pouvez pas noter votre propre boutique",
+    "ownShopBody": "Cette commande a été passée par un membre de l’équipe de la boutique, ou avec l’un de ses numéros de téléphone."
   },
   "promotions": {
     "title": "Promotions",

@@ -2450,6 +2450,8 @@ const en = {
       blockedTitle: "You can’t write reviews on Neem",
       blockedBody: "Your reviews broke our rules. You can still order as usual.",
       blockedMistake: "Is this a mistake? Tell us",
+      ownShopTitle: "You can’t review your own shop",
+      ownShopBody: "This order was placed by someone on the shop’s team, or with one of its phone numbers.",
     },
     promotions: {
       title: "Promotions",

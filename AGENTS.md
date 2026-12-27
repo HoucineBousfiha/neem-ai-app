@@ -59,6 +59,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - A report goes to Sentry and to `content_reports`, which the admin's Reports tab reads. Marketplace content needs no account to report; who reported is never told.
 - Report sits near the top of a page, beside the name (`ReportFlag` in the app), never at its end.
 - A person blocked from writing reviews (`review-blocks.ts`) is blocked by account and phone number, and can still order.
+- A shop's own team can't review it, by account or by a phone number of theirs (`own-shop.ts`).
 
 ### Chat between buyers and shops (PLAN.md 7.12)
 

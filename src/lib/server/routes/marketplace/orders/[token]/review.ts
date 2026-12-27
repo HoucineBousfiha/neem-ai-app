@@ -13,6 +13,7 @@ export async function PUT(request: Request, params: Record<string, string>) {
     if (result.status === "not_found") return error("not_found", 404);
     if (result.status === "closed") return error("closed", 409);
     if (result.status === "blocked") return error("blocked", 409);
+    if (result.status === "own_shop") return error("own_shop", 409);
     if (result.status === "invalid") return error(`invalid_${result.problem}`, 400);
     return new Response(null, { status: 204 });
   });

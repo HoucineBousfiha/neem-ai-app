@@ -2449,6 +2449,8 @@ const ar: Translation = {
       blockedTitle: "لا يمكنك كتابة تقييمات على Neem",
       blockedBody: "تقييماتك خالفت قواعدنا. ما زال بإمكانك الطلب كالمعتاد.",
       blockedMistake: "هل هذا خطأ؟ أخبرنا",
+      ownShopTitle: "لا يمكنك تقييم متجرك",
+      ownShopBody: "تم هذا الطلب من أحد أفراد فريق المتجر، أو بأحد أرقام هاتفه.",
     },
     promotions: {
       title: "التخفيضات",
