@@ -28,7 +28,7 @@ const PRIVATE = {
   routine: "profile.routine",
 } as const;
 
-export async function privateMetadata(locale: Locale, page: keyof typeof PRIVATE | "orders" | "signIn" | "dataTitle"): Promise<Metadata> {
+export async function privateMetadata(locale: Locale, page: keyof typeof PRIVATE | "orders" | "signIn" | "dataTitle" | "tryTitle"): Promise<Metadata> {
   const { t, web } = translators(await marketStrings(locale));
-  return { title: page === "orders" || page === "signIn" || page === "dataTitle" ? web(page) : t(PRIVATE[page]), robots: { index: false, follow: false }, referrer: "no-referrer" };
+  return { title: page === "orders" || page === "signIn" || page === "dataTitle" || page === "tryTitle" ? web(page) : t(PRIVATE[page]), robots: { index: false, follow: false }, referrer: "no-referrer" };
 }

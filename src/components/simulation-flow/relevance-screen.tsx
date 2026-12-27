@@ -16,37 +16,32 @@ import { ErrorState } from "@/components/states/error-state";
 import { currentLanguage } from "@/i18n";
 import { ApiError, useApi } from "@/lib/api";
 import { useFreeSimulationDraft } from "@/lib/free-simulation-draft";
-import { useMedicalDisclaimer } from "@/lib/medical-disclaimer";
 import type { ConcernRelevance } from "@/lib/product-analysis";
 import {
   createListingScan,
   latestSkinProfile,
-  listSimulations,
   loadScan,
   newRequestId,
   type ProductScanDto,
   scanRelevance,
-  startSimulation,
   useImageWidths,
 } from "@/lib/simulation-client";
-import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { flowPath } from "@/lib/simulation-flow";
 import { useThemeColors } from "@/theme/colors";
 import { EASE_OUT, useCountUp, useMotion } from "@/theme/motion";
 
-import { alertFlowError } from "./flow-errors";
-import { MedicalDisclaimerSheet } from "./medical-disclaimer-sheet";
 import { matchLabel } from "./product-analysis-screen";
 import { ProductCard, ReportLink, SectionTitle, StatusPill } from "./parts";
+import { useStartSimulationRun } from "./use-start-run";
 
 /**
  * Product & skin relevance: how the product lines up with each concern of the profile (a match
  * that only the label's ingredients or claims can earn), labelled as AI-based and not medical
  * advice. Continue starts the simulation; repeated taps reuse one request, so only one is made.
- * Simulating a marketplace product (the draft's listing), this is where its scan is made, from the
- * catalog's facts; opened from the product page it also finds the skin profile to use (or goes to
- * describing the skin first, when there is none yet).
+ * The longer way, for a product that doesn't say what it is for (the others go through FocusScreen).
+ * Opened without a skin profile, it finds the one to use, or goes to describing the skin first.
  */
-export function RelevanceScreen({ flow }: { flow: Flow }) {
+export function RelevanceScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const motion = useMotion();
@@ -65,24 +60,21 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
   // The listing can't be simulated (taken off sale, or not confirmed for simulation): no retry.
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [starting, setStarting] = useState(false);
   // One request per scan and profile: a second tap (or a retry after a lost answer) is the same request.
   const [requestId] = useState(newRequestId);
-  // Before the first simulation: the one-time "not medical advice" acknowledgement.
-  const disclaimer = useMedicalDisclaimer();
-  const [disclaimerOpen, setDisclaimerOpen] = useState(false);
+  const starter = useStartSimulationRun();
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace(flowPath(flow, "analysis")));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace(flowPath("analysis")));
 
-  // Opened from a product page without a profile: the one simulations start from, or describe first.
+  // Opened without a profile: the one simulations start from, or describe first.
   useEffect(() => {
-    if (params.profileId || !listing) return;
+    if (params.profileId || (!listing && !scanId)) return;
     let cancelled = false;
     latestSkinProfile(api)
       .then((profile) => {
         if (cancelled) return;
         if (profile) setFoundProfile(profile.id);
-        else router.replace(flowPath(flow, "describe"));
+        else router.replace(flowPath("describe"));
       })
       .catch((err: unknown) => {
         console.warn("Loading the skin profile failed:", err);
@@ -91,7 +83,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
     return () => {
       cancelled = true;
     };
-  }, [api, flow, params.profileId, listing, attempt]);
+  }, [api, params.profileId, listing, scanId, attempt]);
 
   useEffect(() => {
     if (!profileId || (!scanId && !listing)) return;
@@ -131,32 +123,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, scanId, profileId, listing?.slug, listing?.requestId, widths.thumb, attempt]);
 
-  // `acknowledged`: called from the disclaimer sheet, before the account shows it accepted.
-  const start = async (acknowledged = false) => {
-    if (!scan || !profileId || starting) return;
-    if (disclaimer.needed && !acknowledged) {
-      setDisclaimerOpen(true);
-      return;
-    }
-    setStarting(true);
-    try {
-      const simulation = await startSimulation(api, { requestId, skinProfileId: profileId, productScanId: scan.id }, widths);
-      router.push({ pathname: flowPath(flow, "preparing"), params: { simulationId: simulation.id } });
-    } catch (err) {
-      if (err instanceof ApiError && err.code === "plus_required") {
-        router.push("/paywall");
-      } else if (err instanceof ApiError && err.code === "simulation_in_progress") {
-        // One simulation at a time: take the user to the one already running.
-        const [open] = await listSimulations(api, "open", widths).catch(() => []);
-        if (open) router.push({ pathname: flowPath(flow, "preparing"), params: { simulationId: open.id } });
-        else alertFlowError(t, err, "start-simulation");
-      } else {
-        alertFlowError(t, err, "start-simulation");
-      }
-    } finally {
-      setStarting(false);
-    }
-  };
+  const start = () => scan && profileId && starter.start({ requestId, skinProfileId: profileId, productScanId: scan.id });
 
   const relevance = scan?.relevance ?? null;
   const ranked = relevance ? [...relevance.concerns].sort((a, b) => b.match - a.match) : [];
@@ -170,7 +137,7 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
         contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <StepHeader title={t("relevance.title")} subtitle={t("relevance.subtitle")} onBack={flow === "plus" ? goBack : undefined} />
+        <StepHeader title={t("relevance.title")} subtitle={t("relevance.subtitle")} onBack={goBack} />
 
         <View className="mt-5" style={{ paddingHorizontal: STEP_PADDING_X }}>
           <ProductCard
@@ -278,19 +245,10 @@ export function RelevanceScreen({ flow }: { flow: Flow }) {
       </ScrollView>
 
       <View style={{ paddingHorizontal: STEP_PADDING_X, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
-        <PrimaryButton label={t("relevance.continue")} onPress={() => void start()} loading={starting} disabled={!relevance} />
+        <PrimaryButton label={t("relevance.continue")} onPress={start} loading={starter.starting} disabled={!relevance} />
       </View>
 
-      {disclaimerOpen && (
-        <MedicalDisclaimerSheet
-          onClose={() => setDisclaimerOpen(false)}
-          onAccept={() => {
-            setDisclaimerOpen(false);
-            disclaimer.accept();
-            void start(true);
-          }}
-        />
-      )}
+      {starter.sheet}
     </View>
   );
 }

@@ -118,6 +118,7 @@ export async function reportData(userId: string): Promise<ReportData | null> {
     for (const scan of scans) {
       const matches =
         (routine.productId !== null && routine.productId === scan.productId) ||
+        (routine.catalogProductId !== null && routine.catalogProductId === scan.catalogProductId) ||
         routine.productKey === namedKey(scan.extraction.brand, scan.extraction.name);
       if (matches && !routineOf.has(scan.id)) routineOf.set(scan.id, routine.id);
     }

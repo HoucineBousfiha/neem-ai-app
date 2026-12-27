@@ -5,8 +5,10 @@ import { File, Paths } from "expo-file-system";
 type Preferences = {
   language?: string;
   appearance?: string;
-  /** "Don't show this again" on the Scan tab's "Ready to scan" sheet. */
-  skipPreScan?: boolean;
+  /** Delivered products not to invite into the routine from Home any more ("Later"): their catalog ids. */
+  routineLater?: string[];
+  /** Home's floating product to try was closed: only products kept after this one (its `keptAt`) show it again. */
+  waitingClosed?: string;
   /** The language the user last spoke in to the assistant (voice input), whatever the app's language. */
   voiceLanguage?: string;
   /** The first-launch hand on Welcome (language, demo) has been shown. */

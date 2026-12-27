@@ -29,6 +29,7 @@ export type Pace = keyof typeof PACE;
 /** How quickly a concern's appearance tends to respond (shown in the timeline insights too). */
 export const CONCERN_PACE: Record<SkinConcern, Pace> = {
   excess_oil: "fast",
+  puffiness: "fast",
   dryness: "fast",
   flaking: "fast",
   dullness: "fast",
@@ -37,6 +38,8 @@ export const CONCERN_PACE: Record<SkinConcern, Pace> = {
   blackheads: "medium",
   uneven_texture: "medium",
   large_pores: "slow",
+  dark_circles: "medium",
+  fine_lines: "slow",
   dark_spots: "slow",
   uneven_tone: "slow",
 };
@@ -72,6 +75,9 @@ const LOOKS: Record<SkinConcern, string> = {
   dryness: "dry, tight-looking skin with a dull matte surface",
   uneven_texture: "rough, bumpy skin texture",
   large_pores: "visibly enlarged pores",
+  dark_circles: "bluish-brown dark circles, a shadow in the hollow under each eye",
+  puffiness: "puffy, swollen-looking bags under the eyes",
+  fine_lines: "fine lines and shallow creases",
   flaking: "flaky, peeling patches",
   dullness: "dull, tired-looking skin lacking radiance",
 };

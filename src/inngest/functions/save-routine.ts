@@ -1,7 +1,8 @@
 import { NonRetriableError } from "inngest";
 
 import { validateRoutineConfig } from "@/lib/routine-schedule";
-import { findRoutine, resolveProduct, updateRoutine, upsertRoutine } from "@/lib/server/routines";
+import { deliveredProduct } from "@/lib/server/routine-products";
+import { findRoutine, updateRoutine, upsertRoutine } from "@/lib/server/routines";
 
 import { cancelOnUserDeletion, inngest, routineCreateRequested, routineUpdateRequested } from "../client";
 
@@ -22,12 +23,10 @@ export const saveRoutine = inngest.createFunction(
     // "Confirm routine" (routine/create.requested).
     if ("product" in event.data) {
       const data = event.data;
-      if (data.product.productId) {
-        await step.run("check-product", async () => {
-          const resolved = await resolveProduct(data.userId, { productId: data.product.productId });
-          if ("error" in resolved) throw new NonRetriableError("Product no longer exists");
-        });
-      }
+      // Still delivered: a return between the tap and the save takes it out.
+      await step.run("check-product", async () => {
+        if (!(await deliveredProduct(data.userId, data.product))) throw new NonRetriableError("Not a product delivered to them");
+      });
       const errors = validateRoutineConfig(data.config);
       if (errors.length > 0) throw new NonRetriableError(`Invalid routine: ${errors.join(", ")}`);
 

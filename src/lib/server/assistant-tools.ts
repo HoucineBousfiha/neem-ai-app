@@ -4,6 +4,7 @@
 import { and, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 
 import { db } from "@/db";
+import { described } from "@/lib/server/skin-profiles";
 import { assistantActions, catalogProducts, faceModels, productScans, simulationFrames, simulations, skinProfiles, users } from "@/db/schema";
 import type { AssistantActionInput, AssistantAttachment } from "@/lib/assistant-types";
 import { normalizedProductKey } from "@/lib/product-analysis";
@@ -60,7 +61,7 @@ export async function confirmedProfile(userId: string) {
   const [row] = await db
     .select()
     .from(skinProfiles)
-    .where(and(eq(skinProfiles.userId, userId), isNotNull(skinProfiles.confirmedAt)))
+    .where(and(eq(skinProfiles.userId, userId), described, isNotNull(skinProfiles.confirmedAt)))
     .orderBy(desc(skinProfiles.confirmedAt))
     .limit(1);
   return row ?? null;

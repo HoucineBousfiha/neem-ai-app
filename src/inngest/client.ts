@@ -77,6 +77,8 @@ export const billingSyncRequested = eventType("billing/sync.requested", {
 /** Product details a routine keeps, resolved and checked by the API route before the event is sent. */
 export type RoutineProduct = {
   productId: string | null;
+  /** The marketplace product, delivered to them (PLAN.md 7.15). */
+  catalogProductId?: string | null;
   key: string;
   name: string;
   brand: string | null;

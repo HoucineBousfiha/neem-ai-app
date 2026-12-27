@@ -259,6 +259,8 @@ export type ProductDetail = {
   /** Only when a label, the brand, the seller or an admin confirmed it (PLAN.md 7.2). */
   usage: { text: LocalizedText; source: string } | null;
   simulatable: boolean;
+  /** Typed in the app to open this product (PLAN.md 7.15); null when it can't be simulated. */
+  tryCode: string | null;
   variants: { id: string; label: string }[];
   /** Shops selling it: those delivering to the city first, then by price. */
   offers: ProductOffer[];
@@ -268,7 +270,7 @@ export type ProductDetail = {
 /** A published product with its offers, or null when there is none at this slug. */
 export async function productDetail(slug: string, cityId: string | null): Promise<ProductDetail | null> {
   const [product] = await db
-    .select({ product: catalogProducts, brand: { slug: brands.slug, name: brands.name }, category: { id: categories.id, names: categories.names, icon: categories.icon } })
+    .select({ product: catalogProducts, brand: { slug: brands.slug, name: brands.name }, category: { id: categories.id, names: categories.names, icon: categories.icon }, tryCode: sql<string>`product_try_code(${catalogProducts.id})` })
     .from(catalogProducts)
     .innerJoin(brands, eq(brands.id, catalogProducts.brandId))
     .innerJoin(categories, eq(categories.id, catalogProducts.categoryId))
@@ -344,6 +346,7 @@ export async function productDetail(slug: string, cityId: string | null): Promis
     concerns: p.concerns,
     usage: p.usage,
     simulatable: p.simulation === "eligible",
+    tryCode: p.simulation === "eligible" ? product.tryCode : null,
     variants,
     offers: list,
     related,

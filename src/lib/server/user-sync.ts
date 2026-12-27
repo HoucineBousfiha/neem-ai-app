@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { clerk, isNotFound } from "@/lib/server/clerk";
 import { readPlus } from "@/lib/server/entitlements";
-import { accountColumns, decidePendingFreeCredit, emailHash, hasFreeSimulation } from "@/lib/server/free-credit";
+import { accountColumns, decidePendingFreeCredit, emailHash } from "@/lib/server/free-credit";
 
 export type ClerkSnapshot = {
   profile: { email: string | null; firstName: string | null; lastName: string | null; imageUrl: string };
@@ -39,7 +39,6 @@ type AccountRow = { [K in keyof typeof accountColumns]: (typeof users.$inferSele
 const PENDING_ACCOUNT: MeResponse = {
   freeCreditStatus: "pending",
   freeCredits: 0,
-  freeSimulation: false,
   faceModelId: null,
   cityId: null,
   freeSimulationCompletedAt: null,
@@ -52,7 +51,6 @@ function toAccount(user: AccountRow | undefined, isPro: boolean): MeResponse {
   const { deletedAt: _deletedAt, ...fields } = user;
   return {
     ...fields,
-    freeSimulation: hasFreeSimulation(user),
     freeSimulationCompletedAt: user.freeSimulationCompletedAt?.toISOString() ?? null,
     disclaimerAcceptedAt: user.disclaimerAcceptedAt?.toISOString() ?? null,
     isPro,

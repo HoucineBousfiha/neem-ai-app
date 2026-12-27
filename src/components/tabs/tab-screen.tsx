@@ -102,6 +102,7 @@ export function TabScreen({
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabBarSpace + 24 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
           >
             {onRefresh && <PullIndicator pull={pull} refreshing={refreshing} center={8} />}
             {subtitle && (

@@ -172,8 +172,8 @@ export const en = {
     subtitle: "Start free. Upgrade when you want the full journey.",
     free: {
       name: "Free",
-      tagline: "Your first simulation, on us.",
-      items: ["1 AI skin simulation", "Day 0 & Day 90 preview", "Skin profile and product analysis", "Routines and reminders"],
+      tagline: "One simulation a day, on us.",
+      items: ["1 AI skin simulation every day", "Day 0 & Day 90 preview", "Skin profile and product analysis", "A routine for the products you buy"],
       cta: "Get started",
     },
     plus: {
@@ -213,8 +213,8 @@ export const en = {
         a: "Yes. The app is available in English, French and Arabic, and the AI writes your profile, product analysis and summaries in the language you pick.",
       },
       {
-        q: "What happens after my free simulation?",
-        a: "Your free simulation stays saved, with Day 0 and Day 90. Neem Plus unlocks Day 30 and 60, detailed insights for each concern, up to 5 simulations a day, the Neem AI assistant, your Skincare Report and side-by-side comparisons of your simulations.",
+        q: "What do I get for free?",
+        a: "One simulation every day, saved with Day 0 and Day 90. Neem Plus unlocks Day 30 and 60, detailed insights for each concern, up to 5 simulations a day, the Neem AI assistant, your Skincare Report and side-by-side comparisons of your simulations.",
       },
       {
         q: "What is the Skincare Report?",
@@ -238,7 +238,7 @@ export const en = {
   },
   download: {
     title: "Ready to see your skin’s possible future?",
-    body: "Download Neem and run your first simulation for free.",
+    body: "Download Neem and see a product on you before you buy it. One simulation is free every day.",
     soon: "Launching soon on the App Store and Google Play.",
   },
   legal: {
@@ -318,7 +318,7 @@ export const en = {
       },
       {
         title: "Calm, not pushy",
-        body: "One clear flow from your skin to a routine, gentle reminders, and a free simulation before any subscription.",
+        body: "One clear flow from your skin to a routine, gentle reminders, and a free simulation every day, without a subscription.",
       },
       {
         title: "Made for everyone",
@@ -365,13 +365,13 @@ export const en = {
     readGuide: "Read the guide",
     cta: {
       title: "See it before you try it.",
-      body: "Scan a product, describe your skin and preview your skin journey from Day 0 to Day 90 on a realistic AI face. Your first simulation is free, and no selfie is needed.",
+      body: "Scan a product, describe your skin and preview your skin journey from Day 0 to Day 90 on a realistic AI face. One simulation is free every day, and no selfie is needed.",
     },
     home: "Home",
     blog: "Blog",
     by: "By {name}",
     sideTitle: "Preview a product on your skin type",
-    sideBody: "Scan it, then see Day 0 to Day 90. The first simulation is free.",
+    sideBody: "Scan it, then see Day 0 to Day 90. One is free every day.",
     getNeem: "Get Neem",
     inShort: "In short",
     faq: "Frequently asked questions",

@@ -377,9 +377,9 @@ const market = {
     },
     "invite": {
       "title": "See it on your skin first",
-      "body": "{{shop}} invites you to try {{product}} on your own face, from day 0 to day 90, before you buy.",
-      "sent": "You invited them to try {{product}} on their own face.",
-      "action": "Try it on my face",
+      "body": "{{shop}} invites you to see {{product}} on you, from day 0 to day 90, before you buy.",
+      "sent": "You invited them to see {{product}} on them.",
+      "action": "See it on me",
       "example": "Example, not a promise",
       "privacy": "Only you see your simulation."
     },
@@ -560,10 +560,6 @@ const market = {
     "pickTitle": "Pick a product from the shops",
     "pickBody": "See every product Neem can preview",
     "title": "Simulate",
-    "subtitle": "See how a product could change your skin over 90 days.",
-    "scanTitle": "Simulate any product",
-    "scanBody": "Scan a product’s packaging and Neem previews its possible results on your skin.",
-    "freeCredit": "Your first simulation is free.",
     "scanCta": "Scan a product",
     "historyTitle": "Your simulations",
     "historyBody": "Open, compare and download your saved results",
@@ -1321,6 +1317,9 @@ export const skinConcerns = {
   "dryness": "Dryness",
   "uneven_texture": "Uneven texture",
   "large_pores": "Large pores",
+  "dark_circles": "Dark circles",
+  "puffiness": "Puffiness",
+  "fine_lines": "Fine lines",
   "flaking": "Flaking",
   "dullness": "Dull skin"
 };
@@ -1620,7 +1619,7 @@ export const personal = {
     "orderUpdateBody": {
       "confirmed": "{{shop}} is preparing it.",
       "shipped": "Pay {{total}} in cash when it arrives.",
-      "delivered": "We hope you love your products.",
+      "delivered": "Open it to add your products to your routine.",
       "rejected": "{{shop}} couldn’t take it. You have nothing to pay.",
       "cancelled": "{{shop}} cancelled it. You have nothing to pay.",
       "timeout": "{{shop}} didn’t confirm it in time. You have nothing to pay.",
@@ -1882,7 +1881,6 @@ export const personal = {
     "taskFailedTitle": "Not saved",
     "ok": "OK",
     "productsTitle": "Your products",
-    "addProduct": "Add a product",
     "sample": "Sample",
     "editLabel": "Edit routine for {{product}}",
     "paused": "Paused",
@@ -1894,10 +1892,6 @@ export const personal = {
     "reminderOff": "No reminder",
     "emptyTitle": "No routine yet",
     "emptyBody": "Set up how you’ll use a product, and its daily steps will appear here.",
-    "emptyNoSimulationBody": "Scan a product and see its simulation, then set up how you’ll use it.",
-    "setUp": "Set up a routine",
-    "setUpFor": "Set up a routine for {{product}}",
-    "scan": "Scan a product",
     "loadFailed": "We couldn’t load your schedule.",
     "retry": "Try again"
   },

@@ -17,7 +17,7 @@ import { ShopLogo, Thumb } from "./parts";
 
 /** What someone wanted when they were asked to sign in: the pop-up says it, and shows it. */
 export type SignInReason =
-  | { kind: "account" | "skin" | "orders" | "join" }
+  | { kind: "account" | "skin" | "try" | "orders" | "join" }
   | { kind: "favorite"; product: { name: string; imagePath: string | null; icon: string | null; simulatable: boolean } }
   | { kind: "follow" | "message"; shop: { name: string; logoPath: string | null } };
 
@@ -55,6 +55,8 @@ function useWhy(reason: SignInReason, { web }: AuthStrings): [string, string] {
       return [web.messageWhy.replace("{{shop}}", isolate(reason.shop.name)), web.messageWhyBody];
     case "skin":
       return [web.skinWhy, web.skinWhyBody];
+    case "try":
+      return [web.tryWhy, web.tryWhyBody];
     case "orders":
       return [web.ordersWhy, web.ordersWhyBody];
     case "join":

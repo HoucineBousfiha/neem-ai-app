@@ -18,7 +18,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ### Navigation: five fixed tabs
 
-- The tab bar holds the marketplace's places (PLAN.md 7.9): **Home, Categories** (route `explore`), **Simulate, Cart** (route `basket`, with a count badge) and **Profile** (route `account`). It never hides, shrinks or moves, and nothing floats over the pages, except Categories' Clear all while a filter is on (`ClearFiltersButton`, bottom middle of the products).
+- The tab bar holds the marketplace's places (PLAN.md 7.9): **Home, Categories** (route `explore`), **Simulate, Cart** (route `basket`, with a count badge) and **Profile** (route `account`). It never hides, shrinks or moves, and nothing floats over the pages, except Categories' Clear all while a filter is on (`ClearFiltersButton`, bottom middle of the products), and Home's card for a product waiting to be tried (`FloatingTry`, just above the bar; owner's call).
 - On **iOS** the bar uses Expo Router **native tabs** (`NativeTabs` from `expo-router/unstable-native-tabs`) in `_layout.ios.tsx`. On **Android** (and any non-iOS fallback) it is `src/components/tabs/tab-bar.tsx` in `_layout.tsx`. Keep both in step when tabs change.
 - The native bar ignores the app's RTL switch, so in Arabic the tabs are listed in reverse (Home at the right edge). A native `Badge` shows even with `hidden` when it has children: give an empty one no children.
 - Tab screens leave `useTabBarSpace()` at their end (inside native tab screens the bottom safe area already includes the bar) and wrap their main scroll view in `TabScrollMarker`.
@@ -67,6 +67,15 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - Ready answers come only from the shop's own data, and a person always sends them. No AI writes messages.
 - The shop never sees a buyer's full name, phone (outside an order), face, simulations, or whether an invitation was used.
 - Online, typing and seen are only for people in the same conversation (`usePresence`, `tellTyping`).
+
+### See it on me before I buy it (PLAN.md 7.15)
+
+- This is what sets Neem apart: a person sees a product on a face with their own concerns before paying. Keep the way to it short from every product, on the app and the website.
+- **A simulation is about what the product is for** (`src/lib/simulation-focus.ts`, shared with the admin): its reviewed concerns, else a well-known ingredient, else its category. The person says how much of each they have (`src/app/simulate/focus.tsx`) and nothing else. Work a model doesn't have to do stays in code. Only a product with no focus goes the longer way (describe the skin, relevance).
+- **One free simulation a day for everyone** (`freeDailySimulations`, Morocco's day), with a Neem product or a scan. One flow for everyone, `src/app/simulate/`; the old free flow and its credit are gone. The same product, answers and model face as a finished simulation is copied, never paid for twice (`findTwin`).
+- **My routine only takes delivered products** (`routine-products.ts`, checked by the server). The day it arrives is offered as Day 0 (`ReadyCard`).
+- **Simulations and routines start in the app only.** The website hands the product over: `/try/<slug>` (QR code, or the app opened on a phone), "Send it to my app" (`products_to_try`), or a 6-character code.
+- "My own face" will be a choice beside the model faces. Not built.
 
 ### Emails (Resend)
 

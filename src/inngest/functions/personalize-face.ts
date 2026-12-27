@@ -8,6 +8,7 @@ import {
   claimPersonalizedFace,
   failPersonalizedFace,
   findPersonalizedFace,
+  fromAnswers,
   generatePersonalizedAttempt,
   PERSONALIZE_ATTEMPTS,
   settlePersonalizedFace,
@@ -63,7 +64,7 @@ export const personalizeFace = inngest.createFunction(
     if (outcome === "personalized") {
       await step.run("warm-inventory", async () => {
         const face = await findPersonalizedFace(faceId);
-        if (face?.status === "ready" && face.imagePath) await warmInventory(face.imagePath, face.referenceImagePath);
+        if (face?.status === "ready" && face.imagePath && !(await fromAnswers(profileId))) await warmInventory(face.imagePath, face.referenceImagePath);
       });
     }
     return { faceId, outcome };

@@ -10,6 +10,8 @@ import { isClosed, OrderStatusPill, STATUS_ICONS } from "@/components/market/ord
 import { ReturnDetails } from "@/components/market/return-details";
 import { Stars } from "@/components/market/stars";
 import { Subpage } from "@/components/menu/subpage";
+import { ReadyCard } from "@/components/routine/ready-card";
+import { SecondaryButton } from "@/components/simulation-flow/parts";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
 import { PrimaryButton } from "@/components/welcome/primary-button";
@@ -21,6 +23,7 @@ import { productHref, shopHref, shopInitials } from "@/lib/marketplace/catalog";
 import { useMessageShop } from "@/lib/marketplace/message-shop";
 import { cancelOrderSoon, disputeReturnSoon, formatOrderDate, type OrderDetail, returnOrderHref, useOrder } from "@/lib/marketplace/orders";
 import { reviewOrderHref } from "@/lib/marketplace/reviews";
+import { useReadyForRoutine } from "@/lib/routine-ready";
 import {
   formatMad,
   formatMoroccanPhone,
@@ -48,6 +51,9 @@ export default function OrderScreen() {
   const { ref } = useLocalSearchParams<{ ref?: string }>();
   const { state, refresh } = useOrder(ref);
   const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
+  // A member's delivered order: its products can start their routine today (PLAN.md 7.15).
+  const mine = state.status === "ready" && state.data.status === "delivered" && state.data.ref === state.data.number;
+  const ready = useReadyForRoutine(mine);
 
   if (state.status !== "ready") {
     return (
@@ -73,6 +79,7 @@ export default function OrderScreen() {
   }
 
   const order = state.data;
+  const delivered = mine ? ready.products.filter((product) => product.orderNumber === order.number) : [];
   return (
     <Subpage
       title={t("market.orders.orderNumber", { number: order.number })}
@@ -81,7 +88,12 @@ export default function OrderScreen() {
       onRefresh={refresh}
     >
       <StatusCard order={order} locale={locale} />
-      {(order.canReview || order.shopRating !== null) && <ReviewCard order={order} />}
+      {delivered.length > 0 && (
+        <View className="mt-5">
+          <ReadyCard products={delivered} />
+        </View>
+      )}
+      {(order.canReview || order.shopRating !== null) && <ReviewCard order={order} quiet={delivered.length > 0} />}
       {order.reviewBlocked && <ReviewsStopped />}
       {(order.canReturn || order.return) && <ReturnCard order={order} locale={locale} />}
       <ShopCard order={order} />
@@ -185,7 +197,7 @@ function StatusCard({ order, locale }: { order: OrderDetail; locale: MarketLocal
 }
 
 /** Delivered: ask for a review, or show the one given (editable while the window is open). */
-function ReviewCard({ order }: { order: OrderDetail }) {
+function ReviewCard({ order, quiet }: { order: OrderDetail; /** Another card has the main button. */ quiet: boolean }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const open = () => router.push(reviewOrderHref(order.ref));
@@ -206,7 +218,7 @@ function ReviewCard({ order }: { order: OrderDetail }) {
           </View>
         </View>
         <View className="mt-3.5">
-          <PrimaryButton label={t("market.reviews.rate")} onPress={open} />
+          {quiet ? <SecondaryButton label={t("market.reviews.rate")} onPress={open} /> : <PrimaryButton label={t("market.reviews.rate")} onPress={open} />}
         </View>
       </Card>
     );

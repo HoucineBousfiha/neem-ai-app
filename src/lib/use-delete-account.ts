@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { Alert, Platform } from "react-native";
 
 import { useApi } from "@/lib/api";
-import { clearCheckpoint } from "@/lib/free-flow-checkpoint";
 import { usePurchases } from "@/lib/purchases";
 import { alerts } from "@/lib/alerts";
 
@@ -33,7 +32,6 @@ export function useDeleteAccount() {
       await api("/api/me", { method: "DELETE", json: apple ? { appleAuthorizationCode: apple } : {} });
       // Inngest deletes the user everywhere (Clerk, Neon, RevenueCat, ImageKit); on this device,
       // the free simulation's saved place goes too. Then end the session right away.
-      if (user) clearCheckpoint(user.id);
       await signOut();
     } catch (err) {
       console.error("Account deletion failed:", err);

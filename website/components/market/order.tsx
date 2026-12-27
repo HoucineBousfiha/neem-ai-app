@@ -167,6 +167,19 @@ function OrderView({ order, send, guest }: { order: OrderDetail; send: Send; gue
         <div className="min-w-0 space-y-4">
           <Status order={order} guest={guest} />
 
+          {/* The routine is made in the app, from what was delivered to the account (PLAN.md 7.15). */}
+          {order.status === "delivered" && !guest && (
+            <Card title={web("day0Title")}>
+              <p className="-mt-2 text-[14px] leading-relaxed text-foreground-muted">{web("day0Body")}</p>
+              <a href={`neemaiapp://orders/${order.number}`} className={`${SECONDARY} mt-4 w-full pointer-fine:hidden`}>
+                {web("openApp")}
+              </a>
+              <Link href={href("/#download")} className={`mt-1 inline-flex min-h-11 items-center text-[14px] pointer-coarse:hidden ${TEXT_LINK}`}>
+                {web("getApp")}
+              </Link>
+            </Card>
+          )}
+
           {order.shopRating === null
             ? order.canReview && (
                 <Card title={t("reviews.ask")}>

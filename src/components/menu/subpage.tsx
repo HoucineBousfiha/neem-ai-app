@@ -5,7 +5,6 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Cascade } from "@/components/motion/cascade";
-import { useAccount } from "@/lib/account";
 import { useThemeColors } from "@/theme/colors";
 import { HeaderBack, PageHeader } from "@/components/page/page-header";
 import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh";
@@ -38,7 +37,6 @@ export function Subpage({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { state: account } = useAccount();
   const colors = useThemeColors();
   const { pull, refreshing, onScroll, refreshControl } = useNeemRefresh(onRefresh);
 
@@ -46,8 +44,7 @@ export function Subpage({
   // go to where this account belongs instead.
   const back = () => {
     if (router.canGoBack()) return router.back();
-    const freeSimulation = account.status === "ready" && account.account.freeSimulation;
-    router.replace(freeSimulation ? "/free-simulation" : "/home");
+    router.replace("/home");
   };
 
   return (

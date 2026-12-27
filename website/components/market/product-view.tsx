@@ -148,7 +148,7 @@ export function ProductView({ product, reviews, similar }: { product: ProductDet
             )}
             <TrustStrip t={t} className="mt-4 gap-x-4 text-[12.5px]" />
           </section>
-          {product.simulatable && <SimulateInApp path={`product/${product.slug}`} />}
+          {product.tryCode && <SimulateInApp product={product} code={product.tryCode} />}
         </div>
       </div>
 

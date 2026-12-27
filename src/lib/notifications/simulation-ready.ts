@@ -96,17 +96,12 @@ function dataOf(response: Notifications.NotificationResponse): unknown {
 
 /**
  * Tapping a notification opens what it's about, whether the app was open, in the background or
- * closed (the tap that launched it): "your simulation is ready" opens that simulation (the free
- * simulation in its flow, later ones in the Plus flow), a routine reminder opens Home, where today's
+ * closed (the tap that launched it): "your simulation is ready" opens that simulation, a routine reminder opens Home, where today's
  * tasks are. Waits until the app's screens are mounted and the account is ready (`enabled`). Each
  * tap is handled once; snooze buttons are not taps (they're handled where the reminder is).
  */
-export function useNotificationTaps(enabled: boolean, freeSimulation: boolean) {
+export function useNotificationTaps(enabled: boolean) {
   const handled = useRef(new Set<string>());
-  const free = useRef(freeSimulation);
-  useEffect(() => {
-    free.current = freeSimulation;
-  });
 
   useEffect(() => {
     if (!enabled || Platform.OS === "web") return;
@@ -118,8 +113,7 @@ export function useNotificationTaps(enabled: boolean, freeSimulation: boolean) {
       if (isReminderData(data)) {
         handled.current.add(key);
         Notifications.clearLastNotificationResponse();
-        // Today's tasks; during the free simulation there is no schedule yet, the app just opens.
-        if (!free.current) router.navigate("/home");
+        router.navigate("/home");
         return;
       }
       if (isShopOrderData(data)) {
@@ -146,7 +140,7 @@ export function useNotificationTaps(enabled: boolean, freeSimulation: boolean) {
       Notifications.clearLastNotificationResponse();
       // navigate, not push: if that simulation is already open (e.g. Preparing moved on to it), go there.
       router.navigate({
-        pathname: free.current ? "/free-simulation/simulation" : "/simulate/simulation",
+        pathname: "/simulate/simulation",
         params: { simulationId: data.simulationId },
       });
     };

@@ -30,6 +30,9 @@ const ICONS: Record<SkinConcern, SymbolViewProps["name"]> = {
   dryness: { ios: "sun.max", android: "wb_sunny" },
   uneven_texture: { ios: "square.grid.3x3", android: "texture" },
   large_pores: { ios: "circle.grid.3x3", android: "grain" },
+  dark_circles: { ios: "eye", android: "visibility" },
+  puffiness: { ios: "eye.circle", android: "bedtime" },
+  fine_lines: { ios: "lines.measurement.horizontal", android: "reorder" },
   flaking: { ios: "snowflake", android: "ac_unit" },
   dullness: { ios: "moon", android: "brightness_low" },
 };

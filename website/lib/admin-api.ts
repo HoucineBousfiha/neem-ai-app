@@ -119,6 +119,7 @@ export type AdminProduct = {
   slug: string;
   name: string;
   brand: { name: string; isNew: boolean };
+  categoryId: string;
   category: string;
   description: Localized;
   ingredients: { inci: string[]; source: "label" | "brand" | "seller" | "admin" } | null;
@@ -191,6 +192,7 @@ export type AdminCatalogProduct = {
   category: string;
   description: Localized;
   ingredients: { inci: string[]; source: AdminIngredientSource } | null;
+  concerns: string[];
   simulation: AdminProductSimulation;
   status: AdminCatalogTab;
   image: string | null;
@@ -213,7 +215,6 @@ export type AdminUser = {
   deletedAt: string | null;
   admin: boolean;
   plus: { active: boolean; period: string | null; expiresAt: string | null; store: string | null } | null;
-  freeSimulation: { credit: "pending" | "granted" | "ineligible"; completedAt: string | null };
   scans: number;
   simulations: number;
   orders: { count: number; spent: number; lastAt: string | null; returns: number };

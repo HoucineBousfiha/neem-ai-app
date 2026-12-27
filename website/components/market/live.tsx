@@ -18,6 +18,7 @@ const ABOUT: Record<string, string[]> = {
   follows: ["follows"],
   inbox: ["notifications"],
   simulations: ["simulations"],
+  to_try: ["me/to-try"],
   routines: ["routines"],
   account: ["me"],
   admin: ["me"],

@@ -4,14 +4,12 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 
 import type { RoutineDto, RoutinesResponse } from "@/lib/server/routines";
-import type { SimulationDto } from "@/lib/simulation-client";
 import { ApiError, useApi } from "@/lib/api";
 import { aboutMe, useLive } from "@/lib/live";
 import { remoteImages } from "@/lib/remote-images";
 import { sameData } from "@/lib/same-data";
 import { requestWidgetRefresh } from "@/lib/widgets/refresh";
 import {
-  categoryUsagePlan,
   completionKey,
   type DateKey,
   type LabelDirections,
@@ -25,8 +23,6 @@ export type RoutineRange = { from: DateKey; to: DateKey };
 
 /** A product a routine can be set up for, as the setup screen shows it. */
 export type RoutineProductInput = {
-  /** The analyzed product in the catalog; null until product analysis exists. */
-  productId: string | null;
   name: string;
   brand: string | null;
   /** Category code (e.g. "serum"), shown translated. */
@@ -40,24 +36,6 @@ export type RoutineProductInput = {
   /** A routine saved from the placeholder product of early builds (see isLegacySample): the screen says so. */
   sample: boolean;
 };
-
-/**
- * The product of a simulation, for setting up its routine: the catalog product when the label was
- * verified, else the name as read (or typed), with the AI's usage plan (or its category's).
- */
-export function simulationProduct(simulation: SimulationDto): RoutineProductInput {
-  const { product } = simulation;
-  return {
-    productId: product.productId,
-    name: product.name ?? product.brand ?? "",
-    brand: product.name ? product.brand : null,
-    category: product.category,
-    label: product.usage ?? categoryUsagePlan(product.category),
-    imagePath: null,
-    photoUrl: product.imageUrl,
-    sample: false,
-  };
-}
 
 // Early builds, before product analysis, set routines up for a placeholder serum. No routine is made
 // from it any more; these only recognize the ones already saved, so they keep their photo and say
@@ -87,15 +65,6 @@ export function routineImageSource(routine: Routine, width: number): ImageSource
   const path = routineImagePath(routine);
   if (path) return { uri: remoteImages.product(path, width) };
   return routine.productPhotoUrl ? { uri: routine.productPhotoUrl, cacheKey: routine.productPhotoUrl.split("?")[0] } : null;
-}
-
-/** True when a routine already exists for the product (setting it up again edits that routine). */
-export function routineForProduct(routines: Routine[], product: RoutineProductInput) {
-  return routines.find((routine) =>
-    product.productId
-      ? routine.productId === product.productId
-      : routine.productId === null && routine.productName === product.name && routine.productBrand === product.brand,
-  );
 }
 
 export function routinesPath({ from, to }: RoutineRange): `/api/${string}` {
@@ -212,16 +181,14 @@ export function useRoutineActions() {
   );
 
   const createRoutine = useCallback(
-    async (product: RoutineProductInput, config: RoutineConfig, today: DateKey, range: RoutineRange, simulationId?: string) => {
+    async (catalogProductId: string, config: RoutineConfig, today: DateKey, range: RoutineRange) => {
       const requestId = randomUUID();
       await api("/api/routines", {
         method: "POST",
         json: {
           requestId,
-          product: product.productId
-            ? { productId: product.productId }
-            : { name: product.name, brand: product.brand, category: product.category },
-          simulationId: simulationId ?? null,
+          // Only a product bought on Neem and delivered (PLAN.md 7.15); the server checks it.
+          product: { catalogProductId },
           config,
           startsOn: today,
         },

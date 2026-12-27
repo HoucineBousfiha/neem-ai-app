@@ -17,6 +17,7 @@ import {
   skinProfiles,
   users,
 } from "@/db/schema";
+import { described } from "@/lib/server/skin-profiles";
 import { inngest, routineUpdateRequested, simulationRequested } from "@/inngest/client";
 import type {
   AssistantActionDto,
@@ -294,7 +295,7 @@ function actionLabel(input: AssistantActionInput) {
 async function accountSummary(userId: string) {
   const [[user], profiles, scans, routineCount, sims, allowance] = await Promise.all([
     db.select({ firstName: users.firstName }).from(users).where(eq(users.id, userId)),
-    db.$count(skinProfiles, and(eq(skinProfiles.userId, userId), sql`${skinProfiles.confirmedAt} is not null`)),
+    db.$count(skinProfiles, and(eq(skinProfiles.userId, userId), described, sql`${skinProfiles.confirmedAt} is not null`)),
     db.$count(productScans, and(eq(productScans.userId, userId), inArray(productScans.status, ["identified", "partial"]))),
     db.$count(routines, eq(routines.userId, userId)),
     db.$count(simulations, eq(simulations.userId, userId)),

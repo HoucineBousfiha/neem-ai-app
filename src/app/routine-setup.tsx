@@ -7,10 +7,9 @@ import { FIRST_WEEKDAY, routineProduct } from "@/components/routine/routine-text
 import { ErrorScreen } from "@/components/states/error-state";
 import { DEFAULT_ROUTINE_CONFIG, type RoutineConfig, toDateKey, weekOf, WEEKDAYS } from "@/lib/routine-schedule";
 import { alerts } from "@/lib/alerts";
-import { routineForProduct, RoutineSaveTimeout, simulationProduct, useRoutineActions, useRoutines } from "@/lib/routines";
-import { useApi } from "@/lib/api";
+import { readyProductInput, useForgetReady, useReadyForRoutine } from "@/lib/routine-ready";
+import { RoutineSaveTimeout, useRoutineActions, useRoutines } from "@/lib/routines";
 import { askForReviewSoon } from "@/lib/review-prompt";
-import { finishRoutineStep, useSimulation } from "@/lib/simulation-client";
 
 // Opened from a link or after a reload there is nothing under it: land on My Schedule instead.
 const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
@@ -22,29 +21,22 @@ function currentWeek() {
 }
 
 /**
- * The routine setup screen outside the free simulation: `?routineId=` edits that routine (and can
- * pause or resume it); `?simulationId=` sets one up for that simulation's product (editing its
- * routine if the product already has one). Without either there is no product to set up: it says
- * so rather than making one up.
+ * The routine setup screen: `?routineId=` edits that routine (and can pause or resume it);
+ * `?product=` (a catalog product's id) adds one delivered to them. Without either there is no
+ * product to set up: it says so rather than making one up.
  */
 export default function RoutineSetup() {
   const { t } = useTranslation();
-  const { routineId, simulationId } = useLocalSearchParams<{ routineId?: string; simulationId?: string }>();
-  const { simulation } = useSimulation(simulationId);
+  const { routineId, product: productId } = useLocalSearchParams<{ routineId?: string; product?: string }>();
   const [{ today, range }] = useState(currentWeek);
   const { state, reload, replace } = useRoutines(range);
   const { createRoutine, updateRoutine } = useRoutineActions();
   const [pausing, setPausing] = useState(false);
-  const product = simulationId && simulation ? simulationProduct(simulation) : null;
-  const api = useApi();
-  // The end of a simulation's flow (routine saved or skipped): History shows its timeline only from
-  // now on; back to Home, where the routine shows on the schedule.
-  const finishSimulation = () => {
-    if (simulationId) finishRoutineStep(api, simulationId);
-    router.dismissTo("/home");
-  };
+  const ready = useReadyForRoutine(!!productId);
+  const forgetReady = useForgetReady();
+  const product = productId ? (ready.products.find((one) => one.productId === productId) ?? null) : null;
 
-  if (state.status === "loading" || (state.status === "ready" && simulationId && !simulation)) {
+  if (state.status === "loading" || (state.status === "ready" && productId && !product && ready.status === "loading")) {
     return <RoutineSetupSkeleton />;
   }
   if (state.status !== "ready") {
@@ -52,9 +44,9 @@ export default function RoutineSetup() {
   }
 
   const routines = state.data.routines;
-  const routine = routineId ? routines.find((r) => r.id === routineId) : product ? routineForProduct(routines, product) : undefined;
-  // A routine that doesn't exist, or neither a routine nor a simulation to set one up for.
-  const notFound = <ErrorScreen reason="notFound" body={t("routineSetup.notFound")} onBack={close} backLabel={t("routineSetup.back")} />;
+  const routine = routines.find((r) => (routineId ? r.id === routineId : productId ? r.catalogProductId === productId : false));
+  // A routine that doesn't exist, or a product that wasn't delivered to them.
+  const notFound = <ErrorScreen reason="notFound" body={t(productId ? "routineReady.notDelivered" : "routineSetup.notFound")} onBack={close} backLabel={t("routineSetup.back")} />;
   if (routineId && !routine) return notFound;
 
   if (!routine) {
@@ -62,18 +54,17 @@ export default function RoutineSetup() {
     return (
       <RoutineSetupScreen
         mode="create"
-        product={product}
-        photoUri={simulation?.product.imageUrl}
+        product={readyProductInput(product)}
         initialConfig={DEFAULT_ROUTINE_CONFIG}
         onBack={close}
         onSubmit={async (config) => {
-          await createRoutine(product, config, today, range, simulation?.id);
-          if (simulationId) {
-            finishSimulation();
-            askForReviewSoon();
-          } else close();
+          await createRoutine(product.productId, config, today, range);
+          forgetReady();
+          // Its first day is today: My routine shows it.
+          router.replace("/routine");
+          askForReviewSoon();
         }}
-        onSkip={simulationId ? finishSimulation : close}
+        onSkip={close}
       />
     );
   }
@@ -118,13 +109,8 @@ export default function RoutineSetup() {
       onBack={close}
       onSubmit={async (config) => {
         await updateRoutine(routine.id, { config }, range);
-        // From a simulation whose product is already on the schedule: this ends its flow too.
-        if (simulationId) {
-          finishSimulation();
-          askForReviewSoon();
-        } else close();
+        close();
       }}
-      onSkip={simulationId ? finishSimulation : undefined}
       status={{
         paused,
         busy: pausing,

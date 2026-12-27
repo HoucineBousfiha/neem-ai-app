@@ -1,7 +1,7 @@
 // Server-only, pure: prompts and strict JSON schemas for every model call in the simulation flow.
 import { EVIDENCE, PRODUCT_CATEGORIES, type ProductExtraction } from "../product-analysis.ts";
 import { INVENTORY_AREAS } from "../reference-inventory.ts";
-import { DEFAULT_AREAS, FACIAL_AREAS, PROFILE_CONCERNS, type SkinConcern } from "../skin-concerns.ts";
+import { DEFAULT_AREAS, FACIAL_AREAS, type FacialArea, PROFILE_CONCERNS, type SkinConcern } from "../skin-concerns.ts";
 import { areaWords, concernLooks, type DayPlan, type GeneratedDay, type SimulationPlan } from "../simulation-plan.ts";
 import { SEVERITIES, type ProfileConcern, type Severity } from "../skin-profile.ts";
 
@@ -45,7 +45,7 @@ export function skinProfileInstructions() {
   return [
     "You turn a person's own description of their facial skin into a structured list of visible cosmetic skin concerns.",
     NOT_MEDICAL,
-    `Allowed concerns: ${PROFILE_CONCERNS.join(", ")}. Map synonyms in any language (e.g. "boutons", "حب الشباب" → acne; "peau grasse", "shiny" → excess_oil; "peeling" → flaking; "dull", "terne" → dullness).`,
+    `Allowed concerns: ${PROFILE_CONCERNS.join(", ")}. Map synonyms in any language (e.g. "boutons", "حب الشباب" → acne; "peau grasse", "shiny" → excess_oil; "peeling" → flaking; "dull", "terne" → dullness; "cernes", "هالات سوداء" → dark_circles; "poches", "eye bags" → puffiness; "rides", "wrinkles", "تجاعيد" → fine_lines).`,
     "Include a concern only when the description or the selected chips mention it. Never add concerns on your own.",
     "severity: mild, moderate or high, from the wording (\"a few\", \"some\" → mild; plain mention → moderate; \"a lot\", \"severe\", \"very\" → high). score: 5–100, consistent with severity (mild 15–44, moderate 45–69, high 70–100).",
     `areas: the facial regions named for that concern (${FACIAL_AREAS.join(", ")}); empty when none are named.`,
@@ -70,7 +70,7 @@ export function skinProfileInput(description: string, chips: readonly string[]) 
 export const PRODUCT_EXTRACTION_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["status", "brand", "name", "category", "size", "ingredients", "actives", "claims", "confidence", "usage"],
+  required: ["status", "brand", "name", "category", "size", "ingredients", "actives", "claims", "concerns", "confidence", "usage"],
   properties: {
     status: { type: "string", enum: ["identified", "partial", "unreadable", "not_skincare"] },
     brand: nullable("string"),
@@ -88,6 +88,7 @@ export const PRODUCT_EXTRACTION_SCHEMA = {
       },
     },
     claims: { type: "array", items: { type: "string" } },
+    concerns: { type: "array", items: { type: "string", enum: [...PROFILE_CONCERNS] } },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
     usage: {
       anyOf: [
@@ -126,6 +127,7 @@ export function productExtractionInstructions(locale: Locale) {
     `category: one of ${PRODUCT_CATEGORIES.join(", ")}, from the printed text or the obvious product type; null if unclear.`,
     "ingredients: the legible ingredient list in label order, INCI names as printed. actives: active ingredients named on the pack (in the list or highlighted on the front, e.g. \"10% Niacinamide\"), with any printed strength.",
     `claims: benefits the packaging states, translated to ${LANGUAGE[locale]}, phrased as the label's claims (e.g. "Hydrates for 24 hours"), at most 4. No claims of your own.`,
+    `concerns: which of ${PROFILE_CONCERNS.join(", ")} the packaging itself says the product is for, the main one first (e.g. "anti-cernes", "dark circles" → dark_circles; "hydrating" → dryness). Empty when the packaging names none: never from what you know of the product or its ingredients.`,
     "Brand and product names stay as printed (no translation).",
     "confidence: high only when brand and name are clearly legible; medium when partly legible or inferred from visible logos; low otherwise.",
     USAGE_INSTRUCTIONS,
@@ -138,7 +140,7 @@ export function manualProductInstructions(locale: Locale) {
   return [
     "A user typed a skincare product's brand and name because its photo could not be read.",
     "Return the brand and name as typed (cleaned of obvious typos only), and the category if the name makes it obvious.",
-    "Do not list ingredients, actives or claims: they were not read from a label, so return empty lists.",
+    "Do not list ingredients, actives or claims: they were not read from a label, so return empty lists (concerns too).",
     USAGE_INSTRUCTIONS.replace("If usage directions are printed and legible, follow them (basis: label). Otherwise recommend", "No label was read, so recommend"),
     `status: partial. confidence: low. Any text you write is in ${LANGUAGE[locale]}.`,
   ].join("\n");
@@ -259,8 +261,12 @@ export type Finish = "fresh" | "even" | "clean";
 
 const FINISH_BY_DAY: Record<GeneratedDay, Finish> = { 30: "fresh", 60: "even", 90: "clean" };
 
+/** Changes only around the eyes (an eye cream): the rest of the face is not part of it. */
+const LOCAL_AREAS: readonly FacialArea[] = ["under_eyes"];
+const isLocal = (entries: readonly { areas: readonly FacialArea[] }[]) => entries.length > 0 && entries.every((entry) => entry.areas.length > 0 && entry.areas.every((area) => LOCAL_AREAS.includes(area)));
+
 export function finishFor(plan: DayPlan, conservative: boolean): Finish | null {
-  return conservative || plan.changes.length === 0 ? null : FINISH_BY_DAY[plan.day];
+  return conservative || plan.changes.length === 0 || isLocal(plan.changes) ? null : FINISH_BY_DAY[plan.day];
 }
 
 const FINISHES: Record<Finish, string> = {
@@ -344,6 +350,7 @@ export function editPrompt(
   if (plan.unchanged.length > 0) {
     lines.push(`Leave these exactly as they are, at the same intensity: ${plan.unchanged.map(concernLooks).join("; ")}.`);
   }
+  if (isLocal(plan.changes)) lines.push(LOCAL_EDIT);
   if (withFinal && plan.changes.length > 0) lines.push(BETWEEN_FINAL(plan.day, shareOfFinal));
   lines.push(faceOnly ? PRESERVE_FACE_ONLY : PRESERVE, finish ? REALISM_FINISHED : REALISM);
   if (correction) lines.push(correction === "too_much" && finish ? TOO_MUCH_FINISHED : CORRECTIONS[correction]);
@@ -368,6 +375,10 @@ const INTENSITY: Record<Severity, string> = {
   high: "pronounced: prominent and widespread across the named areas",
 };
 
+/** An edit around the eyes only: naming the rest keeps the model off it. */
+const LOCAL_EDIT =
+  "Work only on the skin directly under both eyes, between the lower lashes and the top of the cheekbones, the same on both sides. The eyes themselves (iris, whites, lashes, lids, gaze) and all the other skin of the face (forehead, nose, cheeks, chin) stay exactly as in the input: do not smooth, brighten or clean them.";
+
 /** Why the Day 0 edit is made again: it lost the person, or the concerns don't show enough. */
 export type DayZeroCorrection = "identity" | "too_subtle";
 
@@ -377,6 +388,9 @@ const DAY_ZERO_CORRECTIONS: Record<DayZeroCorrection, string> = {
   too_subtle:
     "Important: in a previous attempt the listed concerns were too faint to see. Make each one clearly visible at its stated intensity on a phone screen, still realistic.",
 };
+
+const DAY_ZERO_REALISM =
+  "Keep the result photographic and believable: natural skin texture with visible pores and fine detail. No illustration look, no makeup, no beauty filter, no lightening or darkening of the overall skin tone, no change in image quality.";
 
 /**
  * The edit that turns the face model into the user's Day 0: their confirmed profile (concern,
@@ -397,10 +411,11 @@ export function dayZeroPrompt(profile: ProfileConcern[], correction: DayZeroCorr
     const look = p.visual ? `${concernLooks(p.concern)} (${p.visual})` : concernLooks(p.concern);
     lines.push(`- ${look} on the ${areas}: ${INTENSITY[p.severity]}${count ? `; ${count} in total, irregularly spread, of varied size` : ""}.`);
   }
-  lines.push(
+  if (isLocal(profile)) lines.push(LOCAL_EDIT, faceOnly ? PRESERVE_FACE_ONLY : PRESERVE, DAY_ZERO_REALISM);
+  else lines.push(
     "Skin concerns that are not in this list and are prominent in the photo (blemishes, spots, shine, redness) are toned down to a natural, healthy-looking level, so the skin matches only the description. Natural freckles, moles and beauty marks are part of the person, not concerns: keep them exactly as they are. Keep natural pores and texture everywhere.",
     faceOnly ? PRESERVE_FACE_ONLY : PRESERVE,
-    "Keep the result photographic and believable: natural skin texture with visible pores and fine detail. No illustration look, no makeup, no beauty filter, no lightening or darkening of the overall skin tone, no change in image quality.",
+    DAY_ZERO_REALISM,
   );
   if (correction) lines.push(DAY_ZERO_CORRECTIONS[correction]);
   return lines.join("\n");
@@ -522,7 +537,7 @@ export function inventoryInstructions() {
   return [
     "You catalogue the visible cosmetic skin features on a studio portrait, for a skincare visualization that will later fade some of them.",
     `Concerns: ${PROFILE_CONCERNS.join(", ")}. Areas: ${INVENTORY_AREAS.join(", ")} (left and right are the person's own, i.e. the image's right side is their left).`,
-    "List one entry per concern per area where it is actually visible. count: how many, for countable features (papules, pustules, dark spots, blackheads, enlarged pores in a cluster); null for diffuse features (shine, redness, uneven tone, texture, dryness, dullness).",
+    "List one entry per concern per area where it is actually visible. count: how many, for countable features (papules, pustules, dark spots, blackheads, enlarged pores in a cluster); null for diffuse features (shine, redness, uneven tone, texture, dryness, dullness, dark circles, puffiness, fine lines).",
     "visibility 0–100: how noticeable it is on a phone screen (5 barely, 30 noticeable up close, 60 clearly visible, 90 dominant).",
     "description: short and precise, with the exact place, e.g. \"small red papules along the left jawline\", \"light brown freckle-like spots across the upper cheeks and nose bridge\".",
     "box: the tightest box around those features, as fractions of the image width and height (x, y = top-left corner; 0–1).",

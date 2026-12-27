@@ -22,10 +22,11 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useAccount } from "@/lib/account";
 import { openReport } from "@/lib/report";
 import { useApi } from "@/lib/api";
+import { usePlus } from "@/lib/purchases";
 import { useFaceModels } from "@/lib/face-models";
 import { profileInputKey, useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import { confirmSkinProfileSoon, editSkinProfile, useSkinProfile } from "@/lib/simulation-client";
-import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { flowPath } from "@/lib/simulation-flow";
 import type { ProfileConcern, ProfileEdit } from "@/lib/skin-profile";
 import { useThemeColors } from "@/theme/colors";
 import { useMotion } from "@/theme/motion";
@@ -42,12 +43,12 @@ const CARD_GAP = 14;
  * The skin profile read from the description, on one screen with nothing to scroll: the chosen face
  * at the top in a photo card, where the AI is shown at work (a faint line over the face, a small note
  * with the step under way) until the user's skin is on it; then a panel with the skin concerns (a shimmering
- * skeleton in their shape until they arrive) and "Scan a product". In the Plus flow, tapping a concern
- * changes its severity or removes it; the free simulation shows the profile as read (each change would
- * pay for a new face) and goes one way. "Scan a product" confirms the profile, and simulations start
+ * skeleton in their shape until they arrive) and "Scan a product". With Neem Plus, tapping a concern
+ * changes its severity or removes it; without it the profile shows as read (each change would pay for
+ * a new face). "Scan a product" confirms the profile, and simulations start
  * from it. If reading the description failed, the panel says what went wrong.
  */
-export function SkinProfileScreen({ flow }: { flow: Flow }) {
+export function SkinProfileScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const motion = useMotion();
@@ -59,7 +60,7 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
   const draft = useFreeSimulationDraft();
   const params = useLocalSearchParams<{ profileId?: string; purpose?: string; returnTo?: string }>();
   // Opened from "Edit" on a skin profile card: saving goes back there instead of on to a scan.
-  const editingSaved = flow === "plus" && params.purpose === "edit";
+  const editingSaved = params.purpose === "edit";
   // Without a profile in the link: the one read from the current description, once it exists.
   const currentInput = profileInputKey(draft.description, draft.concerns);
   const profileId = params.profileId ?? (draft.profile?.inputKey === currentInput ? draft.profile.id : undefined);
@@ -70,12 +71,12 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
   const cardTop = insets.top + TOP_BAR + 14;
 
   // Opened from a link or after a reload there is no history: go to the previous step instead.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace(flowPath(flow, "describe")));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace(flowPath("describe")));
 
   const faceModelId = account.status === "ready" ? account.account.faceModelId : null;
   const face = faces.status === "ready" ? faces.models.find((m) => m.id === faceModelId) : undefined;
-  // Only Plus can change the profile; the free simulation shows it as read.
-  const editable = flow === "plus";
+  // Only Plus can change the profile once read: each change pays for a new face.
+  const editable = usePlus();
 
   const failed = !profile && (reading?.status === "failed" || !!error);
   const phase: HeroPhase = failed
@@ -110,21 +111,24 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
     confirmSkinProfileSoon(api, profile.id);
     if (editingSaved) {
       // The new profile is now the one simulations start from; the face model is unchanged.
-      router.dismissTo(params.returnTo === "/scan-product" ? "/scan-product" : "/face-model");
+      router.dismissTo("/face-model");
       return;
     }
     // Simulating a marketplace product: no photo to take, straight to how it suits this skin.
     if (draft.listing) {
-      router.push({ pathname: flowPath(flow, "relevance"), params: { profileId: profile.id } });
+      router.push({ pathname: flowPath("relevance"), params: { profileId: profile.id } });
       return;
     }
-    // A photo is already waiting (a scan from the Scan tab): analyze it straight away.
-    if (flow === "plus" && draft.productPhoto) {
-      router.push({ pathname: flowPath(flow, "analysis"), params: { profileId: profile.id } });
-    } else if (flow === "plus") {
-      router.push("/scan-product");
+    // The photo was read already: straight to how it suits this skin too.
+    if (draft.scan?.scanId) {
+      router.push({ pathname: flowPath("relevance"), params: { profileId: profile.id, scanId: draft.scan.scanId } });
+      return;
+    }
+    // A photo is waiting to be read.
+    if (draft.productPhoto) {
+      router.push({ pathname: flowPath("analysis"), params: { profileId: profile.id } });
     } else {
-      router.push({ pathname: flowPath(flow, "scan"), params: { profileId: profile.id } });
+      router.push("/scan-product");
     }
   };
 
@@ -249,17 +253,13 @@ export function SkinProfileScreen({ flow }: { flow: Flow }) {
         </View>
       </Animated.View>
 
-      {/* Floating over the face: back (Plus), the Neem mark, the profile avatar. */}
+      {/* Floating over the face: back, the Neem mark, the profile avatar. */}
       <View
         pointerEvents="box-none"
         className="absolute inset-x-0 flex-row items-center justify-between"
         style={{ top: insets.top + 4, height: TOP_BAR, paddingHorizontal: STEP_PADDING_X - 4 }}
       >
-        {editable ? (
-          <GlassIconButton icon={{ ios: "chevron.left", android: "arrow_back" }} label={t("freeSimulation.back")} onPress={goBack} directional />
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
+        <GlassIconButton icon={{ ios: "chevron.left", android: "arrow_back" }} label={t("freeSimulation.back")} onPress={goBack} directional />
         <GlassSurface radius={16} className="h-11 w-11 items-center justify-center">
           <NeemMark size={26} />
         </GlassSurface>

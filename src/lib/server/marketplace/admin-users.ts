@@ -20,7 +20,6 @@ export type AdminUser = {
   deletedAt: string | null;
   admin: boolean;
   plus: { active: boolean; period: string | null; expiresAt: string | null; store: string | null } | null;
-  freeSimulation: { credit: "pending" | "granted" | "ineligible"; completedAt: string | null };
   scans: number;
   simulations: number;
   orders: { count: number; spent: number; lastAt: string | null; returns: number };
@@ -52,8 +51,6 @@ export async function adminUsers(tab: AdminUserTab, q: string): Promise<AdminUse
     period: string | null;
     expires_at: Date | string | null;
     store: string | null;
-    free_credit_status: AdminUser["freeSimulation"]["credit"];
-    free_simulation_completed_at: Date | string | null;
     scans: number;
     simulations: number;
     orders: number;
@@ -67,7 +64,7 @@ export async function adminUsers(tab: AdminUserTab, q: string): Promise<AdminUse
   }>(sql`
     select u.id, u.first_name, u.last_name, u.email, u.locale, u.created_at, u.deleted_at,
       exists (select 1 from admins a where a.user_id = u.id) as admin,
-      e.is_pro, e.period, e.expires_at, e.store, u.free_credit_status, u.free_simulation_completed_at,
+      e.is_pro, e.period, e.expires_at, e.store,
       (select count(*)::int from product_scans ps where ps.user_id = u.id) as scans,
       (select count(*)::int from simulations si where si.user_id = u.id) as simulations,
       coalesce(o.count, 0) as orders, coalesce(o.spent, 0) as spent, o.last_at as last_order_at,
@@ -97,7 +94,6 @@ export async function adminUsers(tab: AdminUserTab, q: string): Promise<AdminUse
       row.is_pro === null
         ? null
         : { active: row.is_pro && (row.expires_at === null || new Date(row.expires_at) > new Date()), period: row.period, expiresAt: iso(row.expires_at), store: row.store },
-    freeSimulation: { credit: row.free_credit_status, completedAt: iso(row.free_simulation_completed_at) },
     scans: row.scans,
     simulations: row.simulations,
     orders: { count: row.orders, spent: row.spent, lastAt: iso(row.last_order_at), returns: row.returns },

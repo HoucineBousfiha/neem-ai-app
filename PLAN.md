@@ -16,7 +16,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 
 ## 2. Core flows (matches `design/ui-screens-inspiration.png`)
 1. **Welcome**: language picker + "Get Started".
-2. **Auth** (Clerk): Sign in with Apple, Google, email (verified). First sign-up creates a `users` row with 1 free credit.
+2. **Auth** (Clerk): Sign in with Apple, Google, email (verified). First sign-up creates a `users` row. *(Dec 2026: the single free credit became one free simulation a day, see 7.15.)*
 3. **Choose model**: Women/Men tabs, ~6 + 6 synthetic faces from DB. (The mockup's "Skip for now" button is removed, because a face is required.)
 4. **Describe skin**: free text (and optional dictation) and/or concern chips → OpenAI structured output → profile.
 5. **Skin profile review**: concern list with severity (mild/moderate/high) and areas; editable.
@@ -31,7 +31,7 @@ Greenfield build of "Neem" on the existing Expo template (SDK 57, RN 0.86, React
 14. **Profile/Settings**: language, subscription management, restore purchases, **delete account** (App Store requirement).
 
 ## 3. Monetization
-- **Free:** 1 simulation credit, reserved at start and **consumed only on successful completion** (refunded on failure). The saved result stays viewable forever. To keep the free credit cheap, the free simulation generates **Day 0 and Day 90 only**: Day 30 and 60 are created `locked` (not paid for), shown blurred with a lock, and lead to the paywall, whose first step compares Free and Neem Plus in a table. Subscribing unlocks them: back on the simulation, the app calls `POST /api/simulations/<id>/unlock`, which generates just those two days from the same Day 0 and plan, then the flow continues as usual (summary, save, routine, Home with Plus).
+- **Free:** *(Dec 2026: now one simulation a day, see 7.15.)* 1 simulation credit, reserved at start and **consumed only on successful completion** (refunded on failure). The saved result stays viewable forever. To keep the free credit cheap, the free simulation generates **Day 0 and Day 90 only**: Day 30 and 60 are created `locked` (not paid for), shown blurred with a lock, and lead to the paywall, whose first step compares Free and Neem Plus in a table. Subscribing unlocks them: back on the simulation, the app calls `POST /api/simulations/<id>/unlock`, which generates just those two days from the same Day 0 and plan, then the flow continues as usual (summary, save, routine, Home with Plus).
 - **After the credit is used:** the paywall appears on any new-simulation action (new product, new face, edit concerns and re-run, compare). It can be dismissed ("Maybe later").
 - **Plus:** annual (recommended, "Best value") + monthly, no store trial. Prices set in RevenueCat/App Store Connect/Play Console.
 - **Billing:** RevenueCat (`react-native-purchases`). Custom paywall screen built in the Neem design system, driven by RevenueCat Offerings.
@@ -657,6 +657,36 @@ One short email at 8:00 (Morocco) to each member of an approved shop, through Re
 - [ ] The email and its daily job (migration 0046, `src/lib/server/marketplace/daily-email.ts`, `src/lib/server/daily-shop-email.ts`, `src/inngest/functions/daily-shop-emails.ts`). Built (Dec 2026), checked with made-up people and no email sent, looked at in French, Arabic and Dark. Left: a real one received, with Inngest running
 - [ ] The setting, in the app and on the website. Built (Dec 2026); on the website, checked with a made-up shop (saved, failed, tried again). Left: the app's row seen on a phone, and signed in on both
 - [x] The new logo in the billing emails, the Skincare Report and the email-code picture
+
+### 7.15 See it on me before I buy it (Dec 2026)
+What makes Neem different from every other skincare marketplace: a person sees a product at work on a face with their own skin concerns **before** paying for it. Everything here serves that one idea: a simulation about what the product is for, one free every day, a way back from the website that never makes anyone search again, and a routine that starts when the parcel arrives.
+
+**Decisions**
+- **One free simulation a day, for everyone** (owner's call, replaces the single free credit), with a Neem product or with a photo of any product. The day is Morocco's calendar day, so "a new one tomorrow" is true at midnight. A failed one gives the day back. Neem Plus keeps its 5 a day, Day 30 and 60, and the detailed insights. The number is `freeDailySimulations` in `app_config`, and the daily AI budget still stops everything when reached.
+- **Neem products need "simulated: yes"**, confirmed by an admin, as before. A scanned product needs only a readable label.
+- **The simulation is about what the product is for.** A product's focus is worked out in code from its reviewed concerns and its category (`src/lib/simulation-focus.ts`): an eye cream is about dark circles, puffiness and fine lines, and only under the eyes. The person says how much of each they have (none, light, medium, strong), and nothing else is asked.
+- **Less for the AI to work out.** With a focus there is no skin description to read, no relevance to judge, no catalogue of the whole face and no text to write: those four calls are replaced by code. What is left is making the face and making the result, each with its check.
+- **New concerns:** dark circles, puffiness and fine lines. An eye cream had nothing to show without them.
+- **A product with no known focus** (a scan whose label says nothing) goes the older way: describe the skin, then see how relevant the product is.
+- **Model faces stay; "my own face" comes later** as a choice beside them. It needs explicit consent, private storage, deletion with the account, a rule for people under 18, and tests that the person stays recognisable.
+- **My routine is for products that arrived.** A new routine is set up only for a product in one of the person's delivered orders, checked by the server. Routines that exist already stay and can be edited.
+- **The day it arrives is Day 0.** The delivery message, the order, Home and My routine all offer to start; when the person simulated that product first, they see the face they saw then. The routine counts the days towards 90.
+- **Simulations and routines are started in the app only.** The website shows what they are and hands the product over: a phone opens it directly, a computer shows a QR code, an account finds it waiting in the app, and a guest types a 6-character code.
+
+**Checklist**
+- [ ] Dark circles, puffiness and fine lines, everywhere concerns are used. Built (Dec 2026). Left: seen on a phone in Light, Dark and Arabic.
+- [ ] A product's focus, and the short questions about it. Built (Dec 2026). Left: seen on a phone in Light, Dark and Arabic.
+- [x] The simulation built on the focus, with four AI calls fewer: two image edits and two checks. The same product, answers and model face as a finished simulation is copied, with no AI call (tested end to end with made-up AI answers)
+- [ ] One free simulation a day, with a Neem product or a photo. Built and tested on the server (Dec 2026). Left: seen on a phone in Light, Dark and Arabic. The legal pages still describe one free simulation per person
+- [ ] One flow for everyone: product, how much you have, your result, then the product's page to buy it. Built (Dec 2026). Left: seen on a phone in Light, Dark and Arabic.
+- [ ] Admin: see what a product's simulation will show before confirming it, and choose what a product is for (Catalog, Edit). Built (Dec 2026). Left: seen signed in
+- [ ] My routine only for delivered products. Built and tested on the server (Dec 2026). Left: seen on a phone in Light, Dark and Arabic.
+- [ ] The day it arrives: the message, the order, Home, My routine, and Day 1 to 90. Built (Dec 2026). Left: seen with a real delivered order
+- [x] The website hands a product over to the app (QR code, waiting in the account, code)
+- [ ] The app opens what was handed over (Simulate, Home, and its camera reads the QR code). Built (Dec 2026), with a floating card on Home above the tab bar (`src/components/simulate/floating-try.tsx`, owner's call). Left: Dark, Arabic, Android, and the QR code read by a real phone
+- [ ] A real simulation of an eye cream, a cleanser and a serum, looked at on several faces (needs OpenAI credit)
+- [ ] Links that open the app by themselves, and that survive installing it (needs the domain and the stores)
+- [ ] Use my own face
 
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.

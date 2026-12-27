@@ -15,6 +15,7 @@ import type { ProductPhoto } from "@/lib/free-simulation-draft";
 import { faceModelSaved } from "@/lib/face-models";
 import { imageWidthBucket } from "@/lib/imagekit";
 import { usePlus } from "@/lib/purchases";
+import type { FocusAnswers } from "@/lib/simulation-focus";
 import type { SkinConcern } from "@/lib/skin-concerns";
 import type { ProfileEdit } from "@/lib/skin-profile";
 import { requestWidgetRefresh } from "@/lib/widgets/refresh";
@@ -319,7 +320,7 @@ const remember = (simulation: SimulationDto) => {
 
 export async function startSimulation(
   api: Api,
-  input: { requestId: string; skinProfileId: string; productScanId: string },
+  input: { requestId: string; productScanId: string } & ({ skinProfileId: string } | { answers: FocusAnswers }),
   widths: { full: number; thumb: number },
 ) {
   await Promise.all([faceModelSaved(api), profileConfirmed(api)]);
@@ -333,20 +334,6 @@ export async function startSimulation(
 export async function retrySimulation(api: Api, id: string, widths: { full: number; thumb: number }) {
   const response = await api(`/api/simulations/${id}/retry?${widthQuery(widths)}`, { method: "POST" });
   return remember((await response.json()) as SimulationDto);
-}
-
-/**
- * The routine step is behind the user (routine saved, or skipped): from now on History opens the
- * timeline only. Shown at once (the copy the app keeps says so); the request goes out in the
- * background, once more if it fails (saving a routine records it on the server too).
- */
-export function finishRoutineStep(api: Api, id: string) {
-  const current = known.get(id);
-  if (current) known.set(id, { ...current, routineStepDone: true });
-  const send = () => api(`/api/simulations/${id}/routine-step`, { method: "POST" });
-  send()
-    .catch(() => new Promise((resolve) => setTimeout(resolve, 1500)).then(send))
-    .catch((err) => console.warn("Recording the routine step failed:", err));
 }
 
 /**

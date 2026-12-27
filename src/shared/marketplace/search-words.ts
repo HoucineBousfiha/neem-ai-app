@@ -52,6 +52,9 @@ const CONCERNS: Record<string, string[]> = {
   dryness: ["dry", "dry skin", "dryness", "peau sèche", "peaux sèches", "sécheresse", "بشرة جافة", "جافة", "جفاف"],
   uneven_texture: ["uneven texture", "rough skin", "texture irrégulière"],
   large_pores: ["pores", "large pores", "pores dilatés", "مسام", "مسام واسعة"],
+  dark_circles: ["dark circle", "dark circles", "under eye circles", "cerne", "cernes", "anti cernes", "هالات", "هالات سوداء", "الهالات السوداء"],
+  puffiness: ["puffiness", "puffy eyes", "eye bags", "under eye bags", "poches", "poches sous les yeux", "yeux gonflés", "انتفاخ العينين", "انتفاخ تحت العينين", "انتفاخ"],
+  fine_lines: ["fine line", "fine lines", "wrinkle", "wrinkles", "anti wrinkle", "anti aging", "anti ageing", "ride", "rides", "ridules", "anti rides", "anti âge", "خطوط دقيقة", "تجاعيد", "التجاعيد"],
   flaking: ["flaking", "flaky skin", "desquamation"],
   dullness: ["dull", "dull skin", "dullness", "teint terne", "بشرة باهتة"],
 };

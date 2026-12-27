@@ -7,6 +7,7 @@ import { AdminApiError, type AdminCatalogProduct, type AdminCatalogResponse, typ
 import { parseInci } from "@/neem/shared/marketplace/listing";
 
 import { say, useAdminChange, useAdminData, useView } from "./data";
+import { concernName, ConcernPicker, SimulationShows } from "./focus";
 import { LANGUAGES, plural, SIMULATION, textOf } from "./labels";
 import { Actions, Block, Button, Choice, type Column, Copy, DataTable, Facts, failureText, Field, inputClass, labelClass, Panel, Pill, ReasonForm, SearchBox, Tabs, Thumb, Toolbar } from "./ui";
 
@@ -52,6 +53,7 @@ type EditBody = {
   description: { en: string; fr: string; ar: string };
   ingredients: string;
   ingredientSource: AdminIngredientSource;
+  concerns: string[];
   simulation: "eligible" | "ineligible";
 };
 
@@ -91,6 +93,7 @@ function ProductPanel({ product, categories, path, onClose }: { product: AdminCa
       category: categories.find((category) => category.id === body.categoryId)?.name ?? body.categoryId,
       description: Object.fromEntries(Object.entries(body.description).flatMap(([locale, text]) => (text.trim() ? [[locale, text.trim()]] : []))),
       ingredients: inci.length > 0 ? { inci, source: body.ingredientSource } : null,
+      concerns: body.concerns,
       simulation: body.simulation,
     };
     setMode("view");
@@ -171,6 +174,7 @@ function ProductPanel({ product, categories, path, onClose }: { product: AdminCa
           <Facts
             items={[
               ["Simulate", <Pill key="simulation" tone={SIMULATION[product.simulation].tone}>{SIMULATION[product.simulation].label}</Pill>],
+              ["Made for", product.concerns.map(concernName).join(", ") || null],
               ["Sizes", product.variants.join(", ") || null],
               [
                 "On sale",
@@ -183,6 +187,7 @@ function ProductPanel({ product, categories, path, onClose }: { product: AdminCa
               ["Slug", <Copy key="slug" text={product.slug} />],
             ]}
           />
+          {product.simulation === "eligible" && <SimulationShows name={product.name} categoryId={product.categoryId} ingredients={product.ingredients?.inci ?? []} concerns={product.concerns} hint="Edit the product and choose what it is for." />}
           <Block title="Description">
             <p dir="auto" className="whitespace-pre-line text-[14px] leading-relaxed text-foreground">
               {description ?? "None."}
@@ -204,6 +209,7 @@ function EditForm({ product, categories, onSave, onCancel }: { product: AdminCat
     description: { en: product.description.en ?? "", fr: product.description.fr ?? "", ar: product.description.ar ?? "" },
     ingredients: product.ingredients?.inci.join(", ") ?? "",
     ingredientSource: product.ingredients?.source ?? "label",
+    concerns: product.concerns,
     simulation: product.simulation === "eligible" || product.simulation === "proposed_yes" ? "eligible" : "ineligible",
   });
   const set = <K extends keyof EditBody>(key: K, value: EditBody[K]) => setBody((current) => ({ ...current, [key]: value }));
@@ -246,6 +252,7 @@ function EditForm({ product, categories, onSave, onCancel }: { product: AdminCat
           </select>
         </Field>
       )}
+      <ConcernPicker value={body.concerns} onChange={(concerns) => set("concerns", concerns)} />
       <div className="flex flex-col gap-1.5">
         <span className={labelClass}>Can buyers simulate it on their face?</span>
         <Choice
@@ -258,6 +265,7 @@ function EditForm({ product, categories, onSave, onCancel }: { product: AdminCat
           ]}
         />
       </div>
+      {body.simulation === "eligible" && <SimulationShows name={body.name} categoryId={body.categoryId} ingredients={parseInci(body.ingredients)} concerns={body.concerns} hint="Choose what it is for above." />}
       {/* Always in reach: the form is longer than the panel. */}
       <div className="sticky -bottom-5 -mx-5 -mb-5 border-t border-line bg-surface px-5 py-4">
         <Actions>

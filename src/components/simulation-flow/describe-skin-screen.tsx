@@ -17,7 +17,7 @@ import { PrimaryButton } from "@/components/welcome/primary-button";
 import { useApi } from "@/lib/api";
 import { profileInputKey, useFreeSimulationDraft } from "@/lib/free-simulation-draft";
 import { latestSkinProfile } from "@/lib/simulation-client";
-import { type Flow, flowPath } from "@/lib/simulation-flow";
+import { flowPath } from "@/lib/simulation-flow";
 import { SKIN_CONCERNS } from "@/lib/skin-concerns";
 import { useDictation } from "@/lib/use-dictation";
 import { useThemeColors } from "@/theme/colors";
@@ -34,7 +34,7 @@ const MAX_DESCRIPTION = 500;
 // From here the counter turns amber, so the limit doesn't arrive by surprise.
 const NEAR_LIMIT = MAX_DESCRIPTION - 50;
 
-export function DescribeSkinScreen({ flow }: { flow: Flow }) {
+export function DescribeSkinScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const motion = useMotion();
@@ -48,7 +48,7 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
   const listening = dictation.status !== "idle";
   // "Edit" on a skin profile card (Plus): start from the saved profile, then go back there.
   const { purpose, returnTo } = useLocalSearchParams<{ purpose?: string; returnTo?: string }>();
-  const editing = flow === "plus" && purpose === "edit";
+  const editing = purpose === "edit";
   const savedInput = useRef<string | null>(null);
   // The saved description on its way: a skeleton in the field, and the field and chips wait for it
   // (so nothing typed or picked meanwhile is overwritten when it arrives).
@@ -73,23 +73,23 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
   const canContinue = !loadingSaved && !listening && (description.trim().length > 0 || concerns.size > 0);
 
   // Opened from a link or after a reload there is no history: go to the flow's start instead.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace(flow === "free" ? "/free-simulation" : "/home"));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/home"));
 
   const next = () => {
     Keyboard.dismiss();
     const inputKey = profileInputKey(description, concerns);
     // Editing without a change: nothing to read again, back to where the edit started.
     if (editing && inputKey === savedInput.current) {
-      router.dismissTo(returnTo === "/scan-product" ? "/scan-product" : "/face-model");
+      router.dismissTo("/face-model");
       return;
     }
     const params = editing ? { purpose: "edit", returnTo: returnTo ?? "" } : {};
     if (profile?.inputKey === inputKey) {
-      router.push({ pathname: flowPath(flow, "profile"), params: { ...params, profileId: profile.id } });
+      router.push({ pathname: flowPath("profile"), params: { ...params, profileId: profile.id } });
       return;
     }
     readProfile();
-    router.push({ pathname: flowPath(flow, "profile"), params });
+    router.push({ pathname: flowPath("profile"), params });
   };
 
   return (
@@ -107,7 +107,7 @@ export function DescribeSkinScreen({ flow }: { flow: Flow }) {
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
-          <StepHeader title={t("describeSkin.title")} subtitle={t("describeSkin.subtitle")} onBack={flow === "plus" ? goBack : undefined} />
+          <StepHeader title={t("describeSkin.title")} subtitle={t("describeSkin.subtitle")} onBack={goBack} />
 
           <View style={{ paddingHorizontal: STEP_PADDING_X }}>
             <Animated.View entering={motion.rise(200, 20)}>

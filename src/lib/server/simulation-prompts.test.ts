@@ -43,6 +43,22 @@ const inventory = parseInventory({
 })!;
 const concretePlan = buildSimulationPlan(profile, relevance, inventory);
 
+describe("an eye product's edits", () => {
+  const eyes = parseProfileConcerns([{ concern: "dark_circles", severity: "moderate", score: 57, areas: ["under_eyes"] }])!;
+  const concerns = [{ concern: "dark_circles" as const, match: 88, evidence: "ingredient" as const, basis: ["Caffeine"], note: "" }];
+  const eyePlan = buildSimulationPlan(eyes, { ...relevance, concerns });
+  it("work only under the eyes, with no overall glow", () => {
+    assert.match(editPrompt(eyePlan.days[90], false, null), /Work only on the skin directly under both eyes/);
+    assert.equal(finishFor(eyePlan.days[90], false), null);
+    assert.match(dayZeroPrompt(eyes, null), /Work only on the skin directly under both eyes/);
+  });
+  it("leave a whole-face product's edits as they were", () => {
+    assert.doesNotMatch(editPrompt(plan.days[90], false, null), /directly under both eyes/);
+    assert.doesNotMatch(dayZeroPrompt(profile, null), /directly under both eyes/);
+    assert.notEqual(finishFor(plan.days[90], false), null);
+  });
+});
+
 describe("editPrompt", () => {
   it("uses only its own day's plan", () => {
     const day30 = editPrompt(plan.days[30], plan.conservative, null);

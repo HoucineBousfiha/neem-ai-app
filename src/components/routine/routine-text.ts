@@ -22,7 +22,6 @@ export function productDetails(product: { brand: string | null; category: string
 /** The product as the setup screen shows it, from a saved routine. */
 export function routineProduct(routine: Routine) {
   return {
-    productId: routine.productId,
     name: routine.productName,
     brand: routine.productBrand,
     category: routine.productCategory,

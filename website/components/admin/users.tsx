@@ -13,11 +13,6 @@ const TABS: { id: AdminUserTab; label: string }[] = [
   { id: "sellers", label: "Sellers" },
   { id: "plus", label: "Neem Plus" },
 ];
-const CREDIT: Record<AdminUser["freeSimulation"]["credit"], string> = {
-  pending: "Being checked",
-  granted: "Available",
-  ineligible: "Not given (email already used)",
-};
 
 const COLUMNS: Column<AdminUser>[] = [
   { key: "name", label: "Name", sort: (user) => user.name ?? user.email ?? "", render: (user) => <span className="font-medium text-heading">{user.name ?? user.email ?? "No name"}</span> },
@@ -96,7 +91,6 @@ function UserPanel({ user, onClose }: { user: AdminUser; onClose: () => void }) 
             ),
           ],
           ["Neem Plus", `${plus}${user.plus?.store ? ` (${user.plus.store.replaceAll("_", " ").toLowerCase()})` : ""}`],
-          ["Free simulation", user.freeSimulation.completedAt ? `Used ${formatWhen(user.freeSimulation.completedAt)}` : CREDIT[user.freeSimulation.credit]],
           ["Skin scans", user.scans],
           ["Simulations", user.simulations],
           ["Deleted", user.deletedAt && formatWhen(user.deletedAt)],

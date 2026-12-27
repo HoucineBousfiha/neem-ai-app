@@ -200,16 +200,13 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
   useFavoritesSync(isSignedIn && accountReady && userId ? userId : null, isLoaded && !isSignedIn);
   // Routine reminders (Firebase Cloud Messaging) for the signed-in account.
   useReminderNotifications(api, !!isSignedIn && accountReady && !forgetting);
-  // Accounts whose email earned the free credit simulate through the free simulation's guided flow
-  // (opened from Simulate) until the credit is used.
-  const freeSimulation = accountReady && account.account.freeSimulation;
   // A notification tap opens what it's about: the ready simulation, or Home for a routine reminder.
-  useNotificationTaps(!!isSignedIn && accountReady && ready, freeSimulation);
+  useNotificationTaps(!!isSignedIn && accountReady && ready);
   // Home screen and lock screen widgets: kept in step with the account (cleared on sign-out), and
   // their taps opened once the app's screens are (after sign-in when it was needed).
   const plus = usePlus();
   useWidgetSync(!!isSignedIn && accountReady);
-  useWidgetLinks(appOpen && ready, freeSimulation, plus);
+  useWidgetLinks(appOpen && ready, plus);
 
   // The launch animation hides the native splash and covers the app until both are done.
   return (
@@ -310,11 +307,6 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                   }}
                 />
               </Stack.Protected>
-              {/* The free simulation's guided flow, opened from Simulate while the free credit lasts. It
-                  goes one way (no swipe back); using the credit closes it, back to where it was opened. */}
-              <Stack.Protected guard={appOpen && freeSimulation}>
-                <Stack.Screen name="free-simulation" options={{ gestureEnabled: false }} />
-              </Stack.Protected>
               {/* Declared after the main screens, so a guard change never lands on them first. */}
               <Stack.Protected guard={appOpen}>
                 {/* From Profile and Simulate: saved simulations; from Home, Simulate and Profile: the assistant. */}
@@ -347,7 +339,7 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                   name="skincare-report"
                   options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } }}
                 />
-                {/* Simulations after the free one (from the Scan tab), and saved ones reopened from History. */}
+                {/* The simulation steps (from the camera or a product), and saved ones reopened from History. */}
                 <Stack.Screen name="simulate" />
                 {/* Set up a routine later, or edit one, from My Schedule. */}
                 <Stack.Screen name="routine-setup" />
@@ -358,6 +350,8 @@ function RootStack({ assetsReady }: { assetsReady: boolean }) {
                 <Stack.Screen name="my-shop/team" />
                 {/* An invitation to a shop's team, from the link the owner shared. */}
                 <Stack.Screen name="join/[token]" />
+                {/* A product handed over by the website, to see on oneself (PLAN.md 7.15). */}
+                <Stack.Screen name="try/[slug]" options={{ animation: "none" }} />
                 <Stack.Screen name="my-shop/products/index" />
                 <Stack.Screen name="my-shop/products/add" options={STEP_FLOW} />
                 <Stack.Screen name="my-shop/products/new" options={STEP_FLOW} />

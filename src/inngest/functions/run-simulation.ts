@@ -8,10 +8,13 @@ import {
   ATTEMPTS_PER_RUN,
   blendFrame,
   checkFrame,
+  copyTwinDay,
+  copyTwinDayZero,
   completeFrame,
   failFrame,
   failSimulation,
   finalizeSimulation,
+  findTwin,
   generateFrameAttempt,
   pipelineState,
   planSimulation,
@@ -74,7 +77,11 @@ export const runSimulation = inngest.createFunction(
     const state = await step.run("load", () => pipelineState(simulationId));
     if (!state) return { simulationId, skipped: true };
 
-    if (!state.dayZeroReady) {
+    // Someone already made this very simulation (same product, answers and model face): copied, not paid for again.
+    let twin = state.dayZeroReady ? null : await step.run("find-twin", () => findTwin(simulationId));
+    if (twin && !(await step.run("copy-day-0", () => copyTwinDayZero(simulationId, twin!)))) twin = null;
+
+    if (!state.dayZeroReady && !twin) {
       // Usually ready already (made while the user was on the profile screen); otherwise wait for
       // it, briefly, then go on with the face photo itself.
       let settled = false;
@@ -110,7 +117,13 @@ export const runSimulation = inngest.createFunction(
 
     // Days the plan leaves unchanged show Day 0 itself: no paid edit for them.
     const unchanged = await step.run("settle-unchanged-days", () => settleUnchangedDays(simulationId, state.pendingDays));
-    const toMake = state.pendingDays.filter((day) => !unchanged.includes(day));
+    const copied: GeneratedDay[] = [];
+    if (twin) {
+      for (const day of state.pendingDays) {
+        if (!unchanged.includes(day) && (await step.run(`copy-day-${day}`, () => copyTwinDay(simulationId, twin!, day)))) copied.push(day);
+      }
+    }
+    const toMake = state.pendingDays.filter((day) => !unchanged.includes(day) && !copied.includes(day));
     // Day 90 first: Day 30 and 60 are then steps between Day 0 and Day 90, so the timeline only
     // moves one way. Blended from the two when they line up (at once, unpaid: see frame-blend),
     // otherwise made from Day 0 and Day 90 together and held to their step by the frame check.

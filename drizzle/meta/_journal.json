@@ -330,6 +330,13 @@
       "when": 1798319115618,
       "tag": "0046_daily_shop_email",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798320762991,
+      "tag": "0047_see_it_first",
+      "breakpoints": true
     }
   ]
 }

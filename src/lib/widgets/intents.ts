@@ -55,10 +55,9 @@ function open(intent: WidgetIntent, plus: boolean) {
 }
 
 /**
- * Follows widget taps once the app's main screens are open (`enabled`). During the free simulation
- * there is no schedule or history yet: the tap just opens the app where the user left off.
+ * Follows widget taps once the app's main screens are open (`enabled`).
  */
-export function useWidgetLinks(enabled: boolean, freeSimulation: boolean, plus: boolean) {
+export function useWidgetLinks(enabled: boolean, plus: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -67,7 +66,7 @@ export function useWidgetLinks(enabled: boolean, freeSimulation: boolean, plus: 
     const go = () => {
       const tap = held;
       held = null;
-      if (!tap || Date.now() - tap.at > MAX_WAIT_MS || freeSimulation) return;
+      if (!tap || Date.now() - tap.at > MAX_WAIT_MS) return;
       try {
         open(tap.intent, plus);
       } catch (err) {
@@ -101,5 +100,5 @@ export function useWidgetLinks(enabled: boolean, freeSimulation: boolean, plus: 
       clearTimeout(timer);
       waiting?.remove();
     };
-  }, [enabled, freeSimulation, plus]);
+  }, [enabled, plus]);
 }
