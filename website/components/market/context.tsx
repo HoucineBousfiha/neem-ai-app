@@ -22,7 +22,7 @@ import { translators } from "@/lib/market/t";
 import { CityDialog, type CityRequest } from "./city-dialog";
 import { LiveAccount } from "./live";
 import { type QuickAddProduct, QuickAdd } from "./quick-add";
-import { type Notice, Notices } from "./notices";
+import { type NewNotice, Notices, useNotices } from "./notices";
 import { ReportDialog, type ReportTarget } from "./report";
 import { SignInDialog, type SignInReason } from "./sign-in-dialog";
 
@@ -55,7 +55,7 @@ type Value = ReturnType<typeof translators> & Pick<ReturnType<typeof areaNames>,
   /** Opens the report form about what the person sees, or about Neem itself. */
   report: (target: ReportTarget) => void;
   /** Tells how an action went (rule 7). The same id replaces the earlier notice. */
-  notify: (notice: Omit<Notice, "id"> & { id?: string }) => void;
+  notify: (notice: NewNotice) => void;
   /** Runs what needs an account: now when signed in, else right after signing in, in the pop-up. */
   requireAccount: (reason: SignInReason, run?: () => void) => void;
   auth: AuthStrings;
@@ -79,7 +79,7 @@ export function MarketProvider({ locale, strings, area: served, question, cities
   const [picking, setPicking] = useState<CityRequest | null>(null);
   const [adding, setAdding] = useState<QuickAddProduct | null>(null);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
-  const [notices, setNotices] = useState<Notice[]>([]);
+  const { notices, notify, done } = useNotices();
   // The new cities show at once; the products and prices for them follow from the server.
   const [chosen, setChosen] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -101,11 +101,6 @@ export function MarketProvider({ locale, strings, area: served, question, cities
   const [greet, setGreet] = useState(false);
   const wanted = useRef<(() => void) | undefined>(undefined);
 
-  const dismiss = useCallback((id: string) => setNotices((all) => all.filter((notice) => notice.id !== id)), []);
-  const notify = useCallback<Value["notify"]>((notice) => {
-    const id = notice.id ?? crypto.randomUUID();
-    setNotices((all) => [...all.filter((other) => other.id !== id), { ...notice, id }].slice(-3));
-  }, []);
   const requireAccount = useCallback<Value["requireAccount"]>(
     (reason, run) => {
       if (isSignedIn) return run?.();
@@ -201,7 +196,7 @@ export function MarketProvider({ locale, strings, area: served, question, cities
       <Suspense>
         <SignInDialog open={asking !== null && !isSignedIn} reason={asking ?? { kind: "account" }} locale={locale} strings={strings.auth} onClose={stopAsking} onDone={() => setGreet(true)} />
       </Suspense>
-      <Notices notices={notices} onDone={dismiss} dismiss={web("dismiss")} />
+      <Notices notices={notices} onDone={done} dismiss={web("dismiss")} />
     </MarketContext.Provider>
   );
 }

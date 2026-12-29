@@ -68,7 +68,7 @@ export function usePromotions(api: SellerApi): Promotions {
             if (err instanceof ApiError && err.code === "taken") {
               drop();
               load();
-              say({ id: notice, tone: "info", title: t("alerts.promotionTaken"), body: t("alerts.promotionTakenBody") });
+              say({ id: notice, tone: "warning", title: t("alerts.promotionTaken"), body: t("alerts.promotionTakenBody") });
               return;
             }
             mark({ status: "failed", retry: go });

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { type Notice, Notices } from "@/components/market/notices";
+import { type NewNotice, Notices, useNotices } from "@/components/market/notices";
 import type { Category, City } from "@/lib/data/marketplace";
 import { useLive } from "@/lib/live";
 import { type Locale, localeHref } from "@/lib/i18n";
@@ -22,7 +22,7 @@ export type Listing = MyListing & { photo?: string; sync?: { status: "sending" }
 type Products = { status: "loading" } | { status: "error" } | { status: "ready"; listings: Listing[] };
 
 type Base = { locale: Locale; strings: SellerStrings; cities: City[]; categories: Category[] };
-export type Say = (notice: Omit<Notice, "id"> & { id?: string }) => void;
+export type Say = (notice: NewNotice) => void;
 type Data = {
   api: SellerApi;
   userId: string;
@@ -49,12 +49,7 @@ const DataContext = createContext<Data | null>(null);
 
 /** The page's language, its strings, the cities and categories (all picked on the server), and the notices. */
 export function SellerProvider({ locale, strings, cities, categories, children }: Base & { children: React.ReactNode }) {
-  const [notices, setNotices] = useState<Notice[]>([]);
-  const done = useCallback((id: string) => setNotices((all) => all.filter((notice) => notice.id !== id)), []);
-  const say = useCallback<Say>((notice) => {
-    const id = notice.id ?? crypto.randomUUID();
-    setNotices((all) => [...all.filter((other) => other.id !== id), { ...notice, id }].slice(-3));
-  }, []);
+  const { notices, notify: say, done } = useNotices();
   const value = useMemo(() => ({ locale, strings, cities, categories, say }), [locale, strings, cities, categories, say]);
   return (
     <BaseContext.Provider value={value}>

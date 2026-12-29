@@ -6,7 +6,8 @@ import { Alert, I18nManager, Linking, Pressable, Text, View } from "react-native
 import { Image } from "@/components/app-image";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
 import { categoryIcon } from "@/components/market/category-icon";
-import { isClosed, OrderStatusPill, STATUS_ICONS } from "@/components/market/order-status";
+import { isClosed, OrderStatusPill } from "@/components/market/order-status";
+import { ORDER_STEPS, OrderSteps } from "@/components/market/order-steps";
 import { ReturnDetails } from "@/components/market/return-details";
 import { Stars } from "@/components/market/stars";
 import { Subpage } from "@/components/menu/subpage";
@@ -39,7 +40,6 @@ import {
 import { useThemeColors } from "@/theme/colors";
 
 const THUMB = 56;
-const STEPS: OrderStatus[] = ["placed", "confirmed", "shipped", "delivered"];
 
 /**
  * One order (PLAN.md 7.2): where it is (a timeline from placed to delivered), the shop with Call and
@@ -122,7 +122,6 @@ function Card({ title, children }: { title?: string; children: React.ReactNode }
 /** Where the order is, in words, then the steps it has been through. */
 function StatusCard({ order, locale }: { order: OrderDetail; locale: MarketLocale }) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const closed = isClosed(order.status);
   const times: Record<OrderStatus, string | null> = {
     placed: order.times.placed,
@@ -134,10 +133,10 @@ function StatusCard({ order, locale }: { order: OrderDetail; locale: MarketLocal
     returned: order.times.closed,
   };
   // The usual steps up to where it is; a closed order ends on how it closed.
-  const reached = STEPS.filter((step) => times[step] !== null);
+  const reached = ORDER_STEPS.filter((step) => times[step] !== null);
   const steps: { status: OrderStatus; done: boolean }[] = closed
     ? [...reached.map((status) => ({ status, done: true })), { status: order.status, done: true }]
-    : STEPS.map((status) => ({ status, done: times[status] !== null }));
+    : ORDER_STEPS.map((status) => ({ status, done: times[status] !== null }));
   const current = closed ? order.status : (steps.filter((step) => step.done).at(-1)?.status ?? "placed");
 
   return (
@@ -152,45 +151,11 @@ function StatusCard({ order, locale }: { order: OrderDetail; locale: MarketLocal
             })}
       </Text>
       <View className="mt-4">
-        {steps.map((step, index) => {
-          const last = index === steps.length - 1;
-          const terminal = closed && last;
-          const tint = terminal ? colors.danger : step.done ? colors.mark : colors.foregroundMuted;
-          const time = times[step.status];
-          return (
-            <View key={step.status} className="flex-row gap-3">
-              <View className="items-center" style={{ width: 28 }}>
-                <View
-                  className="h-7 w-7 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: step.done && !terminal ? colors.marketBadge : "transparent",
-                    borderWidth: step.done && !terminal ? 0 : 1.5,
-                    borderColor: terminal ? colors.danger : colors.searchFieldEdge,
-                  }}
-                >
-                  <SymbolView name={STATUS_ICONS[step.status]} size={13} tintColor={tint} />
-                </View>
-                {!last && (
-                  <View className="my-1 w-[2px] flex-1 rounded-full" style={{ minHeight: 14, backgroundColor: steps[index + 1]?.done ? colors.mark : colors.searchFieldEdge }} />
-                )}
-              </View>
-              <View className={`flex-1 ${last ? "" : "pb-3"}`} style={{ paddingTop: 4 }}>
-                <Text
-                  maxFontSizeMultiplier={1.2}
-                  className={`text-left text-[15px] ${step.status === current ? "font-sans-semibold" : "font-sans"}`}
-                  style={{ color: step.done ? (terminal ? colors.danger : colors.heading) : colors.foregroundMuted }}
-                >
-                  {t(`market.orders.step.${step.status}`)}
-                </Text>
-                {time && (
-                  <Text maxFontSizeMultiplier={1.2} className="mt-0.5 text-left font-sans text-[12px] text-foreground-muted">
-                    {formatOrderDate(time, locale)}
-                  </Text>
-                )}
-              </View>
-            </View>
-          );
-        })}
+        <OrderSteps
+          current={current}
+          ended={closed}
+          steps={steps.map((step) => ({ ...step, note: times[step.status] && formatOrderDate(times[step.status]!, locale) }))}
+        />
       </View>
     </Card>
   );

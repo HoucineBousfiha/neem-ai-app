@@ -21,7 +21,7 @@ export function useSendFile(send: (draft: ChatDraft) => void) {
   const { t, notify } = useChatKit();
   return async (file: File | undefined) => {
     if (!file) return;
-    const wrong = () => notify({ id: "chat", tone: "info", title: t("alerts.chatFile"), body: t("alerts.chatFileBody") });
+    const wrong = () => notify({ id: "chat", tone: "warning", title: t("alerts.chatFile"), body: t("alerts.chatFileBody") });
     if (file.size === 0 || file.size > MAX_CHAT_FILE) return wrong();
     if (file.type === "application/pdf") {
       const name = fileName(file.name);

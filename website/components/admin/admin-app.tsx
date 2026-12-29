@@ -3,9 +3,10 @@
 import { SignIn, useAuth, useUser, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { NeemMark } from "@/components/brand";
+import { type Notice, Notices } from "@/components/market/notices";
 import { adminFetch, type AdminMe, type AdminOverview } from "@/lib/admin-api";
 
 import { useLiveConnection } from "@/lib/live";
@@ -203,24 +204,8 @@ function BusyBar() {
 
 function ToastHost() {
   const toast = useToast();
-  useEffect(() => {
-    if (toast?.tone !== "good") return;
-    const timer = setTimeout(() => clearToast(toast.id), 4500);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center">
-      {toast && (
-        <div key={toast.id} role={toast.tone === "bad" ? "alert" : "status"} className="pointer-events-auto flex max-w-xl items-center gap-4 rounded-xl border border-line bg-surface px-4 py-3 text-[14px] text-foreground shadow-2xl">
-          <span className={`size-2.5 shrink-0 rounded-full ${toast.tone === "good" ? "bg-mark" : "bg-danger"}`} aria-hidden />
-          <span>{toast.text}</span>
-          <button type="button" onClick={() => clearToast(toast.id)} className="cursor-pointer text-[13px] font-medium text-foreground-muted hover:text-heading">
-            Dismiss
-          </button>
-        </div>
-      )}
-    </div>
-  );
+  const notices = useMemo<Notice[]>(() => (toast ? [{ id: String(toast.id), tone: toast.tone, title: toast.text, stays: toast.tone === "bad" }] : []), [toast]);
+  return <Notices notices={notices} onDone={(id) => clearToast(Number(id))} dismiss="Dismiss" />;
 }
 
 function FirstLoad() {
