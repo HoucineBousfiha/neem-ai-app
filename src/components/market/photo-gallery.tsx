@@ -28,7 +28,7 @@ const pageOf = (event: NativeSyntheticEvent<NativeScrollEvent>, width: number, c
  * A product's photos at the top of its page, swiped sideways, with a counter and the AI Simulate
  * badge. A tap opens them full screen, where they zoom. Without photos: the category's icon.
  */
-export function PhotoGallery({ product, width, height, topInset, pull }: { product: ProductDetail; width: number; height: number; topInset: number; pull: SharedValue<number> }) {
+export function PhotoGallery({ product, width, height, topInset, pull, first }: { product: ProductDetail; width: number; height: number; topInset: number; pull: SharedValue<number>; /** The first photo as the card tapped showed it: it stays until the sharp one is here. */ first?: string | null }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const pager = useRef<ScrollView>(null);
@@ -65,7 +65,7 @@ export function PhotoGallery({ product, width, height, topInset, pull }: { produ
                 // Under the status bar, so a dark photo never hides the clock.
                 style={{ width, height, paddingTop: topInset }}
               >
-                <Image source={{ uri: imageKitUrl(image.path, { width }) }} style={{ width, height: height - topInset }} contentFit="contain" />
+                <Image source={{ uri: imageKitUrl(image.path, { width }) }} placeholder={index === 0 && first ? { uri: first } : null} placeholderContentFit="contain" style={{ width, height: height - topInset }} contentFit="contain" />
               </Pressable>
             ))}
           </ScrollView>

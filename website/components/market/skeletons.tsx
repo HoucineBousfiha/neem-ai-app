@@ -1,4 +1,4 @@
-import { CARD, CardSkeletons, GRID_BESIDE, PAGE, Skeleton } from "./parts";
+import { CardSkeletons, GRID_BESIDE, PAGE, Skeleton } from "./parts";
 
 // What each page shows from the tap until it is read: its own shape, so nothing jumps after.
 
@@ -42,24 +42,6 @@ export function ExploreSkeleton() {
             <Skeleton className="h-10 w-40 rounded-full" />
           </div>
           <CardSkeletons count={8} className={GRID_BESIDE} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function ProductSkeleton() {
-  return (
-    <div className={PAGE} aria-busy="true">
-      <Skeleton className="mb-4 h-4 w-40" />
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1.36fr)_minmax(380px,1fr)] lg:gap-8">
-        <Skeleton className="-mx-4 aspect-square rounded-none sm:mx-0 sm:rounded-xl" />
-        <div className={`${CARD} h-fit space-y-4 p-5`}>
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-7 w-4/5" />
-          <Skeleton className="h-8 w-36" />
-          <Skeleton className="h-11 w-48" />
-          <Skeleton className="h-12 rounded-full" />
         </div>
       </div>
     </div>

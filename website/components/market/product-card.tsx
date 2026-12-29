@@ -9,8 +9,11 @@ import { addToCart, useCartQuantity } from "@/lib/market/cart-store";
 import { useMarket } from "./context";
 import { Heart } from "./heart";
 import { CARD, ProductImage, RatingStar } from "./parts";
-import { ReadyLink } from "./product-link";
+import { noteOpened, ReadyLink } from "./product-link";
 import { Scroller } from "./scroller";
+
+/** How wide a card's photo is: its page asks for the same one first (`ProductSkeleton`, `Gallery`). */
+export const CARD_PHOTO = "(min-width: 1240px) 250px, (min-width: 640px) 30vw, 50vw";
 
 const WIDE = { card: "xl:flex-row", photo: "xl:w-[42%] xl:shrink-0", words: "xl:p-5", name: "xl:min-h-0 xl:text-[18px] xl:leading-snug xl:font-semibold", price: "xl:text-[21px]" };
 
@@ -33,7 +36,7 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
   return (
     <article className={`${CARD} group relative flex flex-col overflow-hidden transition-colors hover:border-mark/40 ${wide ? WIDE.card : ""}`}>
       <div className={`relative aspect-square ${wide ? WIDE.photo : ""}`}>
-        <ProductImage path={product.imagePath} icon={product.icon} sizes="(min-width: 1240px) 250px, (min-width: 640px) 30vw, 50vw" preload={preload} />
+        <ProductImage path={product.imagePath} icon={product.icon} sizes={CARD_PHOTO} preload={preload} />
         <div className="absolute inset-x-2 bottom-2 flex gap-1">
           {discount > 0 && <span dir="ltr" className="rounded-md bg-[var(--neem-alert-error)] px-1.5 py-0.5 text-[11.5px] font-semibold text-white">−{discount}%</span>}
           {product.simulatable && <span className="truncate rounded-md bg-highlight px-1.5 py-0.5 text-[11.5px] font-semibold text-heading">{t("card.aiSimulate")}</span>}
@@ -42,7 +45,7 @@ export function ProductCard({ product, hideShop = false, preload = false, wide }
       </div>
       <div className={`flex min-w-0 flex-1 flex-col px-3 pt-2.5 pb-3 ${wide ? WIDE.words : ""}`}>
         <h3 className={`line-clamp-2 min-h-[40px] text-[14.5px] leading-[20px] font-medium text-foreground ${wide ? WIDE.name : ""}`}>
-          <ReadyLink href={href(`/products/${product.slug}`)} className="underline-offset-2 outline-none group-has-[a:hover]:underline after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-mark" dir="auto">
+          <ReadyLink href={href(`/products/${product.slug}`)} onClick={() => noteOpened(product)} className="underline-offset-2 outline-none group-has-[a:hover]:underline after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-mark" dir="auto">
             {product.name}
           </ReadyLink>
         </h3>

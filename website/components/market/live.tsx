@@ -2,7 +2,7 @@
 
 import { CATALOG, type LiveChange, type WatchKey } from "@neem/shared/live/protocol";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { startTransition, useEffect, useRef } from "react";
 
 import { useLive, useLiveConnection, useWatch } from "@/lib/live";
 import { refreshCart } from "@/lib/market/cart-store";
@@ -75,7 +75,7 @@ export function LiveAccount() {
 }
 
 /** Follows what a page shows: a new price, stock or review, and on a list a new product, show without reloading. */
-export function LivePage({ keys }: { keys: WatchKey[] }) {
+export function LivePage({ keys, old }: { keys: WatchKey[]; /** `showsOldCopy()`: it came at once from an earlier reading, and is read again now. */ old: boolean }) {
   const router = useRouter();
   const isList = keys.includes(CATALOG);
   const refresh = () => {
@@ -89,5 +89,16 @@ export function LivePage({ keys }: { keys: WatchKey[] }) {
   useEffect(() => {
     if (isList && listsOutdated) outdated.current();
   }, [isList]);
+  const again = useRef(false);
+  useEffect(() => {
+    // Once, whatever comes back; the next page shown here (another category) starts over.
+    if (!old || again.current) {
+      again.current = old;
+      return;
+    }
+    again.current = true;
+    askFresh({ once: true });
+    startTransition(() => router.refresh());
+  }, [old, router]);
   return null;
 }

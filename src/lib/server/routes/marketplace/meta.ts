@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { categories, cities } from "@/db/schema";
+import { keptPage } from "@/lib/server/kept-pages";
 import { shopsDeliveringTo } from "@/lib/server/marketplace/catalog";
 import type { LocalizedText } from "@/shared/marketplace";
 
@@ -16,7 +17,11 @@ export type MarketplaceMetaResponse = {
  * and categories, in display order. Public (guests browse too) and the same for everyone, so it is
  * cached at the edge; only a city's number of shops moves, slowly.
  */
-export async function GET() {
+export function GET(request: Request) {
+  return keptPage(request, { key: "meta", read: readMeta, headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=3600" }, freshMs: 60_000 });
+}
+
+async function readMeta(): Promise<MarketplaceMetaResponse> {
   const [cityRows, categoryRows] = await Promise.all([
     db.select({ id: cities.id, names: cities.names, region: cities.region, shops: shopsDeliveringTo }).from(cities).where(eq(cities.active, true)).orderBy(asc(cities.sortOrder)),
     db
@@ -25,6 +30,5 @@ export async function GET() {
       .where(and(eq(categories.active, true)))
       .orderBy(asc(categories.sortOrder)),
   ]);
-  const body: MarketplaceMetaResponse = { cities: cityRows, categories: categoryRows };
-  return Response.json(body, { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=3600" } });
+  return { cities: cityRows, categories: categoryRows };
 }

@@ -171,6 +171,10 @@ const TYPING_DELAY_MS = 300;
 
 function searchPath(explore: ExploreState, text: string, city: string): `/api/${string}` {
   const params = new URLSearchParams();
+  // The AI reads a search only once it's sent, and not when the buyer asked for the exact words.
+  if (!explore.submitted || explore.exact) params.set("ai", "0");
+  // In this order, so that with nothing chosen it is the address Home reads: one copy for both.
+  params.set("city", city);
   const words = text.trim();
   if (words) params.set("q", words);
   const { filters } = explore;
@@ -184,9 +188,6 @@ function searchPath(explore: ExploreState, text: string, city: string): `/api/${
   if (filters.deals) params.set("deal", "1");
   if (filters.simulatable) params.set("sim", "1");
   if (explore.sort !== "relevance") params.set("sort", explore.sort);
-  params.set("city", city);
-  // The AI reads a search only once it's sent, and not when the buyer asked for the exact words.
-  if (!explore.submitted || explore.exact) params.set("ai", "0");
   return `/api/marketplace/search?${params.toString()}`;
 }
 

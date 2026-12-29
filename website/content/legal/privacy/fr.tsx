@@ -149,6 +149,10 @@ const sections: LegalSection[] = [
           ouverture de l’app.
         </p>
         <p>
+          L’app garde aussi une copie des dernières listes de produits de la boutique, pour les villes et les filtres que vous avez consultés,
+          afin de s’ouvrir aussitôt. Elle n’y met ni les mots que vous recherchez, ni les produits que vous ouvrez.
+        </p>
+        <p>
           Lorsque vous créez un Rapport de soin (Neem Plus), le PDF est créé sur votre appareil et conservé dans le stockage privé de l’app
           uniquement tant que l’écran ou la carte qui l’a créé est ouvert, puis supprimé au plus tard au bout d’une heure. Nous n’en recevons et
           n’en conservons aucune copie (voir <a href="#skincare-report">Le Rapport de soin</a>).
@@ -656,7 +660,7 @@ const sections: LegalSection[] = [
               <td>
                 <bdi dir="ltr">neem_fresh</bdi>
               </td>
-              <td>L’heure du dernier changement d’un produit ou d’une boutique que vous regardiez, pour que vous le voyiez aussitôt.</td>
+              <td>L’heure à partir de laquelle notre serveur doit relire les prix et les produits, pour que vous voyiez les plus récents.</td>
               <td data-label="Durée">1 minute</td>
             </tr>
             <tr>

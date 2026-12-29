@@ -1,14 +1,15 @@
 // Public marketplace reads for the website: the app's own queries (copied into neem/ by `npm run
 // web:sync`, so prices, stock and what shows follow one set of rules) on the read-only connection,
-// kept for a minute per Worker so popular pages don't ask the database on every visit. Carts,
+// kept in the Worker's memory so most visits don't cross the ocean to the database. Carts,
 // checkout and orders never read here: they go through the Expo API, which prices again each time.
 import "server-only";
 
 import { pickLocalized, type LocalizedText, type MarketLocale } from "@neem/marketplace";
 import { homeSections, parseShopList, productDetail, shopDetail, shopList, shopsDeliveringTo } from "@neem/lib/server/marketplace/catalog";
 import { productReviews } from "@neem/lib/server/marketplace/product-reviews";
-import { cachedReading, looksNatural, normalizeQuery, parseSearch, runSearch, type SearchResult, understandWords } from "@neem/lib/server/marketplace/search-read";
+import { cachedReading, looksNatural, normalizeQuery, parseSearch, runSearch, type SearchInput, type SearchResult, understandWords } from "@neem/lib/server/marketplace/search-read";
 import { parseArea } from "@neem/shared/marketplace/area";
+import { type Copies, copyOf, keepCopy } from "@neem/shared/kept-copies";
 import { asc, eq, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { cache } from "react";
@@ -17,18 +18,28 @@ import { FRESH_COOKIE } from "../market/fresh-cookie";
 
 import { readDb, schema } from "./db";
 
-const KEEP_MS = 60_000;
-const MAX_KEPT = 300;
-const kept = new Map<string, { at: number; value: unknown }>();
+const KEEP_MS = 30_000;
+const MAX_KEPT = 400;
+const copies: Copies = new Map();
 
-/** The value read less than a minute ago (and after `since`), or a fresh one. Values only: a Worker can't share a pending read between requests. */
+/** Whether this page shows an old copy: it then reads itself again once it is up (`LivePage`). */
+const shown = cache(() => ({ old: false }));
+/** Ask once the page's reads are done. */
+export const showsOldCopy = () => shown().old;
+
+/**
+ * The copy kept (from after `since`), or a fresh reading. An old one is given at once and the page is
+ * told. Values only: a Worker can't share a pending read between requests.
+ */
 async function keep<T>(key: string, read: () => Promise<T>, since = 0): Promise<T> {
-  const found = kept.get(key);
-  const at = Date.now();
-  if (found && found.at > at - KEEP_MS && found.at >= since) return found.value as T;
+  const now = Date.now();
+  const copy = copyOf<T>(copies, key, { now, since, showsOld: true, freshMs: KEEP_MS });
+  if (copy) {
+    if (copy.old) shown().old = true;
+    return copy.value;
+  }
   const value = await read();
-  if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value!);
-  kept.set(key, { at, value });
+  keepCopy(copies, key, value, now, MAX_KEPT);
   return value;
 }
 
@@ -46,8 +57,9 @@ type Meta = {
 };
 
 /** Active cities and categories, in the seeded order (as the app's GET marketplace/meta). */
-const readMeta = cache(() =>
-  keep<Meta>("meta", async () => {
+const readMeta = cache(async () => {
+  const since = await changedAt();
+  return keep<Meta>("meta", async () => {
     const { cities, categories } = schema;
     const [cityRows, categoryRows] = await Promise.all([
       readDb().select({ id: cities.id, names: cities.names, shops: shopsDeliveringTo }).from(cities).where(eq(cities.active, true)).orderBy(asc(cities.sortOrder)),
@@ -58,8 +70,8 @@ const readMeta = cache(() =>
         .orderBy(asc(categories.sortOrder)),
     ]);
     return { cities: cityRows, categories: categoryRows };
-  }),
-);
+  }, since);
+});
 
 /** `shops`: how many deliver there with something to sell. */
 export type City = { id: string; name: string; shops: number };
@@ -97,6 +109,11 @@ export type WebSearch = SearchResult & {
  */
 export const readSearch = cache(async (query: string, area: string): Promise<WebSearch> => {
   const input = parseSearch(new URL(`http://site/?${query}`), parseArea(area));
+  // What someone typed isn't kept: hardly anyone else types the same, and the API may read it in between.
+  return input.q ? search(input) : keep(`search:${JSON.stringify(input)}`, () => search(input), await changedAt());
+});
+
+async function search(input: SearchInput): Promise<WebSearch> {
   const normalized = normalizeQuery(input.q);
   if (!input.understand || normalized === "") return { ...(await runSearch(input, normalized, null)), unread: false };
   let plain = looksNatural(normalized) ? null : await runSearch(input, normalized, null);
@@ -108,7 +125,7 @@ export const readSearch = cache(async (query: string, area: string): Promise<Web
   plain ??= await runSearch(input, normalized, null);
   const partly = plain.total + plain.elsewhere.length === 0 && words ? await runSearch(input, normalized, words.understood) : null;
   return { ...(partly ?? plain), unread: kept === undefined };
-});
+}
 
 /** Slugs for the sitemap: published products someone sells, and approved shops. */
 export async function listSlugs() {

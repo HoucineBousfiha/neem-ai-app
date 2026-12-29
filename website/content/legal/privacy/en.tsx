@@ -141,6 +141,10 @@ const sections: LegalSection[] = [
           the next time you open the app.
         </p>
         <p>
+          The app also keeps a copy of the shop’s latest product lists, for the cities and filters you looked at, so it opens at once. It
+          leaves out the words you search for and the products you open.
+        </p>
+        <p>
           When you create a Skincare Report (Neem Plus), the PDF is made on your device and kept in the app’s private storage only while the
           report screen or card that made it is open, and deleted after an hour at the latest. We don’t receive or keep a copy (see{" "}
           <a href="#skincare-report">The Skincare Report</a>).
@@ -618,7 +622,7 @@ const sections: LegalSection[] = [
               <td>
                 <bdi dir="ltr">neem_fresh</bdi>
               </td>
-              <td>The time of the latest change to a product or shop you were looking at, so you see it at once.</td>
+              <td>The time from which our server must read prices and products again, so you see the latest ones.</td>
               <td data-label="How long">1 minute</td>
             </tr>
             <tr>

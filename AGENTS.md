@@ -93,6 +93,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - **Many cities, one delivery city (PLAN.md 7.17):** the person sees products from one city, several or all, and their orders go to one. Both are one word (`Area`, `src/shared/marketplace/area.ts`), kept on the account. A read of products sends the word (`useShownCities` in the app, `shown` from `useMarket()`, `currentArea()` on the website's server); fees, the cart, the checkout and the chat take the delivery city (`useMarketCity`, `city`); favorites, follows and history take every city (`useEveryCity`, `everyCityWord`). Change it only through `src/lib/marketplace/city.ts`, or `setArea` / `setCity` from `useMarket()`. City names and "Delivers to …" come from `useCityNames` (app) and `areaNames` (website).
 - A card with `cities` isn't delivered to the buyer: it says where it goes and has no cart button, and its page offers to send orders there. A person's location never leaves their device: no reverse geocoding, which sends it to Apple or Google.
 - **The Privacy Policy** (`website/content/legal/privacy/`, three languages) lists every cookie and what the browser keeps: a new one is added there in the same change (`src/shared/privacy-promises.test.ts`), with `legal.privacyUpdated` and the evidence in `website/LEGAL_REVIEW.md`. A cookie lasts 6 months at most. The first visit says what cookies are for in one line, nothing to accept (`CookieLine`); a cookie for ads, tracking or social sharing would need a real consent choice first.
+- What is read must also be fast: rule 9.
 - Never let an update undo what the person just did: skip or merge while a save is on its way.
 - Nothing may depend on it: a screen still reads when it opens.
 - `npm run live:dev` runs it here (port 8090), `npm run live:test` tests it. Settings are in `realtime/README.md`.
@@ -204,3 +205,24 @@ Neem follows the norms people know from marketplace apps: easy to read, easy to 
 ### 8. Progress tracking
 - After a feature is implemented and verified, tick its item `[x]` in `PLAN.md` in the same change.
 - Don't start implementing until the user says so.
+
+### 9. Fast data: every feature that reads or saves data
+The database is an ocean away: a trip takes about 130 ms, a query about 1 ms. Count the trips, not the queries (PLAN.md 7.20). A feature that fetches data is not done until it meets these:
+
+**On the server**
+- **One trip:** reads that don't need each other's answer leave together (`Promise.all`). When a second read only needs an id from the first, find it with a subselect (by slug, by token) instead of waiting. Never a query per row of a list. Copy `productDetail` (`src/lib/server/marketplace/catalog.ts`).
+- A route with a small, fixed number of queries and no `db.transaction` goes in `FEW_QUERIES` (`src/lib/server/router.ts`). A guest route that only reads uses `withRateLimitRead`; one that writes keeps `withRateLimit`.
+- **Public and the same for everyone** (catalog, shops, reviews): answer with `keptPage` (`src/lib/server/kept-pages.ts`), its `key` naming everything the answer depends on. On the website, read through `keep` (`website/lib/data/marketplace.ts`) and give the page `<LivePage keys old={showsOldCopy()} />`.
+- **Never kept in a server's memory:** an account's data, a cart, a checkout, an order, a shop's own dashboard. Prices and stock are read fresh whenever something is paid for.
+- Long lists come a page at a time. Slow work (AI, emails, images) goes to Inngest, never inside the request.
+
+**On the screen**
+- App: read with `useCatalog`, website: `useResource` for the account's data. They share one copy, show what is known at once and read again behind it. No `fetch` in an effect of its own.
+- **Show what we already know on the first frame:** a page opened from a card or a row starts with its photo, name and price, exactly where the page puts them (`openProduct` in the app, `noteOpened` on the website), and a skeleton only for the rest. Nothing jumps when the rest arrives.
+- A public list that opens a tab may stay on the phone for the next launch (`kept-lists.ts`): never words searched, pages opened or account data. Anything new kept on a device goes in the Privacy Policy.
+- A new API read that never looks at who is asking goes in `OPEN_READS` (`src/lib/api.ts`), so it doesn't wait for the sign-in service.
+- Saves show at once (rule 6), and what can change elsewhere follows the live updates.
+
+**Before calling it done**
+- Time it, first read and second, and say the numbers. On this computer the dev server alone adds about 95 ms: a first read well over 300 ms means trips are waiting on each other.
+- When a query that decides prices, stock or orders is rewritten, compare its answers with the old one's before removing the old one. Use made-up accounts, never real ones.

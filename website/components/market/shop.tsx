@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/blog/json-ld";
 import { ChatIcon, MapPinIcon, PhoneIcon, ReturnIcon, TruckIcon, VerifiedIcon } from "@/components/icons";
-import { listCategories, listCities, readShop } from "@/lib/data/marketplace";
+import { listCategories, listCities, readShop, showsOldCopy } from "@/lib/data/marketplace";
 import { localeHref, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { imageKitUrl } from "@/lib/imagekit";
@@ -55,7 +55,7 @@ export async function ShopPage({ locale, slug }: { locale: Locale; slug: string 
   return (
     <div className={PAGE}>
       <NoteVisit kind="shops" slug={shop.slug} />
-      <LivePage keys={[`storefront:${shop.slug}`]} />
+      <LivePage keys={[`storefront:${shop.slug}`]} old={showsOldCopy()} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

@@ -20,6 +20,8 @@ export type ListingCard = {
   icon: string | null;
   categoryId: string;
   imagePath: string | null;
+  /** How many photos its page has. */
+  photoCount: number;
   simulatable: boolean;
   price: number;
   compareAtPrice: number | null;
@@ -146,6 +148,7 @@ export function toListingCard(row: CardRow, area: Area): ListingCard {
     icon: row.icon,
     categoryId: row.category_id,
     imagePath: row.images[0]?.path ?? null,
+    photoCount: row.images.length,
     simulatable: row.simulatable,
     price: row.price,
     compareAtPrice: row.compare_at_price !== null && row.compare_at_price > row.price ? row.compare_at_price : null,
@@ -424,17 +427,16 @@ export type ProductDetail = {
 /** A published product with its offers, or null when there is none at this slug. */
 export async function productDetail(slug: string, area: Area): Promise<ProductDetail | null> {
   const cityId = area.city;
-  const [product] = await db
-    .select({ product: catalogProducts, brand: { slug: brands.slug, name: brands.name }, category: { id: categories.id, names: categories.names, icon: categories.icon }, tryCode: sql<string>`product_try_code(${catalogProducts.id})` })
-    .from(catalogProducts)
-    .innerJoin(brands, eq(brands.id, catalogProducts.brandId))
-    .innerJoin(categories, eq(categories.id, catalogProducts.categoryId))
-    .where(and(eq(catalogProducts.slug, slug), eq(catalogProducts.status, "published")))
-    .limit(1);
-  if (!product) return null;
-  const { id } = product.product;
-
-  const [variants, offerRows, related] = await Promise.all([
+  // Read by its slug in all four, so they leave together: one trip to the database, not one after another.
+  const id = sql`(select id from catalog_products where slug = ${slug} and status = 'published')`;
+  const [[product], variants, offerRows, related] = await Promise.all([
+    db
+      .select({ product: catalogProducts, brand: { slug: brands.slug, name: brands.name }, category: { id: categories.id, names: categories.names, icon: categories.icon }, tryCode: sql<string>`product_try_code(${catalogProducts.id})` })
+      .from(catalogProducts)
+      .innerJoin(brands, eq(brands.id, catalogProducts.brandId))
+      .innerJoin(categories, eq(categories.id, catalogProducts.categoryId))
+      .where(and(eq(catalogProducts.slug, slug), eq(catalogProducts.status, "published")))
+      .limit(1),
     db
       .select({ id: productVariants.id, label: productVariants.label })
       .from(productVariants)
@@ -464,8 +466,9 @@ export async function productDetail(slug: string, area: Area): Promise<ProductDe
       .innerJoin(offerVariantsNow, and(eq(offerVariantsNow.offerId, offers.id), eq(offerVariantsNow.active, true)))
       .leftJoin(shopDeliveryZones, and(eq(shopDeliveryZones.shopId, shops.id), eq(shopDeliveryZones.cityId, cityId ?? "")))
       .where(and(eq(offers.productId, id), eq(offers.status, "live"))),
-    listingCards({ area, where: sql`p.category_id = ${product.category.id} and p.id <> ${id}`, order: sql`best.here desc, counts.shop_count desc, p.created_at desc`, limit: 8 }),
+    listingCards({ area, where: sql`p.category_id = (select category_id from catalog_products where id = ${id}) and p.id <> ${id}`, order: sql`best.here desc, counts.shop_count desc, p.created_at desc`, limit: 8 }),
   ]);
+  if (!product) return null;
 
   // One row per offer variant: group them by offer.
   const byOffer = new Map<string, ProductOffer>();
@@ -531,59 +534,58 @@ export type ShopDetail = {
 
 /** An approved shop's public page, or null when there is none at this slug. */
 export async function shopDetail(slug: string): Promise<ShopDetail | null> {
-  const { rows: found } = await db.execute<{
-    id: string;
-    slug: string;
-    name: string;
-    logo_path: string | null;
-    cover_path: string | null;
-    bio: LocalizedText;
-    verified: boolean;
-    rating_avg: number | null;
-    rating_count: number;
-    city: LocalizedText | null;
-    phone: string | null;
-    whatsapp: string | null;
-    instagram: string | null;
-    hidden: boolean;
-  }>(sql`
-    select s.id, s.slug, s.name, s.logo_path, s.cover_path, s.bio, s.verified_at is not null as verified, s.rating_avg, s.rating_count,
-      ci.names as city, s.phone, s.whatsapp, s.instagram, s.listings_hidden_at is not null as hidden
-    from shops s
-    left join cities ci on ci.id = s.city_id
-    where s.slug = ${slug} and s.status = 'approved'`);
-  const shop = found[0];
-  if (!shop) return null;
-
-  const [zones, products] = await Promise.all([
+  // Its zones and products by its slug too: one trip to the database, not two.
+  const id = sql`(select id from shops where slug = ${slug} and status = 'approved')`;
+  const [{ rows: found }, zones, products] = await Promise.all([
+    db.execute<{
+      id: string;
+      slug: string;
+      name: string;
+      logo_path: string | null;
+      cover_path: string | null;
+      bio: LocalizedText;
+      verified: boolean;
+      rating_avg: number | null;
+      rating_count: number;
+      city: LocalizedText | null;
+      phone: string | null;
+      whatsapp: string | null;
+      instagram: string | null;
+      hidden: boolean;
+    }>(sql`
+      select s.id, s.slug, s.name, s.logo_path, s.cover_path, s.bio, s.verified_at is not null as verified, s.rating_avg, s.rating_count,
+        ci.names as city, s.phone, s.whatsapp, s.instagram, s.listings_hidden_at is not null as hidden
+      from shops s
+      left join cities ci on ci.id = s.city_id
+      where s.slug = ${slug} and s.status = 'approved'`),
     db
       .select({ cityId: shopDeliveryZones.cityId, names: cities.names, fee: shopDeliveryZones.fee, freeOver: shopDeliveryZones.freeOver, etaDays: shopDeliveryZones.etaDays })
       .from(shopDeliveryZones)
       .innerJoin(cities, eq(cities.id, shopDeliveryZones.cityId))
-      .where(eq(shopDeliveryZones.shopId, shop.id))
+      .where(eq(shopDeliveryZones.shopId, id))
       .orderBy(asc(cities.sortOrder)),
-    shop.hidden
-      ? Promise.resolve({ rows: [] as CardRow[] })
-      : db.execute<CardRow>(sql`
-          with mine as (
-            select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price
-            from offers o
-            join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
-            where o.shop_id = ${shop.id} and o.status = 'live'
-            order by o.product_id, ov.price asc
-          )
-          select mine.offer_variant_id, c.id as category_id, p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable, mine.price, mine.compare_at_price,
-            (select count(distinct o2.shop_id)::int from offers o2 join shops s2 on s2.id = o2.shop_id and s2.status = 'approved' and s2.listings_hidden_at is null
-              where o2.product_id = p.id and o2.status = 'live') as shop_count,
-            ${cardColumns(sql`p.id`)}
-          from catalog_products p
-          join brands b on b.id = p.brand_id
-          join categories c on c.id = p.category_id
-          join mine on mine.product_id = p.id
-          where p.status = 'published'
-          order by p.created_at desc
-          limit 60`),
+    db.execute<CardRow>(sql`
+      with mine as (
+        select distinct on (o.product_id) o.product_id, ov.id as offer_variant_id, ov.price, ov.compare_at_price
+        from offers o
+        join offer_variants_now ov on ov.offer_id = o.id and ov.active and ov.stock > ov.reserved
+        where o.shop_id = ${id} and o.status = 'live'
+        order by o.product_id, ov.price asc
+      )
+      select mine.offer_variant_id, c.id as category_id, p.slug, p.name, b.name as brand, c.icon, p.images, p.simulation = 'eligible' as simulatable, mine.price, mine.compare_at_price,
+        (select count(distinct o2.shop_id)::int from offers o2 join shops s2 on s2.id = o2.shop_id and s2.status = 'approved' and s2.listings_hidden_at is null
+          where o2.product_id = p.id and o2.status = 'live') as shop_count,
+        ${cardColumns(sql`p.id`)}
+      from catalog_products p
+      join brands b on b.id = p.brand_id
+      join categories c on c.id = p.category_id
+      join mine on mine.product_id = p.id
+      where p.status = 'published'
+      order by p.created_at desc
+      limit 60`),
   ]);
+  const shop = found[0];
+  if (!shop) return null;
 
   return {
     slug: shop.slug,
@@ -599,13 +601,14 @@ export async function shopDetail(slug: string): Promise<ShopDetail | null> {
     whatsapp: shop.whatsapp,
     instagram: shop.instagram,
     zones,
-    products: products.rows.map((row) => ({
+    products: (shop.hidden ? [] : products.rows).map((row) => ({
       slug: row.slug,
       name: row.name,
       brand: row.brand,
       icon: row.icon,
       categoryId: row.category_id,
       imagePath: row.images[0]?.path ?? null,
+      photoCount: row.images.length,
       simulatable: row.simulatable,
       price: row.price,
       compareAtPrice: row.compare_at_price !== null && row.compare_at_price > row.price ? row.compare_at_price : null,

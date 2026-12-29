@@ -1,4 +1,4 @@
-import { type Href, useFocusEffect } from "expo-router";
+import { type Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useApi } from "@/lib/api";
@@ -11,6 +11,8 @@ import type { MarketplaceShopResponse } from "@/lib/server/routes/marketplace/sh
 import { CATALOG, type LiveChange, type WatchKey } from "@/shared/live/protocol";
 import { type MarketLocale, pickLocalized } from "@/shared/marketplace";
 
+import { keepList, keptLists } from "./kept-lists";
+
 export type { ListingCard, ShopSummary };
 export type HomeFeed = MarketplaceHomeResponse;
 export type ProductDetail = MarketplaceProductResponse;
@@ -19,12 +21,55 @@ export type ShopDetail = MarketplaceShopResponse;
 
 // Public catalog reads (Home, product pages). Answers are kept for the session by path, so going
 // back to a page shows it at once; it is read again in the background each time it opens, and a pull
-// to refresh waits for the fresh copy.
+// to refresh waits for the fresh copy. The marketplace's lists stay on the phone for the next launch
+// (kept-lists.ts).
 const cache = new Map<string, unknown>();
 const readAt = new Map<string, number>();
-function keep(path: string, value: unknown) {
-  cache.set(path, value);
-  readAt.set(path, Date.now());
+/** The answers as they came: the same words again are the same copy, so nothing is drawn again. */
+const texts = new Map<string, string>();
+for (const { path, at, text } of keptLists()) {
+  try {
+    cache.set(path, JSON.parse(text));
+    texts.set(path, text);
+    readAt.set(path, at);
+  } catch {
+    // Cut short while it was written: read as if it weren't there.
+  }
+}
+
+/** Keeps an answer, dated from when it was asked for: one asked for earlier never replaces it. */
+function keep(path: string, text: string, askedAt: number) {
+  if ((readAt.get(path) ?? 0) > askedAt && cache.has(path)) return;
+  if (texts.get(path) !== text) {
+    cache.set(path, JSON.parse(text));
+    texts.set(path, text);
+  }
+  readAt.set(path, askedAt);
+  keepList(path, askedAt, text);
+}
+
+type Api = ReturnType<typeof useApi>;
+/** The same public page asked for by two screens at once is one request. An account's never is: another may have signed in since. */
+const asking = new Map<string, Promise<void>>();
+/** Read this recently, a public page isn't asked for again because one more screen shows it. */
+const JUST_READ_MS = 5000;
+
+/** Reads a page for a screen that opens. An old copy may come first (`x-neem-kept`): it shows, and the page is read again. */
+function read(api: Api, path: `/api/${string}`): Promise<void> {
+  const open = path.startsWith("/api/marketplace/");
+  if (open && cache.has(path) && Date.now() - (readAt.get(path) ?? 0) < JUST_READ_MS) return Promise.resolve();
+  const going = open ? asking.get(path) : undefined;
+  if (going) return going;
+  const askedAt = Date.now();
+  const reading = api(path, { headers: { "x-neem-kept": "ok" } }).then(async (response) => {
+    keep(path, await response.text(), askedAt);
+    if (response.headers.get("x-neem-kept") === "old") readSoon(api, path);
+  });
+  if (!open) return reading;
+  asking.set(path, reading);
+  const done = () => void asking.delete(path);
+  reading.then(done, done);
+  return reading;
 }
 /** Public pages are shared for a few seconds on their way here: one told of a change asks past that copy. Phones asking at the same moment still share theirs. */
 const pastCaches = (path: `/api/${string}`): `/api/${string}` =>
@@ -37,14 +82,15 @@ const cacheListeners = new Set<(path: string) => void>();
  * screens that have them open, e.g. after a change made elsewhere (an order moved). Resolves once
  * they show; a page that can't be read keeps its copy.
  */
-export async function refreshCatalog(api: ReturnType<typeof useApi>, paths: readonly `/api/${string}`[]) {
+export async function refreshCatalog(api: Api, paths: readonly `/api/${string}`[]) {
   await Promise.all(
     paths
       .filter((path) => cache.has(path))
       .map(async (path) => {
         try {
+          const askedAt = Date.now();
           const response = await api(pastCaches(path), { headers: { "Cache-Control": "no-cache" } });
-          keep(path, await response.json());
+          keep(path, await response.text(), askedAt);
           cacheListeners.forEach((listener) => listener(path));
         } catch (err) {
           console.warn(`Reading ${path} again failed:`, err);
@@ -105,7 +151,7 @@ function concerns(change: LiveChange | null, path: string, keys: readonly WatchK
 
 // Several screens may show the same page: it is read once for all of them.
 const rereading = new Set<string>();
-function readSoon(api: ReturnType<typeof useApi>, path: `/api/${string}`) {
+function readSoon(api: Api, path: `/api/${string}`) {
   if (rereading.has(path)) return;
   rereading.add(path);
   // Many phones show the same list: they don't all ask for it at the same instant.
@@ -139,7 +185,10 @@ export function useFreshOnReturn(...paths: `/api/${string}`[]) {
 
 /** Signed out: what was the account's or its shop's isn't kept for whoever signs in next. */
 export function forgetPrivatePages() {
-  for (const path of cache.keys()) if (!path.startsWith("/api/marketplace/")) cache.delete(path);
+  for (const path of cache.keys()) if (!path.startsWith("/api/marketplace/")) {
+    cache.delete(path);
+    texts.delete(path);
+  }
 }
 
 export type CatalogState<T> =
@@ -154,23 +203,13 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
   const [failure, setFailure] = useState<{ path: string; notFound: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  const load = useCallback(
-    async (target: `/api/${string}`, fresh = false) => {
-      const response = await api(fresh ? pastCaches(target) : target);
-      const value = (await response.json()) as T;
-      keep(target, value);
-      return value;
-    },
-    [api],
-  );
-
   useEffect(() => {
     if (!path) return;
     let cancelled = false;
-    load(path)
-      .then((value) => {
+    read(api, path)
+      .then(() => {
         if (cancelled) return;
-        setData({ path, value });
+        setData((now) => (now?.path === path && now.value === cache.get(path) ? now : { path, value: cache.get(path) as T }));
         setFailure(null);
       })
       .catch((err: unknown) => {
@@ -182,12 +221,12 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
     return () => {
       cancelled = true;
     };
-  }, [path, load, attempt]);
+  }, [path, api, attempt]);
 
   useEffect(() => {
     if (!path) return;
     const listener = (changed: string) => {
-      if (changed === path) setData({ path, value: cache.get(path) as T });
+      if (changed === path) setData((now) => (now?.path === path && now.value === cache.get(path) ? now : { path, value: cache.get(path) as T }));
     };
     cacheListeners.add(listener);
     return () => {
@@ -198,10 +237,11 @@ export function useCatalog<T>(path: `/api/${string}` | null) {
   /** Pull to refresh: resolves once the fresh copy shows. */
   const refresh = useCallback(async () => {
     if (!path) return;
-    const value = await load(path, true);
-    setData({ path, value });
+    const askedAt = Date.now();
+    keep(path, await (await api(pastCaches(path))).text(), askedAt);
+    setData({ path, value: cache.get(path) as T });
     setFailure(null);
-  }, [path, load]);
+  }, [path, api]);
 
   // A copy for this path (fresh or kept) shows even while it is read again.
   const shown = data?.path === path ? data.value : path && cache.has(path) ? (cache.get(path) as T) : null;
@@ -225,6 +265,14 @@ export function useHomeFeed(city: string) {
   useFreshOnReturn(homePath(city));
   return useCatalog<HomeFeed>(homePath(city));
 }
+
+/** The card tapped to open a product: its page starts with what the card showed while the rest is read. */
+let opened: { card: ListingCard; photo: string | null } | null = null;
+export function openProduct(card: ListingCard, photo: string | null) {
+  opened = { card, photo };
+  router.push(productHref(card.slug));
+}
+export const openedCard = (slug: string | undefined) => (opened?.card.slug === slug ? opened : null);
 
 export const useProduct = (slug: string | undefined, city: string) =>
   useCatalog<ProductDetail>(slug ? `/api/marketplace/products/${encodeURIComponent(slug)}?${cityQuery(city)}` : null);

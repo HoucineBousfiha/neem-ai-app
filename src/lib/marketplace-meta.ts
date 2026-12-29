@@ -2,14 +2,32 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { MarketplaceMetaResponse } from "@/lib/server/routes/marketplace/meta";
 import { useApi } from "@/lib/api";
+import { keepList, keptLists } from "@/lib/marketplace/kept-lists";
 
 export type MarketplaceMeta = MarketplaceMetaResponse;
 export type MarketCategory = MarketplaceMeta["categories"][number];
 export type MarketCity = MarketplaceMeta["cities"][number];
 
 // Cities and categories change only when an admin reseeds them: read once per launch and shared by
-// every screen (Home, Explore, checkout later). A failed read is tried again on the next mount.
-let cached: MarketplaceMeta | null = null;
+// every screen (Home, Explore, checkout later); the last launch's show until then. A failed read is
+// tried again on the next mount.
+const PATH = "/api/marketplace/meta";
+function fromLastLaunch(): MarketplaceMeta | null {
+  const text = keptLists().find((list) => list.path === PATH)?.text;
+  try {
+    return text ? (JSON.parse(text) as MarketplaceMeta) : null;
+  } catch {
+    return null;
+  }
+}
+let cached = fromLastLaunch();
+/** `cached` was read since the app opened. */
+let current = false;
+async function answer(response: Response) {
+  const text = await response.text();
+  keepList(PATH, Date.now(), text);
+  return JSON.parse(text) as MarketplaceMeta;
+}
 let inflight: Promise<MarketplaceMeta> | null = null;
 // Screens showing the meta, told when a pull to refresh brings a fresh copy.
 const listeners = new Set<(meta: MarketplaceMeta) => void>();
@@ -30,12 +48,13 @@ export function useMarketplaceMeta(): MetaState {
   }, []);
 
   useEffect(() => {
-    if (cached) return;
+    if (current) return;
     let cancelled = false;
-    inflight ??= api("/api/marketplace/meta").then(async (response) => (await response.json()) as MarketplaceMeta);
+    inflight ??= api(PATH).then(answer);
     inflight
       .then((next) => {
         cached = next;
+        current = true;
         if (!cancelled) setMeta(next);
       })
       .catch((err) => {
@@ -65,8 +84,9 @@ export function useRefreshMarketplaceMeta() {
   const api = useApi();
   return useCallback(async () => {
     // Past any cache on the way: whoever asks wants it as it is now.
-    const next = (await (await api(`/api/marketplace/meta?at=${Date.now()}`)).json()) as MarketplaceMeta;
+    const next = await answer(await api(`${PATH}?at=${Date.now()}`));
     cached = next;
+    current = true;
     inflight = Promise.resolve(next);
     listeners.forEach((listener) => listener(next));
     return next;

@@ -1,1 +1,1 @@
-export { ProductSkeleton as default } from "@/components/market/skeletons";
+export { ProductSkeleton as default } from "@/components/market/product-skeleton";

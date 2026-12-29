@@ -19,9 +19,10 @@ export const TEXT_LINK = "font-semibold text-mark underline-offset-2 hover:under
 const HONEY = "text-[var(--neem-plus-honey)]";
 
 /** A product's photo on its pale stage, or its category's icon while it has none. */
-export function ProductImage({ path, icon, alt = "", sizes, preload = false, contain = false }: { path: string | null; icon: string | null; alt?: string; sizes: string; preload?: boolean; contain?: boolean }) {
+export function ProductImage({ path, icon, alt = "", sizes, preload = false, contain = false, first }: { path: string | null; icon: string | null; alt?: string; sizes: string; preload?: boolean; contain?: boolean; /** The same photo as a card showed it (its `sizes`): already here, it stands in until this one is. */ first?: string }) {
   return (
     <span className="relative flex size-full items-center justify-center overflow-hidden bg-[var(--neem-stage)] text-mark">
+      {path && first && <Image src={path} alt="" fill sizes={first} loading="eager" className={contain ? "object-contain" : "object-cover"} />}
       {path ? <Image src={path} alt={alt} fill sizes={sizes} loading={preload ? "eager" : undefined} fetchPriority={preload ? "high" : undefined} className={contain ? "object-contain" : "object-cover"} /> : <CategoryIcon name={icon} className="size-[30%]" strokeWidth={1.1} />}
     </span>
   );

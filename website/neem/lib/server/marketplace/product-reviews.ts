@@ -34,13 +34,36 @@ const PAGE = 10;
 
 /** A product's rating, how the stars spread, and its reviews, newest first, a page at a time. */
 export async function productReviews(slug: string, before: string | null, limit = PAGE): Promise<ProductReviews | null> {
-  const { rows: products } = await db.execute<{ id: string }>(sql`select id from catalog_products where slug = ${slug} and status = 'published'`);
-  const product = products[0];
-  if (!product) return null;
+  const beforeDate = before && !Number.isNaN(Date.parse(before)) ? new Date(before).toISOString() : null;
+  // Read by its slug in all three, so they leave together: one trip to the database, not three.
+  const id = sql`(select id from catalog_products where slug = ${slug} and status = 'published')`;
+  const [{ rows: products }, { rows: stats }, { rows }] = await Promise.all([
+    db.execute<{ id: string }>(sql`select id from catalog_products where slug = ${slug} and status = 'published'`),
+    db.execute<{ rating: number; count: number }>(sql`
+      select product_rating as rating, count(*)::int as count from reviews
+      where product_id = ${id} and status = 'visible' group by product_rating`),
+    db.execute<{
+      id: string;
+      product_rating: number;
+      text: string | null;
+      locale: string;
+      created_at: Date | string;
+      contact_name: string;
+      variant: string;
+      shop_name: string;
+    }>(sql`
+      select r.id, r.product_rating, r.text, r.locale, r.created_at, o.contact_name, oi.snapshot->>'variant' as variant, s.name as shop_name
+      from reviews r
+      join order_items oi on oi.id = r.order_item_id
+      join orders o on o.id = oi.order_id
+      join shops s on s.id = r.shop_id
+      where r.product_id = ${id} and r.status = 'visible'
+        ${beforeDate ? sql`and r.created_at < ${beforeDate}` : sql``}
+      order by r.created_at desc
+      limit ${limit + 1}`),
+  ]);
+  if (!products[0]) return null;
 
-  const { rows: stats } = await db.execute<{ rating: number; count: number }>(sql`
-    select product_rating as rating, count(*)::int as count from reviews
-    where product_id = ${product.id}::uuid and status = 'visible' group by product_rating`);
   const distribution: ProductReviews["distribution"] = [0, 0, 0, 0, 0];
   let total = 0;
   let sum = 0;
@@ -49,27 +72,6 @@ export async function productReviews(slug: string, before: string | null, limit 
     total += row.count;
     sum += row.rating * row.count;
   }
-
-  const beforeDate = before && !Number.isNaN(Date.parse(before)) ? new Date(before).toISOString() : null;
-  const { rows } = await db.execute<{
-    id: string;
-    product_rating: number;
-    text: string | null;
-    locale: string;
-    created_at: Date | string;
-    contact_name: string;
-    variant: string;
-    shop_name: string;
-  }>(sql`
-    select r.id, r.product_rating, r.text, r.locale, r.created_at, o.contact_name, oi.snapshot->>'variant' as variant, s.name as shop_name
-    from reviews r
-    join order_items oi on oi.id = r.order_item_id
-    join orders o on o.id = oi.order_id
-    join shops s on s.id = r.shop_id
-    where r.product_id = ${product.id}::uuid and r.status = 'visible'
-      ${beforeDate ? sql`and r.created_at < ${beforeDate}` : sql``}
-    order by r.created_at desc
-    limit ${limit + 1}`);
   const page = rows.slice(0, limit);
   return {
     ratingAvg: total > 0 ? Math.round((sum / total) * 100) : null,

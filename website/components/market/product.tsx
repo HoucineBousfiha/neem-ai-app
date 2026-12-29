@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/blog/json-ld";
-import { readProduct, readReviews } from "@/lib/data/marketplace";
+import { readProduct, readReviews, showsOldCopy } from "@/lib/data/marketplace";
 import { localeHref, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { imageKitUrl } from "@/lib/imagekit";
@@ -50,7 +50,7 @@ export async function ProductPage({ locale, slug }: { locale: Locale; slug: stri
   return (
     <div className={`${PAGE} pb-20 md:pb-0`}>
       <NoteVisit kind="products" slug={product.slug} />
-      <LivePage keys={[`product:${product.slug}`, ...product.offers.map((offer) => `storefront:${offer.shop.slug}` as const)]} />
+      <LivePage keys={[`product:${product.slug}`, ...product.offers.map((offer) => `storefront:${offer.shop.slug}` as const)]} old={showsOldCopy()} />
       <JsonLd data={productData(product, reviews, locale)} />
       <JsonLd
         data={{
