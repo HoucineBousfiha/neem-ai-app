@@ -27,7 +27,7 @@ export function SimulatePage({ products }: { products: ListingCard[] }) {
       <section className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10 lg:gap-16">
         <FaceExample className="aspect-[4/3] rounded-2xl md:order-last md:aspect-[5/4]" />
         <div>
-          <h1 className={TITLE}>{t("simulate.subtitle")}</h1>
+          <h1 className={TITLE}>{web("simulateTitle")}</h1>
           <p className="mt-3 max-w-[480px] text-[15.5px] leading-relaxed text-pretty text-foreground-muted">{web("simStartBody")}</p>
           <a href="neemaiapp://simulate" className={`${PRIMARY} mt-6 pointer-fine:hidden`}>
             {web("simStart")}
