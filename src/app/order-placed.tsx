@@ -1,37 +1,27 @@
 import { type Href, router, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
-import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { GlassSurface } from "@/components/glass/glass-surface";
+import { PlacedOrders } from "@/components/market/placed-orders";
 import { PageBackdrop } from "@/components/page/page-backdrop";
 import { PulseDots } from "@/components/skeleton/skeleton";
 import { ErrorState } from "@/components/states/error-state";
-import { PrimaryButton } from "@/components/welcome/primary-button";
 import { successHaptic } from "@/lib/haptics";
 import { openLegalPage } from "@/lib/legal";
-import { type PlacedOrder, retryOrder, usePlacement } from "@/lib/marketplace/checkout";
-import { orderHref } from "@/lib/marketplace/orders";
-import { formatMad, formatMoroccanPhone, isMarketLocale, type MarketLocale, telUrl, whatsappUrl } from "@/shared/marketplace";
-import { useThemeColors } from "@/theme/colors";
-import { useMotion } from "@/theme/motion";
+import { retryOrder, usePlacement } from "@/lib/marketplace/checkout";
 
 /**
- * After Place order: the wait while the orders are written (in place, rule 6), then the orders, one
- * per shop, with their numbers and a way to reach each shop. Nothing to go back to: the checkout is
+ * After Place order: the wait while the orders are written (in place, rule 6), then the orders
+ * (`PlacedOrders`). Nothing to go back to: the checkout is
  * done (or, if the cart changed meanwhile, the cart shows what).
  */
 export default function OrderPlaced() {
-  const { t, i18n } = useTranslation();
-  const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const motion = useMotion();
+  const { t } = useTranslation();
   const { request } = useLocalSearchParams<{ request?: string }>();
   const placement = usePlacement(request);
-  const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
 
   useEffect(() => {
     if (placement.status === "placed") successHaptic();
@@ -101,55 +91,9 @@ export default function OrderPlaced() {
     );
   }
 
-  const { result } = placement;
-  const many = result.orders.length > 1;
   return (
     <Frame>
-      <ScrollView className="flex-1" contentContainerClassName="px-5" contentContainerStyle={{ paddingTop: insets.top + 40, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-        <View className="items-center">
-          <Animated.View
-            entering={ZoomIn.springify().damping(14)}
-            className="h-[76px] w-[76px] items-center justify-center rounded-full"
-            style={{ backgroundColor: colors.brand }}
-          >
-            <SymbolView name={{ ios: "checkmark", android: "check" }} size={34} weight="bold" tintColor={colors.onBrand} />
-          </Animated.View>
-          <Animated.Text
-            entering={motion.rise(120)}
-            accessibilityRole="header"
-            maxFontSizeMultiplier={1.2}
-            className="mt-5 text-center font-sans-semibold text-[24px] leading-[31px] text-heading"
-          >
-            {many ? t("market.placed.titleMany", { count: result.orders.length }) : t("market.placed.titleOne")}
-          </Animated.Text>
-          <Animated.Text entering={motion.rise(180)} maxFontSizeMultiplier={1.3} className="mt-2 px-2 text-center font-sans text-[15px] leading-[22px] text-foreground-muted">
-            {t(many ? "market.placed.bodyMany" : "market.placed.bodyOne", { phone: formatMoroccanPhone(result.phone).replace(/ /g, "\u00A0") })}
-          </Animated.Text>
-        </View>
-
-        {result.orders.map((order, index) => (
-          <Animated.View key={order.number} entering={motion.rise(240 + index * 70)} className="mt-4">
-            <OrderCard order={order} locale={locale} />
-          </Animated.View>
-        ))}
-
-        <Animated.View entering={motion.rise(300 + result.orders.length * 70)} className="mt-4 flex-row items-center justify-between px-2">
-          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
-            {t("market.placed.payOnDelivery")}
-          </Text>
-          <Text maxFontSizeMultiplier={1.15} className="text-left font-sans-semibold text-[20px] leading-[26px] text-heading">
-            {formatMad(result.grandTotal, locale)}
-          </Text>
-        </Animated.View>
-        {result.orders.some((order) => order.token) && (
-          <Text maxFontSizeMultiplier={1.3} className="mt-3 px-2 text-left font-sans text-[13px] leading-[19px] text-foreground-muted">
-            {t("market.placed.guestNote")}
-          </Text>
-        )}
-      </ScrollView>
-      <View className="px-5 pt-2" style={{ paddingBottom: insets.bottom + 12 }}>
-        <PrimaryButton label={t("market.placed.keepShopping")} onPress={keepShopping} />
-      </View>
+      <PlacedOrders result={placement.result} onDone={keepShopping} />
     </Frame>
   );
 }
@@ -160,70 +104,5 @@ function Frame({ children }: { children: React.ReactNode }) {
       <PageBackdrop />
       {children}
     </View>
-  );
-}
-
-function OrderCard({ order, locale }: { order: PlacedOrder; locale: MarketLocale }) {
-  const { t } = useTranslation();
-  const colors = useThemeColors();
-  const call = order.shop.phone;
-  const whatsapp = order.shop.whatsapp;
-  return (
-    <GlassSurface radius={16} className="p-4">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t("market.placed.openOrder")}
-        onPress={() => router.push(orderHref(order.token ?? order.number))}
-        className="flex-row items-start justify-between gap-3"
-      >
-        <View className="flex-1">
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
-            {order.shop.name}
-          </Text>
-          <Text maxFontSizeMultiplier={1.2} selectable className="mt-0.5 text-left font-sans text-[13px] text-foreground-muted">
-            {t("market.placed.orderNumber", { number: order.number })}
-            {" · "}
-            {t(order.itemCount === 1 ? "market.cart.itemsOne" : "market.cart.itemsMany", { count: order.itemCount })}
-          </Text>
-        </View>
-        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[16px] text-heading">
-          {formatMad(order.total, locale)}
-        </Text>
-      </Pressable>
-      <View className="mt-3 flex-row items-center gap-2 self-start rounded-full px-3 py-1.5" style={{ backgroundColor: colors.marketBadge }}>
-        <SymbolView name={{ ios: "clock", android: "schedule" }} size={12} tintColor={colors.mark} />
-        <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[12px]" style={{ color: colors.mark }}>
-          {t("market.placed.waiting")}
-        </Text>
-      </View>
-      {(call || whatsapp) && (
-        <View className="mt-3 flex-row gap-2.5">
-          {call && <ContactPill label={t("market.shopPage.call")} icon={{ ios: "phone.fill", android: "call" }} onPress={() => Linking.openURL(telUrl(call))} />}
-          {whatsapp && (
-            <ContactPill
-              label={t("market.shopPage.whatsapp")}
-              icon={{ ios: "message.fill", android: "chat" }}
-              onPress={() => Linking.openURL(whatsappUrl(whatsapp, t("market.placed.whatsappText", { number: order.number })))}
-            />
-          )}
-        </View>
-      )}
-    </GlassSurface>
-  );
-}
-
-function ContactPill({ label, icon, onPress }: { label: string; icon: React.ComponentProps<typeof SymbolView>["name"]; onPress: () => void }) {
-  const colors = useThemeColors();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} className={`h-10 flex-1 flex-row items-center justify-center gap-2 rounded-full ${GLASS_LITE}`}>
-      {({ pressed }) => (
-        <View className="flex-row items-center gap-2" style={{ opacity: pressed ? 0.6 : 1 }}>
-          <SymbolView name={icon} size={14} tintColor={colors.mark} />
-          <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-medium text-[14px] text-heading">
-            {label}
-          </Text>
-        </View>
-      )}
-    </Pressable>
   );
 }
