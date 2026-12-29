@@ -297,7 +297,6 @@ const market = {
     "voiceHint": "ex. « sérum anti-taches à moins de 200 dirhams »",
     "locating": "Recherche de votre ville…",
     "locationDenied": "La localisation est désactivée pour Neem. Activez-la dans Réglages, ou choisissez votre ville.",
-    "locationOutside": "Vous semblez être hors du Maroc. Choisissez la ville de livraison.",
     "locationUnmatched": "Impossible de reconnaître votre ville. Choisissez-la.",
     "locationUnavailable": "Mettez l’app à jour pour utiliser votre position. En attendant, choisissez votre ville.",
     "locationFailed": "Impossible de trouver votre position. Réessayez, ou choisissez votre ville.",
@@ -1815,11 +1814,12 @@ export const personal = {
     "promises": {
       "noSelfies": "Aucun selfie : les simulations utilisent des visages IA",
       "noAds": "Aucune publicité, et nous ne vendons jamais vos données",
-      "private": "Vos photos et résultats sont stockés de façon privée"
+      "private": "Vos photos et résultats sont stockés de façon privée",
+      "location": "Votre position reste sur votre téléphone"
     },
     "keeps": "Ce que Neem conserve",
     "account": "Votre compte",
-    "accountHint": "Nom, e-mail et photo de profil",
+    "accountHint": "Nom, e-mail, photo de profil et vos villes",
     "shopping": "Vos achats",
     "shoppingHint": "Commandes, favoris et historique de navigation",
     "skin": "Votre peau et vos produits",

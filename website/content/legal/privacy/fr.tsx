@@ -95,6 +95,14 @@ const sections: LegalSection[] = [
               </td>
             </tr>
             <tr>
+              <td>Vos villes</td>
+              <td>
+                Les villes dont vous voulez voir les produits et celle où vont vos commandes, que vous les ayez choisies vous-même ou avec{" "}
+                <strong>Utiliser ma position</strong>. Elles sont conservées dans votre compte, pour être les mêmes sur votre téléphone et sur
+                ce site.
+              </td>
+            </tr>
+            <tr>
               <td>Appareil et notifications</td>
               <td>
                 Si vous autorisez les notifications : un jeton de notification push, la plateforme de votre appareil (iOS ou Android), la langue
@@ -167,8 +175,12 @@ const sections: LegalSection[] = [
             conserve jamais l’audio ; seul le texte que vous choisissez de garder nous parvient, comme du texte écrit.
           </li>
           <li>
-            <strong>Aucune localisation.</strong> Nous ne collectons pas votre position GPS ni votre localisation précise. Nous utilisons
-            uniquement le fuseau horaire de votre appareil pour les rappels.
+            <strong>Votre position reste sur votre appareil.</strong> Si vous touchez <strong>Utiliser ma position</strong>, dans l’app ou sur
+            ce site, votre téléphone ou votre navigateur vous demande d’abord l’autorisation. Il détermine ensuite à peu près où vous êtes,
+            avec son propre service de localisation, et Neem y trouve la ville la plus proche, sur votre appareil. La position n’est jamais
+            envoyée, ni à nous ni à personne d’autre, et n’est pas enregistrée : nous ne recevons que la ville. Elle est lue une seule fois à
+            chaque demande, jamais en arrière-plan, et vous pouvez aussi choisir votre ville vous-même. Pour les rappels, nous utilisons
+            également le fuseau horaire de votre appareil.
           </li>
           <li>
             <strong>Ni publicité ni pistage.</strong> Neem ne contient aucun SDK publicitaire ni aucun outil d’analyse tiers. Nous ne vous
@@ -343,7 +355,7 @@ const sections: LegalSection[] = [
             <tr>
               <td>Consentement</td>
               <td>
-                Les notifications push, l’accès à l’appareil photo ou aux photos, et l’accès au micro et à la reconnaissance vocale pour la saisie
+                Les notifications push, l’accès à l’appareil photo ou aux photos, votre position lorsque vous touchez Utiliser ma position, et l’accès au micro et à la reconnaissance vocale pour la saisie
                 vocale (donné via les demandes d’autorisation de votre appareil, et révocable à tout moment dans ses réglages). Lorsque votre
                 description de peau, ou ce que vous dites de votre peau à l’Assistant Neem, peut être considéré comme une donnée de santé, nous la
                 traitons sur la base de votre consentement explicite, que vous donnez en la saisissant, et que vous pouvez retirer en modifiant
@@ -557,6 +569,10 @@ const sections: LegalSection[] = [
             reconnaissance vocale aussi).
           </li>
           <li>
+            <strong>Position</strong> : désactivez-la dans les réglages de votre appareil ou de votre navigateur, et changez vos villes à tout
+            moment avec le bouton de la ville, en haut de la boutique.
+          </li>
+          <li>
             <strong>Supprimez</strong> votre compte et vos données, comme décrit ci-dessus.
           </li>
         </ul>
@@ -605,11 +621,75 @@ const sections: LegalSection[] = [
     id: "this-website",
     title: "Ce site",
     content: (
-      <p>
-        Ce site n’utilise ni cookies, ni outils d’analyse, ni traceurs publicitaires. Il enregistre uniquement votre choix d’apparence (clair,
-        sombre ou système) dans votre navigateur. Notre hébergeur peut traiter des journaux de serveur standards, comme les adresses IP, pour
-        diffuser et protéger le site.
-      </p>
+      <>
+        <p>
+          Les pages de présentation de Neem, le blog et cette politique ne déposent aucun cookie. La boutique, où vous parcourez les
+          produits, commandez et vous connectez, utilise quelques cookies et conserve certaines informations dans votre navigateur. Tout cela
+          sert uniquement à la faire fonctionner : nous n’utilisons ni cookies publicitaires, ni traceurs, ni outils d’analyse d’autres
+          entreprises.
+        </p>
+        <h3>Cookies</h3>
+        <table className="cookies">
+          <thead>
+            <tr>
+              <th>Cookie</th>
+              <th>À quoi il sert</th>
+              <th>Durée</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <bdi dir="ltr">neem_city</bdi>
+              </td>
+              <td>Les villes que vous avez choisies et celle où vont vos commandes, pour afficher les bons produits et frais de livraison.</td>
+              <td data-label="Durée">1 an</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">neem_city_asked</bdi>
+              </td>
+              <td>Que vous avez déjà répondu à la question sur votre ville, pour ne pas la reposer.</td>
+              <td data-label="Durée">1 an</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">neem_fresh</bdi>
+              </td>
+              <td>L’heure du dernier changement d’un produit ou d’une boutique que vous regardiez, pour que vous le voyiez aussitôt.</td>
+              <td data-label="Durée">1 minute</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">__session, __client…</bdi>
+              </td>
+              <td>Déposés par Clerk, notre prestataire de connexion : savoir si vous êtes connecté et vous garder connecté.</td>
+              <td data-label="Durée">Jusqu’à 1 an</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">__cf_bm, _cfuvid</bdi>
+              </td>
+              <td>Déposés par le réseau de Clerk au chargement des outils de connexion, pour distinguer les personnes des robots.</td>
+              <td data-label="Durée">30 minutes, ou jusqu’à la fermeture du navigateur</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>Conservé dans votre navigateur</h3>
+        <p>La boutique utilise aussi le stockage de votre navigateur, qui n’est pas envoyé avec chaque page comme un cookie :</p>
+        <ul>
+          <li>votre choix d’apparence (clair, sombre ou système) ;</li>
+          <li>votre panier, les produits et boutiques que vous avez ouverts, et les avis que vous avez signalés ;</li>
+          <li>le nom, le numéro de téléphone et l’adresse de votre dernière commande depuis ce navigateur, pour remplir la suivante ;</li>
+          <li>si vous commandez sans compte, les liens privés vers ces commandes ;</li>
+          <li>un numéro de visiteur aléatoire, pour que nos serveurs puissent vous répondre, et limiter les abus, lorsque vous n’êtes pas connecté ;</li>
+          <li>si vous êtes connecté, et des informations techniques dont Clerk a besoin pour la connexion.</li>
+        </ul>
+        <p>Les pages nous envoient ce dont elles ont besoin : par exemple votre panier, pour afficher ses prix du moment. Lorsque vous vous connectez, votre panier et votre historique de navigation rejoignent aussi votre compte.</p>
+        <h3>Vous gardez la main</h3>
+        <p>Vous pouvez supprimer les cookies et les informations stockées dans les réglages de votre navigateur à tout moment. La boutique continue de fonctionner, mais elle oublie vos villes, un panier qui n’est pas dans un compte et les liens vers les commandes passées sans compte : gardez donc le lien d’une commande si vous en avez besoin. Sur un ordinateur partagé, supprimez-les quand vous avez terminé.</p>
+        <p>Notre hébergeur peut traiter des journaux de serveur standards, comme les adresses IP, pour diffuser et protéger le site.</p>
+      </>
     ),
   },
   {
@@ -655,5 +735,6 @@ export const doc: LegalDoc = {
     { title: "Privé par défaut", body: "Vos photos et résultats sont stockés de façon privée, derrière des liens qui expirent." },
     { title: "Supprimez à tout moment", body: "Un geste dans l’app supprime votre compte, vos données et vos images." },
   ],
+  lastUpdated: legal.privacyUpdated,
   sections,
 };
