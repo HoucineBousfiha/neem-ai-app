@@ -35,6 +35,7 @@ export const en = {
     rights: "All rights reserved.",
     notMedical: "Neem is not a medical device and does not provide medical advice.",
   },
+  cookieLine: "The shop uses a few cookies to keep you signed in and remember your cities. None are for ads or tracking. <link>About our cookies</link>",
   stores: { appStoreTop: "Download on the", appStore: "App Store", playTop: "Get it on", play: "Google Play" },
   day: "Day {n}",
   hero: {

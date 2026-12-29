@@ -42,6 +42,7 @@ export const fr: Dict = {
     rights: "Tous droits réservés.",
     notMedical: "Neem n’est pas un dispositif médical et ne donne pas d’avis médical.",
   },
+  cookieLine: "La boutique utilise quelques cookies pour garder votre session ouverte et retenir vos villes. Aucun ne sert à la publicité ou au suivi. <link>À propos de nos cookies</link>",
   stores: { appStoreTop: "Télécharger dans", appStore: "l’App Store", playTop: "Disponible sur", play: "Google Play" },
   day: "Jour {n}",
   hero: {

@@ -24,6 +24,14 @@ test("every cookie the website sets is named in the policy, in each language", (
   assert.equal(setters.length, 2);
 });
 
+test("the city cookies last 6 months at most, as the policy says", () => {
+  const days = /CITY_COOKIE_SECONDS = (\d+) \* 24 \* 60 \* 60;/.exec(read("website/lib/market/city-cookie.ts"))?.[1];
+  assert.ok(days && Number(days) <= 181, `${days} days`);
+  for (const [locale, words] of [["en", "6 months"], ["fr", "6 mois"], ["ar", "6 أشهر"]]) {
+    assert.equal(read(`website/content/legal/privacy/${locale}.tsx`).split(`>${words}</td>`).length - 1, 2, locale);
+  }
+});
+
 test("the position never leaves the device: the place is never named by Apple or Google", () => {
   for (const path of sources("src")) assert.doesNotMatch(readFileSync(path, "utf8"), /reverseGeocodeAsync|geocodeAsync/, path);
 });

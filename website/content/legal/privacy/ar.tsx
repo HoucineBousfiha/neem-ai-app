@@ -570,14 +570,14 @@ const sections: LegalSection[] = [
                 <bdi dir="ltr">neem_city</bdi>
               </td>
               <td>المدن التي اخترتها والمدينة التي تصل إليها طلباتك، لعرض المنتجات ورسوم التوصيل الصحيحة.</td>
-              <td data-label="المدة">سنة واحدة</td>
+              <td data-label="المدة">6 أشهر</td>
             </tr>
             <tr>
               <td>
                 <bdi dir="ltr">neem_city_asked</bdi>
               </td>
               <td>أنك أجبت عن سؤالنا عن مدينتك، حتى لا نكرّره.</td>
-              <td data-label="المدة">سنة واحدة</td>
+              <td data-label="المدة">6 أشهر</td>
             </tr>
             <tr>
               <td>
