@@ -30,7 +30,7 @@ export const chatsPath = (side: ChatSide) => (side === "buyer" ? "chats" : "my-s
 const chatPath = (side: ChatSide, key: string) => `${chatsPath(side)}/${encodeURIComponent(key)}`;
 
 /** How the page tells what happened, in its own words. */
-export type ChatTell = { t: T; notify: (notice: { id: string; tone: "good" | "bad" | "info"; title: string; body?: string; action?: { label: string; run: () => void } }) => void };
+export type ChatTell = { t: T; notify: (notice: { id: string; tone: "good" | "bad" | "warning" | "info"; title: string; body?: string; action?: { label: string; run: () => void } }) => void };
 
 /** What a page asked to talk about, kept until its chat opens; its name shows while the chat loads. */
 type Opening = { name: string; about: ChatAbout | null };
@@ -124,11 +124,11 @@ function sendSoon({ t, notify }: ChatTell, city: string | null, userId: string, 
         const refused = REFUSED[code === "not_sold" ? code : code !== "invalid_message" ? "" : file ? "file" : sending.kind];
         if (refused) {
           set({ pending: store.pending.filter((message) => message.id !== id) });
-          notify({ id: "chat", tone: "info", title: t(`alerts.${refused}`), body: t(`alerts.${refused}Body`) });
+          notify({ id: "chat", tone: "warning", title: t(`alerts.${refused}`), body: t(`alerts.${refused}Body`) });
           return void refreshResources(chatPath(side, key));
         }
         mark(id, "failed");
-        if (code === "too_many" || code === "read_limit") return notify({ id: "chat", tone: "info", title: t("alerts.chatTooMany"), body: t("alerts.chatTooManyBody") });
+        if (code === "too_many" || code === "read_limit") return notify({ id: "chat", tone: "warning", title: t("alerts.chatTooMany"), body: t("alerts.chatTooManyBody") });
         // Blocked or closed meanwhile: the chat says so in place of the message field.
         if (code === "blocked" || code === "closed") return void refreshResources(chatPath(side, key));
         if (!onScreen.has(chat)) notify({ id: "chat", tone: "bad", title: t("alerts.chatNotSent"), ...(text && { body: text }), action: { label: t("alerts.retry"), run: send } });

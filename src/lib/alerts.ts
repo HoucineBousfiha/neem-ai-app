@@ -6,7 +6,9 @@
 //   alerts.success(t("market.listing.saved"));
 //   alerts.error({ title: t("…failedTitle"), message: t("…failedBody"), action: { label: t("alerts.retry"), onPress: retry } });
 
-export type AlertKind = "success" | "error" | "warning" | "info";
+import { type AlertKind, alertTime } from "@/shared/alert-time";
+
+export type { AlertKind };
 
 export type AlertAction = { label: string; onPress: () => void };
 
@@ -15,7 +17,7 @@ export type AlertOptions = {
   message?: string;
   /** One button on the alert (Retry, Undo, View, Settings…); pressing it also closes the alert. */
   action?: AlertAction;
-  /** How long it stays, in ms. By default from its kind, longer with an action. */
+  /** How long it stays, in ms. By default from its kind, its length and its action (`alertTime`). */
   duration?: number;
   /** Showing the same id again replaces it instead of queueing a copy (e.g. one per failed save). */
   id?: string;
@@ -25,10 +27,6 @@ export type AlertOptions = {
 
 export type AlertItem = Required<Pick<AlertOptions, "title" | "id" | "duration">> &
   Pick<AlertOptions, "message" | "action" | "quiet"> & { kind: AlertKind; key: number };
-
-// Errors and warnings stay long enough to read twice; an action adds time to reach it.
-const DURATION: Record<AlertKind, number> = { success: 3200, info: 4200, warning: 5200, error: 6000 };
-const ACTION_EXTRA = 2000;
 
 let queue: AlertItem[] = [];
 let nextKey = 1;
@@ -54,7 +52,7 @@ export function showAlert(kind: AlertKind, options: AlertOptions | string) {
     message,
     action,
     quiet,
-    duration: duration ?? DURATION[kind] + (action ? ACTION_EXTRA : 0),
+    duration: duration ?? alertTime({ kind, text: `${title} ${message ?? ""}`.trim(), action: Boolean(action) }),
   };
   const same = queue.findIndex((shown) => shown.id === item.id);
   // The same alert again: the one showing is refreshed in place, a queued one is replaced.

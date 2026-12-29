@@ -723,6 +723,11 @@ The owner's ask: a visitor isn't held to one city. They can see the products of 
 - [x] Visitors are told about cookies in one line on their first visit (nothing to accept), and the city cookies last 6 months, not a year (Dec 2026)
 - [ ] The same cities on the phone and the website, live. Built (Dec 2026). Left: seen with one account on both
 
+### 7.18 One alert, app and website (Dec 2026)
+
+- [x] The same card everywhere (app, shop, seller area, admin): a badge with its own sign for each of the four kinds, a pale tint, a close button, the action under the text; one timing rule (`src/shared/alert-time.ts`); it waits while touched or pointed at, and on the website a failure with a button stays until closed
+- [ ] The seller area and the admin's, seen signed in. Built (Dec 2026)
+
 ## ASSUMPTIONS (not firmly decided — change any of them)
 1. The OpenAI model choices (vision/text model, image-edit model) are verified against the current docs at implementation time rather than taken from memory.
 2. Drizzle ORM + `@neondatabase/serverless` for DB access and migrations.

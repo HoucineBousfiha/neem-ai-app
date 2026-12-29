@@ -1403,7 +1403,7 @@ export const alerts = {
   "undo": "تراجع",
   "addedToCart": "أُضيف إلى السلة",
   "viewCart": "عرض السلة",
-  "dismissHint": "يغلق هذه الرسالة",
+  "close": "إغلاق",
   "retry": "إعادة المحاولة",
   "view": "عرض",
   "openSettings": "الإعدادات",

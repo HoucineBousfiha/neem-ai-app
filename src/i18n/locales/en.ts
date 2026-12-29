@@ -2928,7 +2928,7 @@ const en = {
     undo: "Undo",
     addedToCart: "Added to cart",
     viewCart: "View cart",
-    dismissHint: "Closes this message",
+    close: "Close",
     retry: "Retry",
     view: "View",
     openSettings: "Settings",

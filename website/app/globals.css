@@ -758,6 +758,42 @@ html[lang="ar"] em {
     animation: none;
   }
 }
+/* The notices of how an action went (components/market/notices.tsx): one hue for each kind. */
+.notice {
+  --hue: var(--neem-alert-info);
+  animation: notice-in 200ms ease-out;
+}
+.notice[data-kind="success"] {
+  --hue: var(--neem-alert-success);
+}
+.notice[data-kind="error"] {
+  --hue: var(--neem-alert-error);
+}
+.notice[data-kind="warning"] {
+  --hue: var(--neem-alert-warning);
+}
+.notice-card {
+  background: color-mix(in srgb, var(--hue) 8%, var(--neem-surface));
+  border-color: color-mix(in srgb, var(--hue) 34%, var(--neem-surface));
+}
+.notice-badge {
+  background: var(--hue);
+  color: var(--neem-surface);
+}
+.notice-action {
+  border-color: color-mix(in srgb, var(--hue) 34%, var(--neem-surface));
+}
+@keyframes notice-in {
+  from {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}
 /* The marketplace's frame: the height of what stays of the header (what sticks under it reads this),
    and the phone's tab bar, 0 where there is none. */
 :root {

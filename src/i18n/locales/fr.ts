@@ -2927,7 +2927,7 @@ const fr: Translation = {
     undo: "Annuler",
     addedToCart: "Ajouté au panier",
     viewCart: "Voir le panier",
-    dismissHint: "Ferme ce message",
+    close: "Fermer",
     retry: "Réessayer",
     view: "Voir",
     openSettings: "Réglages",
