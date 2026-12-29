@@ -22,6 +22,7 @@ export const maker = {
 export const legal = {
   // ISO dates, written out in each language on the pages.
   lastUpdated: "2026-10-25",
+  privacyUpdated: "2026-12-29", // the Privacy Policy alone
   effectiveDate: "2026-10-23",
   // An individual developer, the same as for PETTO.
   entityName: "Houcine Bousfiha",

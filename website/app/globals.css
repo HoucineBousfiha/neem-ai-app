@@ -522,7 +522,7 @@ html[data-intro="skip"] #intro {
   font-size: 0.9rem;
 }
 .legal-prose th {
-  text-align: left;
+  text-align: start;
   color: var(--heading);
   font-weight: 600;
   padding: 0.7rem 0.9rem;
@@ -544,6 +544,27 @@ html[data-intro="skip"] #intro {
 @media (max-width: 640px) {
   .legal-prose td:first-child {
     white-space: normal;
+  }
+  /* The cookies: three columns are too many here, so each one is a small stack. */
+  .legal-prose .cookies,
+  .legal-prose .cookies :is(tbody, tr, td) {
+    display: block;
+  }
+  .legal-prose .cookies thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .legal-prose .cookies tr {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .legal-prose .cookies td {
+    padding: 0.15rem 0;
+    border: 0;
+  }
+  .legal-prose .cookies td[data-label]::before {
+    content: attr(data-label) " · ";
+    color: var(--foreground);
   }
 }
 

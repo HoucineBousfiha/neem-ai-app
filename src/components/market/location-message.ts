@@ -6,10 +6,8 @@ import type { Located } from "@/lib/marketplace/locate";
 export const locationMessage = (t: TFunction, { status }: Located) =>
   status === "denied"
     ? t("market.explore.locationDenied")
-    : status === "outside"
-      ? t("market.explore.locationOutside")
-      : status === "unmatched"
-        ? t("market.explore.locationUnmatched")
-        : status === "unavailable"
-          ? t("market.explore.locationUnavailable")
-          : t("market.explore.locationFailed");
+    : status === "unmatched"
+      ? t("market.explore.locationUnmatched")
+      : status === "unavailable"
+        ? t("market.explore.locationUnavailable")
+        : t("market.explore.locationFailed");

@@ -91,6 +91,13 @@ const sections: LegalSection[] = [
               </td>
             </tr>
             <tr>
+              <td>Your cities</td>
+              <td>
+                The cities whose products you want to see and the one your orders go to, whether you chose them by hand or with{" "}
+                <strong>Use my location</strong>. They are kept on your account, so they are the same on your phone and on this website.
+              </td>
+            </tr>
+            <tr>
               <td>Device and notifications</td>
               <td>
                 If you allow notifications: a push notification token, your device platform (iOS or Android), app language and time zone,
@@ -159,7 +166,11 @@ const sections: LegalSection[] = [
             terms. Neem never receives or keeps the audio; only the text you choose to keep reaches us, like typed text.
           </li>
           <li>
-            <strong>No location.</strong> We do not collect your GPS or precise location. We only use your device’s time zone for reminders.
+            <strong>Your location stays on your device.</strong> If you tap <strong>Use my location</strong>, in the app or on this website,
+            your phone or browser first asks for your permission. It then works out roughly where you are, with its own location service,
+            and Neem finds the nearest city there, on your device. The position is never sent to us or anyone else, and is not saved: we
+            only receive the city. It is read once per tap, never in the background, and you can choose your city by hand instead. For
+            reminders, we also use your device’s time zone.
           </li>
           <li>
             <strong>No advertising or tracking.</strong> Neem contains no advertising SDKs and no third-party analytics. We do not track you
@@ -325,7 +336,7 @@ const sections: LegalSection[] = [
             <tr>
               <td>Consent</td>
               <td>
-                Push notifications, camera or photo access, and microphone and speech recognition access for voice input (given through your
+                Push notifications, camera or photo access, your location when you tap Use my location, and microphone and speech recognition access for voice input (given through your
                 device’s permission prompts, and withdrawable at any time in your device settings). Where your skin description, or anything you tell the Neem Assistant about
                 your skin, could be considered health information, we process it on the basis of your explicit consent, which you give by
                 entering it, and you can withdraw it by editing your profile, clearing the conversation or deleting your account.
@@ -524,6 +535,10 @@ const sections: LegalSection[] = [
             <strong>Camera, photos and microphone</strong>: change access in your device settings (on iPhone, speech recognition too).
           </li>
           <li>
+            <strong>Location</strong>: turn it off in your device or browser settings, and change your cities at any time from the city
+            button at the top of the shop.
+          </li>
+          <li>
             <strong>Delete</strong> your account and data, as described above.
           </li>
         </ul>
@@ -569,10 +584,74 @@ const sections: LegalSection[] = [
     id: "this-website",
     title: "This website",
     content: (
-      <p>
-        This website does not use cookies, analytics or advertising trackers. It stores only your appearance choice (light, dark or system) in
-        your browser. Our hosting provider may process standard server logs, such as IP addresses, to deliver and protect the site.
-      </p>
+      <>
+        <p>
+          The pages that present Neem, the blog and this policy set no cookies. The shop, where you browse, order and sign in, uses a few
+          cookies and keeps some information in your browser. All of it is there to make the shop work: we use no advertising cookies, no
+          trackers and no analytics from other companies.
+        </p>
+        <h3>Cookies</h3>
+        <table className="cookies">
+          <thead>
+            <tr>
+              <th>Cookie</th>
+              <th>What it is for</th>
+              <th>How long</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <bdi dir="ltr">neem_city</bdi>
+              </td>
+              <td>The cities you chose and the one your orders go to, so pages show the right products and delivery fees.</td>
+              <td data-label="How long">1 year</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">neem_city_asked</bdi>
+              </td>
+              <td>That you already answered when we asked for your city, so we don’t ask again.</td>
+              <td data-label="How long">1 year</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">neem_fresh</bdi>
+              </td>
+              <td>The time of the latest change to a product or shop you were looking at, so you see it at once.</td>
+              <td data-label="How long">1 minute</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">__session, __client…</bdi>
+              </td>
+              <td>Set by Clerk, our sign-in provider: whether you are signed in, and keeping you signed in.</td>
+              <td data-label="How long">Up to 1 year</td>
+            </tr>
+            <tr>
+              <td>
+                <bdi dir="ltr">__cf_bm, _cfuvid</bdi>
+              </td>
+              <td>Set by Clerk’s own network when the sign-in tools load, to tell people from robots.</td>
+              <td data-label="How long">30 minutes, or until you close your browser</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>Kept in your browser</h3>
+        <p>The shop also uses your browser’s own storage, which is not sent with every page like a cookie:</p>
+        <ul>
+          <li>your appearance choice (light, dark or system);</li>
+          <li>your cart, the products and shops you opened, and the reviews you reported;</li>
+          <li>the name, phone number and address of your last order from this browser, to fill in the next one;</li>
+          <li>if you order without an account, the private links to those orders;</li>
+          <li>a random visitor number, so our servers can answer you, and limit abuse, when you are not signed in;</li>
+          <li>whether you are signed in, and technical information Clerk needs for signing in.</li>
+        </ul>
+        <p>Pages send us what they need from it: for example, your cart, to show its current prices. When you sign in, your cart and browsing history also join your account.</p>
+        <h3>Your control</h3>
+        <p>You can delete cookies and stored information in your browser settings at any time. The shop still works, but it forgets your cities, a cart that is not on an account, and the links to orders you placed without one, so keep an order’s link if you need it. If you use a shared computer, delete them when you finish.</p>
+        <p>Our hosting provider may process standard server logs, such as IP addresses, to deliver and protect the site.</p>
+      </>
     ),
   },
   {
@@ -617,5 +696,6 @@ export const doc: LegalDoc = {
     { title: "Private by default", body: "Your photos and results are stored privately, behind expiring links." },
     { title: "Delete anytime", body: "One tap in the app removes your account, data and images." },
   ],
+  lastUpdated: legal.privacyUpdated,
   sections,
 };

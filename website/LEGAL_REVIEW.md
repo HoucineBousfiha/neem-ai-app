@@ -16,6 +16,10 @@ update screen and three more face models (18 in all). Terms, Privacy, Help & Sup
 One new data point (the acknowledgement date on the account) and one new call to an existing third party (Apple, at deletion);
 no new SDK or data type. The update check (`GET /api/app-version`) sends nothing about the user.
 
+Re-audited on 29 December 2026 for **location and cookies only** (Privacy: Information we collect, What we don't collect, Legal
+bases, Your choices, This website). `legal.privacyUpdated` is that policy's own date. The rest of the marketplace is **not in the
+policy yet**: see "The marketplace" in section 3.
+
 ---
 
 ## 1. Evidence inventory
@@ -109,6 +113,17 @@ no new SDK or data type. The update check (`GET /api/app-version`) sends nothing
 | No analytics or advertising SDKs (Firebase app + messaging only) | `package.json` dependencies |
 | Session token in secure storage; preferences file on device (language, appearance, hint) | `src/app/_layout.tsx` (`tokenCache`), `src/lib/preferences.ts:1-32` |
 
+### Location and cookies
+| Finding | Evidence |
+|---|---|
+| "Use my location" reads the position once per tap, after the OS or browser prompt; the nearest city is worked out on the device and only the city id is kept (account, or the website's cookie). No reverse geocoding: the system would send the position to Apple or Google | `src/lib/marketplace/locate.ts`, `website/lib/market/locate.ts`, `src/shared/marketplace/nearest-city.ts`; guarded by `src/shared/privacy-promises.test.ts` |
+| While-in-use permission only, approximate: no "always" text on iOS, precise location blocked on Android | `app.json` (`expo-location` plugin, `android.blockedPermissions`) |
+| The cities shown and the delivery city are kept on the account | `src/db/schema.ts` (`users.city_id`, `users.shown_cities`) |
+| Neem's cookies: `neem_city` and `neem_city_asked` (1 year), `neem_fresh` (1 minute) | `website/lib/market/city-cookie.ts`, `website/lib/market/fresh-cookie.ts` |
+| Clerk's cookies, in the shop, admin and seller pages only: `__session`, `__client_uat` (1 year, also with a suffix), `__clerk_db_jwt` (development only); from its network `__cf_bm` (30 min) and `_cfuvid` (session). Seen in Chrome on 29 December 2026 as a guest, with the development instance: **look again on production** (Clerk's domain will differ) and signed in | browser check; `@clerk/nextjs` |
+| The landing pages, blog and legal pages set no cookie | browser check, same day |
+| Browser storage: appearance, cart, history, last delivery details, guests' order links, visitor id, reported reviews, whether signed in; for the tab, the order being sent and the intro seen | `website/lib/market/storage.ts` and its users, `checkout-store.ts`, `website/components/{theme,intro}.tsx` |
+
 ### Deletion
 | Finding | Evidence |
 |---|---|
@@ -153,7 +168,14 @@ All in `lib/site.ts`; no bracketed placeholder remains on the pages.
 - **Translations.** The French and Arabic Terms and Privacy Policy are translations of the English text; each says the English
   version prevails if they differ. A lawyer should confirm that this clause holds for consumers in your markets (some laws require
   the binding version in the consumer's language), and review the translations before publication.
-- **Website.** Assumed hosted without cookies or analytics. Update "This website" in the policy if analytics are added.
+- **Website.** No analytics, advertising or tracking cookies, so no consent banner is shown. A lawyer should confirm that each cookie
+  listed counts as strictly necessary where the ePrivacy rules apply (`neem_city_asked`, Clerk's robot check). Update "This website"
+  in the policy if analytics are added.
+- **Store labels.** The position is never collected, but the city found with it is kept on the account: decide whether to declare
+  "Coarse location" (App Store) and "Approximate location" (Google Play), linked to the user, not for tracking.
+- **The marketplace.** The policy still describes Neem before the marketplace. It says nothing of orders (name, phone, address, shared
+  with the shop that delivers), carts, favorites, browsing history, reviews, chats, shops and their teams, reports, blocked reviewers,
+  emails through Resend, or the live-update server, and "one free simulation per person" is now one a day. Write these before launch.
 - **Refunds and withdrawal.** Left to the store policies, with statutory rights preserved. EU 14-day withdrawal for digital content needs express consent and acknowledgment at purchase (the stores handle this, but confirm).
 - **Apple's minimum EULA terms** are included in the Terms' "Apple and Google" section, so the app can use these Terms instead of Apple's standard EULA.
 - **Skincare Report and data portability.** The report is a readable PDF for personal records, offered with Neem Plus; it is not

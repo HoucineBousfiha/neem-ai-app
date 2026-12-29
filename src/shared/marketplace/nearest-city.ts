@@ -1,6 +1,6 @@
 // The Neem city nearest to a position, worked out on the phone or in the browser: the position itself
-// is never sent. For the website, whose browser gives no place name, and for the app when the phone's
-// own name for the place matches no city. Pure, so it is tested without either.
+// is never sent, not even to have the place named. Used by the app and the website. Pure, so it is
+// tested without either.
 
 /** Each city's centre: latitude, longitude. */
 const CENTRES: Record<string, readonly [number, number]> = {

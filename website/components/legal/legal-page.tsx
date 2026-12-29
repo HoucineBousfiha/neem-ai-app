@@ -20,6 +20,8 @@ export type LegalDoc = {
   title: string;
   intro: React.ReactNode;
   highlights?: { title: string; body: string }[];
+  /** ISO date, when this document changed later than the others. */
+  lastUpdated?: string;
   sections: LegalSection[];
 };
 
@@ -30,7 +32,7 @@ export type LegalDoc = {
 export function LegalPage({
   locale,
   path,
-  doc: { eyebrow, title, intro, highlights, sections },
+  doc: { eyebrow, title, intro, highlights, lastUpdated = legal.lastUpdated, sections },
   effectiveDate = true,
 }: {
   locale: Locale;
@@ -41,7 +43,7 @@ export function LegalPage({
   effectiveDate?: boolean;
 }) {
   const t = getDict(locale);
-  const updated = fmt(t.legal.lastUpdated, { date: formatDate(locale, legal.lastUpdated) });
+  const updated = fmt(t.legal.lastUpdated, { date: formatDate(locale, lastUpdated) });
   return (
     <>
       <Navbar />

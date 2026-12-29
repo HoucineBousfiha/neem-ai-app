@@ -102,7 +102,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Neem uses your approximate location to find your city, so you see the shops that deliver to you first. It is not stored or shared."
+          "locationWhenInUsePermission": "Neem uses your approximate location to find your city, so you see the shops that deliver to you first. It is not stored or shared.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false
         }
       ],
       "expo-video",

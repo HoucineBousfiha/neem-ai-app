@@ -28,7 +28,7 @@ export default function PrivacyCenter() {
     <Subpage title={t("privacyCenter.title")} subtitle={t("privacyCenter.subtitle")} backLabel={t("privacyCenter.back")}>
       {/* The promises, in one glance. */}
       <GlassSurface radius={16} className="mt-6 gap-3 px-5 py-4">
-        {(["noSelfies", "noAds", "private"] as const).map((key) => (
+        {(["noSelfies", "noAds", "private", "location"] as const).map((key) => (
           <View key={key} className="flex-row items-center gap-3">
             <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={18} tintColor={colors.mark} />
             <Text maxFontSizeMultiplier={1.3} className="flex-1 text-left font-sans-medium text-[14px] leading-[19px] text-heading">
