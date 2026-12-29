@@ -42,6 +42,7 @@ export const ar: Dict = {
     rights: "جميع الحقوق محفوظة.",
     notMedical: "نيم ليس جهازًا طبيًا ولا يقدّم نصيحة طبية.",
   },
+  cookieLine: "يستخدم المتجر بعض ملفات تعريف الارتباط لإبقائك مسجّل الدخول وتذكّر مدنك. لا يُستخدم أي منها للإعلانات أو التتبّع. <link>حول ملفات تعريف الارتباط</link>",
   stores: { appStoreTop: "حمّله من", appStore: "App Store", playTop: "احصل عليه من", play: "Google Play" },
   day: "اليوم {n}",
   hero: {

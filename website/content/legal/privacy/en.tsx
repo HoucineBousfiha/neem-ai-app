@@ -605,14 +605,14 @@ const sections: LegalSection[] = [
                 <bdi dir="ltr">neem_city</bdi>
               </td>
               <td>The cities you chose and the one your orders go to, so pages show the right products and delivery fees.</td>
-              <td data-label="How long">1 year</td>
+              <td data-label="How long">6 months</td>
             </tr>
             <tr>
               <td>
                 <bdi dir="ltr">neem_city_asked</bdi>
               </td>
               <td>That you already answered when we asked for your city, so we don’t ask again.</td>
-              <td data-label="How long">1 year</td>
+              <td data-label="How long">6 months</td>
             </tr>
             <tr>
               <td>

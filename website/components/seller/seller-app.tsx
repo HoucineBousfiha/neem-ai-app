@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { AccountForm } from "@/components/account/account-form";
+import { CookieLine } from "@/components/cookie-line";
 import { NeemMark, Wordmark } from "@/components/brand";
 import { ArrowRightIcon, BoxIcon, CartIcon, ChatIcon, HomeIcon, SalesIcon, StoreIcon } from "@/components/icons";
 import { PRIMARY, SECONDARY, ShopLogo, Skeleton } from "@/components/market/parts";
@@ -250,6 +251,7 @@ function SignInScreen() {
         {/* Signed in, the gate above shows the shop by itself. */}
         <AccountForm locale={locale} strings={auth} onDone={() => {}} returnTo={here} />
       </div>
+      <CookieLine className="max-w-[440px] text-center" />
     </Centered>
   );
 }

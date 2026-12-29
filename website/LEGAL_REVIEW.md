@@ -119,9 +119,10 @@ policy yet**: see "The marketplace" in section 3.
 | "Use my location" reads the position once per tap, after the OS or browser prompt; the nearest city is worked out on the device and only the city id is kept (account, or the website's cookie). No reverse geocoding: the system would send the position to Apple or Google | `src/lib/marketplace/locate.ts`, `website/lib/market/locate.ts`, `src/shared/marketplace/nearest-city.ts`; guarded by `src/shared/privacy-promises.test.ts` |
 | While-in-use permission only, approximate: no "always" text on iOS, precise location blocked on Android | `app.json` (`expo-location` plugin, `android.blockedPermissions`) |
 | The cities shown and the delivery city are kept on the account | `src/db/schema.ts` (`users.city_id`, `users.shown_cities`) |
-| Neem's cookies: `neem_city` and `neem_city_asked` (1 year), `neem_fresh` (1 minute) | `website/lib/market/city-cookie.ts`, `website/lib/market/fresh-cookie.ts` |
+| Neem's cookies: `neem_city` and `neem_city_asked` (180 days from the last choice, which the policy calls 6 months), `neem_fresh` (1 minute) | `website/lib/market/city-cookie.ts`, `website/lib/market/fresh-cookie.ts` |
 | Clerk's cookies, in the shop, admin and seller pages only: `__session`, `__client_uat` (1 year, also with a suffix), `__clerk_db_jwt` (development only); from its network `__cf_bm` (30 min) and `_cfuvid` (session). Seen in Chrome on 29 December 2026 as a guest, with the development instance: **look again on production** (Clerk's domain will differ) and signed in | browser check; `@clerk/nextjs` |
 | The landing pages, blog and legal pages set no cookie | browser check, same day |
+| A guest's first visit to the shop says in one line what cookies are for, with a link to the policy and nothing to accept, until the question about their city is answered or closed; the seller area's sign-in screen always does. It comes in the page itself, before any script, except on the seller sign-in, which shows once Clerk has loaded | `website/components/cookie-line.tsx`, `website/components/market/your-city.tsx`, `website/components/seller/seller-app.tsx` |
 | Browser storage: appearance, cart, history, last delivery details, guests' order links, visitor id, reported reviews, whether signed in; for the tab, the order being sent and the intro seen | `website/lib/market/storage.ts` and its users, `checkout-store.ts`, `website/components/{theme,intro}.tsx` |
 
 ### Deletion
@@ -168,7 +169,14 @@ All in `lib/site.ts`; no bracketed placeholder remains on the pages.
 - **Translations.** The French and Arabic Terms and Privacy Policy are translations of the English text; each says the English
   version prevails if they differ. A lawyer should confirm that this clause holds for consumers in your markets (some laws require
   the binding version in the consumer's language), and review the translations before publication.
-- **Website.** No analytics, advertising or tracking cookies, so no consent banner is shown. A lawyer should confirm that each cookie
+- **Cookies in Morocco.** CNDP deliberation D-939-2025 (28 November 2025) asks for consent first only for personalised advertising and
+  social sharing. For the uses it covers it also asks to inform visitors before the first cookie (who is responsible, purposes, data,
+  recipients and transfers abroad, how to use their rights, CNDP receipt references), to keep the data 6 months at most, and to send the
+  CNDP a simplified declaration before starting. It doesn't mention sign-in cookies. Ask the CNDP or a lawyer whether Neem's cookies
+  fall under it, whether Clerk's one-year `__client_uat` is acceptable, and add the receipt references to the policy once received.
+- **Transfers abroad.** The database is in the United States: law 09-08 may require the CNDP's authorisation before personal data
+  leaves Morocco, for accounts and orders as well as cookies. Settle this before launch.
+- **Website.** No analytics, advertising or tracking cookies, so no consent banner is shown, only one line of information. A lawyer should confirm that each cookie
   listed counts as strictly necessary where the ePrivacy rules apply (`neem_city_asked`, Clerk's robot check). Update "This website"
   in the policy if analytics are added.
 - **Store labels.** The position is never collected, but the city found with it is kept on the account: decide whether to declare

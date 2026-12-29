@@ -6,9 +6,10 @@ export const ASKED_COOKIE = "neem_city_asked";
 /** Where orders go until the buyer says, as in the app: the biggest city. Every city's products show. */
 export const DEFAULT_CITY = "casablanca";
 
-const YEAR = 31_536_000;
+/** Morocco's limit for what a cookie keeps is 6 months (CNDP, D-939-2025): 180 days, from the last choice. */
+export const CITY_COOKIE_SECONDS = 180 * 24 * 60 * 60;
 const keep = (name: string, value: string) => {
-  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${YEAR}; samesite=lax`;
+  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${CITY_COOKIE_SECONDS}; samesite=lax`;
 };
 export const keepArea = (word: string) => keep(CITY_COOKIE, word);
 export const keepAsked = (who: "guest" | "account") => keep(ASKED_COOKIE, who);

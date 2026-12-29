@@ -720,6 +720,7 @@ The owner's ask: a visitor isn't held to one city. They can see the products of 
 - [x] The app: the cities sheet, the first question, Home, Categories, product, quick add, shop, cart
 - [ ] "Use my location" in the app finds the city, on the phone alone (no geocoding by Apple or Google). Built (Dec 2026). Left: seen with the location allowed, after a new iOS build (`npx expo prebuild -p ios`, then `npx expo run:ios`: the iOS folder made before the location setting never asks)
 - [x] The Privacy Policy says what is true of location and cookies, in three languages (Dec 2026); a test fails when a new cookie is missing from it
+- [x] Visitors are told about cookies in one line on their first visit (nothing to accept), and the city cookies last 6 months, not a year (Dec 2026)
 - [ ] The same cities on the phone and the website, live. Built (Dec 2026). Left: seen with one account on both
 
 ## ASSUMPTIONS (not firmly decided — change any of them)

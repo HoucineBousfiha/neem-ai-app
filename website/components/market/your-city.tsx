@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { startingArea } from "@neem/shared/marketplace/area";
 import { useEffect, useState } from "react";
 
+import { CookieLine } from "@/components/cookie-line";
 import { CloseIcon, MapPinIcon } from "@/components/icons";
 import { ASKED_COOKIE, keepAsked, readCookie } from "@/lib/market/city-cookie";
 import { type Located, locateCity } from "@/lib/market/locate";
@@ -46,7 +47,7 @@ function useQuestion(onFound?: () => void) {
 
 /**
  * The first question (PLAN.md 7.17): where the person is, so the shop opens on what is delivered
- * there. A guest gets a band under the header, which covers nothing; the first sign-in without a city
+ * there. A guest gets a band under the header, which covers nothing and says what cookies are for; the first sign-in without a city
  * asks once more, in a pop-up. Choosing by hand is always beside it.
  */
 export function YourCity() {
@@ -112,6 +113,7 @@ function Band({ onAnswer, onClose }: { onAnswer: () => void; onClose: () => void
           <CloseIcon size={16} />
         </button>
       </div>
+      <CookieLine className={`${PAGE} pb-3`} />
     </section>
   );
 }
