@@ -3,7 +3,7 @@ import { formatMad, pickLocalized } from "@neem/marketplace";
 import Link from "next/link";
 
 import { ArrowRightIcon, CategoryIcon, VerifiedIcon } from "@/components/icons";
-import { listCategories, listCities, readHome, readSearch } from "@/lib/data/marketplace";
+import { listCategories, listCities, readHome, readSearch, showsOldCopy } from "@/lib/data/marketplace";
 import { localeHref, type Locale } from "@/lib/i18n";
 import { listKeys } from "@/lib/market/list-keys";
 import { parseArea } from "@neem/shared/marketplace/area";
@@ -49,7 +49,7 @@ export async function MarketHome({ locale }: { locale: Locale }) {
 
   return (
     <div className={`${PAGE} space-y-9 sm:space-y-12`}>
-      <LivePage keys={listKeys([...home.deals, ...all.cards])} />
+      <LivePage keys={listKeys([...home.deals, ...all.cards])} old={showsOldCopy()} />
       <Opening
         web={web}
         href={href}

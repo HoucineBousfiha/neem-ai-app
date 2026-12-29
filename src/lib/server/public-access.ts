@@ -56,6 +56,10 @@ export const RATE_LIMITS = {
   searchAi: { name: "search-ai", limit: 60, windowSeconds: 3600 },
 } satisfies Record<string, RateLimit>;
 
+/** Callers over a limit, and until when. */
+const refused = new Map<string, number>();
+const MAX_REFUSED = 1000;
+
 /**
  * Counts this call in its fixed window and says whether it's over the limit. One upsert: safe under
  * concurrent calls. Rows are swept nightly (sweepRateLimits).
@@ -65,12 +69,17 @@ export async function overRateLimit(request: Request, rule: RateLimit): Promise<
   const windowMs = rule.windowSeconds * 1000;
   const windowStart = new Date(Math.floor(now / windowMs) * windowMs);
   const key = `${rule.name}:${await callerKey(request)}`;
+  // Refused already in this window: refused again without asking the database.
+  const until = refused.get(key) ?? 0;
+  if (until > now) return { over: true, retryAfter: Math.ceil((until - now) / 1000) };
   const [row] = await db
     .insert(rateLimits)
     .values({ key, windowStart, count: 1 })
     .onConflictDoUpdate({ target: [rateLimits.key, rateLimits.windowStart], set: { count: sql`${rateLimits.count} + 1` } })
     .returning({ count: rateLimits.count });
   if ((row?.count ?? 0) <= rule.limit) return { over: false };
+  if (refused.size >= MAX_REFUSED) refused.clear();
+  refused.set(key, windowStart.getTime() + windowMs);
   return { over: true, retryAfter: Math.ceil((windowStart.getTime() + windowMs - now) / 1000) };
 }
 
@@ -82,6 +91,12 @@ export const tooManyRequests = (retryAfter: number) =>
 export async function withRateLimit(request: Request, rule: RateLimit, run: () => Response | Promise<Response>) {
   const check = await overRateLimit(request, rule);
   return check.over ? tooManyRequests(check.retryAfter) : run();
+}
+
+/** The same for a route that only reads: it reads while the caller is counted, one trip to the database instead of two. */
+export async function withRateLimitRead(request: Request, rule: RateLimit, run: () => Promise<Response>) {
+  const [check, response] = await Promise.all([overRateLimit(request, rule), run()]);
+  return check.over ? tooManyRequests(check.retryAfter) : response;
 }
 
 /** Deletes counters from windows that ended more than a day ago. */

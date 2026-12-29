@@ -112,6 +112,7 @@ policy yet**: see "The marketplace" in section 3.
 | Sentry: `sendDefaultPii: false`, user tagged by Clerk ID only, 10% session replay (100% on error) with all text/images masked | `src/app/_layout.tsx:44-66, 123-125` |
 | No analytics or advertising SDKs (Firebase app + messaging only) | `package.json` dependencies |
 | Session token in secure storage; preferences file on device (language, appearance, hint) | `src/app/_layout.tsx` (`tokenCache`), `src/lib/preferences.ts:1-32` |
+| The marketplace's last lists on the device, in the cache folder, for 3 days at most: the same for everyone, by city and filter; never words searched, a product or shop opened, or account data | `src/lib/marketplace/kept-lists.ts` |
 
 ### Location and cookies
 | Finding | Evidence |

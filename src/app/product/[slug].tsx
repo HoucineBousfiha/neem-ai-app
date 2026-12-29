@@ -14,7 +14,9 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { GlassIconButton } from "@/components/glass/glass-icon-button";
 import { GLASS_LITE, GlassSurface } from "@/components/glass/glass-surface";
+import { Image } from "@/components/app-image";
 import { CartButton } from "@/components/market/cart-button";
+import { categoryIcon } from "@/components/market/category-icon";
 import { CartStepperButton } from "@/components/market/cart-stepper-button";
 import { PhotoGallery } from "@/components/market/photo-gallery";
 import { ProductGrid } from "@/components/market/product-card";
@@ -31,7 +33,7 @@ import { PullIndicator, useNeemRefresh } from "@/components/refresh/neem-refresh
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { PrimaryButton } from "@/components/welcome/primary-button";
 import { selectionHaptic, successHaptic } from "@/lib/haptics";
-import { type ProductDetail, type ProductOffer, shopHref, shopInitials, useProduct } from "@/lib/marketplace/catalog";
+import { type ListingCard, openedCard, type ProductDetail, type ProductOffer, shopHref, shopInitials, useProduct } from "@/lib/marketplace/catalog";
 import { addToCart as addOfferToCart } from "@/lib/marketplace/cart";
 import { awaySeller, canSell, citiesSelling, firstSize, sellersOf } from "@/lib/marketplace/offer-choice";
 import { flyToCart } from "@/lib/marketplace/cart-flight";
@@ -72,12 +74,15 @@ export default function ProductScreen() {
   const insets = useSafeAreaInsets();
   const { state, refresh } = useProduct(slug, useShownCities());
   const { pull, refreshing, refreshControl } = useNeemRefresh(refresh);
+  // Opened from a card: what it showed is here on the first frame, and stays in place as the rest comes.
+  const [card] = useState(() => openedCard(slug));
+  const [known] = useState(state.status === "ready");
 
   return (
     <View className="flex-1 bg-canvas">
       <PageBackdrop />
       {state.status === "ready" ? (
-        <ProductView product={state.data} pull={pull} refreshControl={refreshControl}>
+        <ProductView product={state.data} first={card?.photo} still={card !== null || known} pull={pull} refreshControl={refreshControl}>
           <PullIndicator pull={pull} refreshing={refreshing} center={insets.top + COLLAPSING_BAR_HEIGHT + 40} over />
         </ProductView>
       ) : (
@@ -103,7 +108,7 @@ export default function ProductScreen() {
               </GlassSurface>
             </View>
           ) : (
-            <ProductSkeleton />
+            <ProductSkeleton card={card?.card} photo={card?.photo} />
           )}
           <View pointerEvents="box-none" className="absolute start-0 end-0 top-0 flex-row px-4" style={{ paddingTop: insets.top + 8 }}>
             <BackButton />
@@ -116,11 +121,16 @@ export default function ProductScreen() {
 
 function ProductView({
   product,
+  first,
+  still,
   pull,
   refreshControl,
   children,
 }: {
   product: ProductDetail;
+  first?: string | null;
+  /** Its start was on screen already: nothing rises in again. */
+  still: boolean;
   pull: SharedValue<number>;
   refreshControl: ReturnType<typeof useNeemRefresh>["refreshControl"];
   children: React.ReactNode;
@@ -381,9 +391,9 @@ function ProductView({
         contentContainerStyle={{ paddingBottom: 132 + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
-        <PhotoGallery product={product} width={viewport.width} height={galleryHeight} topInset={insets.top} pull={pull} />
+        <PhotoGallery product={product} width={viewport.width} height={galleryHeight} topInset={insets.top} pull={pull} first={first} />
 
-        <Animated.View entering={motion.rise(60)}>
+        <Animated.View entering={still ? undefined : motion.rise(60)}>
           <Block first onLayout={measured("overview")}>
           <View className="flex-row flex-wrap items-center gap-x-2.5 gap-y-1">
             {chosenPrice ? (
@@ -935,10 +945,53 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 /** The page's outline while the product loads. */
-function ProductSkeleton() {
-  const { t } = useTranslation();
+/** While the page is read. Opened from a card, what the card said is already there, where the page has it. */
+function ProductSkeleton({ card, photo }: { card?: ListingCard; photo?: string | null }) {
+  const { t, i18n } = useTranslation();
+  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
+  if (card) {
+    const locale: MarketLocale = isMarketLocale(i18n.language) ? i18n.language : "en";
+    const height = Math.round(viewport.width * (photo ? 1 : 0.6)) + insets.top;
+    return (
+      <SkeletonGroup label={t("simulationFlow.loading")}>
+        <View style={{ height, paddingTop: insets.top, backgroundColor: colors.stage }} className="items-center justify-center">
+          {photo ? (
+            <Image source={{ uri: photo }} style={{ width: viewport.width, height: viewport.width }} contentFit="contain" accessible={false} />
+          ) : (
+            <SymbolView name={categoryIcon(card.icon)} size={viewport.width * 0.22} weight="ultraLight" tintColor={colors.mark} style={{ marginBottom: 12 }} />
+          )}
+        </View>
+        <Block first>
+          {/* The page opens on one size; with several, its price may not be the card's. */}
+          <View className="h-[29px] justify-center">
+            {card.sizeCount > 1 ? (
+              <Skeleton height={22} width="30%" />
+            ) : (
+              <Text maxFontSizeMultiplier={1.2} className="text-left font-sans-semibold text-[24px] text-heading">
+                {formatMad(card.price, locale)}
+              </Text>
+            )}
+          </View>
+          {/* "Best price of 3 shops" goes here. */}
+          {card.shopCount > 1 && <Skeleton height={16} width="40%" className="mt-1.5" />}
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} className="mt-3 text-left font-sans-semibold text-[20px] leading-[27px] text-heading">
+            {card.name}
+          </Text>
+          <Text maxFontSizeMultiplier={1.2} className="mt-1.5 text-left font-sans-medium text-[14px] text-mark">
+            {card.brand}
+          </Text>
+        </Block>
+        <Block>
+          <Skeleton height={44} radius={12} />
+        </Block>
+        <Block>
+          <Skeleton height={90} radius={12} />
+        </Block>
+      </SkeletonGroup>
+    );
+  }
   return (
     <SkeletonGroup label={t("simulationFlow.loading")}>
       <Skeleton height={viewport.width + insets.top} radius={0} />

@@ -2,12 +2,15 @@
 
 import type { ProductDetail } from "@neem/lib/server/marketplace/catalog";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { ChevronDownIcon, CloseIcon } from "@/components/icons";
 
 import { useMarket } from "./context";
 import { ProductImage } from "./parts";
+import { CARD_PHOTO } from "./product-card";
+import { openedAt } from "./product-link";
 
 /**
  * The photos: a row that swipes on a phone, with small ones beside it on a computer (resting on one
@@ -18,6 +21,7 @@ export function Gallery({ images, name, icon }: { images: ProductDetail["images"
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const row = useRef<HTMLDivElement>(null);
+  const card = openedAt(usePathname());
   const count = images.length;
   const stage = "relative -mx-4 overflow-hidden bg-[var(--neem-stage)] sm:mx-0 sm:rounded-xl sm:border sm:border-line";
   if (count === 0)
@@ -72,7 +76,7 @@ export function Gallery({ images, name, icon }: { images: ProductDetail["images"
               onClick={() => setOpen(true)}
               aria-label={t("product.openPhoto", { index: i + 1, count })}
               className="relative block aspect-square w-full sm:max-md:max-h-[560px] shrink-0 cursor-zoom-in snap-center snap-always">
-              <ProductImage path={image.path} icon={icon} alt={name} sizes="(min-width: 1024px) 600px, (min-width: 768px) 55vw, 100vw" preload={i === 0} contain />
+              <ProductImage path={image.path} icon={icon} alt={name} sizes="(min-width: 1024px) 600px, (min-width: 768px) 55vw, 100vw" preload={i === 0} contain first={i === 0 && card?.imagePath === image.path ? CARD_PHOTO : undefined} />
             </button>
           ))}
         </div>

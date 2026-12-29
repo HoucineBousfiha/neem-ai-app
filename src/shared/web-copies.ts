@@ -29,6 +29,7 @@ export const WEB_COPIES = [
   "lib/skin-profile.ts",
   "lib/user-name.ts",
   "shared/alert-time.ts",
+  "shared/kept-copies.ts",
   "shared/marketplace/area.ts",
   "shared/marketplace/bulk.ts",
   "shared/marketplace/chat.ts",

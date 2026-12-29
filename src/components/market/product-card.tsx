@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,7 +6,7 @@ import { Image } from "@/components/app-image";
 import { Skeleton, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { imageKitUrl } from "@/lib/imagekit";
 import { addFromCard, useCartQuantity } from "@/lib/marketplace/cart";
-import { type ListingCard, productHref } from "@/lib/marketplace/catalog";
+import { type ListingCard, openProduct } from "@/lib/marketplace/catalog";
 import { useCityNames } from "@/lib/marketplace/city-names";
 import { useFavorites, useToggleFavorite } from "@/lib/marketplace/favorites";
 import { formatMad, isMarketLocale } from "@/shared/marketplace";
@@ -49,7 +48,8 @@ export function ProductCard({
   // Not delivered to the buyer's city: where it goes, in place of the rating and the cart.
   const names = useCityNames();
   const deliversTo = product.cities ? names.deliversTo(product.cities) : null;
-  const open = () => router.push(productHref(product.slug));
+  const photo = product.imagePath ? imageKitUrl(product.imagePath, { width }) : null;
+  const open = () => openProduct(product, photo);
 
   return (
     <View
@@ -63,8 +63,8 @@ export function ProductCard({
         className="active:opacity-80"
       >
         <View className="items-center justify-center" style={{ height: width, backgroundColor: colors.stage }}>
-          {product.imagePath ? (
-            <Image source={{ uri: imageKitUrl(product.imagePath, { width }) }} style={{ width, height: width }} contentFit="cover" accessible={false} />
+          {photo ? (
+            <Image source={{ uri: photo }} style={{ width, height: width }} contentFit="cover" accessible={false} />
           ) : (
             <SymbolView name={categoryIcon(product.icon)} size={width * 0.3} weight="light" tintColor={colors.mark} />
           )}

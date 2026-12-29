@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
-import { listCategories, readSearch, readShops } from "@/lib/data/marketplace";
+import { listCategories, readSearch, readShops, showsOldCopy } from "@/lib/data/marketplace";
 import type { Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { listKeys, shopKeys } from "@/lib/market/list-keys";
@@ -51,7 +51,7 @@ export async function ExplorePage({ locale, searchParams }: { locale: Locale; se
     if (wanted && !categories.some((entry) => entry.id === wanted)) notFound();
     return (
       <div className={PAGE}>
-        <LivePage keys={shopKeys(list.shops)} />
+        <LivePage keys={shopKeys(list.shops)} old={showsOldCopy()} />
         <ShopsView query={params.toString()} list={list} />
       </div>
     );
@@ -64,7 +64,7 @@ export async function ExplorePage({ locale, searchParams }: { locale: Locale; se
   const had = new Set([...result.cards, ...result.elsewhere].map((card) => card.slug));
   return (
     <div className={PAGE}>
-      <LivePage keys={listKeys([...result.cards, ...result.elsewhere])} />
+      <LivePage keys={listKeys([...result.cards, ...result.elsewhere])} old={showsOldCopy()} />
       <ExploreView query={params.toString()} result={result} others={others.filter((card) => !had.has(card.slug)).slice(0, 12)} />
     </div>
   );

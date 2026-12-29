@@ -43,7 +43,13 @@ export async function priceCart(lines: readonly CartLine[], cityId: string): Pro
   if (lines.length === 0) return { shops: [], gone: [], itemCount: 0, subtotal: 0, deliveryTotal: 0, grandTotal: 0, orderable: false };
 
   const ids = lines.map((line) => line.offerVariantId);
-  const { rows } = await db.execute<Row>(sql`
+  const wanted = sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  // The shops' delivery is found from the same ids, so both leave together: one trip to the database.
+  const [{ rows }, { rows: zoneRows }] = await Promise.all([
+    db.execute<Row>(sql`
     select ov.id as offer_variant_id, ov.price, ov.compare_at_price, greatest(ov.stock - ov.reserved, 0)::int as available,
       (ov.active and pv.active and o.status = 'live' and p.status = 'published' and s.status = 'approved' and s.listings_hidden_at is null) as purchasable,
       pv.label as variant_label, p.slug as product_slug, p.name as product_name, b.name as brand, c.icon, p.images,
@@ -55,24 +61,16 @@ export async function priceCart(lines: readonly CartLine[], cityId: string): Pro
     join brands b on b.id = p.brand_id
     join categories c on c.id = p.category_id
     join shops s on s.id = o.shop_id
-    where ov.id in (${sql.join(
-      ids.map((id) => sql`${id}::uuid`),
-      sql`, `,
-    )})`);
+    where ov.id in (${wanted})`),
+    db.execute<{ shop_id: string; city_id: string; fee: number; free_over: number | null; eta_days: number | null }>(sql`
+      select shop_id, city_id, fee, free_over, eta_days from shop_delivery_zones
+      where shop_id in (select o.shop_id from offer_variants ov join offers o on o.id = ov.offer_id where ov.id in (${wanted}))`),
+  ]);
   const byId = new Map(rows.map((row) => [row.offer_variant_id, row]));
   const found = lines.filter((line) => byId.has(line.offerVariantId));
   const gone = lines.filter((line) => !byId.has(line.offerVariantId)).map((line) => line.offerVariantId);
 
   const shopIds = [...new Set(found.map((line) => byId.get(line.offerVariantId)!.shop_id))];
-  const { rows: zoneRows } =
-    shopIds.length > 0
-      ? await db.execute<{ shop_id: string; city_id: string; fee: number; free_over: number | null; eta_days: number | null }>(sql`
-          select shop_id, city_id, fee, free_over, eta_days from shop_delivery_zones
-          where shop_id in (${sql.join(
-            shopIds.map((id) => sql`${id}::uuid`),
-            sql`, `,
-          )})`)
-      : { rows: [] };
   const zonesOf = (shopId: string): DeliveryZone[] =>
     zoneRows.filter((zone) => zone.shop_id === shopId).map((zone) => ({ cityId: zone.city_id, fee: zone.fee, freeOver: zone.free_over, etaDays: zone.eta_days }));
 

@@ -109,7 +109,8 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
     where ${where}`);
   const row = rows[0];
   if (!row) return null;
-  const { rows: items } = await db.execute<{
+  const [{ rows: items }, returns] = await Promise.all([
+    db.execute<{
     id: string;
     product_id: string | null;
     product_rating: number | null;
@@ -125,7 +126,9 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
       oi.snapshot, oi.unit_price, oi.quantity, p.slug as product_slug, c.icon
     from order_items oi left join catalog_products p on p.id = oi.product_id left join categories c on c.id = p.category_id
     left join reviews r on r.order_item_id = oi.id
-    where oi.order_id = ${row.id}::uuid order by oi.id`);
+    where oi.order_id = ${row.id}::uuid order by oi.id`),
+    buyerReturn({ id: row.id, status: row.status, deliveredAt: row.delivered_at === null ? null : new Date(row.delivered_at) }),
+  ]);
   const orderItems: OrderItem[] = items.map((item) => ({
     id: item.id,
     reviewable: item.product_id !== null,
@@ -140,7 +143,6 @@ export async function orderDetail(key: OrderKey): Promise<OrderDetail | null> {
     quantity: item.quantity,
   }));
   const reviewable = orderItems.some((item) => item.reviewable) && canReview(row.status, row.delivered_at === null ? null : new Date(row.delivered_at), new Date());
-  const returns = await buyerReturn({ id: row.id, status: row.status, deliveredAt: row.delivered_at === null ? null : new Date(row.delivered_at) });
   return {
     ...returns,
     ref: "token" in key ? key.token : row.number,

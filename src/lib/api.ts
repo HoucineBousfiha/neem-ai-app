@@ -28,6 +28,12 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 /** AI readings (product, skin, relevance): the server reads with a model for up to about a minute. */
 export const READING_TIMEOUT_MS = 90_000;
 
+/**
+ * The catalog, the same for everyone: read without the session, which Clerk may have to fetch or
+ * renew over the network first. These routes never look at who is asking.
+ */
+const OPEN_READS = /^\/api\/marketplace\/(home|meta|search|shops|products)(\/|\?|$)/;
+
 /** Aborts after `ms`, or when `outer` aborts; `timedOut` tells the two apart. */
 export function timeoutSignal(ms: number, outer?: AbortSignal | null) {
   const controller = new AbortController();
@@ -73,7 +79,7 @@ export function useApi() {
   return useCallback(
     async (path: `/api/${string}`, init: Omit<RequestInit, "body"> & { json?: unknown; timeoutMs?: number } = {}) => {
       const { json, headers, timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...rest } = init;
-      const token = await getTokenRef.current();
+      const token = (rest.method ?? "GET") === "GET" && OPEN_READS.test(path) ? null : await getTokenRef.current();
       // A request on a failing connection can otherwise wait forever, with the screen waiting on it.
       const timeout = timeoutSignal(timeoutMs, signal);
       let response: Response;
